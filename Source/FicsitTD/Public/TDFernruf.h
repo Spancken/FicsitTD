@@ -33,6 +33,10 @@ enum class ETDAktion : uint8
 	Wege,
 	/** 0.14 (E4): der Server hat einen Bau dieses Spielers zurueckgenommen (Bauregel verletzt) */
 	BauAbgelehnt,
+	/** 0.14 (E5): Coupons oder Festplatten aus dem Depot am Kern ins eigene Inventar */
+	DepotAbheben,
+	/** 0.14 (E5): der Host startet die Welle sofort, ohne auf die Bereit-Meldungen zu warten */
+	WelleErzwingen,
 };
 
 /** Ein Posten des Warenkorbs (Unreal uebertraegt keine TMap) */
@@ -111,6 +115,23 @@ public:
 	/** Wege als ein Feld von Punkten und die Laenge jedes Wegs (Unreal uebertraegt keine Felder von Feldern) */
 	UFUNCTION(Client, Reliable)
 	void Client_Wege(ATDDefenseCore* Kern, const TArray<FVector>& Punkte, const TArray<int32>& Laengen, const FString& Bericht);
+	// ---- 0.14 (E5): Koop-Spielregeln ----
+	/** Art 0 = Coupons, 1 = Festplatten; Anzahl <= 0 = alles. Legt die Stuecke aus dem Depot am Kern ins Inventar dieses Spielers. */
+	UFUNCTION(Server, Reliable)
+	void Server_DepotAbheben(int32 Art, int32 Anzahl);
+	/** Nur der Host: Welle sofort starten (uebersteuert die Bereit-Abfrage) */
+	UFUNCTION(Server, Reliable)
+	void Server_WelleErzwingen();
+	/** Der Mitspieler meldet seine Sprache: Antworten an ihn baut der Server dann in ihr */
+	UFUNCTION(Server, Reliable)
+	void Server_Sprache(bool bEnglisch);
+	/** Server: eigene Talentstufen (vier Zweige) und Bereit-Meldung dieses Spielers; repliziert nur an ihn */
+	void SetzeEigenes(const TArray<int32>& Stufen, bool bBereit);
+	/** Mitspieler: die eigenen Talentstufen vom Server (leer, solange noch nichts angekommen ist) */
+	const TArray<int32>& EigeneTalente() const { return mEigeneTalente; }
+	/** Dieser Spieler hat sich fuer die naechste Welle bereit gemeldet (Host: aus dem Zustandstraeger) */
+	bool IstBereit() const;
+
 	/** 0.14 (E4): Zeile an genau diesen Spieler, ohne dass er etwas angefragt hat (z. B. Bau vom Server zurueckgenommen) */
 	void Melde(ETDAktion Aktion, const FString& Text) { Antworte(Aktion, Text, false); }
 
@@ -139,4 +160,13 @@ private:
 	/** Pflichtfeld: ohne eine replizierte Eigenschaft uebertraegt Unreal das Objekt nicht (SML-Doku, Multiplayer) */
 	UPROPERTY(Replicated)
 	bool bDummy = true;
+	/** 0.14 (E5): Talentstufen dieses Spielers (Schuetze, Kommandant, Techniker, Jaeger) und seine Bereit-Meldung */
+	UPROPERTY(Replicated)
+	TArray<int32> mEigeneTalente;
+	UPROPERTY(Replicated)
+	bool mBereit = false;
+	/** Server: Sprache des Mitspielers fuer Antworten (0 Deutsch, 1 Englisch, -1 unbekannt = Sprache des Servers) */
+	int32 mSprache = -1;
+	/** Sprache fuer Antworten an diesen Spieler: -1 beim Host (keine Aenderung) */
+	int32 AntwortSprache() const;
 };

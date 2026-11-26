@@ -185,7 +185,9 @@ public:
 	/** Coupon-Item des Spiels (auch die Waehrung des AWESOME-Shops) */
 	static UClass* CouponKlasse();
 	/** Am Kern wartende Coupons (Kern->mEinsatzPunkte) ins Inventar legen; Rueckgabe: wie viele es geschafft haben */
-	int32 GibOffeneCoupons();
+	/** 0.14 (E5, Depot): Mit Mitspielern bleibt der Lohn am Kern - dann gibt nur ein ausdrueckliches Abheben (bAbheben, aus
+	 *  UTDFernruf::Server_DepotAbheben) etwas aus, hoechstens Hoechstens Stueck, an den handelnden Spieler (TDNetz::Akteur). */
+	int32 GibOffeneCoupons(int32 Hoechstens = MAX_int32, bool bAbheben = false);
 	/** 0.10.0: Spielstaende vor 0.10 - FICSIT-Kampfdaten im Inventar werden zu Festplatten. Rueckgabe: getauschte Anzahl */
 	int32 TauscheAlteKampfdaten();
 	/** Abgerissener Turm: Abschuesse und Upgrades gehen an den naechsten neu gebauten Turm desselben Typs (Marius 03.11.2026) */
@@ -198,7 +200,7 @@ public:
 	/** Forschungspunkte (0.10.0: Festplatte des Spiels, Desc_HardDrive) im Inventar des lokalen Spielers */
 	int32 FPImInventar() const;
 	/** Offene FP (Inventar war voll) ins Inventar legen; Rueckgabe: wie viele es geschafft haben */
-	int32 GibOffeneFP();
+	int32 GibOffeneFP(int32 Hoechstens = MAX_int32, bool bAbheben = false);
 	/** Wartendes Baumaterial nachreichen; Rueckgabe: Anzahl Teile */
 	int32 GibOffenesMaterial();
 	/** Von Gegnern zerstoert (Marius 02.11.): Baumaterial zurueck ins Inventar (sonst an den Kern), Meldung gesammelt nach der Welle */
@@ -272,6 +274,8 @@ private:
 public:
 	/** Chat-Meldung des Einsatzes (0.9.6 oeffentlich: Meilenstein-Sperre im Modul) */
 	void Melde(const FString& Text) const;
+	/** 0.14 (E5): Chatzeile in beiden Sprachen (TD_ZWEI) - jeder Spieler liest sie in seiner */
+	void Melde(const struct FTDZwei& Text) const;
 	/** 0.11 Endlos (Gegencheck: Chat wird voll): waehrend der Wellenabrechnung nur ins Log, danach eine Sammelzeile */
 	mutable bool mStill = false;
 	/** 0.9.6 (Marius 12.11.): nach Sieg oder Niederlage - Ende des Durchgangs (0 offen, 1 Sieg, 2 Niederlage) und die drei Wege */

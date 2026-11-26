@@ -24,6 +24,55 @@ namespace TDSprache
 	FICSITTD_API int32 UebersetzeAssets();
 }
 
+/**
+ * 0.14 (E5, Marius 25.11.: "jeder in seiner Sprache"): ein Text in beiden Sprachen. Der Server baut Chatzeilen an alle
+ * so, jeder Rechner zeigt seine Fassung (TDChat::AnAlle). Erzeugt mit TD_ZWEI(Ausdruck): der Ausdruck wird zweimal
+ * ausgewertet, einmal je Sprache - er darf deshalb nichts veraendern (nur lesen).
+ */
+struct FICSITTD_API FTDZwei
+{
+	FString De;
+	FString En;
+	FTDZwei() {}
+	FTDZwei(const FString& InDe, const FString& InEn) : De(InDe), En(InEn) {}
+	/** derselbe Text in beiden Sprachen (Namen, Zahlen, noch nicht umgestellte Zeilen) */
+	explicit FTDZwei(const FString& Beide) : De(Beide), En(Beide) {}
+	/** Fassung fuer die Sprache dieses Rechners (ohne Ruecksicht auf FErzwinge) */
+	const FString& Hier() const;
+};
+
+namespace TDSprache
+{
+	/** Sprache dieses Rechners, auch waehrend ein FErzwinge aktiv ist */
+	FICSITTD_API bool EnglischHier();
+	/** Solange das Objekt lebt, liefern TDT/TDF auf diesem Thread die genannte Sprache: 0 Deutsch, 1 Englisch, -1 keine Aenderung.
+	 *  Fuer TD_ZWEI und fuer Antworten des Servers in der Sprache des anfragenden Mitspielers (UTDFernruf). */
+	struct FICSITTD_API FErzwinge
+	{
+		explicit FErzwinge(int32 Sprache);
+		~FErzwinge();
+	private:
+		int32 mAlt;
+	};
+	template <typename TBau>
+	FTDZwei Zwei(TBau&& Bau)
+	{
+		FTDZwei Z;
+		{
+			FErzwinge Sprache(0);
+			Z.De = Bau();
+		}
+		{
+			FErzwinge Sprache(1);
+			Z.En = Bau();
+		}
+		return Z;
+	}
+}
+
+// variadisch: Kommas ausserhalb von Klammern (Vorlagen, Listen) zerlegen das Argument sonst
+#define TD_ZWEI(...) TDSprache::Zwei([&]() -> FString { return (__VA_ARGS__); })
+
 #define TDT(De, En) (TDSprache::Englisch() ? FString(En) : FString(De))
 // TDF/TDFX brauchen mindestens ein Argument (sonst TDT/TDTX); ohne ## werden auch verschachtelte TDF-Argumente aufgeloest
 #define TDF(De, En, ...) (TDSprache::Englisch() ? FString::Printf(En, __VA_ARGS__) : FString::Printf(De, __VA_ARGS__))

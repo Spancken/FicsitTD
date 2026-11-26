@@ -53,6 +53,7 @@ private:
 	int32 FPImInventar() const;
 	void SchreibeZeile(const FString& Datei, const FString& Kopf, const FString& Zeile) const;
 	void Melde(const FString& Text) const;
+	void Melde(const struct FTDZwei& Text) const;
 
 	double mWellenEndeZeit = -1.0;
 	float mBauphase = -1.f;

@@ -20,6 +20,9 @@ namespace TDAda
 	FICSITTD_API bool PruefeBolzenSchwelle(const UObject* WorldContext, ATDDefenseCore* Kern, float HogLP);
 	/** Ansage nach Schluessel (Gegnerart, z. B. "Hog", oder "Boss10"); false, wenn unbekannt oder schon gesagt */
 	FICSITTD_API bool Sage(const UObject* WorldContext, ATDDefenseCore* Kern, const FString& Key);
+	/** 0.14 (E5): Satz auf diesem Rechner sprechen und in den eigenen Chat legen (Sprache dieses Rechners). Sage ruft das
+	 *  auf dem Server und schickt den Schluessel an die Mitspieler. */
+	FICSITTD_API bool Sprich(const UObject* WorldContext, const FString& Key);
 	/** ADA ist so lange belegt (z. B. Begruessung): spaetere Ansagen warten, bis sie fertig ist */
 	FICSITTD_API void Belege(const UObject* WorldContext, float Sekunden);
 	/** Alle Schluessel (Selbsttest, /td ada liste) */

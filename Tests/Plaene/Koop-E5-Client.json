@@ -1,0 +1,372 @@
+{
+  "Name": "Koop-E5-Client",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E5, Testfenster 4): Plan fuer den MITSPIELER, der auf ENGLISCH spielt (Starte-Koop.ps1 -OhneModPruefung -HostPlan Koop-E5-Host -ClientPlan Koop-E5-Client -SpracheClient en). Belegt auf seiner Seite: Depot und eigenes Inventar getrennt, Abheben und Kauf, eigene Talente bei gemeinsamen Punkten, Bereit-Meldung, kein Uebersteuern fuer Mitspieler, Antworten des Servers und Chatzeilen auf Englisch.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 15,
+  "MaxMinuten": 22,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Mitspieler: Mod-Version"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 1,
+      "text": "Mitspieler: dieser Rechner ist ein Mitspieler"
+    },
+    {
+      "_Hinweis": "der Host setzt zu Beginn Depot und Talente und lernt 20 s nach dem Beitritt sein Talent",
+      "warte": 45
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Aktiv",
+      "soll": 1,
+      "text": "Mitspieler: Einsatz des Hosts"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Mitspieler: Bauphase"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 10,
+      "text": "Mitspieler: Welle 10 geschafft"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Spieler",
+      "soll": 2,
+      "text": "Mitspieler: zwei Spieler"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Sprache Englisch an den Server gemeldet",
+      "min": 1,
+      "text": "Mitspieler: eigene Sprache gemeldet"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "soll": 60,
+      "text": "Mitspieler: Depot am Kern"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "DepotFP",
+      "soll": 4,
+      "text": "Mitspieler: Festplatten im Depot"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 0,
+      "text": "Mitspieler: eigenes Inventar ohne Coupons"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TalentPunkte",
+      "min": 3,
+      "text": "Mitspieler: bekommt die Punkte, die der Trupp schon hat"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TalentStufe",
+      "zweig": 2,
+      "soll": 0,
+      "text": "Mitspieler: der Techniker des Hosts gilt nicht fuer ihn"
+    },
+    {
+      "fernruf": "TalentLernen",
+      "zweig": 0
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "TalentLernen",
+      "ok": true,
+      "enthaelt": "Marksman",
+      "text": "Mitspieler: Talent gelernt, Antwort auf Englisch"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "TalentStufe",
+      "zweig": 0,
+      "soll": 1,
+      "zeit": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TalentStufe",
+      "zweig": 0,
+      "soll": 1,
+      "text": "Mitspieler: eigener Schuetze 1"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "KoopE5_11_Client_KernMenue_Depot"
+    },
+    {
+      "fernruf": "DepotAbheben",
+      "art": 0,
+      "anzahl": 10
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "DepotAbheben",
+      "ok": true,
+      "enthaelt": "10 Coupons moved",
+      "text": "Mitspieler: 10 Coupons abgehoben, Antwort auf Englisch"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 10,
+      "zeit": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 10,
+      "text": "Mitspieler: 10 Coupons im eigenen Inventar"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "soll": 50,
+      "text": "Mitspieler: Depot um 10 kleiner"
+    },
+    {
+      "fernruf": "KorbKaufen",
+      "key": "Bolzenturm",
+      "anzahl": 1
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "KorbKaufen",
+      "ok": true,
+      "text": "Mitspieler: Kontingent Bolzenturm gekauft"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 10,
+      "text": "Mitspieler: der Kauf zahlt aus dem Depot, nicht aus dem eigenen Inventar"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "max": 49,
+      "text": "Mitspieler: Depot durch den Kauf kleiner"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "Kontingent",
+      "key": "Bolzenturm",
+      "min": 5,
+      "zeit": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Kontingent",
+      "key": "Bolzenturm",
+      "min": 5,
+      "text": "Mitspieler: Kontingent Bolzenturm um eins gewachsen"
+    },
+    {
+      "fernruf": "DepotAbheben",
+      "art": 1,
+      "anzahl": 0
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "DepotAbheben",
+      "ok": true,
+      "enthaelt": "Hard Drives moved",
+      "text": "Mitspieler: Festplatten abgehoben, Antwort auf Englisch"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "EigeneFP",
+      "soll": 4,
+      "zeit": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "DepotFP",
+      "soll": 0,
+      "text": "Mitspieler: keine Festplatten mehr im Depot"
+    },
+    {
+      "fernruf": "WelleErzwingen"
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "WelleErzwingen",
+      "ok": false,
+      "enthaelt": "Only the host",
+      "text": "Mitspieler: sofort starten darf nur der Host, Antwort auf Englisch"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Mitspieler: weiter Bauphase"
+    },
+    {
+      "fernruf": "WelleStarten"
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "WelleStarten",
+      "ok": true,
+      "enthaelt": "Ready (1 of 2)",
+      "text": "Mitspieler: bereit gemeldet, Antwort auf Englisch"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "Bereit",
+      "soll": 1,
+      "zeit": 20
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "BereitZahl",
+      "soll": 1,
+      "text": "Mitspieler: eine Bereit-Meldung"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Mitspieler: die Welle wartet auf den Host"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "KoopE5_12_Client_KernMenue_Bereit"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warteBis": "ZustandWelle",
+      "max": 200
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "is ready for the next wave",
+      "nicht": "ist bereit für die nächste Welle",
+      "text": "Mitspieler: Bereit-Zeile im Chat auf Englisch"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "players are ready",
+      "nicht": "Spieler sind bereit",
+      "text": "Mitspieler: Startzeile im Chat auf Englisch"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Bereit",
+      "soll": 0,
+      "text": "Mitspieler: Bereit-Meldung nach dem Start geleert"
+    },
+    {
+      "foto": "KoopE5_13_Client_in_Welle11"
+    },
+    {
+      "warteBis": "ZustandAufbau",
+      "max": 300
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "Wave 11 done",
+      "nicht": "Welle 11 geschafft",
+      "text": "Mitspieler: Wellenzeile im Chat auf Englisch"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 10,
+      "text": "Mitspieler: der Wellenlohn landet nicht im Inventar"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "min": 30,
+      "text": "Mitspieler: der Wellenlohn liegt im Depot"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "ADA-Ansage",
+      "min": 0,
+      "max": 99,
+      "text": "Mitspieler: ADA-Ansagen auf diesem Rechner (Zahl haengt an der Welle)"
+    },
+    {
+      "warteBis": "ZustandWelle",
+      "max": 120
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "The host starts the wave right away",
+      "nicht": "Der Host startet die Welle sofort",
+      "text": "Mitspieler: Zeile zum Uebersteuern auf Englisch"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 12,
+      "text": "Mitspieler: Welle 12 laeuft"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Startkit",
+      "min": 0,
+      "max": 0,
+      "text": "Mitspieler: kein Schatten-Einsatz"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Mitspieler: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

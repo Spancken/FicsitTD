@@ -1,6 +1,9 @@
 // 0.12-dev (Marius 16.11.): ADA-Ansagen bei neuen Gegnerarten und Bossen. Ton: hoeflich, korporativ, trocken; Witz aus
 // Untertreibung und FICSIT-Effizienzdenken, eigene Texte im Stil des Spiels (Entwurf Notizen\ADA-Ansagen-Entwurf-2026-11-16.md).
 #include "TDAda.h"
+#include "TDZustand.h"
+#include "TDNetz.h"
+#include "TDChat.h"
 #include "TDDefenseCore.h"
 #include "TDWaveSubsystem.h"
 #include "TDBoltTurret.h"
@@ -132,7 +135,7 @@ namespace
 	 *  Kein Nachrichtenfenster: Wwise lehnt Mod-Banken in 1.2.5 ab, der Text steht deshalb immer im Chat. */
 	USoundBase* LadeTon(const FString& Key)
 	{
-		const FString Sprache = TDSprache::Englisch() ? TEXT("en") : TEXT("de");
+		const FString Sprache = TDSprache::EnglischHier() ? TEXT("en") : TEXT("de");
 		return LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/FicsitTD/Audio/SW_TD_ADA_%s_%s.SW_TD_ADA_%s_%s"), *Key, *Sprache, *Key, *Sprache));
 	}
 
@@ -146,6 +149,13 @@ namespace
 
 	void Chat(UWorld* World, const FString& Text)
 	{
+		// 0.14 (E5): mit Mitspielern spricht jeder Rechner selbst (Schluessel ueber ATDZustand::Multi_Ada) - die Zeile
+		// kommt dann nur in den eigenen Chat. Allein wie bisher ueber den Chat des Spiels.
+		if (TDNetz::IstClient(World) || TDNetz::SpielerZahl(World) > 1)
+		{
+			TDChat::Lokal(World, Text, TEXT("ADA"), FLinearColor(0.95f, 0.6f, 0.15f));
+			return;
+		}
 		if (AFGChatManager* Chat = AFGChatManager::Get(World))
 		{
 			FChatMessageStruct Nachricht;
@@ -172,7 +182,26 @@ namespace TDAda
 		{
 			Kern->mAdaGesagt.Add(Key);
 		}
-		const FString Text = TDSprache::Englisch() ? S->En : S->De;
+		// 0.14 (E5): die Mitspieler bekommen den Schluessel und sprechen selbst, in ihrer Sprache
+		if (!TDNetz::IstClient(World) && TDNetz::SpielerZahl(World) > 1)
+		{
+			if (ATDZustand* Zustand = ATDZustand::Get(World))
+			{
+				Zustand->Multi_Ada(Key);
+			}
+		}
+		return Sprich(World, Key);
+	}
+
+	bool Sprich(const UObject* WorldContext, const FString& Key)
+	{
+		UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+		const FTDAdaSatz* S = Finde(Key);
+		if (!World || !S || TDBalance::Wert(TEXT("ADA.Ansagen"), 1.f) <= 0.f)
+		{
+			return false;
+		}
+		const FString Text = TDSprache::EnglischHier() ? S->En : S->De;
 		USoundBase* Ton = LadeTon(Key);
 		// Warteschlange: erst sprechen, wenn ADA frei ist (Begruessung, vorige Ansage), Chatzeile zum Beginn der Stimme
 		const double Jetzt = FPlatformTime::Seconds();

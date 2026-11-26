@@ -52,6 +52,7 @@ int32 ATDSpielstand::Gleiche()
 	if (Quelle)
 	{
 		mTalente = Quelle->mTalente;
+		mTalenteMit = Quelle->mTalenteMit;
 		mBonusPunkte = Quelle->mPionierBonusPunkte;
 	}
 	// 3) Spielstand -> alle Kerne
@@ -64,6 +65,7 @@ int32 ATDSpielstand::Gleiche()
 		K->mPionierXP = mPionierXP;
 		K->mPionierBonusPunkte = mBonusPunkte;
 		K->mTalente = mTalente;
+		K->mTalenteMit = mTalenteMit;
 	}
 	if (mBohrErfolge.Num() != VorherErfolge || mPionierXP != VorherXP)
 	{

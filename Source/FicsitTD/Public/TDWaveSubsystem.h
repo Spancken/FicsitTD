@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "TDSprache.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "TDWaveSubsystem.generated.h"
 
@@ -493,6 +494,8 @@ private:
 	void PruefeFrontenNach();
 	FTimerHandle mFrontenNachTimer;
 	void Ansage(const FString& Text) const;
+	/** 0.14 (E5): Ansage in beiden Sprachen (TD_ZWEI) */
+	void Ansage(const struct FTDZwei& Text) const;
 	/** Versorgungs-Check vor der Welle: Tuerme ohne Rezept, Munition oder Strom melden */
 	void PruefeVersorgung() const;
 	/** Lauf-Stand in den Kern schreiben (wird mit dem Spielstand gespeichert) */
@@ -659,11 +662,12 @@ private:
 	bool mLetzterUeberlauf = false;
 public:
 	/** 17.11. (Marius: Chatflut reduzieren): Bilanz der letzten Welle (beste Tuerme, Spieler) fuer die Sammelzeile des Einsatzes */
-	const FString& GetLetzteWellenZeile() const { return mLetzteWellenZeile; }
+	/** 0.14 (E5): in der Sprache, in der gerade gebaut wird (TDT/TDF, also auch je Fassung in TD_ZWEI) */
+	const FString& GetLetzteWellenZeile() const { return TDSprache::Englisch() ? mLetzteWellenZeile.En : mLetzteWellenZeile.De; }
 	/** Sammelzeile statt Einzelzeilen am Wellenende (Einsatz und Endlos, nicht in der Bohrung) */
 	bool Sammelzeile() const;
 private:
-	FString mLetzteWellenZeile;
+	FTDZwei mLetzteWellenZeile;
 	bool mManuell = false;
 	bool mEndlos = false;
 	bool mBohrung = false;

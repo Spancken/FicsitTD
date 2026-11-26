@@ -264,8 +264,8 @@ static bool SpeichernGesperrt(const UObject* Kontext, bool bMelden)
 	if (bMelden)
 	{
 		// 16.11. (Nachpruefung F10): neutral - gilt auch fuer Bohrung und Endlos (dort speichert der Mod nicht selbst)
-		Einsatz->Melde(TDT(TEXT("Während einer Welle kann nicht gespeichert werden - nach der Welle wieder."),
-			TEXT("You cannot save during a wave - you can again once it is over.")));
+		Einsatz->Melde(TD_ZWEI(TDT(TEXT("Während einer Welle kann nicht gespeichert werden - nach der Welle wieder."),
+			TEXT("You cannot save during a wave - you can again once it is over."))));
 	}
 	return true;
 }
@@ -286,8 +286,8 @@ static bool MeilensteinGesperrt(const UObject* Kontext, TSubclassOf<UFGSchematic
 	}
 	if (bMelden)
 	{
-		Einsatz->Melde(TDT(TEXT("Im Einsatz sind Meilensteine am HUB gesperrt - neue Technik gibt es im MAM über die FICSIT-Abwehr-Bäume."),
-			TEXT("Milestones at the HUB are locked during an operation - new technology comes from the FICSIT Defense trees in the MAM.")));
+		Einsatz->Melde(TD_ZWEI(TDT(TEXT("Im Einsatz sind Meilensteine am HUB gesperrt - neue Technik gibt es im MAM über die FICSIT-Abwehr-Bäume."),
+			TEXT("Milestones at the HUB are locked during an operation - new technology comes from the FICSIT Defense trees in the MAM."))));
 	}
 	return true;
 }

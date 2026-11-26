@@ -3,6 +3,9 @@
 #include "TDNetz.h"
 #include "TDDefenseCore.h"
 #include "TDEinsatz.h"
+#include "TDAda.h"
+#include "TDChat.h"
+#include "TDFernruf.h"
 #include "TDGameInstanceModule.h"
 #include "TDPionier.h"
 #include "TDSprache.h"
@@ -102,6 +105,149 @@ void ATDZustand::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	// 0.14 (E4): Tuerme und Gegner-Rollen
 	DOREPLIFETIME(ATDZustand, mTuerme);
 	DOREPLIFETIME(ATDZustand, mRollen);
+	// 0.14 (E5)
+	DOREPLIFETIME(ATDZustand, mBereitZahl);
+}
+
+// ---- 0.14 (E5): Koop-Spielregeln ----
+
+void ATDZustand::Multi_Chat_Implementation(const FString& De, const FString& En, const FString& SenderDe, const FString& SenderEn, FLinearColor Farbe)
+{
+	// laeuft auf jedem Rechner: die Fassung fuer die Sprache dieses Rechners in den eigenen Chat
+	const bool bEnglisch = TDSprache::EnglischHier();
+	TDChat::Lokal(this, bEnglisch ? En : De, bEnglisch ? SenderEn : SenderDe, Farbe);
+}
+
+void ATDZustand::Multi_Ada_Implementation(const FString& Key)
+{
+	// der Server hat in TDAda::Sage schon selbst gesprochen
+	if (!HasAuthority())
+	{
+		TDAda::Sprich(this, Key);
+	}
+}
+
+bool ATDZustand::IstBereit(const APlayerController* Spieler) const
+{
+	return Spieler && mBereitSpieler.Contains(const_cast<APlayerController*>(Spieler));
+}
+
+void ATDZustand::LeereBereit()
+{
+	mBereitSpieler.Reset();
+	mBereitZahl = 0;
+}
+
+FString ATDZustand::MeldeBereit(APlayerController* Spieler, bool& bGestartet)
+{
+	bGestartet = false;
+	UWorld* World = GetWorld();
+	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	const UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+	if (!HasAuthority() || !Waves || !Spieler)
+	{
+		return FString();
+	}
+	mBereitSpieler.RemoveAll([](const TWeakObjectPtr<APlayerController>& P) { return !P.IsValid(); });
+	const bool bWar = mBereitSpieler.Contains(Spieler);
+	if (bWar)
+	{
+		mBereitSpieler.Remove(Spieler);
+	}
+	else
+	{
+		mBereitSpieler.Add(Spieler);
+	}
+	int32 Alle = 0, Bereit = 0;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APlayerController* PC = It->Get())
+		{
+			++Alle;
+			Bereit += IstBereit(PC) ? 1 : 0;
+		}
+	}
+	mBereitZahl = Bereit;
+	const FString Name = TDNetz::Name(Spieler);
+	UE_LOG(LogFicsitTD, Log, TEXT("Bereit: %s %s (%d von %d)"), *Name, bWar ? TEXT("nimmt zurueck") : TEXT("meldet sich bereit"), Bereit, Alle);
+	if (!bWar && Bereit >= Alle)
+	{
+		bGestartet = Waves->NaechsteWelleJetzt();
+		LeereBereit();
+		UE_LOG(LogFicsitTD, Log, TEXT("Bereit: alle %d Spieler bereit - Welle %s"), Alle, bGestartet ? TEXT("gestartet") : TEXT("lief schon"));
+		if (Einsatz && bGestartet)
+		{
+			Einsatz->Melde(TD_ZWEI(TDF(TEXT("Alle %d Spieler sind bereit – die Welle startet."), TEXT("All %d players are ready – the wave starts."), Alle)));
+		}
+		return bGestartet ? TDT(TEXT("Alle bereit: Welle gestartet."), TEXT("Everyone is ready: wave started."))
+			: TDT(TEXT("Die Welle läuft bereits."), TEXT("The wave is already running."));
+	}
+	if (Einsatz)
+	{
+		Einsatz->Melde(TD_ZWEI(bWar
+			? TDF(TEXT("%s ist nicht mehr bereit (%d von %d)."), TEXT("%s is no longer ready (%d of %d)."), *Name, Bereit, Alle)
+			: TDF(TEXT("%s ist bereit für die nächste Welle (%d von %d). Der Host kann sofort starten."), TEXT("%s is ready for the next wave (%d of %d). The host can start right away."), *Name, Bereit, Alle)));
+	}
+	return bWar ? TDF(TEXT("Bereit zurückgenommen (%d von %d)."), TEXT("Ready withdrawn (%d of %d)."), Bereit, Alle)
+		: TDF(TEXT("Bereit gemeldet (%d von %d). Die Welle startet, wenn alle bereit sind."), TEXT("Ready (%d of %d). The wave starts when everyone is ready."), Bereit, Alle);
+}
+
+void ATDZustand::PflegeSpieler()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	if (!HasAuthority())
+	{
+		// Mitspieler: einmal die eigene Sprache melden - der Server antwortet diesem Spieler dann in ihr
+		if (!mSpracheGemeldet)
+		{
+			if (UTDFernruf* Ruf = UTDFernruf::Fuer(World->GetFirstPlayerController()))
+			{
+				Ruf->Server_Sprache(TDSprache::EnglischHier());
+				mSpracheGemeldet = true;
+				UE_LOG(LogFicsitTD, Log, TEXT("Zustand (Mitspieler): Sprache %s an den Server gemeldet"), TDSprache::EnglischHier() ? TEXT("Englisch") : TEXT("Deutsch"));
+			}
+		}
+		return;
+	}
+	// Server: wer gegangen ist, zaehlt nicht mehr; ausserhalb der Bauphase gibt es keine Bereit-Meldungen
+	if (mBereitSpieler.Num() > 0)
+	{
+		mBereitSpieler.RemoveAll([](const TWeakObjectPtr<APlayerController>& P) { return !P.IsValid(); });
+		if (mLauf != 1)
+		{
+			LeereBereit();
+		}
+		mBereitZahl = mBereitSpieler.Num();
+	}
+	const UTDPionier* Pionier = UTDPionier::Get(this);
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* PC = It->Get();
+		UTDFernruf* Ruf = PC && !PC->IsLocalController() ? UTDFernruf::Fuer(PC) : nullptr;
+		if (!Ruf)
+		{
+			continue;
+		}
+		// jeder Mitspieler bekommt seine eigenen Talente und seine Bereit-Meldung (nur an ihn repliziert)
+		TArray<int32> Stufen;
+		for (int32 Zweig = 0; Zweig < 4; ++Zweig)
+		{
+			Stufen.Add(Pionier ? Pionier->GetStufeVon(PC, Zweig) : 0);
+		}
+		Ruf->SetzeEigenes(Stufen, IstBereit(PC));
+		// einmal je Spieler ins Log: unter welcher Kennung seine Talente im Spielstand stehen
+		if (!mKennungGemeldet.Contains(PC))
+		{
+			mKennungGemeldet.Add(PC);
+			const FString Kennung = TDNetz::Kennung(PC);
+			UE_LOG(LogFicsitTD, Log, TEXT("Zustand: Mitspieler %s - Kennung fuer Talente im Spielstand: %s (%d Zeichen)"), *TDNetz::Name(PC),
+				Kennung.StartsWith(TEXT("Name:")) ? TEXT("Spielername (keine Client-Identitaet)") : TEXT("Client-Identitaet"), Kennung.Len());
+		}
+	}
 }
 
 void ATDZustand::BeginPlay()
@@ -238,6 +384,7 @@ void ATDZustand::Sammle()
 		}
 	}
 	HalteEinstellungenFest(mEinsatzAktiv || bLaeuft);
+	PflegeSpieler();
 }
 
 void ATDZustand::UebernimmEinstellungen()
@@ -283,8 +430,8 @@ void ATDZustand::HalteEinstellungenFest(bool bLaeuft)
 	Einstellungen->ForceSetOptionValue(UTDGameInstanceModule::StufeId, FVariant(mFestStufe), Einstellungen);
 	if (const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>())
 	{
-		Einsatz->Melde(TDT(TEXT("Spielmodus und Stufe sind während eines Laufs fest. Die Änderung wurde zurückgenommen."),
-			TEXT("Game mode and difficulty are fixed during a run. The change was reverted.")));
+		Einsatz->Melde(TD_ZWEI(TDT(TEXT("Spielmodus und Stufe sind während eines Laufs fest. Die Änderung wurde zurückgenommen."),
+			TEXT("Game mode and difficulty are fixed during a run. The change was reverted."))));
 	}
 }
 
@@ -325,6 +472,7 @@ void ATDZustand::PflegeClient()
 	// 0.14 (E4): der Zustand landet in Kern, Subsystemen und Tuermen dieses Rechners - Fenster, HUD, Leisten und Bauregeln
 	// lesen dort wie beim Host. Die Statuszeile blendet das Einsatz-Subsystem dabei ein und aus.
 	VerteileBeimMitspieler();
+	PflegeSpieler();
 	// nur Wechsel ins Log (Nachweis im Zwei-Instanzen-Test: der Mitspieler sieht die Welle des Hosts)
 	const FString Kurz = FString::Printf(TEXT("%d|%d|%d|%d"), mEinsatzAktiv ? 1 : 0, mLauf, mWelle, mWellenGesamt);
 	if (Kurz != mLetzteZeile)

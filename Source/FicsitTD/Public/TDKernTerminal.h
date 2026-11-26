@@ -105,6 +105,13 @@ private:
 
 	UFUNCTION()
 	void WelleStarten();
+	// 0.14 (E5): Koop - Host uebersteuert die Bereit-Abfrage; Coupons und Festplatten aus dem Depot am Kern abheben
+	UFUNCTION()
+	void WelleErzwingen();
+	UFUNCTION()
+	void CouponsAbheben();
+	UFUNCTION()
+	void FestplattenAbheben();
 	UFUNCTION()
 	void WegeUmschalten();
 	UFUNCTION()
@@ -236,6 +243,22 @@ private:
 	TObjectPtr<UButton> mFreiKnopf;
 	UPROPERTY()
 	TObjectPtr<UButton> mWelleKnopf;
+	/** 0.14 (E5): nur mit Mitspielern sichtbar */
+	UPROPERTY()
+	TObjectPtr<UButton> mSofortKnopf;
+	UPROPERTY()
+	TObjectPtr<UButton> mCouponKnopf;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mCouponText;
+	UPROPERTY()
+	TObjectPtr<UButton> mFPKnopf;
+	/** eigene Zeile fuer die beiden Depot-Knoepfe (die Knopfzeile darueber ist voll) */
+	UPROPERTY()
+	TObjectPtr<class UHorizontalBox> mDepotReihe;
+	/** Stand, mit dem Laden, Auswahl und Kontingent zuletzt gebaut wurden (Konto und Kaeufe): aendert er sich - Kauf eines
+	 *  anderen Spielers, Lohn, verspaetet ankommender Stand beim Mitspieler -, werden die Listen neu gebaut */
+	uint32 ListenStand() const;
+	uint32 mListenStand = 0;
 	UPROPERTY()
 	TObjectPtr<UButton> mEndeWiederholen;
 	UPROPERTY()
@@ -646,6 +669,9 @@ protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	/** 0.14 (E5, "wer zuerst klickt"): hat ein anderer Spieler gewaehlt, schliesst das Fenster von selbst */
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	float mOffenSeit = 0.f;
 private:
 	UPROPERTY()
 	TArray<TObjectPtr<class UTDBonusKlick>> mKlicks;

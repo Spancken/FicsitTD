@@ -1,4 +1,5 @@
 #include "TDLaufProtokoll.h"
+#include "TDChat.h"
 #include "TDSpielZugriff.h"
 #include "TDPionier.h"
 #include "FicsitTDModule.h"
@@ -83,16 +84,13 @@ void UTDLaufProtokoll::SetzeBalancing(bool bAn)
 
 void UTDLaufProtokoll::Melde(const FString& Text) const
 {
-	UE_LOG(LogFicsitTD, Log, TEXT("Lauf: %s"), *Text);
-	if (AFGChatManager* Chat = AFGChatManager::Get(GetWorld()))
-	{
-		FChatMessageStruct Nachricht;
-		Nachricht.MessageText = FText::FromString(Text);
-		Nachricht.MessageType = EFGChatMessageType::CMT_CustomMessage;
-		Nachricht.MessageSender = FText::FromString(TEXT("FICSIT TD"));
-		Nachricht.MessageSenderColor = FLinearColor(1.f, 0.55f, 0.1f);
-		Chat->BroadcastChatMessage(Nachricht);
-	}
+	Melde(FTDZwei(Text));
+}
+
+void UTDLaufProtokoll::Melde(const FTDZwei& Text) const
+{
+	UE_LOG(LogFicsitTD, Log, TEXT("Lauf: %s"), *Text.Hier());
+	TDChat::AnAlle(this, Text, FTDZwei(FString(TEXT("FICSIT TD"))), FLinearColor(1.f, 0.55f, 0.1f));
 }
 
 void UTDLaufProtokoll::SchreibeZeile(const FString& Datei, const FString& Kopf, const FString& Zeile) const

@@ -3,7 +3,9 @@
 #include "TDNetz.h"
 #include "TDDefenseCore.h"
 #include "TDEinsatz.h"
+#include "TDFernruf.h"
 #include "TDForschung.h"
+#include "TDPionier.h"
 #include "TDKernTerminal.h"
 #include "TDShop.h"
 #include "TDTurretBase.h"
@@ -408,10 +410,18 @@ void ATDDefenseCore::UebernimmNetz(const ATDZustand& Z)
 	{
 		mKontingentGekauft.Add(P.Key, P.Wert);
 	}
+	// 0.14 (E5, Marius 25.11.: "Talente je Spieler"): hier steht der eigene Satz dieses Mitspielers. Der Server schickt ihn
+	// ueber den Fernruf nur an ihn (UTDFernruf::EigeneTalente); Z.mTalente ist der Satz des Hosts und gilt hier nicht.
 	mTalente.Reset();
-	for (const FTDNetzPaar& P : Z.mTalente)
+	const UWorld* Welt = GetWorld();
+	const UTDFernruf* Ruf = Welt ? UTDFernruf::Fuer(Welt->GetFirstPlayerController()) : nullptr;
+	const TArray<FTDTalentZweig>& Zweige = UTDPionier::Zweige();
+	for (int32 i = 0; Ruf && i < Ruf->EigeneTalente().Num() && i < Zweige.Num(); ++i)
 	{
-		mTalente.Add(P.Key, P.Wert);
+		if (Ruf->EigeneTalente()[i] > 0)
+		{
+			mTalente.Add(Zweige[i].Key, Ruf->EigeneTalente()[i]);
+		}
 	}
 	// immer uebernehmen: eine wiederholte Welle ersetzt ihren Eintrag (gleiche Zahl, gleiche Wellennummer)
 	mStatistik = Z.mStatistik;

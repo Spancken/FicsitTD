@@ -480,7 +480,7 @@ bool UTDWaveSubsystem::HalteStartFuerKernZugang(float DeltaTime)
 			UE_LOG(LogFicsitTD, Log, TEXT("Wellenstart %d nach %.1f s: Kern wieder erreichbar (%s)"), mWelle + 1, mZugangWarte, KernZugangName(Z.Zustand));
 			if (mZugangGemeldet)
 			{
-				Ansage(TDT(TEXT("Kern-Zugang wieder frei. Die Welle startet."), TEXT("Core access open again. The wave is starting.")));
+				Ansage(TD_ZWEI(TDT(TEXT("Kern-Zugang wieder frei. Die Welle startet."), TEXT("Core access open again. The wave is starting."))));
 			}
 		}
 		else

@@ -217,7 +217,38 @@ namespace
 	}
 }
 
+// 0.14 (E5): erzwungene Sprache je Thread (TD_ZWEI, Antworten an Mitspieler); -1 = Sprache dieses Rechners
+static thread_local int32 GTDSpracheErzwungen = -1;
+
+TDSprache::FErzwinge::FErzwinge(int32 Sprache)
+	: mAlt(GTDSpracheErzwungen)
+{
+	if (Sprache >= 0)
+	{
+		GTDSpracheErzwungen = Sprache > 0 ? 1 : 0;
+	}
+}
+
+TDSprache::FErzwinge::~FErzwinge()
+{
+	GTDSpracheErzwungen = mAlt;
+}
+
+const FString& FTDZwei::Hier() const
+{
+	return TDSprache::EnglischHier() ? En : De;
+}
+
 bool TDSprache::Englisch()
+{
+	if (GTDSpracheErzwungen >= 0)
+	{
+		return GTDSpracheErzwungen == 1;
+	}
+	return EnglischHier();
+}
+
+bool TDSprache::EnglischHier()
 {
 	// Testschalter: -TDSprache=en oder -TDSprache=de auf der Kommandozeile
 	static int32 Vorgabe = -1;

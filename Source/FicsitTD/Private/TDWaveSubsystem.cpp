@@ -11,6 +11,7 @@
 #include "NavModifierComponent.h"
 #include "NavAreas/NavArea_Null.h"
 #include "TDSprache.h"
+#include "TDChat.h"
 #include "TDSicherheitsnetz.h"
 #include "TDKernplatz.h"
 #include "TDLaufProtokoll.h"
@@ -1353,12 +1354,12 @@ void UTDWaveSubsystem::PruefeVersorgung() const
 	}
 	if (Tuerme == 0)
 	{
-		Ansage(TDT(TEXT("Versorgung: noch kein Turm gebaut!"), TEXT("Supply: no turret built yet!")));
+		Ansage(TD_ZWEI(TDT(TEXT("Versorgung: noch kein Turm gebaut!"), TEXT("Supply: no turret built yet!"))));
 		return;
 	}
 	if (OhneMunition.Num() + OhneStrom.Num() + OhneRezept.Num() == 0)
 	{
-		Ansage(TDF(TEXT("Versorgung: alle %d Türme haben Munition und Strom."), TEXT("Supply: all %d turrets have ammo and power."), Tuerme));
+		Ansage(TD_ZWEI(TDF(TEXT("Versorgung: alle %d Türme haben Munition und Strom."), TEXT("Supply: all %d turrets have ammo and power."), Tuerme)));
 		return;
 	}
 	FString Text = TDF(TEXT("Versorgung WARNUNG (%d Türme):"), TEXT("Supply WARNING (%d turrets):"), Tuerme);
@@ -1376,16 +1377,13 @@ bool UTDWaveSubsystem::Sammelzeile() const
 
 void UTDWaveSubsystem::Ansage(const FString& Text) const
 {
-	UE_LOG(LogFicsitTD, Log, TEXT("Ansage: %s"), *Text);
-	if (AFGChatManager* Chat = AFGChatManager::Get(GetWorld()))
-	{
-		FChatMessageStruct Nachricht;
-		Nachricht.MessageText = FText::FromString(Text);
-		Nachricht.MessageType = EFGChatMessageType::CMT_CustomMessage;
-		Nachricht.MessageSender = TDTX(TEXT("Abwehrkern"), TEXT("Defense Core"));
-		Nachricht.MessageSenderColor = FLinearColor(1.f, 0.5f, 0.05f);
-		Chat->BroadcastChatMessage(Nachricht);
-	}
+	Ansage(FTDZwei(Text));
+}
+
+void UTDWaveSubsystem::Ansage(const FTDZwei& Text) const
+{
+	UE_LOG(LogFicsitTD, Log, TEXT("Ansage: %s"), *Text.Hier());
+	TDChat::AnAlle(this, Text, FTDZwei(TEXT("Abwehrkern"), TEXT("Defense Core")), FLinearColor(1.f, 0.5f, 0.05f));
 }
 
 bool UTDWaveSubsystem::StarteKernVerteidigung(ATDDefenseCore* Kern, int32 Wellen, float ErsterCountdown, float Countdown, int32 Stufe)
@@ -1412,7 +1410,7 @@ bool UTDWaveSubsystem::StarteKernVerteidigung(ATDDefenseCore* Kern, int32 Wellen
 		FString Bericht;
 		if (const int32 Weg = RaeumeWaisen(GetWorld(), Kern->GetActorLocation(), 60000.f, Bericht))
 		{
-			Ansage(TDF(TEXT("%d liegengebliebene Wellengegner entfernt (%s)."), TEXT("%d leftover wave enemies removed (%s)."), Weg, *Bericht));
+			Ansage(TD_ZWEI(TDF(TEXT("%d liegengebliebene Wellengegner entfernt (%s)."), TEXT("%d leftover wave enemies removed (%s)."), Weg, *Bericht)));
 		}
 	}
 	const FTDStufe& S = GetStufe(mStufe);
@@ -1435,21 +1433,21 @@ bool UTDWaveSubsystem::StarteKernVerteidigung(ATDDefenseCore* Kern, int32 Wellen
 	}
 	else if (mEndlos)
 	{
-		Ansage(TDF(TEXT("Endlos-Wellen gestartet (%s): Kern %.0f LP, eine Front. Erste Welle in %.0f min, danach alle %.0f min ab Wellenbeginn - mit jeder Welle etwas schneller, nach jeder Bosswelle %.0f min Pause. Anhalten geht nicht: Munition herstellen und Türme versorgen!"),
+		Ansage(TD_ZWEI(TDF(TEXT("Endlos-Wellen gestartet (%s): Kern %.0f LP, eine Front. Erste Welle in %.0f min, danach alle %.0f min ab Wellenbeginn - mit jeder Welle etwas schneller, nach jeder Bosswelle %.0f min Pause. Anhalten geht nicht: Munition herstellen und Türme versorgen!"),
 			TEXT("Endless waves started (%s): Core %.0f HP, one front. First wave in %.0f min, then every %.0f min from wave start - a little faster each wave, %.0f min break after every boss wave. No pausing: produce ammo and keep your turrets supplied!"),
-			*StufenText, S.KernLP, mCountdown / 60.f, mZwischenCountdown / 60.f, TDBalance::Wert(TEXT("Endlos.BossPause"), 300.f) / 60.f));
+			*StufenText, S.KernLP, mCountdown / 60.f, mZwischenCountdown / 60.f, TDBalance::Wert(TEXT("Endlos.BossPause"), 300.f) / 60.f)));
 	}
 	else if (mManuell)
 	{
-		Ansage(TDF(TEXT("Einsatz gestartet (%s): %s, Kern %.0f LP. Bauen ohne Zeitdruck - die Welle startest du am Kern (E) mit \"Welle starten\"."),
+		Ansage(TD_ZWEI(TDF(TEXT("Einsatz gestartet (%s): %s, Kern %.0f LP. Bauen ohne Zeitdruck - die Welle startest du am Kern (E) mit \"Welle starten\"."),
 			TEXT("Operation started (%s): %s, Core %.0f HP. Build without time pressure - start the wave at the Core (E) with \"Start wave\"."),
-			*StufenText, *WellenText, S.KernLP));
+			*StufenText, *WellenText, S.KernLP)));
 	}
 	else
 	{
-		Ansage(TDF(TEXT("Kern-Verteidigung gestartet (%s): %s, Kern %.0f LP. Erste Welle in %.0f min, danach alle %.0f min Aufbau. Munitions-Produktion aufbauen und Türme versorgen! (Sofort: am Kern \"Welle starten\")"),
+		Ansage(TD_ZWEI(TDF(TEXT("Kern-Verteidigung gestartet (%s): %s, Kern %.0f LP. Erste Welle in %.0f min, danach alle %.0f min Aufbau. Munitions-Produktion aufbauen und Türme versorgen! (Sofort: am Kern \"Welle starten\")"),
 			TEXT("Core defense started (%s): %s, Core %.0f HP. First wave in %.0f min, then %.0f min build time each. Set up ammo production and supply your turrets! (Now: \"Start wave\" at the Core)"),
-			*StufenText, *WellenText, S.KernLP, mCountdown / 60.f, mZwischenCountdown / 60.f));
+			*StufenText, *WellenText, S.KernLP, mCountdown / 60.f, mZwischenCountdown / 60.f)));
 	}
 	for (const FString& Zeile : GetFrontenText(Kern))
 	{
@@ -1457,11 +1455,11 @@ bool UTDWaveSubsystem::StarteKernVerteidigung(ATDDefenseCore* Kern, int32 Wellen
 	}
 	if (mGueltigeRichtungen > 0 && mGueltigeRichtungen < S.FrontenStart)
 	{
-		Ansage(TDF(TEXT("Nur %d begehbare Richtung(en): leichter, aber eng. Wegvorschau: /td kern wege"), TEXT("Only %d passable direction(s): easier, but tight. Path preview: /td kern wege"), mGueltigeRichtungen));
+		Ansage(TD_ZWEI(TDF(TEXT("Nur %d begehbare Richtung(en): leichter, aber eng. Wegvorschau: /td kern wege"), TEXT("Only %d passable direction(s): easier, but tight. Path preview: /td kern wege"), mGueltigeRichtungen)));
 	}
 	else
 	{
-		Ansage(TDT(TEXT("Wegvorschau der Gegner: /td kern wege"), TEXT("Enemy path preview: /td kern wege")));
+		Ansage(TD_ZWEI(TDT(TEXT("Wegvorschau der Gegner: /td kern wege"), TEXT("Enemy path preview: /td kern wege"))));
 	}
 	MarkiereFronten();
 	if (mGueltigeRichtungen == 0)
@@ -1485,7 +1483,7 @@ void UTDWaveSubsystem::PruefeFrontenNach()
 	if (mGueltigeRichtungen > 0)
 	{
 		GetWorld()->GetTimerManager().ClearTimer(mFrontenNachTimer);
-		Ansage(TDF(TEXT("Wege geprüft: die erste Welle kommt aus %s. Markierung auf Karte und Kompass ist aktualisiert."), TEXT("Paths checked: the first wave comes from %s. The marker on map and compass is updated."), *FrontName(0)));
+		Ansage(TD_ZWEI(TDF(TEXT("Wege geprüft: die erste Welle kommt aus %s. Markierung auf Karte und Kompass ist aktualisiert."), TEXT("Paths checked: the first wave comes from %s. The marker on map and compass is updated."), *FrontName(0))));
 		SpeichereLauf();
 		MarkiereFronten();
 	}
@@ -1539,14 +1537,14 @@ bool UTDWaveSubsystem::SpringeZuWelle(int32 N)
 	mWelle = N - 1;
 	SpeichereLauf();
 	const FString BelohnText = Belohnt > 0 ? TDF(TEXT(", Belohnung für %d übersprungene Wellen gutgeschrieben"), TEXT(", reward for %d skipped waves credited"), Belohnt) : FString();
-	Ansage(TDF(TEXT("Test: nächste Welle ist %d (%d Front(en))%s."), TEXT("Test: next wave is %d (%d front(s))%s."), N, AktiveFrontenFuer(N), *BelohnText));
+	Ansage(TD_ZWEI(TDF(TEXT("Test: nächste Welle ist %d (%d Front(en))%s."), TEXT("Test: next wave is %d (%d front(s))%s."), N, AktiveFrontenFuer(N), *BelohnText)));
 	if (AktiveFrontenFuer(N) > AktiveFrontenFuer(FMath::Max(1, N - 1)))
 	{
-		Ansage(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), N, *FrontName(AktiveFrontenFuer(N) - 1)));
+		Ansage(TD_ZWEI(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), N, *FrontName(AktiveFrontenFuer(N) - 1))));
 	}
 	if (N % 10 == 0)
 	{
-		Ansage(TDF(TEXT("WARNUNG: Welle %d ist ein BOSSKAMPF."), TEXT("WARNING: Wave %d is a BOSS FIGHT."), N));
+		Ansage(TD_ZWEI(TDF(TEXT("WARNUNG: Welle %d ist ein BOSSKAMPF."), TEXT("WARNING: Wave %d is a BOSS FIGHT."), N)));
 	}
 	MarkiereFronten();
 	return true;
@@ -1628,7 +1626,7 @@ void UTDWaveSubsystem::SetzeLaufFort(ATDDefenseCore* Kern)
 		FString Bericht;
 		if (const int32 Weg = RaeumeWaisen(GetWorld(), Kern->GetActorLocation(), 60000.f, Bericht))
 		{
-			Ansage(TDF(TEXT("%d liegengebliebene Wellengegner aus dem Spielstand entfernt (%s)."), TEXT("%d leftover wave enemies removed from the save (%s)."), Weg, *Bericht));
+			Ansage(TD_ZWEI(TDF(TEXT("%d liegengebliebene Wellengegner aus dem Spielstand entfernt (%s)."), TEXT("%d leftover wave enemies removed from the save (%s)."), Weg, *Bericht)));
 		}
 	}
 	// 0.12-dev (Marius 15.11.: gemuetlich): eine Bohrung wird nach dem Laden nicht fortgesetzt - sie endet ohne Strafe
@@ -1644,8 +1642,8 @@ void UTDWaveSubsystem::SetzeLaufFort(ATDDefenseCore* Kern)
 		{
 			if (UTDWaveSubsystem* S = Weak.Get())
 			{
-				S->Ansage(TDT(TEXT("Die Bohrung von vor dem Speichern ist beendet - ohne Strafe. Starte sie am Kern neu, wenn du willst."),
-					TEXT("The drilling from before saving has ended - no penalty. Restart it at the Core if you like.")));
+				S->Ansage(TD_ZWEI(TDT(TEXT("Die Bohrung von vor dem Speichern ist beendet - ohne Strafe. Starte sie am Kern neu, wenn du willst."),
+					TEXT("The drilling from before saving has ended - no penalty. Restart it at the Core if you like."))));
 			}
 		}), 5.f, false);
 		return;
@@ -1694,7 +1692,7 @@ void UTDWaveSubsystem::SetzeLaufFort(ATDDefenseCore* Kern)
 	{
 		if (UTDWaveSubsystem* S = Weak.Get())
 		{
-			S->Ansage(TDF(TEXT("Kern-Verteidigung fortgesetzt: Welle %d in %.0f s."), TEXT("Core defense resumed: wave %d in %.0f s."), S->mWelle + 1, S->mCountdown));
+			S->Ansage(TD_ZWEI(TDF(TEXT("Kern-Verteidigung fortgesetzt: Welle %d in %.0f s."), TEXT("Core defense resumed: wave %d in %.0f s."), S->mWelle + 1, S->mCountdown)));
 			S->MarkiereFronten();
 		}
 	}), 5.f, false);
@@ -2809,7 +2807,7 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 		SucheFronten(Mitte);
 		if (mGueltigeRichtungen > 0)
 		{
-			Ansage(TDF(TEXT("Fronten neu bestimmt (%d Richtungen begehbar): /td kern fronten"), TEXT("Fronts redetermined (%d directions passable): /td kern fronten"), mGueltigeRichtungen));
+			Ansage(TD_ZWEI(TDF(TEXT("Fronten neu bestimmt (%d Richtungen begehbar): /td kern fronten"), TEXT("Fronts redetermined (%d directions passable): /td kern fronten"), mGueltigeRichtungen)));
 			SpeichereLauf();
 			MarkiereFronten();
 		}
@@ -2975,11 +2973,11 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 		const int32 Ph = PhaseVon(Nummer);
 		if (Ph < KernPhasenAnzahl)
 		{
-			Ansage(FString::Printf(TEXT("PHASE %d: %s - %s"), Ph + 1, *PhasenName(Ph), *PhasenBeschreibung(Ph)));
+			Ansage(TD_ZWEI(FString::Printf(TEXT("PHASE %d: %s - %s"), Ph + 1, *PhasenName(Ph), *PhasenBeschreibung(Ph))));
 		}
 		else if (Nummer == 51 || Ph == KernPhasenAnzahl)
 		{
-			Ansage(TDT(TEXT("ENDLOS: Alle Arten im Mix, alle 10 Wellen ein Boss. Wie weit kommst du?"), TEXT("ENDLESS: All species mixed, a boss every 10 waves. How far can you go?")));
+			Ansage(TD_ZWEI(TDT(TEXT("ENDLOS: Alle Arten im Mix, alle 10 Wellen ein Boss. Wie weit kommst du?"), TEXT("ENDLESS: All species mixed, a boss every 10 waves. How far can you go?"))));
 		}
 	}
 	mWellenZeit = 0.f;
@@ -2991,13 +2989,13 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 		const FString ArtText = WellenArtName(Art);
 		const FString EliteText = mElites > 0 ? TDF(TEXT(", davon %d Elite"), TEXT(", %d of them Elite"), mElites) : FString();
 		const FString TippText = TDT(TEXT("Tipp: "), TEXT("Tip: ")) + TippFuer(Nummer);
-		Ansage(TDF(TEXT("WELLE %d%s (%s): %d Gegner%s aus %s, %.0f m entfernt.%s %s"), TEXT("WAVE %d%s (%s): %d enemies%s from %s, %.0f m away.%s %s"), Nummer,
-			*GesamtText, *ArtText, Gespawnt, *EliteText, *mRichtungen, Abstand / 100.f, *Boss, *TippText));
+		Ansage(TD_ZWEI(TDF(TEXT("WELLE %d%s (%s): %d Gegner%s aus %s, %.0f m entfernt.%s %s"), TEXT("WAVE %d%s (%s): %d enemies%s from %s, %.0f m away.%s %s"), Nummer,
+			*GesamtText, *ArtText, Gespawnt, *EliteText, *mRichtungen, Abstand / 100.f, *Boss, *TippText)));
 	}
 	else
 	{
 		// Hart/Albtraum: nur Richtung und Anzahl
-		Ansage(TDF(TEXT("WELLE %d%s: %d Gegner aus %s.%s"), TEXT("WAVE %d%s: %d enemies from %s.%s"), Nummer, *GesamtText, Gespawnt, *mRichtungen, *Boss));
+		Ansage(TD_ZWEI(TDF(TEXT("WELLE %d%s: %d Gegner aus %s.%s"), TEXT("WAVE %d%s: %d enemies from %s.%s"), Nummer, *GesamtText, Gespawnt, *mRichtungen, *Boss)));
 	}
 }
 
@@ -3039,28 +3037,34 @@ void UTDWaveSubsystem::WelleAusgewertet(float Anteil, bool bVerloren)
 		}
 	}
 	// Abschuesse je Turm in dieser Welle, beste drei nennen
-	TArray<TPair<FString, int32>> Bilanz;
+	// 0.14 (E5): die Tuerme selbst merken - ihr Name wird je Sprachfassung gebaut (die Zeile geht an alle Spieler)
+	TArray<TPair<const ATDTurretBase*, int32>> Bilanz;
 	for (TActorIterator<ATDTurretBase> It(GetWorld()); It; ++It)
 	{
 		const int32* Vorher = mKillsBeiStart.Find(*It);
 		const int32 Neu = It->GetKills() - (Vorher ? *Vorher : 0);
 		if (Neu > 0)
 		{
-			Bilanz.Add({ It->GetTurmAnzeige(), Neu });
+			Bilanz.Add({ *It, Neu });
 		}
 	}
-	Bilanz.Sort([](const TPair<FString, int32>& A, const TPair<FString, int32>& B) { return A.Value > B.Value; });
+	Bilanz.Sort([](const TPair<const ATDTurretBase*, int32>& A, const TPair<const ATDTurretBase*, int32>& B) { return A.Value > B.Value; });
 	// G2: Trefferbilanz aller Tuerme dieser Welle ins Log
 	for (TActorIterator<ATDTurretBase> It(GetWorld()); It; ++It)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Bilanz Welle %d: %s"), mWelle, *It->BilanzText(mWellenZeit));
 	}
-	FString Beste;
-	for (int32 i = 0; i < FMath::Min(3, Bilanz.Num()); ++i)
+	auto BesteBau = [&]() -> FString
 	{
-		Beste += FString::Printf(TEXT("%s%s %d"), i ? TEXT(", ") : TEXT(""), *Bilanz[i].Key, Bilanz[i].Value);
-	}
-	const FString BesteText = Beste.IsEmpty() ? FString() : TDF(TEXT(" Beste Türme: %s."), TEXT(" Best turrets: %s."), *Beste);
+		FString Beste;
+		for (int32 i = 0; i < FMath::Min(3, Bilanz.Num()); ++i)
+		{
+			Beste += FString::Printf(TEXT("%s%s %d"), i ? TEXT(", ") : TEXT(""), *Bilanz[i].Key->GetTurmAnzeige(), Bilanz[i].Value);
+		}
+		return Beste.IsEmpty() ? FString() : TDF(TEXT(" Beste Türme: %s."), TEXT(" Best turrets: %s."), *Beste);
+	};
+	const FTDZwei BesteZwei = TDSprache::Zwei(BesteBau);
+	const FString BesteText = BesteBau();
 	if (bVerloren)
 	{
 		MeldeMetrik(Anteil);
@@ -3068,6 +3072,7 @@ void UTDWaveSubsystem::WelleAusgewertet(float Anteil, bool bVerloren)
 	}
 	// 0.9.6 P1 (Analyse-Spieler 12.11.): eigene Zeile fuer den Spieler, damit man seinen Anteil an der Welle sieht
 	FString SpielerText;
+	FTDZwei SpielerZwei;
 	if (UTDPionier* Pionier = UTDPionier::Get(this))
 	{
 		float TurmSchaden = 0.f;
@@ -3076,9 +3081,11 @@ void UTDWaveSubsystem::WelleAusgewertet(float Anteil, bool bVerloren)
 			TurmSchaden += It->GetBilanz().Schaden;
 		}
 		SpielerText = Pionier->WellenZeile(TurmSchaden);
+		// WellenZeile rechnet nur den Anteil neu aus (immer derselbe Wert) - mehrfach aufrufen aendert nichts
+		SpielerZwei = TD_ZWEI(Pionier->WellenZeile(TurmSchaden));
 	}
 	// 16.11. (Nachpruefung N4): ein Ueberlauf ist nicht "abgewehrt"
-	mLetzteWellenZeile = (BesteText + SpielerText).TrimStart();
+	mLetzteWellenZeile = FTDZwei((BesteZwei.De + SpielerZwei.De).TrimStart(), (BesteZwei.En + SpielerZwei.En).TrimStart());
 	if (!mLetzterUeberlauf && Sammelzeile())
 	{
 		// 17.11. (Marius: Chatflut reduzieren): die Einsatz-Sammelzeile nennt Lohn, Kern und diese Bilanz in einer Zeile
@@ -3086,13 +3093,14 @@ void UTDWaveSubsystem::WelleAusgewertet(float Anteil, bool bVerloren)
 	}
 	else if (mLetzterUeberlauf)
 	{
-		Ansage(TDF(TEXT("Welle %d läuft über: Die Zeit ist um, die Reste bleiben im Feld, die nächste Welle kommt obendrauf. Kern bei %.0f %%.%s%s"),
-			TEXT("Wave %d overflows: time is up, the rest stays in the field and the next wave comes on top. Core at %.0f %%.%s%s"), mWelle, Anteil, *BesteText, *SpielerText));
+		Ansage(TD_ZWEI(TDF(TEXT("Welle %d läuft über: Die Zeit ist um, die Reste bleiben im Feld, die nächste Welle kommt obendrauf. Kern bei %.0f %%.%s%s"),
+			TEXT("Wave %d overflows: time is up, the rest stays in the field and the next wave comes on top. Core at %.0f %%.%s%s"), mWelle, Anteil,
+			*(TDSprache::Englisch() ? BesteZwei.En : BesteZwei.De), *(TDSprache::Englisch() ? SpielerZwei.En : SpielerZwei.De))));
 	}
 	else
 	{
-		Ansage(TDF(TEXT("Welle %d abgewehrt: %d Gegner in %.0f s, Kern bei %.0f %%.%s%s"), TEXT("Wave %d repelled: %d enemies in %.0f s, Core at %.0f %%.%s%s"), mWelle, mWellenGroesse, mWellenZeit, Anteil,
-			*BesteText, *SpielerText));
+		Ansage(TD_ZWEI(TDF(TEXT("Welle %d abgewehrt: %d Gegner in %.0f s, Kern bei %.0f %%.%s%s"), TEXT("Wave %d repelled: %d enemies in %.0f s, Core at %.0f %%.%s%s"), mWelle, mWellenGroesse, mWellenZeit, Anteil,
+			*(TDSprache::Englisch() ? BesteZwei.En : BesteZwei.De), *(TDSprache::Englisch() ? SpielerZwei.En : SpielerZwei.De))));
 	}
 	MeldeMetrik(Anteil);
 }
@@ -3324,7 +3332,7 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 				if (Z.IstGesperrt() && Z.bBau)
 				{
 					TDNetz::Melde(TDNetz::EArt::Abriegelung);
-					Ansage(KernZugangText(Z));
+					Ansage(TD_ZWEI(KernZugangText(Z)));
 					MarkiereSperrstelle(true);
 				}
 			}
@@ -3476,8 +3484,8 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 			}
 			if (Vorher > Marke && mCountdown <= Marke)
 			{
-				Ansage(Marke >= 120.f ? TDF(TEXT("Welle %d in %.0f Minuten."), TEXT("Wave %d in %.0f minutes."), mWelle + 1, Marke / 60.f)
-					: TDF(TEXT("Welle %d in %.0f Sekunden."), TEXT("Wave %d in %.0f seconds."), mWelle + 1, Marke));
+				Ansage(TD_ZWEI(Marke >= 120.f ? TDF(TEXT("Welle %d in %.0f Minuten."), TEXT("Wave %d in %.0f minutes."), mWelle + 1, Marke / 60.f)
+					: TDF(TEXT("Welle %d in %.0f Sekunden."), TEXT("Wave %d in %.0f seconds."), mWelle + 1, Marke)));
 				if (Marke == 60.f)
 				{
 					PruefeVersorgung();
@@ -3687,8 +3695,8 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 		{
 			Wertung = Einsatz->WerteEinsatzAus(true, mWelle, Anteil);
 		}
-		Ansage(TDF(TEXT("SIEG! Alle %d Wellen abgewehrt, Kern bei %.0f %%. %s Im Kern-Menü: Einsatz beenden."),
-			TEXT("VICTORY! All %d waves repelled, Core at %.0f %%. %s In the Core menu: end the operation."), mWellenGesamt, Anteil, *Wertung));
+		Ansage(TD_ZWEI(TDF(TEXT("SIEG! Alle %d Wellen abgewehrt, Kern bei %.0f %%. %s Im Kern-Menü: Einsatz beenden."),
+			TEXT("VICTORY! All %d waves repelled, Core at %.0f %%. %s In the Core menu: end the operation."), mWellenGesamt, Anteil, *Wertung)));
 		return;
 	}
 	mLauf = ETDLauf::Aufbau;
@@ -3730,27 +3738,27 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 	}
 	// 17.11. (Chatflut): der Bauhinweis nur in den ersten drei Wellen, danach weiss man es
 	if (!Sammelzeile() || mWelle <= 3)
-	Ansage(mManuell ? TDT(TEXT("Bauen, so lange du willst - nächste Welle am Kern (E) mit \"Welle starten\"."), TEXT("Build as long as you like - next wave at the Core (E) with \"Start wave\"."))
+	Ansage(TD_ZWEI(mManuell ? TDT(TEXT("Bauen, so lange du willst - nächste Welle am Kern (E) mit \"Welle starten\"."), TEXT("Build as long as you like - next wave at the Core (E) with \"Start wave\"."))
 		: TDF(TEXT("Nächste Welle in %d:%02d min (sofort: am Kern \"Welle starten\")."), TEXT("Next wave in %d:%02d min (now: \"Start wave\" at the Core)."),
-			FMath::FloorToInt(mCountdown / 60.f), FMath::FloorToInt(mCountdown) % 60));
+			FMath::FloorToInt(mCountdown / 60.f), FMath::FloorToInt(mCountdown) % 60)));
 	const int32 Jetzt = AktiveFrontenFuer(mWelle);
 	const int32 Danach = AktiveFrontenFuer(mWelle + 1);
 	for (int32 i = Jetzt; i < Danach; ++i)
 	{
-		Ansage(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), mWelle + 1, *FrontName(i)));
+		Ansage(TD_ZWEI(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), mWelle + 1, *FrontName(i))));
 	}
 	if ((mWelle + 1) % 10 == 0)
 	{
-		Ansage(mBohrung ? TDF(TEXT("WARNUNG: Welle %d ist ein BOSSKAMPF (%s). Verteidigung bündeln."), TEXT("WARNING: Wave %d is a BOSS FIGHT (%s). Concentrate your defense."), mWelle + 1,
+		Ansage(TD_ZWEI(mBohrung ? TDF(TEXT("WARNUNG: Welle %d ist ein BOSSKAMPF (%s). Verteidigung bündeln."), TEXT("WARNING: Wave %d is a BOSS FIGHT (%s). Concentrate your defense."), mWelle + 1,
 			*PhasenBossName(((mWelle + 1) / 10 - 1) % KernPhasenAnzahl)) :
 			TDF(TEXT("WARNUNG: Welle %d ist ein BOSSKAMPF (%s). Verteidigung bündeln - danach gibt es Extra-Coupons."), TEXT("WARNING: Wave %d is a BOSS FIGHT (%s). Concentrate your defense - extra Coupons afterwards."), mWelle + 1,
-			*PhasenBossName(((mWelle + 1) / 10 - 1) % KernPhasenAnzahl)));
+			*PhasenBossName(((mWelle + 1) / 10 - 1) % KernPhasenAnzahl))));
 	}
 	// Wellen-Progression: zur Mitte einer Phase die naechste Familie ankuendigen, damit man Fabrik und Forschung vorbereitet
 	const int32 NaechstePhase = PhaseVon(mWelle + 1) + 1;
 	if ((mWelle + 1) % 10 == 5 && NaechstePhase < KernPhasenAnzahl && (mWellenGesamt <= 0 || NaechstePhase * 10 < mWellenGesamt))
 	{
-		Ansage(PhasenVorwarnung(NaechstePhase));
+		Ansage(TD_ZWEI(PhasenVorwarnung(NaechstePhase)));
 	}
 	MarkiereFronten();
 }
@@ -4458,7 +4466,7 @@ void UTDWaveSubsystem::Tick(float DeltaTime)
 			mBossPuls = 0.f;
 			if (mBossBalken)
 			{
-				Ansage(TDF(TEXT("BOSS BESIEGT: %s!"), TEXT("BOSS DEFEATED: %s!"), *mBossName));
+				Ansage(TD_ZWEI(TDF(TEXT("BOSS BESIEGT: %s!"), TEXT("BOSS DEFEATED: %s!"), *mBossName)));
 			}
 			EntferneBossBalken();
 		}
@@ -5155,7 +5163,7 @@ void UTDWaveSubsystem::StressTick()
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Stresstest %d Gegner (%s): %d gespawnt in %.0f ms an %s"), N, *mStressArt, mStressGegner.Num(), SpawnMs, *FrontText(mFronten, 0, true));
 	MeldeKreaturen(FString::Printf(TEXT("Stresstest %d Gegner, Start"), N));
-	Ansage(TDF(TEXT("Stresstest Stufe %d/%d: %d Gegner (Spawn %.0f ms), Messung %.0f s ..."), TEXT("Stress test stage %d/%d: %d enemies (spawn %.0f ms), measuring %.0f s ..."), mStressIndex + 1, mStressStufen.Num(), mStressGegner.Num(), SpawnMs, mStressSekunden));
+	Ansage(TD_ZWEI(TDF(TEXT("Stresstest Stufe %d/%d: %d Gegner (Spawn %.0f ms), Messung %.0f s ..."), TEXT("Stress test stage %d/%d: %d enemies (spawn %.0f ms), measuring %.0f s ..."), mStressIndex + 1, mStressStufen.Num(), mStressGegner.Num(), SpawnMs, mStressSekunden)));
 	StarteBildMessung();
 	mStressPhase = 1;
 	mStressEnde = FPlatformTime::Seconds() + mStressSekunden;
@@ -5240,14 +5248,14 @@ void UTDWaveSubsystem::SpawneFlieger(int32 Nummer)
 	if (Voegel > 0 && !mFliegerAngesagt)
 	{
 		mFliegerAngesagt = true;
-		Ansage(TDT(TEXT("FLIEGER! Ein Vogelschwarm greift den Kern aus der Luft an. Bodentürme treffen ihn nicht – der Himmelsturm und deine Handwaffen schon."),
-			TEXT("FLYERS! A flock of birds attacks the Core from the air. Ground turrets can't hit it – the Sky Tower and your hand weapons can.")));
+		Ansage(TD_ZWEI(TDT(TEXT("FLIEGER! Ein Vogelschwarm greift den Kern aus der Luft an. Bodentürme treffen ihn nicht – der Himmelsturm und deine Handwaffen schon."),
+			TEXT("FLYERS! A flock of birds attacks the Core from the air. Ground turrets can't hit it – the Sky Tower and your hand weapons can."))));
 	}
 	if (Mantas > 0 && !mMantaAngesagt)
 	{
 		mMantaAngesagt = true;
-		Ansage(TDT(TEXT("MANTAS! Sie kreisen über dem Kern und spucken Säure. Sie halten viel aus – stell mehrere Himmelstürme in Kernnähe."),
-			TEXT("MANTAS! They circle above the Core and spit acid. They can take a lot – place several Sky Towers near the Core.")));
+		Ansage(TD_ZWEI(TDT(TEXT("MANTAS! Sie kreisen über dem Kern und spucken Säure. Sie halten viel aus – stell mehrere Himmelstürme in Kernnähe."),
+			TEXT("MANTAS! They circle above the Core and spit acid. They can take a lot – place several Sky Towers near the Core."))));
 	}
 }
 

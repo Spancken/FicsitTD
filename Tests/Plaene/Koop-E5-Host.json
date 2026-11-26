@@ -1,0 +1,370 @@
+{
+  "Name": "Koop-E5-Host",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E5, Testfenster 4): Host-Plan fuer Starte-Koop.ps1 -OhneModPruefung -HostPlan Koop-E5-Host -ClientPlan Koop-E5-Client -SpracheClient en (Host Deutsch, Mitspieler Englisch). Belegt die Koop-Spielregeln auf dem Server: Depot am Kern (Lohn bleibt am Kern, Abheben und Kauf des Mitspielers senken es), Talente je Spieler bei gemeinsamen Punkten, Waffenschaden durch die Spielerzahl, Bereit-Abfrage (die Meldung des Mitspielers startet nicht, erst die des Hosts), Uebersteuern durch den Host in Welle 12, Chatzeilen auf Deutsch. Der Plan setzt Depot und Talente des Hosts zu Beginn auf feste Werte, damit beide Berichte mit Sollwerten pruefen koennen.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 26,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Host: richtige Mod-Version geladen"
+    },
+    {
+      "_Hinweis": "im Spielstand ist Freies Bauen an (Befund Testfenster 3)",
+      "befehl": "td einsatz frei aus"
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Host: Kern steht nach dem Laden"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 0,
+      "text": "Host: dieser Rechner ist kein Mitspieler"
+    },
+    {
+      "talente": {
+        "Schuetze": 0,
+        "Kommandant": 0,
+        "Techniker": 0,
+        "Jaeger": 0
+      }
+    },
+    {
+      "talentpunkte": 3
+    },
+    {
+      "depot": {
+        "coupons": 60,
+        "festplatten": 4
+      }
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TalentPunkte",
+      "min": 3,
+      "text": "Host: Talentpunkte des Trupps"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "soll": 60,
+      "text": "Host: Depot am Kern gesetzt"
+    },
+    {
+      "warteBis": "Mitspieler",
+      "max": 240
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Spieler",
+      "soll": 2,
+      "text": "Host: zwei Spieler verbunden"
+    },
+    {
+      "warte": 20
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Zustand: Sammlung fuer Mitspieler an",
+      "min": 1,
+      "text": "Host: Sammlung fuer den Mitspieler laeuft"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "spielt auf Englisch",
+      "min": 1,
+      "text": "Host: der Mitspieler hat seine Sprache gemeldet"
+    },
+    {
+      "fernruf": "TalentLernen",
+      "zweig": 2
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "TalentLernen",
+      "ok": true,
+      "enthaelt": "Techniker",
+      "text": "Host: Talent gelernt, Antwort auf Deutsch"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TalentStufe",
+      "zweig": 2,
+      "soll": 1,
+      "text": "Host: Techniker 1"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "TruppStufe",
+      "zweig": 0,
+      "soll": 1,
+      "zeit": 240
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TalentStufe",
+      "zweig": 0,
+      "soll": 0,
+      "text": "Host: eigener Schuetze bleibt 0 - der Mitspieler hat fuer sich gelernt"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TruppStufe",
+      "zweig": 0,
+      "soll": 1,
+      "text": "Host: der Trupp hat Schuetze 1 (Talent des Mitspielers)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Pionier: Talent Schuetze Stufe 1",
+      "min": 1,
+      "text": "Host: Talent des Mitspielers auf dem Server gelernt"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "max": 50,
+      "zeit": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "hebt 10 Coupons ab",
+      "min": 1,
+      "text": "Host: Mitspieler hebt 10 Coupons aus dem Depot ab"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 36,
+      "text": "Host: nichts davon im Inventar des Hosts (36 Coupons bekam er beim Laden, allein, aus dem Spielstand)"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "max": 49,
+      "zeit": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "aus dem Depot (",
+      "min": 1,
+      "text": "Host: Kauf des Mitspielers zahlt aus dem Depot"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Kontingent",
+      "key": "Bolzenturm",
+      "min": 5,
+      "text": "Host: Kontingent Bolzenturm um eins gewachsen (Kauf des Mitspielers)"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "DepotFP",
+      "soll": 0,
+      "zeit": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Festplatten ab",
+      "min": 1,
+      "text": "Host: Mitspieler hebt die Festplatten ab"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "BereitZahl",
+      "soll": 1,
+      "zeit": 240
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "meldet sich bereit (1 von 2)",
+      "min": 1,
+      "text": "Host: Bereit-Meldung des Mitspielers"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: WelleErzwingen von",
+      "min": 1,
+      "text": "Host: der Versuch des Mitspielers, sofort zu starten, kam an (und wurde abgelehnt)"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Host: die Meldung des Mitspielers allein startet die Welle nicht"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "ist bereit für die nächste Welle",
+      "nicht": "is ready for the next wave",
+      "text": "Host: Bereit-Zeile im Chat auf Deutsch"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "KoopE5_01_Host_KernMenue_Bereit"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "fernruf": "WelleStarten"
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "WelleStarten",
+      "ok": true,
+      "enthaelt": "Alle bereit",
+      "text": "Host: mit der Meldung des Hosts sind alle bereit"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 11,
+      "text": "Host: Welle 11 laeuft"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "Spieler sind bereit",
+      "nicht": "players are ready",
+      "text": "Host: Startzeile im Chat auf Deutsch"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "BereitZahl",
+      "soll": 0,
+      "text": "Host: Bereit-Meldungen nach dem Start geleert"
+    },
+    {
+      "_Hinweis": "die Gegner muessen gespawnt sein",
+      "warte": 12
+    },
+    {
+      "spielertreffer": 50
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "geteilt durch 2 Spieler",
+      "min": 1,
+      "text": "Host: Waffenschaden durch die Spielerzahl geteilt"
+    },
+    {
+      "foto": "KoopE5_02_Host_in_Welle11"
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 600
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "welle": 11,
+      "text": "Host: Welle 11 mit Mitspieler abgewehrt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "(Depot ",
+      "min": 1,
+      "text": "Host: Wellenlohn geht ins Depot (Sammelzeile)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 36,
+      "text": "Host: kein Wellenlohn im Inventar des Hosts (weiter die 36 vom Laden)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "min": 30,
+      "text": "Host: Depot nach dem Wellenlohn"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "Welle 11 geschafft",
+      "nicht": "Wave 11 done",
+      "text": "Host: Wellenzeile im Chat auf Deutsch"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "BereitZahl",
+      "soll": 0,
+      "text": "Host: niemand ist bereit"
+    },
+    {
+      "warte": 12
+    },
+    {
+      "fernruf": "WelleErzwingen"
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "WelleErzwingen",
+      "ok": true,
+      "text": "Host: sofort gestartet, ohne Bereit-Meldungen"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 12,
+      "text": "Host: Welle 12 laeuft"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "Der Host startet die Welle sofort",
+      "text": "Host: Zeile zum Uebersteuern auf Deutsch"
+    },
+    {
+      "_Hinweis": "Welle 12 laeuft aus; ob sie haelt, ist hier nicht die Frage (6 Tuerme, Kern unter 80 %)",
+      "warteBis": "WelleVorbei",
+      "max": 420
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "BauregelVerstoesse",
+      "soll": 0,
+      "text": "Host: kein Bau trotz Bauregel entstanden"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Client-Schutz:",
+      "min": 0,
+      "max": 0,
+      "text": "Host: der Client-Schutz greift auf dem Host nie"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Host: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

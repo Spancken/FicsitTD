@@ -302,7 +302,7 @@ void UTDWaveSubsystem::BohrWelleBeendet(float KernAnteil)
 			Kern->HealTD(Kern->GetTDMaxHealth() * TDBalance::Wert(TEXT("Forschung.KernNotrep.Anteil"), 0.1f));
 		}
 	}
-	Ansage(TDF(TEXT("Bohrung: Welle %d abgewehrt - %s."), TEXT("Drilling: wave %d repelled - %s."), mWelle, *Text));
+	Ansage(TD_ZWEI(TDF(TEXT("Bohrung: Welle %d abgewehrt - %s."), TEXT("Drilling: wave %d repelled - %s."), mWelle, *Text)));
 }
 
 void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FString& Grund)

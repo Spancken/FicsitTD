@@ -20,6 +20,31 @@ namespace TDNetz
 	FICSITTD_API bool IstHost(const APlayerController* Spieler);
 	/** Zahl der verbundenen Spieler (mindestens 1) */
 	FICSITTD_API int32 SpielerZahl(const UObject* Kontext);
+
+	// ---- 0.14 (E5, Koop-Spielregeln): der handelnde Spieler ----
+	/**
+	 * Der Spieler, in dessen Auftrag die Spiellogik gerade laeuft (Kauf, Abheben, Talent, Treffer). Gesetzt mit FAkteur,
+	 * z. B. in jedem Aufruf des Fernrufs. Ohne Auftrag (Wellenlohn, Takt): der erste Controller, also der Host -
+	 * im Einzelspieler ist das immer derselbe Spieler wie bisher.
+	 */
+	FICSITTD_API APlayerController* Akteur(const UObject* Kontext);
+	/** true, solange ein FAkteur aktiv ist */
+	FICSITTD_API bool HatAkteur();
+	struct FICSITTD_API FAkteur
+	{
+		explicit FAkteur(APlayerController* Spieler);
+		~FAkteur();
+	private:
+		TWeakObjectPtr<APlayerController> mAlt;
+		bool mAltGesetzt;
+	};
+	/** Dauerhafte Kennung eines Spielers fuer den Spielstand (Plattform-Kennung, sonst der Spielername) */
+	FICSITTD_API FString Kennung(const APlayerController* Spieler);
+	/** Anzeigename eines Spielers ("?" ohne Spielerstatus) */
+	FICSITTD_API FString Name(const APlayerController* Spieler);
+	/** Depot-Regel (Marius 25.11.): Mit mehr als einem Spieler bleibt der Lohn am Kern, jeder hebt ab, was er ausgeben will.
+	 *  Allein wandert er wie bisher gleich ins Inventar. */
+	FICSITTD_API bool DepotModus(const UObject* Kontext);
 }
 
 /** Am Anfang jeder Funktion, die Spielzustand aendert: auf einem Client nichts tun. Argument = Rueckgabewert (leer bei void) */

@@ -20,6 +20,7 @@
 #include "FicsitTDModule.h"
 #include "TDBalance.h"
 #include "TDSprache.h"
+#include "TDChat.h"
 #include "TDShop.h"
 #include "TDAda.h"
 #include "UObject/TextProperty.h"
@@ -588,7 +589,7 @@ void UTDEinsatzSubsystem::SchalteScannerFrei()
 	}
 	if (Neu.Num() > 0)
 	{
-		Melde(TDF(TEXT("Ressourcenscanner (V): jetzt suchbar - %s"), TEXT("Resource Scanner (V): now scannable - %s"), *FString::Join(Neu, TEXT(", "))));
+		Melde(TD_ZWEI(TDF(TEXT("Ressourcenscanner (V): jetzt suchbar - %s"), TEXT("Resource Scanner (V): now scannable - %s"), *FString::Join(Neu, TEXT(", ")))));
 	}
 }
 
@@ -796,14 +797,24 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 		{
 			Teile.Add(FString::Printf(TEXT("%d %s"), Z.Value, *TDAnzeige(Z.Key)));
 		}
-		Melde(TDF(TEXT("Zerstört in dieser Welle: %s. Das Baumaterial liegt im Inventar (oder wartet am Kern) - Kontingent ist wieder frei."),
-			TEXT("Destroyed this wave: %s. The building materials are in your inventory (or waiting at the Core) - the quota is free again."), *FString::Join(Teile, TEXT(", "))));
+		Melde(TD_ZWEI(TDF(TEXT("Zerstört in dieser Welle: %s. Das Baumaterial liegt im Inventar (oder wartet am Kern) - Kontingent ist wieder frei."),
+			TEXT("Destroyed this wave: %s. The building materials are in your inventory (or waiting at the Core) - the quota is free again."), *FString::Join(Teile, TEXT(", ")))));
 		mZerstoert.Reset();
 	}
-	Melde(TDF(TEXT("+%d FICSIT-Coupons%s (Konto %d Coupons%s). Ausgeben im Kern-Menü (E am Kern)."),
+	const bool bDepot = TDNetz::DepotModus(this);
+	if (bDepot)
+	{
+		Melde(TD_ZWEI(TDF(TEXT("+%d FICSIT-Coupons%s ins Depot am Kern (jetzt %d). Ausgeben oder abheben im Kern-Menü (E am Kern)."),
+			TEXT("+%d FICSIT Coupons%s to the depot at the Core (now %d). Spend or withdraw them in the Core Menu (E at the Core)."), Punkte,
+			Welle % 10 == 0 ? *TDT(TEXT(" inkl. Boss-Bonus"), TEXT(" incl. boss bonus")) : TEXT(""), Kern->mEinsatzPunkte)));
+	}
+	else
+	{
+	Melde(TD_ZWEI(TDF(TEXT("+%d FICSIT-Coupons%s (Konto %d Coupons%s). Ausgeben im Kern-Menü (E am Kern)."),
 		TEXT("+%d FICSIT Coupons%s (balance %d Coupons%s). Spend them in the Core Menu (E at the Core)."), Punkte,
 		Welle % 10 == 0 ? *TDT(TEXT(" inkl. Boss-Bonus"), TEXT(" incl. boss bonus")) : TEXT(""), Konto(),
-		Kern->mEinsatzPunkte > 0 ? *TDF(TEXT(", %d warten am Kern, Inventar voll"), TEXT(", %d waiting at the Core, inventory full"), Kern->mEinsatzPunkte) : TEXT("")));
+		Kern->mEinsatzPunkte > 0 ? *TDF(TEXT(", %d warten am Kern, Inventar voll"), TEXT(", %d waiting at the Core, inventory full"), Kern->mEinsatzPunkte) : TEXT(""))));
+	}
 
 	// Biomasse je Welle fuer den Anfangsstrom (bis Kohle laeuft); 0 = aus
 	if (const int32 Bio = TDBalance::Ganz(TEXT("Einsatz.Biomasse.JeWelle"), 100))
@@ -816,7 +827,7 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 		{
 			// Test 0.53: bei vollem Inventar verfiel die Biomasse, danach fehlte der Strom - jetzt wartet der Rest am Kern
 			const FString Text = GibMaterial({ { Biomasse, Bio } });
-			Melde(TDF(TEXT("Biomasse für die Brenner: %s."), TEXT("Biomass for the burners: %s."), *Text));
+			Melde(TD_ZWEI(TDF(TEXT("Biomasse für die Brenner: %s."), TEXT("Biomass for the burners: %s."), *Text)));
 		}
 	}
 	// Forschungspunkte (Schritt B): je Welle, Bonus bei gutem Kern und nach dem Boss; als Item ins Inventar (MAM-Kosten)
@@ -824,16 +835,24 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 		+ (Welle % 10 == 0 ? TDBalance::Ganz(TEXT("Einsatz.FP.Boss"), 3) : 0);
 	Kern->mFPOffen += FMath::Max(0, FP);
 	const int32 Gegeben = GibOffeneFP();
-	Melde(TDF(TEXT("+%d Festplatten, jetzt %d im Inventar%s. Im MAM für die Forschung einsetzen."),
+	if (bDepot)
+	{
+		Melde(TD_ZWEI(TDF(TEXT("+%d Festplatten ins Depot am Kern (jetzt %d). Abheben im Kern-Menü, im MAM für die Forschung einsetzen."),
+			TEXT("+%d Hard Drives to the depot at the Core (now %d). Withdraw them in the Core Menu, use them for research in the MAM."), FP, Kern->mFPOffen)));
+	}
+	else
+	{
+	Melde(TD_ZWEI(TDF(TEXT("+%d Festplatten, jetzt %d im Inventar%s. Im MAM für die Forschung einsetzen."),
 		TEXT("+%d Hard Drives, now %d in your inventory%s. Use them for research in the MAM."), FP, FPImInventar(),
-		Kern->mFPOffen > 0 ? *TDF(TEXT(" - %d warten, Inventar voll"), TEXT(" - %d waiting, inventory full"), Kern->mFPOffen) : TEXT("")));
+		Kern->mFPOffen > 0 ? *TDF(TEXT(" - %d warten, Inventar voll"), TEXT(" - %d waiting, inventory full"), Kern->mFPOffen) : TEXT(""))));
+	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Welle %d -> %d FP (%d ins Inventar, %d offen)"), Welle, FP, Gegeben, Kern->mFPOffen);
 	// 0.65 (Lauf 04.11.: Kern fiel ohne Gegenmittel von 82 % auf 10 %): Grundreparatur nach jeder Welle
 	{
 		const float Grund = Kern->HealTD(Kern->GetTDMaxHealth() * TDBalance::Wert(TEXT("Kern.Grundreparatur"), 0.05f));
 		if (Grund > 0.f)
 		{
-			Melde(TDF(TEXT("Kern repariert sich nach der Welle: +%.0f LP."), TEXT("The Core repairs itself after the wave: +%.0f HP."), Grund));
+			Melde(TD_ZWEI(TDF(TEXT("Kern repariert sich nach der Welle: +%.0f LP."), TEXT("The Core repairs itself after the wave: +%.0f HP."), Grund)));
 		}
 	}
 	// Forschung Notreparatur: der Kern heilt sich nach jeder Welle um 10 %
@@ -842,24 +861,35 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 		const float Geheilt = Kern->HealTD(Kern->GetTDMaxHealth() * TDBalance::Wert(TEXT("Forschung.KernNotrep.Anteil"), 0.1f));
 		if (Geheilt > 0.f)
 		{
-			Melde(TDF(TEXT("Notreparatur: Kern +%.0f LP."), TEXT("Emergency repair: Core +%.0f HP."), Geheilt));
+			Melde(TD_ZWEI(TDF(TEXT("Notreparatur: Kern +%.0f LP."), TEXT("Emergency repair: Core +%.0f HP."), Geheilt)));
 		}
 	}
 	if (bSammelzeile)
 	{
 		mStill = false;
-		const FString Bilanz = AbrechnungWaves ? AbrechnungWaves->GetLetzteWellenZeile() : FString();
-		Melde(TDF(TEXT("Welle %d geschafft: +%d Coupons (Konto %d), +%d Festplatten, Kern %.0f %%.%s%s Details: Kern-Menü, Statistik."),
+		if (bDepot)
+		{
+			// 0.14 (E5): der Lohn liegt im Depot am Kern; die Bilanz des Pioniers zaehlt den ganzen Trupp
+			Melde(TD_ZWEI(TDF(TEXT("Welle %d geschafft: +%d Coupons (Depot %d), +%d Festplatten (Depot %d), Kern %.0f %%.%s%s Details: Kern-Menü, Statistik."),
+				TEXT("Wave %d done: +%d Coupons (depot %d), +%d Hard Drives (depot %d), Core %.0f %%.%s%s Details: Core Menu, Statistics."),
+				Welle, Punkte, Kern->mEinsatzPunkte, FP, Kern->mFPOffen, 100.f * Kern->GetTDHealth() / FMath::Max(Kern->GetTDMaxHealth(), 1.f),
+				ZerstoertZahl > 0 ? *TDF(TEXT(" %d Bauten zerstört, Material am Kern."), TEXT(" %d buildings destroyed, materials at the Core."), ZerstoertZahl) : TEXT(""),
+				!AbrechnungWaves || AbrechnungWaves->GetLetzteWellenZeile().IsEmpty() ? TEXT("") : *(TEXT(" ") + AbrechnungWaves->GetLetzteWellenZeile()))));
+		}
+		else
+		{
+		Melde(TD_ZWEI(TDF(TEXT("Welle %d geschafft: +%d Coupons (Konto %d), +%d Festplatten, Kern %.0f %%.%s%s Details: Kern-Menü, Statistik."),
 			TEXT("Wave %d done: +%d Coupons (balance %d), +%d Hard Drives, Core %.0f %%.%s%s Details: Core Menu, Statistics."),
 			Welle, Punkte, Konto(), FP, 100.f * Kern->GetTDHealth() / FMath::Max(Kern->GetTDMaxHealth(), 1.f),
 			ZerstoertZahl > 0 ? *TDF(TEXT(" %d Bauten zerstört, Material im Inventar."), TEXT(" %d buildings destroyed, materials in your inventory."), ZerstoertZahl) : TEXT(""),
-			Bilanz.IsEmpty() ? TEXT("") : *(TEXT(" ") + Bilanz)));
+			!AbrechnungWaves || AbrechnungWaves->GetLetzteWellenZeile().IsEmpty() ? TEXT("") : *(TEXT(" ") + AbrechnungWaves->GetLetzteWellenZeile()))));
+		}
 	}
 	// Warnung: der Kern ist knapp (Marius hat die Kernreparatur im Laden nicht gefunden)
 	if (KernAnteil < TDBalance::Wert(TEXT("Kern.Warnung"), 50.f))
 	{
-		Melde(TDF(TEXT("ACHTUNG: Kern nur noch bei %.0f %%. Kernreparatur im Kern-Menü (Laden), Notreparatur im MAM (Kern-Ausbau) - und mehr oder stärkere Türme."),
-			TEXT("WARNING: Core only at %.0f %%. Core Repair in the Core Menu (Shop), Emergency Repair in the MAM (Core upgrades) - and more or stronger turrets."), KernAnteil));
+		Melde(TD_ZWEI(TDF(TEXT("ACHTUNG: Kern nur noch bei %.0f %%. Kernreparatur im Kern-Menü (Laden), Notreparatur im MAM (Kern-Ausbau) - und mehr oder stärkere Türme."),
+			TEXT("WARNING: Core only at %.0f %%. Core Repair in the Core Menu (Shop), Emergency Repair in the MAM (Core upgrades) - and more or stronger turrets."), KernAnteil)));
 	}
 	if (UTDPionier* Pionier = UTDPionier::Get(this))
 	{
@@ -874,6 +904,9 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 		Statistik->WellenEnde(Welle, Punkte, FP, KernAnteil);
 	}
 }
+
+/** Inventar des handelnden Spielers (Definition weiter unten) */
+static UFGInventoryComponent* SpielerInventar(const UWorld* World);
 
 void UTDEinsatzSubsystem::SammleBaumaterial(const FString& Key, int32 Anzahl, TMap<UClass*, int32>& Out) const
 {
@@ -912,9 +945,10 @@ FString UTDEinsatzSubsystem::GibMaterial(const TMap<UClass*, int32>& Items)
 {
 	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
-	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	const AFGCharacterPlayer* Pioneer = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
-	UFGInventoryComponent* Inventar = Pioneer ? Pioneer->GetInventory() : nullptr;
+	// 0.14 (E5): der handelnde Spieler bekommt das Material (Kauf). Ohne Auftrag (Wellenlohn, zerstoerter Bau) bleibt es
+	// mit Mitspielern am Kern - wer das Kern-Menue oeffnet, holt es.
+	const bool bInsDepot = Kern && TDNetz::DepotModus(this) && !TDNetz::HatAkteur();
+	UFGInventoryComponent* Inventar = bInsDepot ? nullptr : SpielerInventar(GetWorld());
 	TArray<FString> Teile;
 	int32 Wartet = 0;
 	for (const TPair<UClass*, int32>& Item : Items)
@@ -934,7 +968,8 @@ FString UTDEinsatzSubsystem::GibMaterial(const TMap<UClass*, int32>& Items)
 	FString Text = FString::Join(Teile, TEXT(", "));
 	if (Wartet > 0)
 	{
-		Text += TDF(TEXT(" (%d Teile warten am Kern, Inventar voll: E am Kern holt sie)"), TEXT(" (%d items waiting at the Core, inventory full: press E at the Core to collect them)"), Wartet);
+		Text += bInsDepot ? TDF(TEXT(" (%d Teile liegen am Kern: E am Kern holt sie)"), TEXT(" (%d items are at the Core: press E at the Core to collect them)"), Wartet)
+			: TDF(TEXT(" (%d Teile warten am Kern, Inventar voll: E am Kern holt sie)"), TEXT(" (%d items waiting at the Core, inventory full: press E at the Core to collect them)"), Wartet);
 	}
 	return Text;
 }
@@ -943,9 +978,7 @@ int32 UTDEinsatzSubsystem::GibOffenesMaterial()
 {
 	TD_NUR_SERVER(0)
 	ATDDefenseCore* Kern = mKern.Get();
-	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	const AFGCharacterPlayer* Pioneer = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
-	UFGInventoryComponent* Inventar = Pioneer ? Pioneer->GetInventory() : nullptr;
+	UFGInventoryComponent* Inventar = SpielerInventar(GetWorld());   // 0.14 (E5): wer das Kern-Menue oeffnet
 	if (!Kern || !Inventar)
 	{
 		return 0;
@@ -984,10 +1017,11 @@ void UTDEinsatzSubsystem::GebaeudeZerstoert(const UClass* BauKlasse)
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: %s zerstoert, Material zurueck: %s"), *Key, *Text);
 }
 
-/** Inventar des lokalen Spielers (Einzelspieler) */
+/** Inventar des handelnden Spielers (0.14 E5: TDNetz::Akteur - der Spieler des Fernrufs, sonst der erste Controller.
+ *  Im Einzelspieler und beim Mitspieler selbst ist das der lokale Spieler) */
 static UFGInventoryComponent* SpielerInventar(const UWorld* World)
 {
-	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	const APlayerController* PC = TDNetz::Akteur(World);
 	const AFGCharacterPlayer* Pioneer = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
 	return Pioneer ? Pioneer->GetInventory() : nullptr;
 }
@@ -1021,34 +1055,53 @@ int32 UTDEinsatzSubsystem::FPImInventar() const
 	return Inventar && FP ? Inventar->GetNumItems(FP) : 0;
 }
 
-int32 UTDEinsatzSubsystem::GibOffeneFP()
+int32 UTDEinsatzSubsystem::GibOffeneFP(int32 Hoechstens, bool bAbheben)
 {
 	TD_NUR_SERVER(0)
+	// 0.14 (E5, Marius 25.11.: "Depot am Kern, jeder hebt ab"): mit Mitspielern bleibt der Lohn am Kern, bis jemand abhebt
+	if (TDNetz::DepotModus(this) && !bAbheben)
+	{
+		return 0;
+	}
 	ATDDefenseCore* Kern = mKern.Get();
 	UFGInventoryComponent* Inventar = SpielerInventar(GetWorld());
 	UClass* FP = FPKlasse();
-	if (!Kern || !Inventar || !FP || Kern->mFPOffen <= 0)
+	const int32 Menge = Kern ? FMath::Min(Kern->mFPOffen, Hoechstens) : 0;
+	if (!Kern || !Inventar || !FP || Menge <= 0)
 	{
 		return 0;
 	}
-	const int32 Gegeben = Inventar->AddStack(FInventoryStack(Kern->mFPOffen, FP), true);
+	const int32 Gegeben = Inventar->AddStack(FInventoryStack(Menge, FP), true);
 	Kern->mFPOffen -= Gegeben;
+	if (bAbheben)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Depot: %s hebt %d Festplatten ab, %d bleiben am Kern"), *TDNetz::Name(TDNetz::Akteur(this)), Gegeben, Kern->mFPOffen);
+	}
 	return Gegeben;
 }
 
-int32 UTDEinsatzSubsystem::GibOffeneCoupons()
+int32 UTDEinsatzSubsystem::GibOffeneCoupons(int32 Hoechstens, bool bAbheben)
 {
 	TD_NUR_SERVER(0)
-	ATDDefenseCore* Kern = mKern.Get();
-	UFGInventoryComponent* Inventar = SpielerInventar(GetWorld());
-	UClass* Coupon = CouponKlasse();
-	if (!Kern || !Inventar || !Coupon || Kern->mEinsatzPunkte <= 0)
+	if (TDNetz::DepotModus(this) && !bAbheben)
 	{
 		return 0;
 	}
-	const int32 Gegeben = Inventar->AddStack(FInventoryStack(Kern->mEinsatzPunkte, Coupon), true);
+	ATDDefenseCore* Kern = mKern.Get();
+	UFGInventoryComponent* Inventar = SpielerInventar(GetWorld());
+	UClass* Coupon = CouponKlasse();
+	const int32 Menge = Kern ? FMath::Min(Kern->mEinsatzPunkte, Hoechstens) : 0;
+	if (!Kern || !Inventar || !Coupon || Menge <= 0)
+	{
+		return 0;
+	}
+	const int32 Gegeben = Inventar->AddStack(FInventoryStack(Menge, Coupon), true);
 	Kern->mEinsatzPunkte -= Gegeben;
-	if (Gegeben > 0)
+	if (bAbheben)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Depot: %s hebt %d Coupons ab, %d bleiben am Kern"), *TDNetz::Name(TDNetz::Akteur(this)), Gegeben, Kern->mEinsatzPunkte);
+	}
+	else if (Gegeben > 0)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Coupons: %d ins Inventar, %d warten am Kern, Konto %d"), Gegeben, Kern->mEinsatzPunkte, Konto());
 	}
@@ -1070,7 +1123,7 @@ int32 UTDEinsatzSubsystem::TauscheAlteKampfdaten()
 	Kern->mFPOffen += Anzahl;
 	GibOffeneFP();
 	UE_LOG(LogFicsitTD, Log, TEXT("Umstellung 0.10: %d FICSIT-Kampfdaten gegen Festplatten getauscht (%d im Inventar, %d warten)"), Anzahl, FPImInventar(), Kern->mFPOffen);
-	Melde(TDF(TEXT("Umstellung: %d FICSIT-Kampfdaten sind jetzt Festplatten."), TEXT("Conversion: %d FICSIT Combat Data are now Hard Drives."), Anzahl));
+	Melde(TD_ZWEI(TDF(TEXT("Umstellung: %d FICSIT-Kampfdaten sind jetzt Festplatten."), TEXT("Conversion: %d FICSIT Combat Data are now Hard Drives."), Anzahl)));
 	return Anzahl;
 }
 
@@ -1079,14 +1132,24 @@ static void NimmCoupons(const UWorld* World, ATDDefenseCore* Kern, int32 Preis)
 {
 	UFGInventoryComponent* Inventar = SpielerInventar(World);
 	UClass* Coupon = UTDEinsatzSubsystem::CouponKlasse();
-	const int32 AusInventar = Inventar && Coupon ? FMath::Min(Preis, Inventar->GetNumItems(Coupon)) : 0;
+	// 0.14 (E5): mit Mitspielern zahlt zuerst das Depot (gemeinsame Kasse), dann das eigene Inventar. Allein wie bisher:
+	// zuerst das Inventar, dann die am Kern wartenden.
+	int32 Rest = Preis;
+	if (Kern && TDNetz::DepotModus(World))
+	{
+		const int32 AusDepot = FMath::Min(Rest, Kern->mEinsatzPunkte);
+		Kern->mEinsatzPunkte -= AusDepot;
+		Rest -= AusDepot;
+		UE_LOG(LogFicsitTD, Log, TEXT("Depot: %s zahlt %d Coupons, davon %d aus dem Depot (%d bleiben am Kern)"), *TDNetz::Name(TDNetz::Akteur(World)), Preis, AusDepot, Kern->mEinsatzPunkte);
+	}
+	const int32 AusInventar = Inventar && Coupon ? FMath::Min(Rest, Inventar->GetNumItems(Coupon)) : 0;
 	if (AusInventar > 0)
 	{
 		Inventar->Remove(Coupon, AusInventar);
 	}
 	if (Kern)
 	{
-		Kern->mEinsatzPunkte = FMath::Max(0, Kern->mEinsatzPunkte - (Preis - AusInventar));
+		Kern->mEinsatzPunkte = FMath::Max(0, Kern->mEinsatzPunkte - (Rest - AusInventar));
 	}
 }
 
@@ -1157,8 +1220,8 @@ void UTDEinsatzSubsystem::MerkeTurmErbe(const FString& Turm, int32 Kills, int32 
 	// 0.63: "Typ|Abschuesse|L<Level>" (vorher "Typ|Abschuesse|R|F|S|Sp")
 	Kern->mTurmErbe.Add(FString::Printf(TEXT("%s|%d|L%d"), *Turm, Kills, Level));
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: %s abgerissen, Level %d fuer den naechsten gemerkt (%d Abschuesse)"), *Turm, Level, Kills);
-	Melde(TDF(TEXT("%s abgerissen: Der nächste neu gebaute %s übernimmt sein Level %d."), TEXT("%s dismantled: the next %s you build inherits its level %d."),
-		*TDAnzeige(Turm), *TDAnzeige(Turm), Level));
+	Melde(TD_ZWEI(TDF(TEXT("%s abgerissen: Der nächste neu gebaute %s übernimmt sein Level %d."), TEXT("%s dismantled: the next %s you build inherits its level %d."),
+		*TDAnzeige(Turm), *TDAnzeige(Turm), Level)));
 }
 
 /** Level aus einem Erbe-Eintrag; alte Eintraege (R|F|S) wie beim Laden umrechnen: hoechste Stufe + 1 */
@@ -1924,8 +1987,8 @@ void UTDEinsatzSubsystem::FreigabeShop()
 	Rezepte->AddAvailableRecipe(Rezept);
 	UE_LOG(LogFicsitTD, Log, TEXT("Einstieg: AWESOME-Shop freigegeben nach Welle %d"), Geschafft);
 	TDAda::Sage(this, mKern.Get(), TEXT("AufgabeShop"));   // 0.12 E5: ADA mit Stimme, einmal je Kern (mAdaGesagt)
-	Melde(TDT(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Dort kaufst du ab jetzt Kontingente, Ausrüstung und Festplatten. Der Kern verkauft nur noch, bis dein Shop steht."),
-		TEXT("TASK: Build the AWESOME Shop (free, build menu Special, at least 60 m from the Core). From now on you buy quotas, gear and Hard Drives there. The Core only sells until your Shop is built.")));
+	Melde(TD_ZWEI(TDT(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Dort kaufst du ab jetzt Kontingente, Ausrüstung und Festplatten. Der Kern verkauft nur noch, bis dein Shop steht."),
+		TEXT("TASK: Build the AWESOME Shop (free, build menu Special, at least 60 m from the Core). From now on you buy quotas, gear and Hard Drives there. The Core only sells until your Shop is built."))));
 }
 
 void UTDEinsatzSubsystem::FreigabeMam()
@@ -2066,8 +2129,8 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			mHubGemeldet = true;
 			UE_LOG(LogFicsitTD, Log, TEXT("Einstieg: Aufgabe HUB zu Beginn (Welle %d geschafft)"), Geschafft);
 			TDAda::Sage(this, mKern.Get(), TEXT("AufgabeHub"));
-			Melde(TDT(TEXT("AUFGABE: Baue die HUB (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Ihre Biomasse-Brenner liefern Strom, und sie ist dein Wiedereinstiegspunkt."),
-				TEXT("TASK: Build the HUB (free, build menu Special, at least 60 m from the Core). Its biomass burners provide power, and it is your respawn point.")));
+			Melde(TD_ZWEI(TDT(TEXT("AUFGABE: Baue die HUB (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Ihre Biomasse-Brenner liefern Strom, und sie ist dein Wiedereinstiegspunkt."),
+				TEXT("TASK: Build the HUB (free, build menu Special, at least 60 m from the Core). Its biomass burners provide power, and it is your respawn point."))));
 		}
 		bool bMamSteht = false;
 		for (TActorIterator<AFGBuildableMAM> It(GetWorld()); It; ++It)
@@ -2081,8 +2144,8 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			mMamGemeldet = true;
 			UE_LOG(LogFicsitTD, Log, TEXT("Einstieg: Aufgabe MAM nach Welle %d"), Geschafft);
 			TDAda::Sage(this, mKern.Get(), TEXT("AufgabeMam"));
-			Melde(TDT(TEXT("AUFGABE: Baue das MAM (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Dort setzt du Festplatten für neue Technik ein."),
-				TEXT("TASK: Build the MAM (free, build menu Special, at least 60 m from the Core). Spend Hard Drives there on new technology.")));
+			Melde(TD_ZWEI(TDT(TEXT("AUFGABE: Baue das MAM (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Dort setzt du Festplatten für neue Technik ein."),
+				TEXT("TASK: Build the MAM (free, build menu Special, at least 60 m from the Core). Spend Hard Drives there on new technology."))));
 		}
 		// 23.11. (Gegencheck 0.13): ohne gebaute HUB verdeckte die HUB-Aufgabe Shop und MAM - mehrere offene Aufgaben in einer Zeile
 		TArray<FString> Aufgaben;
@@ -2293,20 +2356,18 @@ FString UTDEinsatzSubsystem::SperrGrund(UClass* BauKlasse, const FVector& Ort, i
 
 void UTDEinsatzSubsystem::Melde(const FString& Text) const
 {
-	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: %s"), *Text);
+	Melde(FTDZwei(Text));
+}
+
+void UTDEinsatzSubsystem::Melde(const FTDZwei& Text) const
+{
+	// 0.14 (E5): beide Sprachfassungen an alle, jeder Rechner zeigt seine (TDChat). Das Log bleibt in der Sprache dieses Rechners.
+	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: %s"), *Text.Hier());
 	if (mStill)
 	{
 		return;
 	}
-	if (AFGChatManager* Chat = AFGChatManager::Get(GetWorld()))
-	{
-		FChatMessageStruct Nachricht;
-		Nachricht.MessageText = FText::FromString(Text);
-		Nachricht.MessageType = EFGChatMessageType::CMT_CustomMessage;
-		Nachricht.MessageSender = TDTX(TEXT("Einsatz"), TEXT("Operation"));
-		Nachricht.MessageSenderColor = FLinearColor(0.2f, 0.7f, 1.f);
-		Chat->BroadcastChatMessage(Nachricht);
-	}
+	TDChat::AnAlle(this, Text, FTDZwei(TEXT("Einsatz"), TEXT("Operation")), FLinearColor(0.2f, 0.7f, 1.f));
 }
 
 void UTDEinsatzSubsystem::Verbinde()
@@ -2360,7 +2421,7 @@ void UTDEinsatzSubsystem::GebaeudeGebaut(AFGBuildable* Gebaeude)
 		UE_LOG(LogFicsitTD, Log, TEXT("Bauregel-Nachpruefung (Server): %s steht trotz Regel Kontingent, %d von %d (Nr. %d in dieser Sitzung)"),
 			*Gebaeude->GetClass()->GetName(), Jetzt, Max, mBauregelVerstoesse);
 	}
-	Melde(FString::Printf(TEXT("%s %d/%d%s"), *TDAnzeige(Key), Jetzt, Max, Jetzt >= Max ? *TDT(TEXT(" - Kontingent voll"), TEXT(" - quota full")) : TEXT("")));
+	Melde(TD_ZWEI(FString::Printf(TEXT("%s %d/%d%s"), *TDAnzeige(Key), Jetzt, Max, Jetzt >= Max ? *TDT(TEXT(" - Kontingent voll"), TEXT(" - quota full")) : TEXT(""))));
 }
 
 ATDDefenseCore* UTDEinsatzSubsystem::SetzeKern(APawn* Spieler)
@@ -2491,8 +2552,8 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 	Meldungen.Append(StatusText());
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz gestartet (Stufe %d, %d Wellen)"), Stufe, Wellen);
 	// 23.11. (Gegencheck Konzept R5, Marius: "keine Fundamente im Einsatz" bleibt): einmal je Einsatz erklaeren, warum
-	Melde(TDT(TEXT("Hinweis: Im Einsatz gibt es keine Fundamente, Wände und Rampen des Spiels. Sie würden den Gegnern jeden Weg versperren. Abwehrmauern und Tore gibt es im Shop."),
-		TEXT("Note: during an operation there are no foundations, walls or ramps from the base game. They would block every enemy path. Defense walls and gates are in the Shop.")));
+	Melde(TD_ZWEI(TDT(TEXT("Hinweis: Im Einsatz gibt es keine Fundamente, Wände und Rampen des Spiels. Sie würden den Gegnern jeden Weg versperren. Abwehrmauern und Tore gibt es im Shop."),
+		TEXT("Note: during an operation there are no foundations, walls or ramps from the base game. They would block every enemy path. Defense walls and gates are in the Shop."))));
 	// 24.11. (Marius: frueh entschaerfen; kalibrierter Simulator: ohne Startkapital scheiterte jeder zweite Lauf bis W8, mit 20-30
 	// Coupons keiner): Startkapital fuer die ersten Tuerme, einmal je Einsatz (wie das Startkit), Endlos-Wellen bleiben beim Alten
 	const int32 StartCoupons = TDBalance::Ganz(TEXT("Einsatz.Start.Coupons"), 40);
@@ -2501,8 +2562,8 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 		Kern->mEinsatzPunkte += StartCoupons;
 		const int32 Gegeben = GibOffeneCoupons();
 		UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Startkapital %d Coupons (%d ins Inventar)"), StartCoupons, Gegeben);
-		Melde(TDF(TEXT("Startkapital: %d FICSIT-Coupons für deine ersten Türme (AWESOME-Shop, Kontingente)."),
-			TEXT("Starting funds: %d FICSIT Coupons for your first turrets (AWESOME Shop, quotas)."), StartCoupons));
+		Melde(TD_ZWEI(TDF(TEXT("Startkapital: %d FICSIT-Coupons für deine ersten Türme (AWESOME-Shop, Kontingente)."),
+			TEXT("Starting funds: %d FICSIT Coupons for your first turrets (AWESOME Shop, quotas)."), StartCoupons)));
 	}
 	// 23.11. (Marius: Oel bleibt fern, Option D "so lassen, aber sagen"): einmal je Einsatz sagen, wo das naechste Rohoel liegt
 	if (Kern)
@@ -2772,7 +2833,7 @@ void UTDEinsatzSubsystem::GibEndlosCoupons(int32 Anzahl, const FString& Grund)
 	}
 	Kern->mEinsatzPunkte += Anzahl;
 	GibOffeneCoupons();
-	Melde(TDF(TEXT("%s: +%d Coupons (Konto %d)."), TEXT("%s: +%d Coupons (balance %d)."), *Grund, Anzahl, Konto()));
+	Melde(TD_ZWEI(TDF(TEXT("%s: +%d Coupons (Konto %d)."), TEXT("%s: +%d Coupons (balance %d)."), *Grund, Anzahl, Konto())));
 }
 
 void UTDEinsatzSubsystem::BieteEndlosBonusAn(int32 Welle)
@@ -2792,12 +2853,12 @@ void UTDEinsatzSubsystem::BieteEndlosBonusAn(int32 Welle)
 	UTDPionier::BossGeschafft(this, Welle);
 	// 21.11. (Marius, C11): eigenes Fenster mit Bericht und drei Karten (die Knoepfe im Kern-Menue bleiben fuer "spaeter")
 	UTDBonusFenster::Zeige(this, Welle, bEndlos);
-	Melde(bEndlos ? TDF(TEXT("Bosswelle %d geschafft! Lange Pause - wähle im Kern-Menü (E am Kern) einen Bonus: %s, %s oder %s."),
+	Melde(TD_ZWEI(bEndlos ? TDF(TEXT("Bosswelle %d geschafft! Lange Pause - wähle im Kern-Menü (E am Kern) einen Bonus: %s, %s oder %s."),
 		TEXT("Boss wave %d done! Long break - pick a bonus in the Core Menu (E at the Core): %s, %s or %s."), Welle,
 		*EndlosBonusName(0), *EndlosBonusName(1), *EndlosBonusName(2))
 		: TDF(TEXT("Phase geschafft! Wähle im Kern-Menü (E am Kern) einen Bonus: %s, %s oder %s."),
 		TEXT("Phase complete! Pick a bonus in the Core Menu (E at the Core): %s, %s or %s."),
-		*EndlosBonusName(0), *EndlosBonusName(1), *EndlosBonusName(2)));
+		*EndlosBonusName(0), *EndlosBonusName(1), *EndlosBonusName(2))));
 }
 
 bool UTDEinsatzSubsystem::EndlosBonusOffen() const
@@ -2837,12 +2898,17 @@ FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 	Kern->mEndlosBonusOffen = false;
 	Kern->mBonusOffen = FMath::Max(0, Kern->mBonusOffen - 1);
 	FString Text;
+	FTDZwei Zeile;   // 0.14 (E5): dieselbe Zeile fuer den Chat an alle, in beiden Sprachen
 	if (Nr == 0)
 	{
 		const int32 N = TDBalance::Ganz(TEXT("Endlos.Bonus.Coupons"), 80);
 		Kern->mEinsatzPunkte += N;
 		GibOffeneCoupons();
-		Text = TDF(TEXT("Bonus: +%d Coupons (Konto %d)."), TEXT("Bonus: +%d Coupons (balance %d)."), N, Konto());
+		// Befund Testfenster 4: mit Mitspielern liegt der Bonus im Depot - "Konto" waere Depot plus Inventar dessen, der geklickt hat
+		Text = TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Coupons ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Coupons to the depot at the Core (now %d)."), N, Kern->mEinsatzPunkte)
+			: TDF(TEXT("Bonus: +%d Coupons (Konto %d)."), TEXT("Bonus: +%d Coupons (balance %d)."), N, Konto());
+		Zeile = TD_ZWEI(TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Coupons ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Coupons to the depot at the Core (now %d)."), N, Kern->mEinsatzPunkte)
+			: TDF(TEXT("Bonus: +%d Coupons (Konto %d)."), TEXT("Bonus: +%d Coupons (balance %d)."), N, Konto()));
 	}
 	else if (Nr == 1)
 	{
@@ -2852,16 +2918,20 @@ FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 		const float Mehr = Kern->GetTDMaxHealth() - Vorher;
 		Kern->HealTD(Mehr);
 		Text = TDF(TEXT("Bonus: Kern-LP dauerhaft +%.0f (jetzt %.0f)."), TEXT("Bonus: Core HP permanently +%.0f (now %.0f)."), Mehr, Kern->GetTDMaxHealth());
+		Zeile = TD_ZWEI(TDF(TEXT("Bonus: Kern-LP dauerhaft +%.0f (jetzt %.0f)."), TEXT("Bonus: Core HP permanently +%.0f (now %.0f)."), Mehr, Kern->GetTDMaxHealth()));
 	}
 	else
 	{
 		const int32 N = TDBalance::Ganz(TEXT("Endlos.Bonus.Festplatten"), 5);
 		Kern->mFPOffen += N;
 		GibOffeneFP();
-		Text = TDF(TEXT("Bonus: +%d Festplatten, jetzt %d im Inventar."), TEXT("Bonus: +%d Hard Drives, now %d in your inventory."), N, FPImInventar());
+		Text = TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Festplatten ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Hard Drives to the depot at the Core (now %d)."), N, Kern->mFPOffen)
+			: TDF(TEXT("Bonus: +%d Festplatten, jetzt %d im Inventar."), TEXT("Bonus: +%d Hard Drives, now %d in your inventory."), N, FPImInventar());
+		Zeile = TD_ZWEI(TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Festplatten ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Hard Drives to the depot at the Core (now %d)."), N, Kern->mFPOffen)
+			: TDF(TEXT("Bonus: +%d Festplatten, jetzt %d im Inventar."), TEXT("Bonus: +%d Hard Drives, now %d in your inventory."), N, FPImInventar()));
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Bonus %d gewaehlt"), Nr);
-	Melde(Text);
+	Melde(Zeile);
 	return Text;
 }
 
@@ -2986,7 +3056,7 @@ void UTDEinsatzSubsystem::Phasenabschluss(int32 Welle)
 		return;
 	}
 	const int32 Phase = Welle / 10;
-	Melde(TDF(TEXT("PHASE %d ABGESCHLOSSEN"), TEXT("PHASE %d COMPLETE"), Phase));
+	Melde(TD_ZWEI(TDF(TEXT("PHASE %d ABGESCHLOSSEN"), TEXT("PHASE %d COMPLETE"), Phase)));
 	for (const FString& Z : PhasenBericht(Welle - 9, Welle))
 	{
 		Melde(Z);
@@ -3007,7 +3077,7 @@ FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	const int32 Stufe = FMath::Clamp(Waves->GetLaufStufe(), 0, 3);
 	const FString Platz = Kern->mLaufPlatz.IsEmpty() ? FString(TEXT("Platz")) : Kern->mLaufPlatz;
 	// Abschlussbericht: der ganze Lauf aus der Wellenstatistik
-	Melde(bSieg ? TDT(TEXT("ABSCHLUSSBERICHT – Sieg"), TEXT("FINAL REPORT – Victory")) : TDT(TEXT("ABSCHLUSSBERICHT – Niederlage"), TEXT("FINAL REPORT – Defeat")));
+	Melde(TD_ZWEI(bSieg ? TDT(TEXT("ABSCHLUSSBERICHT – Sieg"), TEXT("FINAL REPORT – Victory")) : TDT(TEXT("ABSCHLUSSBERICHT – Niederlage"), TEXT("FINAL REPORT – Defeat"))));
 	for (const FString& Z : PhasenBericht(1, Welle))
 	{
 		Melde(Z);

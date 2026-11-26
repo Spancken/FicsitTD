@@ -153,6 +153,10 @@ public:
 	int32 mPionierXP = 0;
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> mTalente;
+	/** 0.14 (E5, Marius 25.11.: "Talente je Spieler"): Talente der Mitspieler unter "<Spieler-Kennung>|<Zweig>". mTalente bleibt
+	 *  der Satz des Hosts (Einzelspieler unveraendert). Bleibt erhalten, auch wenn der Spieler nicht verbunden ist. */
+	UPROPERTY(SaveGame)
+	TMap<FString, int32> mTalenteMit;
 	/** Kern-Schild (Forschung KernSchild): Rest in dieser Welle, wird zum Wellenstart geladen */
 	float mSchild = 0.f;
 	void LadeSchild();

@@ -7,6 +7,8 @@
 class AFGCreature;
 class ATDDefenseCore;
 class ATDTurretBase;
+class APawn;
+class APlayerController;
 
 /** Ein Zweig des Talentbaums "Pionier": 5 Stufen, jede Stufe ist eine Faehigkeit (0.9.8 P3, keine reinen Prozentstufen) */
 struct FTDTalentZweig
@@ -45,7 +47,16 @@ public:
 	/** XP, ab der ein Rang erreicht ist (Rang 1 = 0) */
 	static int32 XPFuerRang(int32 Rang);
 	static int32 MaxRang();
+	/** Stufe eines Zweigs fuer den handelnden Spieler (TDNetz::FAkteur: Fernruf, Treffer, Takt je Spieler). Ohne Auftrag:
+	 *  der Host, beim Mitspieler er selbst (sein Satz steht dort im Kern, TDSpiegel). */
 	int32 GetStufe(int32 Zweig) const;
+	/** 0.14 (E5, Marius 25.11.: "Rang gemeinsam, Talente je Spieler"): Stufe eines bestimmten Spielers. Der Host nutzt
+	 *  Kern->mTalente (wie im Einzelspieler), jeder weitere Spieler Kern->mTalenteMit unter seiner Kennung - auch wenn er
+	 *  gerade nicht verbunden ist. */
+	int32 GetStufeVon(const APlayerController* Spieler, int32 Zweig) const;
+	/** Hoechste Stufe unter den verbundenen Spielern: fuer Wirkungen auf Tuerme und Gegner (Markierung, Sammelbefehl,
+	 *  Bollwerk, sichere Beute) - der Trupp hat die Faehigkeit, wenn einer sie hat */
+	int32 TruppStufe(int32 Zweig) const;
 	/** Stufe eines Zweigs ueber irgendein Objekt der Welt (0 ohne Einsatz) */
 	static int32 Stufe(const UObject* Kontext, int32 Zweig);
 	int32 FreiePunkte() const;
@@ -134,11 +145,14 @@ private:
 	ATDDefenseCore* Kern() const;
 	void GibXP(int32 XP, const FString& Grund);
 	void Melde(const FString& Text) const;
+	void Melde(const struct FTDZwei& Text) const;
 	/** alle 0,5 s: Rangboni, Nachladen, Feldreparatur, Nachschub, Markierungen */
 	void Wirke();
+	/** 0.14 (E5): die Wirkungen auf einen Spieler mit seinen Talenten (Wirke geht ueber alle verbundenen Spieler) */
+	void WirkeAuf(class AFGCharacterPlayer* Spieler, bool bNachschub);
 	/** Waffe des Verursachers: 0 Armierpistole, 1 Gewehr, 2 Nobelisk, -1 keine */
 	int32 Waffe(const AActor* Verursacher);
-	float SpielerTreffer(AActor* Getroffen, AActor* Verursacher, float Menge, FName Knochen);
+	float SpielerTreffer(AActor* Getroffen, AActor* Verursacher, const APawn* SpielerPawn, float Menge, FName Knochen);
 	/** 0.9.6 P1: Handwaffen nutzen die Munitionswerte der Tuerme */
 	float HandFaktor(int32 W, const AActor* Verursacher, const AActor* Getroffen, FString& OutMunition, float& OutSkalierung, float& OutResistenz) const;
 	/** Talente aus dem alten Baum (0.58-0.9.7) entfernen, Punkte zurueckgeben */
@@ -172,6 +186,8 @@ private:
 	bool mBollwerkGenutzt = false;
 	bool mAlteGeprueft = false;
 	TWeakObjectPtr<AFGCreature> mSammelZiel;
+	/** 0.14 (E5): wer den Sammelbefehl gegeben hat (Tuerme in seiner Reichweite folgen) */
+	TWeakObjectPtr<const APawn> mSammelVon;
 	float mSammelBis = 0.f;
 	TWeakObjectPtr<AFGCreature> mLetztesZiel;
 };

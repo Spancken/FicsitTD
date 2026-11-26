@@ -40,6 +40,9 @@ public:
 	int32 mPionierXP = 0;
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> mTalente;
+	/** 0.14 (E5): Talente der Mitspieler ("<Spieler-Kennung>|<Zweig>"), siehe ATDDefenseCore::mTalenteMit */
+	UPROPERTY(SaveGame)
+	TMap<FString, int32> mTalenteMit;
 	UPROPERTY(SaveGame)
 	int32 mBonusPunkte = 0;
 	/** 16.11. (Nachpruefung E1, Marius): nach "Einsatz beenden" bleibt die Welt frei - in diesem Spielstand startet nie

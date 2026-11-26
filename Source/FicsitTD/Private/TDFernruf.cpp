@@ -10,6 +10,7 @@
 #include "TDSprache.h"
 #include "TDTurretBase.h"
 #include "TDWaveSubsystem.h"
+#include "TDZustand.h"
 #include "FGPlayerController.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
@@ -17,6 +18,12 @@
 
 // 0.14 (Fahrplan E3, 26.11.2026): Befehlsweg Fenster -> Server. Beschreibung in TDFernruf.h.
 // Die Server-Funktionen sind die frueheren Knopf-Funktionen von UTDKernTerminal und UTDTurmInfo; die Fenster zeigen nur noch die Antwort.
+
+// 0.14 (E5): Kopf jedes Server-Aufrufs. Die Spiellogik darunter handelt im Auftrag dieses Spielers (sein Inventar, seine
+// Talente: TDNetz::Akteur) und baut ihre Antwort in seiner Sprache (TDT/TDF). Zeilen an alle (TD_ZWEI) bleiben zweisprachig.
+#define TD_FERNRUF_KOPF \
+	TDNetz::FAkteur AkteurImAufruf(GetOwnerPlayerController()); \
+	TDSprache::FErzwinge SpracheImAufruf(AntwortSprache());
 
 const TCHAR* UTDFernruf::Name(ETDAktion Aktion)
 {
@@ -41,12 +48,15 @@ const TCHAR* UTDFernruf::Name(ETDAktion Aktion)
 	case ETDAktion::TurmZielwahl: return TEXT("TurmZielwahl");
 	case ETDAktion::Wege: return TEXT("Wege");
 	case ETDAktion::BauAbgelehnt: return TEXT("BauAbgelehnt");
+	case ETDAktion::DepotAbheben: return TEXT("DepotAbheben");
+	case ETDAktion::WelleErzwingen: return TEXT("WelleErzwingen");
 	}
 	return TEXT("?");
 }
 
 void UTDFernruf::Server_Wege_Implementation(ATDDefenseCore* Kern)
 {
+	TD_FERNRUF_KOPF
 	// 0.14 (E4): die Wegsuche braucht das Navigationsnetz, das es nur auf dem Server gibt
 	UWorld* World = GetWorld();
 	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
@@ -112,6 +122,103 @@ void UTDFernruf::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(UTDFernruf, bDummy);
+	DOREPLIFETIME(UTDFernruf, mEigeneTalente);
+	DOREPLIFETIME(UTDFernruf, mBereit);
+}
+
+// ---------------- 0.14 (E5): Koop-Spielregeln ----------------
+
+int32 UTDFernruf::AntwortSprache() const
+{
+	const AFGPlayerController* PC = GetOwnerPlayerController();
+	return !PC || PC->IsLocalController() ? -1 : mSprache;
+}
+
+void UTDFernruf::SetzeEigenes(const TArray<int32>& Stufen, bool bBereit)
+{
+	// nur bei einer Aenderung zuweisen (Unreal vergleicht zwar selbst, das Feld soll aber nicht in jedem Takt neu entstehen)
+	if (mEigeneTalente != Stufen)
+	{
+		mEigeneTalente = Stufen;
+	}
+	mBereit = bBereit;
+}
+
+bool UTDFernruf::IstBereit() const
+{
+	const AFGPlayerController* PC = GetOwnerPlayerController();
+	if (PC && PC->HasAuthority())
+	{
+		const ATDZustand* Zustand = ATDZustand::Get(this);
+		return Zustand && Zustand->IstBereit(PC);
+	}
+	return mBereit;
+}
+
+void UTDFernruf::Server_Sprache_Implementation(bool bEnglisch)
+{
+	mSprache = bEnglisch ? 1 : 0;
+	UE_LOG(LogFicsitTD, Log, TEXT("Fernruf: %s spielt auf %s - Antworten an ihn in dieser Sprache"), *TDNetz::Name(GetOwnerPlayerController()), bEnglisch ? TEXT("Englisch") : TEXT("Deutsch"));
+}
+
+void UTDFernruf::Server_DepotAbheben_Implementation(int32 Art, int32 Anzahl)
+{
+	TD_FERNRUF_KOPF
+	UWorld* World = GetWorld();
+	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+	if (!Einsatz)
+	{
+		return;
+	}
+	const int32 Hoechstens = Anzahl > 0 ? Anzahl : MAX_int32;
+	const int32 Gegeben = Art == 1 ? Einsatz->GibOffeneFP(Hoechstens, true) : Einsatz->GibOffeneCoupons(Hoechstens, true);
+	const ATDDefenseCore* Kern = Einsatz->GetKern();
+	const int32 Rest = Kern ? (Art == 1 ? Kern->mFPOffen : Kern->mEinsatzPunkte) : 0;
+	FString Text;
+	if (Gegeben <= 0)
+	{
+		Text = Rest > 0 ? TDT(TEXT("Dein Inventar ist voll."), TEXT("Your inventory is full."))
+			: Art == 1 ? TDT(TEXT("Im Depot liegen keine Festplatten."), TEXT("There are no Hard Drives in the depot."))
+			: TDT(TEXT("Im Depot liegen keine Coupons."), TEXT("There are no Coupons in the depot."));
+	}
+	else
+	{
+		Text = Art == 1 ? TDF(TEXT("%d Festplatten aus dem Depot ins Inventar (%d bleiben)."), TEXT("%d Hard Drives moved from the depot to your inventory (%d left)."), Gegeben, Rest)
+			: TDF(TEXT("%d Coupons aus dem Depot ins Inventar (%d bleiben)."), TEXT("%d Coupons moved from the depot to your inventory (%d left)."), Gegeben, Rest);
+	}
+	Antworte(ETDAktion::DepotAbheben, Text, Gegeben > 0);
+}
+
+void UTDFernruf::Server_WelleErzwingen_Implementation()
+{
+	TD_FERNRUF_KOPF
+	UWorld* World = GetWorld();
+	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	if (!NurHost(ETDAktion::WelleErzwingen))
+	{
+		return;
+	}
+	if (!Waves || !Waves->LaeuftKernVerteidigung())
+	{
+		Antworte(ETDAktion::WelleErzwingen, TDT(TEXT("Es läuft kein Einsatz - zuerst \"Einsatz starten\"."), TEXT("No operation running - first \"Start operation\".")), false);
+		return;
+	}
+	const bool bOk = Waves->NaechsteWelleJetzt();
+	if (bOk)
+	{
+		if (ATDZustand* Zustand = ATDZustand::Get(this))
+		{
+			Zustand->LeereBereit();
+		}
+		if (const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>())
+		{
+			if (TDNetz::SpielerZahl(this) > 1)
+			{
+				Einsatz->Melde(TD_ZWEI(TDT(TEXT("Der Host startet die Welle sofort."), TEXT("The host starts the wave right away."))));
+			}
+		}
+	}
+	Antworte(ETDAktion::WelleErzwingen, bOk ? TDT(TEXT("Welle gestartet."), TEXT("Wave started.")) : TDT(TEXT("Die Welle läuft bereits."), TEXT("The wave is already running.")), bOk);
 }
 
 void UTDFernruf::Antworte(ETDAktion Aktion, const FString& Text, bool bOk)
@@ -153,6 +260,7 @@ void UTDFernruf::Client_Antwort_Implementation(ETDAktion Aktion, const FString& 
 
 void UTDFernruf::Server_KernOeffnen_Implementation(ATDDefenseCore* Kern)
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (!Einsatz)
@@ -162,6 +270,8 @@ void UTDFernruf::Server_KernOeffnen_Implementation(ATDDefenseCore* Kern)
 	// 16.11. (Nachpruefung F4): ohne Einsatz (Freies Spiel mit Abwehr, nach dem Laden) holt das Menue ueber diesen Kern ab
 	Einsatz->SetzeAbwehrKern(Kern);
 	TArray<FString> Zeilen;
+	// 0.14 (E5): mit Mitspielern bleiben Coupons und Festplatten im Depot (GibOffene... gibt dann nichts aus) - abgehoben
+	// wird ueber Server_DepotAbheben. Baumaterial holt, wer das Menue oeffnet.
 	if (const int32 Nach = Einsatz->GibOffeneFP())
 	{
 		Zeilen.Add(TDF(TEXT("%d Festplatten ins Inventar nachgereicht."), TEXT("%d Hard Drives added to your inventory."), Nach));
@@ -183,6 +293,7 @@ void UTDFernruf::Server_KernOeffnen_Implementation(ATDDefenseCore* Kern)
 
 void UTDFernruf::Server_EinsatzStarten_Implementation(ATDDefenseCore* Kern, int32 Laenge)
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	AFGPlayerController* PC = GetOwnerPlayerController();
@@ -205,11 +316,28 @@ void UTDFernruf::Server_EinsatzStarten_Implementation(ATDDefenseCore* Kern, int3
 
 void UTDFernruf::Server_WelleStarten_Implementation()
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
 	if (!Waves || !Waves->LaeuftKernVerteidigung())
 	{
 		Antworte(ETDAktion::WelleStarten, TDT(TEXT("Es läuft kein Einsatz - zuerst \"Einsatz starten\"."), TEXT("No operation running - first \"Start operation\".")), false);
+		return;
+	}
+	// 0.14 (E5, Marius 25.11.): mit Mitspielern ist der Knopf die Bereit-Meldung - die Welle startet, wenn alle bereit sind.
+	// Der Host kann mit "Sofort starten" uebersteuern (Server_WelleErzwingen). Allein startet der Knopf wie bisher.
+	ATDZustand* Zustand = ATDZustand::Get(this);
+	if (Zustand && TDNetz::SpielerZahl(this) > 1 && !Waves->LaeuftWelle())
+	{
+		// der Start ist schon ausgeloest und haelt nur noch (Wegpruefung): keine neue Bereit-Runde
+		if (Waves->GetCountdown() <= 0.f)
+		{
+			Antworte(ETDAktion::WelleStarten, TDT(TEXT("Die Welle startet bereits."), TEXT("The wave is already starting.")), false);
+			return;
+		}
+		bool bGestartet = false;
+		const FString Text = Zustand->MeldeBereit(GetOwnerPlayerController(), bGestartet);
+		Antworte(ETDAktion::WelleStarten, Text, true);
 		return;
 	}
 	const bool bOk = Waves->NaechsteWelleJetzt();
@@ -218,6 +346,7 @@ void UTDFernruf::Server_WelleStarten_Implementation()
 
 void UTDFernruf::Server_KorbKaufen_Implementation(const TArray<FTDKorbPosten>& Korb)
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (!Einsatz)
@@ -244,6 +373,7 @@ void UTDFernruf::Server_KorbKaufen_Implementation(const TArray<FTDKorbPosten>& K
 
 void UTDFernruf::Server_BonusWaehlen_Implementation(int32 Nr)
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	if (UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr)
 	{
@@ -254,12 +384,24 @@ void UTDFernruf::Server_BonusWaehlen_Implementation(int32 Nr)
 		const int32 Vorher = BonusKern ? BonusKern->mBonusOffen : 0;
 		const FString Text = Einsatz->WaehleEndlosBonus(Nr);
 		const bool bEingeloest = bOffen && (!Einsatz->EndlosBonusOffen() || (BonusKern && BonusKern->mBonusOffen < Vorher));
+		// 0.14 (E5, Marius 25.11.: "wer zuerst klickt, mit Chatzeile"): alle erfahren, wer gewaehlt hat
+		if (bEingeloest && TDNetz::SpielerZahl(this) > 1)
+		{
+			const FString Wer = TDNetz::Name(GetOwnerPlayerController());
+			Einsatz->Melde(TD_ZWEI(TDF(TEXT("%s hat den Bonus gewählt."), TEXT("%s picked the bonus."), *Wer)));
+		}
+		else if (!bEingeloest && !bOffen && TDNetz::SpielerZahl(this) > 1)
+		{
+			Antworte(ETDAktion::BonusWaehlen, TDT(TEXT("Ein anderer Spieler hat den Bonus schon gewählt."), TEXT("Another player already picked the bonus.")), false);
+			return;
+		}
 		Antworte(ETDAktion::BonusWaehlen, Text, bEingeloest);
 	}
 }
 
 void UTDFernruf::Server_Bohren_Implementation(ATDDefenseCore* Kern, int32 Stufe)
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
@@ -278,6 +420,7 @@ void UTDFernruf::Server_Bohren_Implementation(ATDDefenseCore* Kern, int32 Stufe)
 
 void UTDFernruf::Server_BohrungAbbrechen_Implementation()
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	if (UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr)
 	{
@@ -287,6 +430,7 @@ void UTDFernruf::Server_BohrungAbbrechen_Implementation()
 
 void UTDFernruf::Server_EndeWiederholen_Implementation()
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (Einsatz && NurHost(ETDAktion::EndeWiederholen))
@@ -297,6 +441,7 @@ void UTDFernruf::Server_EndeWiederholen_Implementation()
 
 void UTDFernruf::Server_EndeNeustart_Implementation()
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (Einsatz && NurEntwickler(ETDAktion::EndeNeustart))
@@ -308,6 +453,7 @@ void UTDFernruf::Server_EndeNeustart_Implementation()
 
 void UTDFernruf::Server_EndeBeenden_Implementation()
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (Einsatz && NurHost(ETDAktion::EndeBeenden))
@@ -318,6 +464,7 @@ void UTDFernruf::Server_EndeBeenden_Implementation()
 
 void UTDFernruf::Server_FreiUmschalten_Implementation()
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (!NurEntwickler(ETDAktion::FreiUmschalten))
@@ -349,6 +496,7 @@ void UTDFernruf::Server_FreiUmschalten_Implementation()
 
 void UTDFernruf::Server_Springen_Implementation(int32 Welle)
 {
+	TD_FERNRUF_KOPF
 	UWorld* World = GetWorld();
 	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
 	if (!Waves || Welle <= 0 || !NurEntwickler(ETDAktion::Springen))
@@ -369,6 +517,7 @@ void UTDFernruf::Server_Springen_Implementation(int32 Welle)
 
 void UTDFernruf::Server_TalentLernen_Implementation(int32 Zweig)
 {
+	TD_FERNRUF_KOPF
 	if (UTDPionier* Pionier = UTDPionier::Get(this))
 	{
 		Antworte(ETDAktion::TalentLernen, Pionier->Lerne(Zweig), true);
@@ -377,6 +526,7 @@ void UTDFernruf::Server_TalentLernen_Implementation(int32 Zweig)
 
 void UTDFernruf::Server_TalenteNeu_Implementation()
 {
+	TD_FERNRUF_KOPF
 	if (UTDPionier* Pionier = UTDPionier::Get(this))
 	{
 		Antworte(ETDAktion::TalenteNeu, Pionier->NeuVerteilen(), true);
@@ -387,6 +537,7 @@ void UTDFernruf::Server_TalenteNeu_Implementation()
 
 void UTDFernruf::Server_TurmLevel_Implementation(ATDTurretBase* Turm)
 {
+	TD_FERNRUF_KOPF
 	if (Turm)
 	{
 		const int32 Vorher = Turm->GetLevel();
@@ -397,6 +548,7 @@ void UTDFernruf::Server_TurmLevel_Implementation(ATDTurretBase* Turm)
 
 void UTDFernruf::Server_TurmUebersteuern_Implementation(ATDTurretBase* Turm)
 {
+	TD_FERNRUF_KOPF
 	UTDPionier* Pionier = Turm ? UTDPionier::Get(Turm) : nullptr;
 	if (Pionier)
 	{
@@ -406,6 +558,7 @@ void UTDFernruf::Server_TurmUebersteuern_Implementation(ATDTurretBase* Turm)
 
 void UTDFernruf::Server_TurmZielwahl_Implementation(ATDTurretBase* Turm, int32 Modus, const FString& Familie)
 {
+	TD_FERNRUF_KOPF
 	if (Turm)
 	{
 		Turm->SetzeZielwahl(Modus, Familie);

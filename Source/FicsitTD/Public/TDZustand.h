@@ -281,9 +281,31 @@ public:
 	UPROPERTY(Replicated)
 	TArray<FTDNetzGegner> mRollen;
 
+	// ---- 0.14 (E5): Koop-Spielregeln ----
+	/** Chatzeile an alle in beiden Sprachen; jeder Rechner legt seine Fassung in den eigenen Chat (TDChat::AnAlle) */
+	UFUNCTION(NetMulticast, Reliable)
+	void Multi_Chat(const FString& De, const FString& En, const FString& SenderDe, const FString& SenderEn, FLinearColor Farbe);
+	/** ADA-Ansage ueber ihren Schluessel: Text und Stimme waehlt jeder Rechner in seiner Sprache (TDAda::Sprich) */
+	UFUNCTION(NetMulticast, Reliable)
+	void Multi_Ada(const FString& Key);
+	/** Bereit-Abfrage (Marius 25.11.): so viele Spieler haben sich fuer die naechste Welle bereit gemeldet */
+	UPROPERTY(Replicated)
+	int32 mBereitZahl = 0;
+	/** Server: Spieler meldet sich bereit oder nimmt es zurueck. Sind alle verbundenen Spieler bereit, startet die Welle.
+	 *  Rueckgabe: Zeile fuer sein Fenster */
+	FString MeldeBereit(APlayerController* Spieler, bool& bGestartet);
+	/** Server: Bereit-Meldungen verwerfen (Welle laeuft, Lauf zu Ende, Host hat sofort gestartet) */
+	void LeereBereit();
+	bool IstBereit(const APlayerController* Spieler) const;
+
 private:
 	void PflegeClient();
 	void HalteEinstellungenFest(bool bLaeuft);
+	/** 0.14 (E5): Server - Bereit-Meldungen und eigene Talente an die Fernrufe der Spieler; Mitspieler - Sprache melden */
+	void PflegeSpieler();
+	TArray<TWeakObjectPtr<APlayerController>> mBereitSpieler;
+	bool mSpracheGemeldet = false;
+	TSet<TWeakObjectPtr<APlayerController>> mKennungGemeldet;
 	/** 0.14 (E4, TDSpiegel.cpp): Server - Stand des Kerns und der Tuerme einsammeln */
 	void SammleKern(const ATDDefenseCore* Kern);
 	void SammleTuerme();

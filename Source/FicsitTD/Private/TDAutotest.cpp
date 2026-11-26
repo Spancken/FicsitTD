@@ -1,4 +1,5 @@
 ﻿#include "TDAutotest.h"
+#include "FGChatManager.h"
 #include "FicsitTDModule.h"
 #include "TDDefenseCore.h"
 #include "TDTurretBase.h"
@@ -678,7 +679,11 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		// 0.14 (E3, Zwei-Instanzen-Test): "Mitspieler" = ein zweiter Spieler ist verbunden; "ZustandWelle"/"ZustandAufbau" lesen den
 		// replizierten Zustand und gelten deshalb auch auf dem Rechner eines Mitspielers
 		const ATDZustand* ZustandWarte = ATDZustand::Get(World);
-		const bool bErreicht = Wort == TEXT("WelleLaeuft") ? bLaeuft
+		// 0.14 (E5): "Pruefung" wartet, bis die Pruefung desselben Schritts besteht ("pruefe" und ihre Felder, z. B.
+		// Spiegel/feld/soll) - damit stimmen sich Host- und Mitspieler-Plan ueber den uebertragenen Zustand ab
+		FString WarteIst;
+		const bool bErreicht = Wort == TEXT("Pruefung") ? Pruefe(World, S, WarteIst)
+			: Wort == TEXT("WelleLaeuft") ? bLaeuft
 			: Wort == TEXT("Mitspieler") ? (ZustandWarte && ZustandWarte->mSpieler >= 2)
 			: Wort == TEXT("ZustandWelle") ? (ZustandWarte && ZustandWarte->mLauf == 2)
 			: Wort == TEXT("ZustandAufbau") ? (ZustandWarte && ZustandWarte->mLauf == 1)
@@ -687,10 +692,15 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			: Wort == TEXT("EinsatzAktiv") ? (EinsatzWarte && EinsatzWarte->IstAktiv())
 			: Wort == TEXT("BohrungVorbei") ? (Waves && !Waves->IstBohrung())   // 0.12-dev Freies Spiel mit Abwehr
 			: !bLaeuft;
-		const double Max = S->HasField(TEXT("max")) ? S->GetNumberField(TEXT("max")) : 300.0;
+		// Befund Testfenster 4: bei "Pruefung" gehoert "max" zur Pruefung (Obergrenze des Werts) - die Frist steht dort in "zeit"
+		const double Max = Wort == TEXT("Pruefung") ? (S->HasField(TEXT("zeit")) ? S->GetNumberField(TEXT("zeit")) : 120.0)
+			: S->HasField(TEXT("max")) ? S->GetNumberField(TEXT("max")) : 300.0;
 		if (bErreicht || mSchrittUhr >= Max)
 		{
-			Ergebnis(TEXT("Warten"), Wort, bErreicht, FString::Printf(TEXT("%.0f s%s"), mSchrittUhr, bErreicht ? TEXT("") : TEXT(", nicht erreicht")));
+			const FString WarteName = Wort == TEXT("Pruefung") ? FString::Printf(TEXT("Pruefung %s%s%s"), *S->GetStringField(TEXT("pruefe")),
+				S->HasField(TEXT("feld")) ? TEXT(" ") : TEXT(""), S->HasField(TEXT("feld")) ? *S->GetStringField(TEXT("feld")) : TEXT("")) : Wort;
+			Ergebnis(TEXT("Warten"), WarteName, bErreicht, FString::Printf(TEXT("%.0f s%s%s%s"), mSchrittUhr, bErreicht ? TEXT("") : TEXT(", nicht erreicht"),
+				WarteIst.IsEmpty() ? TEXT("") : TEXT(" - "), *WarteIst.Left(160)));
 			return true;
 		}
 		return false;
@@ -1310,6 +1320,16 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			// 0.14 (E4): "Wege" (Wegvorschau), "TurmZielwahl" ("turm" = Turmart oder "*", "modus" 0..5), "TurmLevel" ("turm"),
 			// "KorbKaufen" ("key", "anzahl")
 			else if (Wort == TEXT("Wege")) { Ruf->Server_Wege(FernKern); }
+			// 0.14 (E5): "DepotAbheben" ("art" 0 Coupons / 1 Festplatten, "anzahl", 0 = alles), "WelleErzwingen" (nur Host),
+			// "TalentLernen" ("zweig" 0 Schuetze, 1 Kommandant, 2 Techniker, 3 Jaeger), "TalenteNeu"
+			else if (Wort == TEXT("DepotAbheben"))
+			{
+				Ruf->Server_DepotAbheben(S->HasField(TEXT("art")) ? static_cast<int32>(S->GetNumberField(TEXT("art"))) : 0,
+					S->HasField(TEXT("anzahl")) ? static_cast<int32>(S->GetNumberField(TEXT("anzahl"))) : 0);
+			}
+			else if (Wort == TEXT("WelleErzwingen")) { Ruf->Server_WelleErzwingen(); }
+			else if (Wort == TEXT("TalentLernen")) { Ruf->Server_TalentLernen(S->HasField(TEXT("zweig")) ? static_cast<int32>(S->GetNumberField(TEXT("zweig"))) : 0); }
+			else if (Wort == TEXT("TalenteNeu")) { Ruf->Server_TalenteNeu(); }
 			else if (Wort == TEXT("TurmZielwahl") || Wort == TEXT("TurmLevel"))
 			{
 				ATDTurretBase* FernTurm = TDTestTurm(World, S->HasField(TEXT("turm")) ? S->GetStringField(TEXT("turm")) : FString(TEXT("*")));
@@ -1384,6 +1404,44 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			Ist = TEXT("unbekannter Auftrag");
 		}
 		Ergebnis(TEXT("Profil"), Wort, bOk, Ist);
+		return true;
+	}
+	const TSharedPtr<FJsonObject>* DepotWerte = nullptr;
+	if (S->TryGetObjectField(TEXT("depot"), DepotWerte))
+	{
+		// 0.14 (E5): Depot am Kern auf feste Werte setzen ({ "coupons": 60, "festplatten": 4 }) - Ausgangslage fuer die
+		// Depot-Pruefungen beider Plaene. Nur auf dem Server.
+		const UTDEinsatzSubsystem* DepotEinsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		ATDDefenseCore* DepotKern = DepotEinsatz ? DepotEinsatz->GetKern() : nullptr;
+		const bool bServer = !TDNetz::IstClient(World);
+		if (DepotKern && bServer)
+		{
+			if ((*DepotWerte)->HasField(TEXT("coupons")))
+			{
+				DepotKern->mEinsatzPunkte = static_cast<int32>((*DepotWerte)->GetNumberField(TEXT("coupons")));
+			}
+			if ((*DepotWerte)->HasField(TEXT("festplatten")))
+			{
+				DepotKern->mFPOffen = static_cast<int32>((*DepotWerte)->GetNumberField(TEXT("festplatten")));
+			}
+		}
+		Ergebnis(TEXT("Depot"), TEXT("gesetzt"), DepotKern && bServer,
+			!bServer ? FString(TEXT("nur auf dem Server")) : DepotKern ? FString::Printf(TEXT("%d Coupons, %d Festplatten am Kern"), DepotKern->mEinsatzPunkte, DepotKern->mFPOffen) : FString(TEXT("kein Kern")));
+		return true;
+	}
+	if (S->HasField(TEXT("talentpunkte")))
+	{
+		// 0.14 (E5): Talentpunkte des Trupps erhoehen (wie nach einer Bosswelle) - jeder Spieler verteilt sie fuer sich. Nur auf dem Server.
+		const int32 Plus = static_cast<int32>(S->GetNumberField(TEXT("talentpunkte")));
+		const UTDEinsatzSubsystem* PunkteEinsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		ATDDefenseCore* PunkteKern = PunkteEinsatz ? PunkteEinsatz->GetKern() : nullptr;
+		const bool bServer = !TDNetz::IstClient(World);
+		if (PunkteKern && bServer)
+		{
+			PunkteKern->mPionierBonusPunkte += Plus;
+		}
+		Ergebnis(TEXT("Talentpunkte"), FString::Printf(TEXT("+%d fuer den Trupp"), Plus), PunkteKern && bServer,
+			!bServer ? FString(TEXT("nur auf dem Server")) : PunkteKern ? FString::Printf(TEXT("Bonuspunkte jetzt %d"), PunkteKern->mPionierBonusPunkte) : FString(TEXT("kein Kern")));
 		return true;
 	}
 	const TSharedPtr<FJsonObject>* TalentWerte = nullptr;
@@ -2908,6 +2966,38 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		OutIst = bWartet ? (WavesW->GetKernZugang().Sperre.IsEmpty() ? FString(TEXT("wartet")) : TEXT("wartet, Sperre ") + WavesW->GetKernZugang().Sperre) : FString(TEXT("wartet nicht"));
 		return bWartet == bSoll;
 	}
+	if (Name == TEXT("Chat"))
+	{
+		// 0.14 (E5): Chat dieses Rechners. "enthaelt" = eine Zeile mit diesem Text steht drin, "nicht" = keine Zeile mit diesem Text
+		// (Nachweis: der Mitspieler liest die Zeilen des Servers in seiner Sprache, der Host in seiner)
+		const AFGChatManager* Chat = AFGChatManager::Get(World);
+		TArray<FChatMessageStruct> Zeilen;
+		if (Chat)
+		{
+			Chat->GetReceivedChatMessages(Zeilen);
+		}
+		const FString Soll = S->HasField(TEXT("enthaelt")) ? S->GetStringField(TEXT("enthaelt")) : FString();
+		const FString Nicht = S->HasField(TEXT("nicht")) ? S->GetStringField(TEXT("nicht")) : FString();
+		int32 Treffer = 0, Verboten = 0;
+		FString Beispiel;
+		for (const FChatMessageStruct& Z : Zeilen)
+		{
+			const FString Text = Z.MessageText.ToString();
+			if (!Soll.IsEmpty() && Text.Contains(Soll))
+			{
+				++Treffer;
+				Beispiel = Text.Left(120);
+			}
+			if (!Nicht.IsEmpty() && Text.Contains(Nicht))
+			{
+				++Verboten;
+				Beispiel = Beispiel.IsEmpty() ? Text.Left(120) : Beispiel;
+			}
+		}
+		OutIst = FString::Printf(TEXT("%d Zeilen im Chat, %d mit \"%s\"%s%s%s"), Zeilen.Num(), Treffer, *Soll,
+			Nicht.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(", %d mit \"%s\""), Verboten, *Nicht), Beispiel.IsEmpty() ? TEXT("") : TEXT(": "), *Beispiel);
+		return Chat && (Soll.IsEmpty() || Treffer > 0) && Verboten == 0;
+	}
 	if (Name == TEXT("FernAntwort"))
 	{
 		// 0.14 (E3): Antwort des Servers auf den letzten Schritt "fernruf": "aktion" (Name), optional "ok" (true/false), "enthaelt"
@@ -3005,6 +3095,23 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		else if (Feld == TEXT("LadenZeilen")) { Wert = Einsatz->LadenZeilen().Num(); }
 		else if (Feld == TEXT("Konto")) { Wert = Einsatz->Konto(); }
 		else if (Feld == TEXT("Rang")) { Wert = Pionier ? Pionier->GetRang() : -1; }
+		// 0.14 (E5): Depot am Kern (Coupons / Festplatten), eigene Coupons und Festplatten im Inventar, Talente dieses Spielers
+		// ("zweig" 0..3), freie Talentpunkte, Bereit-Meldungen, eigene Bereit-Meldung, Spielerzahl
+		else if (Feld == TEXT("Depot")) { Wert = Kern ? Kern->mEinsatzPunkte : -1; Text = FString::Printf(TEXT("Depot %d Coupons, %d Festplatten; eigenes Inventar %d Coupons, %d Festplatten"), Kern ? Kern->mEinsatzPunkte : -1, Kern ? Kern->mFPOffen : -1, Einsatz->Konto() - (Kern ? Kern->mEinsatzPunkte : 0), Einsatz->FPImInventar()); }
+		else if (Feld == TEXT("DepotFP")) { Wert = Kern ? Kern->mFPOffen : -1; }
+		else if (Feld == TEXT("EigeneCoupons")) { Wert = Einsatz->Konto() - (Kern ? Kern->mEinsatzPunkte : 0); }
+		else if (Feld == TEXT("EigeneFP")) { Wert = Einsatz->FPImInventar(); }
+		else if (Feld == TEXT("TalentStufe"))
+		{
+			const int32 Zweig = S->HasField(TEXT("zweig")) ? static_cast<int32>(S->GetNumberField(TEXT("zweig"))) : 0;
+			Wert = Pionier ? Pionier->GetStufe(Zweig) : -1;
+			Text = Pionier ? FString::Printf(TEXT("Schuetze %d, Kommandant %d, Techniker %d, Jaeger %d, %d Punkte frei"), Pionier->GetStufe(0), Pionier->GetStufe(1), Pionier->GetStufe(2), Pionier->GetStufe(3), Pionier->FreiePunkte()) : FString();
+		}
+		else if (Feld == TEXT("TalentPunkte")) { Wert = Pionier ? Pionier->FreiePunkte() : -1; }
+		else if (Feld == TEXT("TruppStufe")) { Wert = Pionier ? Pionier->TruppStufe(S->HasField(TEXT("zweig")) ? static_cast<int32>(S->GetNumberField(TEXT("zweig"))) : 0) : -1; }
+		else if (Feld == TEXT("BereitZahl")) { const ATDZustand* BZ = ATDZustand::Get(World); Wert = BZ ? BZ->mBereitZahl : -1; }
+		else if (Feld == TEXT("Bereit")) { const UTDFernruf* BR = UTDFernruf::Fuer(World->GetFirstPlayerController()); Wert = BR && BR->IstBereit() ? 1 : 0; }
+		else if (Feld == TEXT("Spieler")) { Wert = TDNetz::SpielerZahl(World); }
 		else if (Feld == TEXT("Statistik")) { const UTDWellenStatistik* St = UTDWellenStatistik::Get(World); Wert = St ? St->Verlauf().Num() : -1; }
 		else if (Feld == TEXT("Tuerme") || Feld == TEXT("TuermeMitZiel") || Feld == TEXT("TurmLevelSumme") || Feld == TEXT("TurmZielModus"))
 		{

@@ -89,6 +89,7 @@ private:
 	void WarteAufNetz();
 	void Auswerten();
 	void Melde(const FString& Text) const;
+	void Melde(const struct FTDZwei& Text) const;
 	/** Anteil der 16 Messpunkte in Front-Entfernung, die schon auf dem Navigationsnetz liegen */
 	int32 NetzPunkte() const;
 	/** Boden unter X/Y (Landschaft, sonst ebene Flaeche wie Duenen); bHindernis = darueber steht etwas (Baum, Fels, Gebaeude) */

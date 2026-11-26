@@ -64,6 +64,17 @@
       "foto": "KoopE3_01_Host_Mitspieler_da"
     },
     {
+      "_Hinweis": "0.14 E5: mit Mitspielern meldet \"Welle starten\" nur bereit - der Host meldet sich hier bereit, der Klick des Mitspielers startet dann die Welle",
+      "fernruf": "WelleStarten"
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "WelleStarten",
+      "ok": true,
+      "enthaelt": "Bereit gemeldet",
+      "text": "Host: bereit gemeldet (Bereit-Abfrage seit E5)"
+    },
+    {
       "warteBis": "WelleLaeuft",
       "max": 300
     },

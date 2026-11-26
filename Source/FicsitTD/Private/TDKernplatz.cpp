@@ -8,6 +8,7 @@
 #include "TDWaveSubsystem.h"
 #include "TDBalance.h"
 #include "TDSprache.h"
+#include "TDChat.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
@@ -137,16 +138,13 @@ FString UTDKernplatz::AuswahlDatei()
 
 void UTDKernplatz::Melde(const FString& Text) const
 {
-	UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: %s"), *Text);
-	if (AFGChatManager* Chat = AFGChatManager::Get(GetWorld()))
-	{
-		FChatMessageStruct N;
-		N.MessageText = FText::FromString(Text);
-		N.MessageType = EFGChatMessageType::CMT_CustomMessage;
-		N.MessageSender = TDTX(TEXT("Kernplatz"), TEXT("Core site"));
-		N.MessageSenderColor = FLinearColor(1.f, 0.55f, 0.1f);
-		Chat->BroadcastChatMessage(N);
-	}
+	Melde(FTDZwei(Text));
+}
+
+void UTDKernplatz::Melde(const FTDZwei& Text) const
+{
+	UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: %s"), *Text.Hier());
+	TDChat::AnAlle(this, Text, FTDZwei(TEXT("Kernplatz"), TEXT("Core site")), FLinearColor(1.f, 0.55f, 0.1f));
 }
 
 FString UTDKernplatz::Pruefe(const FString& Id, APawn* Spieler, const FString& Biom)
@@ -434,8 +432,8 @@ void UTDKernplatz::SucheBoden()
 	GetWorld()->GetTimerManager().ClearTimer(mTimer);
 	if (!bGefunden)
 	{
-		Melde(TDF(TEXT("%s: nach 30 s kein Boden gefunden - Gelände nicht geladen oder Platz über Wasser."),
-			TEXT("%s: no ground found after 30 s - terrain not loaded or site over water."), *mId));
+		Melde(TD_ZWEI(TDF(TEXT("%s: nach 30 s kein Boden gefunden - Gelände nicht geladen oder Platz über Wasser."),
+			TEXT("%s: no ground found after 30 s - terrain not loaded or site over water."), *mId)));
 		if (mScanLaeuft && mScanPhase == 2)
 		{
 			GetWorld()->GetTimerManager().SetTimer(mScanTimer, this, &UTDKernplatz::ScanNaechstePruefung, 1.f, false);
@@ -453,14 +451,14 @@ void UTDKernplatz::SucheBoden()
 			mBauen = false;
 			if (++mStartVersuche < 3)
 			{
-				Melde(TDF(TEXT("Versuche einen anderen Kernplatz (%d. Versuch) ..."), TEXT("Trying another core site (attempt %d) ..."), mStartVersuche + 1));
+				Melde(TD_ZWEI(TDF(TEXT("Versuche einen anderen Kernplatz (%d. Versuch) ..."), TEXT("Trying another core site (attempt %d) ..."), mStartVersuche + 1)));
 				mStehtSeit = 0;
 				GetWorld()->GetTimerManager().SetTimer(mStartTimer, this, &UTDKernplatz::PruefeTDStart, 2.f, true, 2.f);
 			}
 			else
 			{
-				Melde(TDT(TEXT("Kein Kernplatz baubar. Mit /td platz bauen <grasfelder|felsenwueste|wald|duenen> kannst du es selbst versuchen."),
-					TEXT("No core site could be built. Try it yourself with /td platz bauen <grasfelder|felsenwueste|wald|duenen>.")));
+				Melde(TD_ZWEI(TDT(TEXT("Kein Kernplatz baubar. Mit /td platz bauen <grasfelder|felsenwueste|wald|duenen> kannst du es selbst versuchen."),
+					TEXT("No core site could be built. Try it yourself with /td platz bauen <grasfelder|felsenwueste|wald|duenen>."))));
 			}
 		}
 		return;
@@ -468,7 +466,7 @@ void UTDKernplatz::SucheBoden()
 	mBodenMitte = Grund;
 	if (mBauen)
 	{
-		Melde(TDF(TEXT("%s: Boden gefunden, baue in 2 s ..."), TEXT("%s: ground found, building in 2 s ..."), *mId));
+		Melde(TD_ZWEI(TDF(TEXT("%s: Boden gefunden, baue in 2 s ..."), TEXT("%s: ground found, building in 2 s ..."), *mId)));
 		Fortschritt(2);
 		GetWorld()->GetTimerManager().SetTimer(mTimer, this, &UTDKernplatz::BaueJetzt, 2.f, false);
 		return;
@@ -1459,7 +1457,7 @@ void UTDKernplatz::BaueJetzt()
 	UClass* KernRezept = LoadClass<UFGRecipe>(nullptr, TDKernRezept);
 	if (!Bau || !Fundament || !KernKlasse)
 	{
-		Melde(TDT(TEXT("Bauen nicht möglich: Fundament- oder Kernklasse nicht gefunden."), TEXT("Cannot build: foundation or core class not found.")));
+		Melde(TD_ZWEI(TDT(TEXT("Bauen nicht möglich: Fundament- oder Kernklasse nicht gefunden."), TEXT("Cannot build: foundation or core class not found."))));
 		Schuetze(false);
 		return;
 	}
@@ -1489,7 +1487,7 @@ void UTDKernplatz::BaueJetzt()
 	}
 	if (Hoehen.Num() == 0)
 	{
-		Melde(TDT(TEXT("Bauen nicht möglich: kein Boden unter der Plattform."), TEXT("Cannot build: no ground under the platform.")));
+		Melde(TD_ZWEI(TDT(TEXT("Bauen nicht möglich: kein Boden unter der Plattform."), TEXT("Cannot build: no ground under the platform."))));
 		Schuetze(false);
 		return;
 	}
@@ -1715,19 +1713,19 @@ void UTDKernplatz::BaueJetzt()
 		}
 	}
 	Schuetze(false);
-	Melde(TDF(TEXT("%s: Plattform (6 x 6, bis %d übereinander, %d Fundamente) mit %d Rampen, %d Eckstücken und Abwehrkern gebaut, %d Pflanzen im Umkreis von 60 m geräumt."),
+	Melde(TD_ZWEI(TDF(TEXT("%s: Plattform (6 x 6, bis %d übereinander, %d Fundamente) mit %d Rampen, %d Eckstücken und Abwehrkern gebaut, %d Pflanzen im Umkreis von 60 m geräumt."),
 		TEXT("%s: platform (6 x 6, up to %d stacked, %d foundations) built with %d ramps, %d corner pieces and the Defense Core, %d plants cleared within 60 m."),
-		*mId, Stapel, Gesetzt, Rampen, Ecken, Geraeumt));
+		*mId, Stapel, Gesetzt, Rampen, Ecken, Geraeumt)));
 	mNeuerKern = Cast<ATDDefenseCore>(Kern);
 	mWartetAufNetz = mNeuerKern.IsValid();
 	mEinsatzWarten = 0;
 	mNetzAufgefrischt = false;
 	if (!mNeuerKern.IsValid())
 	{
-		Melde(TDT(TEXT("Einsatz nicht gestartet: Kern fehlt."), TEXT("Operation not started: Core missing.")));
+		Melde(TD_ZWEI(TDT(TEXT("Einsatz nicht gestartet: Kern fehlt."), TEXT("Operation not started: Core missing."))));
 		return;
 	}
-	Melde(TDT(TEXT("Warte auf das Navigationsnetz um den Kern, dann startet der Einsatz ..."), TEXT("Waiting for the navigation mesh around the Core, then the operation starts ...")));
+	Melde(TD_ZWEI(TDT(TEXT("Warte auf das Navigationsnetz um den Kern, dann startet der Einsatz ..."), TEXT("Waiting for the navigation mesh around the Core, then the operation starts ..."))));
 	Fortschritt(3);
 	GetWorld()->GetTimerManager().SetTimer(mTimer, this, &UTDKernplatz::WarteNetzFuerEinsatz, 2.f, true, 2.f);
 }
@@ -1777,7 +1775,7 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 	UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
 	if (!Kern || !Einsatz)
 	{
-		Melde(TDT(TEXT("Einsatz nicht gestartet: Kern fehlt."), TEXT("Operation not started: Core missing.")));
+		Melde(TD_ZWEI(TDT(TEXT("Einsatz nicht gestartet: Kern fehlt."), TEXT("Operation not started: Core missing."))));
 		return;
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: Netz nach %d s an %d/16 Punkten, starte Einsatz"), mEinsatzWarten * 2, Auf);
@@ -2049,8 +2047,8 @@ void UTDKernplatz::PruefeTDStart()
 				Zustand->UebernimmEinstellungen();
 			}
 			UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: bestehende Welt ohne Abwehrkern (Bauten vorhanden) - Spielmodus auf Aus gesetzt"));
-			Melde(TDT(TEXT("FICSIT Tower Defense ist in diesem Spielstand aus (bestehende Welt ohne Abwehrkern). Für einen Einsatz ein neues Spiel starten. Nur Türme und Abwehr ohne Wellen: /td modus abwehr"),
-				TEXT("FICSIT Tower Defense is off in this save (existing world without a Defense Core). Start a new game for an operation. Turrets and defense without waves only: /td modus abwehr")));
+			Melde(TD_ZWEI(TDT(TEXT("FICSIT Tower Defense ist in diesem Spielstand aus (bestehende Welt ohne Abwehrkern). Für einen Einsatz ein neues Spiel starten. Nur Türme und Abwehr ohne Wellen: /td modus abwehr"),
+				TEXT("FICSIT Tower Defense is off in this save (existing world without a Defense Core). Start a new game for an operation. Turrets and defense without waves only: /td modus abwehr"))));
 			return;
 		}
 	}
@@ -2097,7 +2095,7 @@ void UTDKernplatz::PruefeTDStart()
 		}
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: Tower-Defense-Spielstand ohne Kern, Startort %s (%.0f m vom Startgebiet), baue den Kernplatz"), Biome[Bestes], Abstand / 100.f);
-	Melde(TDT(TEXT("FICSIT Tower Defense: Dein Einsatzort wird vorbereitet ..."), TEXT("FICSIT Tower Defense: preparing your operation site ...")));
+	Melde(TD_ZWEI(TDT(TEXT("FICSIT Tower Defense: Dein Einsatzort wird vorbereitet ..."), TEXT("FICSIT Tower Defense: preparing your operation site ..."))));
 	Fortschritt(0);
 	// 0.83.1: der Selbsttest gibt den Platz vor (sonst zufaellig), gilt nur fuer diesen einen Bau
 	const FString Nr = sVorgabePlatz;
@@ -2150,12 +2148,12 @@ void UTDKernplatz::StartfensterGewaehlt(int32 Modus, int32 Stufe)
 	UE_LOG(LogFicsitTD, Log, TEXT("Startfenster: Spielmodus %d, Stufe %d gewaehlt"), Modus, Stufe);
 	if (Modus == ETDModus::Aus)
 	{
-		Melde(TDT(TEXT("FICSIT Tower Defense ist in diesem Spiel aus. Viel Spaß mit normalem Satisfactory!"), TEXT("FICSIT Tower Defense is off in this game. Enjoy regular Satisfactory!")));
+		Melde(TD_ZWEI(TDT(TEXT("FICSIT Tower Defense ist in diesem Spiel aus. Viel Spaß mit normalem Satisfactory!"), TEXT("FICSIT Tower Defense is off in this game. Enjoy regular Satisfactory!"))));
 	}
 	else if (Modus == ETDModus::Abwehr)
 	{
-		Melde(TDT(TEXT("Freies Spiel mit Abwehr: Türme und Abwehr-Forschung findest du im MAM. Eine Bohrung startest du mit einem Abwehrkern neben einem Rohstoffknoten."),
-			TEXT("Free play with defense: turrets and defense research are in the MAM. Start a drilling with a Defense Core next to a resource node.")));
+		Melde(TD_ZWEI(TDT(TEXT("Freies Spiel mit Abwehr: Türme und Abwehr-Forschung findest du im MAM. Eine Bohrung startest du mit einem Abwehrkern neben einem Rohstoffknoten."),
+			TEXT("Free play with defense: turrets and defense research are in the MAM. Start a drilling with a Defense Core next to a resource node."))));
 	}
 }
 

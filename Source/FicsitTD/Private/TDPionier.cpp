@@ -5,6 +5,7 @@
 #include "FicsitTDModule.h"
 #include "TDBalance.h"
 #include "TDSprache.h"
+#include "TDChat.h"
 #include "TDDefenseCore.h"
 #include "TDDefenseWall.h"
 #include "TDGate.h"
@@ -176,10 +177,86 @@ int32 UTDPionier::RangBoni() const
 	return GetRang() / FMath::Max(TDBalance::Ganz(TEXT("Pionier.RangBonusAlle"), 3), 1);
 }
 
-int32 UTDPionier::GetStufe(int32 Zweig) const
+// ---- 0.14 (E5, Marius 25.11.): Rang gemeinsam, Talente je Spieler ----
+// Host (und Einzelspieler): Kern->mTalente wie bisher. Jeder weitere Spieler: Kern->mTalenteMit unter "<Kennung>|<Zweig>".
+// Beim Mitspieler selbst steht in Kern->mTalente sein eigener Satz (TDSpiegel, vom Server ueber den Fernruf).
+
+/** true = der Satz in Kern->mTalente gilt: kein bestimmter Spieler, der Host, oder wir sind selbst der Mitspieler */
+static bool TDHostSatz(const UObject* Kontext, const APlayerController* Spieler)
+{
+	return !Spieler || TDNetz::IstClient(Kontext) || Spieler->IsLocalController();
+}
+
+static FString TDTalentKey(const APlayerController* Spieler, const TCHAR* Zweig)
+{
+	return TDNetz::Kennung(Spieler) + TEXT("|") + Zweig;
+}
+
+/** der Spieler, fuer den gerade gelernt, gelesen oder zurueckgesetzt wird (nullptr = Host-Satz) */
+static const APlayerController* TDTalentSpieler(const UObject* Kontext)
+{
+	return TDNetz::HatAkteur() ? TDNetz::Akteur(Kontext) : nullptr;
+}
+
+static void TDSchreibeStufe(const UObject* Kontext, ATDDefenseCore* K, const TCHAR* Zweig, int32 Wert)
+{
+	const APlayerController* Spieler = TDTalentSpieler(Kontext);
+	if (TDHostSatz(Kontext, Spieler))
+	{
+		K->mTalente.FindOrAdd(Zweig) = Wert;
+	}
+	else
+	{
+		K->mTalenteMit.FindOrAdd(TDTalentKey(Spieler, Zweig)) = Wert;
+	}
+}
+
+static void TDLoescheTalente(const UObject* Kontext, ATDDefenseCore* K)
+{
+	const APlayerController* Spieler = TDTalentSpieler(Kontext);
+	if (TDHostSatz(Kontext, Spieler))
+	{
+		K->mTalente.Reset();
+		return;
+	}
+	for (const TCHAR* Zweig : TDPionierWerte::Keys)
+	{
+		K->mTalenteMit.Remove(TDTalentKey(Spieler, Zweig));
+	}
+}
+
+int32 UTDPionier::GetStufeVon(const APlayerController* Spieler, int32 Zweig) const
 {
 	const ATDDefenseCore* K = Kern();
-	return K && Zweig >= 0 && Zweig < 4 ? FMath::Clamp(K->mTalente.FindRef(TDPionierWerte::Keys[Zweig]), 0, MaxStufe) : 0;
+	if (!K || Zweig < 0 || Zweig >= 4)
+	{
+		return 0;
+	}
+	const int32 Wert = TDHostSatz(this, Spieler) ? K->mTalente.FindRef(TDPionierWerte::Keys[Zweig]) : K->mTalenteMit.FindRef(TDTalentKey(Spieler, TDPionierWerte::Keys[Zweig]));
+	return FMath::Clamp(Wert, 0, MaxStufe);
+}
+
+int32 UTDPionier::GetStufe(int32 Zweig) const
+{
+	return GetStufeVon(TDTalentSpieler(this), Zweig);
+}
+
+int32 UTDPionier::TruppStufe(int32 Zweig) const
+{
+	const UWorld* World = GetWorld();
+	if (!World || TDNetz::IstClient(this))
+	{
+		return GetStufe(Zweig);
+	}
+	int32 Hoechste = 0;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APlayerController* PC = It->Get())
+		{
+			Hoechste = FMath::Max(Hoechste, GetStufeVon(PC, Zweig));
+		}
+	}
+	return Hoechste;
 }
 
 int32 UTDPionier::Stufe(const UObject* Kontext, int32 Zweig)
@@ -222,9 +299,17 @@ void UTDPionier::BossGeschafft(const UObject* Kontext, int32 Welle)
 	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Bosswelle %d geschafft, +%d Talentpunkt%s, jetzt %d frei (Bonuspunkte %d)"), Welle, Punkte, Punkte == 1 ? TEXT("") : TEXT("e"),
 		P->FreiePunkte(), K->mPionierBonusPunkte);
 	// 23.11.: seit 2 Punkten je Boss (Gegencheck Konzept Frage 3) mit Mehrzahl
-	P->Melde(Punkte == 1
+	if (TDNetz::SpielerZahl(P) > 1)
+	{
+		// 0.14 (E5): die Punkte gelten fuer jeden Spieler, verteilt wird je Spieler - die Zahl der freien Punkte ist deshalb je Spieler verschieden
+		P->Melde(TD_ZWEI(Punkte == 1
+			? TDF(TEXT("Bosswelle geschafft: +%d Talentpunkt für jeden Spieler (Kern-Menü, Reiter Pionier)."), TEXT("Boss wave cleared: +%d Talent Point for every player (Core Menu, Pioneer tab)."), Punkte)
+			: TDF(TEXT("Bosswelle geschafft: +%d Talentpunkte für jeden Spieler (Kern-Menü, Reiter Pionier)."), TEXT("Boss wave cleared: +%d Talent Points for every player (Core Menu, Pioneer tab)."), Punkte)));
+		return;
+	}
+	P->Melde(TD_ZWEI(Punkte == 1
 		? TDF(TEXT("Bosswelle geschafft: +%d Talentpunkt (%d frei, Kern-Menü, Reiter Pionier)."), TEXT("Boss wave cleared: +%d Talent Point (%d free, Core Menu, Pioneer tab)."), Punkte, P->FreiePunkte())
-		: TDF(TEXT("Bosswelle geschafft: +%d Talentpunkte (%d frei, Kern-Menü, Reiter Pionier)."), TEXT("Boss wave cleared: +%d Talent Points (%d free, Core Menu, Pioneer tab)."), Punkte, P->FreiePunkte()));
+		: TDF(TEXT("Bosswelle geschafft: +%d Talentpunkte (%d frei, Kern-Menü, Reiter Pionier)."), TEXT("Boss wave cleared: +%d Talent Points (%d free, Core Menu, Pioneer tab)."), Punkte, P->FreiePunkte())));
 }
 
 FString UTDPionier::Lerne(int32 Zweig)
@@ -246,8 +331,9 @@ FString UTDPionier::Lerne(int32 Zweig)
 		return TalenteAusRang() ? TDT(TEXT("Kein Talentpunkt frei. Nächster Rang bringt einen."), TEXT("No Talent Point free. The next rank gives you one."))
 			: TDT(TEXT("Kein Talentpunkt frei. Die nächste Bosswelle bringt einen."), TEXT("No Talent Point free. The next boss wave gives you one."));
 	}
-	K->mTalente.FindOrAdd(Z.Key) = Stufe + 1;
-	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Talent %s Stufe %d (%s), Rang %d"), Z.Key, Stufe + 1, TDZweigeDe()[Zweig].Stufen[Stufe], GetRang());
+	TDSchreibeStufe(this, K, Z.Key, Stufe + 1);
+	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Talent %s Stufe %d (%s), Rang %d, Spieler %s"), Z.Key, Stufe + 1, TDZweigeDe()[Zweig].Stufen[Stufe], GetRang(),
+		TDTalentSpieler(this) ? *TDNetz::Name(TDTalentSpieler(this)) : TEXT("Host"));
 	Wirke();
 	return TDF(TEXT("%s Stufe %d: %s"), TEXT("%s level %d: %s"), Z.Name, Stufe + 1, Z.Stufen[Stufe]);
 }
@@ -257,7 +343,7 @@ void UTDPionier::SetzeStufe(const FString& Key, int32 Neu)
 	TD_NUR_SERVER()
 	if (ATDDefenseCore* K = Kern())
 	{
-		K->mTalente.FindOrAdd(Key) = FMath::Clamp(Neu, 0, MaxStufe);
+		TDSchreibeStufe(this, K, *Key, FMath::Clamp(Neu, 0, MaxStufe));
 		UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Talent %s auf Stufe %d gesetzt (Selbsttest)"), *Key, Neu);
 		Wirke();
 	}
@@ -277,7 +363,10 @@ FString UTDPionier::NeuVerteilen()
 	{
 		return TDT(TEXT("Nur im Einsatz."), TEXT("Only during an operation."));
 	}
-	if (K->mTalente.Num() == 0)
+	// 0.14 (E5): der Satz des handelnden Spielers; beim Host zaehlen wie bisher auch alte Eintraege
+	const bool bHostSatz = TDHostSatz(this, TDTalentSpieler(this));
+	const int32 Vergeben = GetStufe(0) + GetStufe(1) + GetStufe(2) + GetStufe(3);
+	if (bHostSatz ? K->mTalente.Num() == 0 : Vergeben == 0)
 	{
 		return TDT(TEXT("Es sind noch keine Talente vergeben."), TEXT("No talents assigned yet."));
 	}
@@ -286,7 +375,7 @@ FString UTDPionier::NeuVerteilen()
 	{
 		return Fehler;
 	}
-	K->mTalente.Reset();
+	TDLoescheTalente(this, K);
 	Wirke();
 	return TDF(TEXT("Talente zurückgesetzt, %d Punkte frei."), TEXT("Talents reset, %d points free."), FreiePunkte());
 }
@@ -319,8 +408,8 @@ void UTDPionier::PruefeAlteTalente()
 	if (Alt.Num() > 0)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Pionier: alter Talentbaum entfernt (%s), %d Punkte frei"), *FString::Join(Alt, TEXT(", ")), FreiePunkte());
-		Melde(TDF(TEXT("Der Talentbaum ist neu (Schütze, Kommandant, Techniker, Jäger). Deine %d Punkte sind wieder frei: Kern-Menü, Reiter Pionier."),
-			TEXT("The talent tree is new (Marksman, Commander, Engineer, Hunter). Your %d points are free again: Core Menu, Pioneer tab."), FreiePunkte()));
+		Melde(TD_ZWEI(TDF(TEXT("Der Talentbaum ist neu (Schütze, Kommandant, Techniker, Jäger). Deine %d Punkte sind wieder frei: Kern-Menü, Reiter Pionier."),
+			TEXT("The talent tree is new (Marksman, Commander, Engineer, Hunter). Your %d points are free again: Core Menu, Pioneer tab."), FreiePunkte())));
 	}
 	// 23.11. (Gegencheck 0.13 F7): Seit 21.11. gibt es Talentpunkte nur aus Bosswellen und der Bohrung. Alte Staende haben oft mehr
 	// Stufen vergeben (damals aus dem Rang) - einmal zuruecksetzen, mit Hinweis, statt still mehr zu behalten, als die Regel gibt
@@ -337,24 +426,21 @@ void UTDPionier::PruefeAlteTalente()
 			K->mTalente.Reset();
 			Wirke();
 			UE_LOG(LogFicsitTD, Log, TEXT("Pionier: %d alte Talentstufen zurueckgesetzt (Regel 1 je Bosswelle), jetzt %d Punkte frei"), Vergeben, FreiePunkte());
-			Melde(TDF(TEXT("Talentpunkte gibt es jetzt nur noch für geschaffte Bosswellen und Erfolge in der Bohrung. Deine Talente sind zurückgesetzt, %d Punkte frei: Kern-Menü, Reiter Pionier."),
-				TEXT("Talent Points now come only from cleared boss waves and drilling successes. Your talents were reset, %d points free: Core Menu, Pioneer tab."), FreiePunkte()));
+			Melde(TD_ZWEI(TDF(TEXT("Talentpunkte gibt es jetzt nur noch für geschaffte Bosswellen und Erfolge in der Bohrung. Deine Talente sind zurückgesetzt, %d Punkte frei: Kern-Menü, Reiter Pionier."),
+				TEXT("Talent Points now come only from cleared boss waves and drilling successes. Your talents were reset, %d points free: Core Menu, Pioneer tab."), FreiePunkte())));
 		}
 	}
 }
 
 void UTDPionier::Melde(const FString& Text) const
 {
-	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: %s"), *Text);
-	if (AFGChatManager* Chat = AFGChatManager::Get(GetWorld()))
-	{
-		FChatMessageStruct Nachricht;
-		Nachricht.MessageText = FText::FromString(Text);
-		Nachricht.MessageType = EFGChatMessageType::CMT_CustomMessage;
-		Nachricht.MessageSender = TDTX(TEXT("PIONIER"), TEXT("PIONEER"));
-		Nachricht.MessageSenderColor = FLinearColor(0.45f, 0.8f, 1.f);
-		Chat->BroadcastChatMessage(Nachricht);
-	}
+	Melde(FTDZwei(Text));
+}
+
+void UTDPionier::Melde(const FTDZwei& Text) const
+{
+	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: %s"), *Text.Hier());
+	TDChat::AnAlle(this, Text, FTDZwei(TEXT("PIONIER"), TEXT("PIONEER")), FLinearColor(0.45f, 0.8f, 1.f));
 }
 
 void UTDPionier::GibXP(int32 XP, const FString& Grund)
@@ -370,12 +456,12 @@ void UTDPionier::GibXP(int32 XP, const FString& Grund)
 	const int32 Nachher = GetRang();
 	if (Nachher > Vorher && TalenteAusRang())
 	{
-		Melde(TDF(TEXT("Rang %d erreicht! %d Talentpunkt%s frei: Kern-Menü, Reiter Pionier."), TEXT("Rank %d reached! %d Talent Point%s free: Core Menu, Pioneer tab."),
-			Nachher, FreiePunkte(), FreiePunkte() == 1 ? TEXT("") : *TDT(TEXT("e"), TEXT("s"))));
+		Melde(TD_ZWEI(TDF(TEXT("Rang %d erreicht! %d Talentpunkt%s frei: Kern-Menü, Reiter Pionier."), TEXT("Rank %d reached! %d Talent Point%s free: Core Menu, Pioneer tab."),
+			Nachher, FreiePunkte(), FreiePunkte() == 1 ? TEXT("") : *TDT(TEXT("e"), TEXT("s")))));
 	}
 	else if (Nachher > Vorher)
 	{
-		Melde(TDF(TEXT("Rang %d erreicht!"), TEXT("Rank %d reached!"), Nachher));
+		Melde(TD_ZWEI(TDF(TEXT("Rang %d erreicht!"), TEXT("Rank %d reached!"), Nachher)));
 	}
 	UE_LOG(LogFicsitTD, Verbose, TEXT("Pionier: +%d XP (%s), %d XP, Rang %d"), XP, *Grund, K->mPionierXP, Nachher);
 }
@@ -421,7 +507,10 @@ FString UTDPionier::WellenZeile(float TurmSchaden)
 	{
 		return FString();
 	}
-	FString Text = TDF(TEXT(" Du: %.0f Schaden (%.0f %%), %d Abschüsse"), TEXT(" You: %.0f damage (%.0f %%), %d kills"), mBilanz.Schaden, mBilanz.Anteil, mBilanz.Abschuesse);
+	// 0.14 (E5): mit Mitspielern zaehlt die Bilanz den ganzen Trupp (der Rang ist gemeinsam)
+	FString Text = TDNetz::SpielerZahl(this) > 1
+		? TDF(TEXT(" Trupp: %.0f Schaden (%.0f %%), %d Abschüsse"), TEXT(" Team: %.0f damage (%.0f %%), %d kills"), mBilanz.Schaden, mBilanz.Anteil, mBilanz.Abschuesse)
+		: TDF(TEXT(" Du: %.0f Schaden (%.0f %%), %d Abschüsse"), TEXT(" You: %.0f damage (%.0f %%), %d kills"), mBilanz.Schaden, mBilanz.Anteil, mBilanz.Abschuesse);
 	if (mBilanz.Eliten + mBilanz.Bosse > 0)
 	{
 		Text += TDF(TEXT(", davon %d Elite/Boss"), TEXT(", %d of them elite/boss"), mBilanz.Eliten + mBilanz.Bosse);
@@ -552,7 +641,7 @@ float UTDPionier::MarkierungsFaktor(const AActor* Gegner, float Schaden)
 	const FMarke* M = P->mMarken.Find(TWeakObjectPtr<AActor>(const_cast<AActor*>(Gegner)));
 	const float Jetzt = Gegner->GetWorld()->GetTimeSeconds();
 	float Faktor = 1.f;
-	if (M && M->Bis >= Jetzt && P->GetStufe(Kommandant) >= 2)
+	if (M && M->Bis >= Jetzt && P->TruppStufe(Kommandant) >= 2)
 	{
 		Faktor *= FMath::Max(TDBalance::Wert(TEXT("Pionier.Markierung.Bonus"), 1.15f), 1.f);
 	}
@@ -601,12 +690,13 @@ AFGCreature* UTDPionier::Sammelziel(const ATDTurretBase* Turm)
 {
 	UTDPionier* P = Turm ? Get(Turm) : nullptr;
 	AFGCreature* Ziel = P ? P->mSammelZiel.Get() : nullptr;
-	if (!Ziel || !Ziel->IsAliveAndWell() || Turm->GetWorld()->GetTimeSeconds() > P->mSammelBis || P->GetStufe(Kommandant) < 4)
+	if (!Ziel || !Ziel->IsAliveAndWell() || Turm->GetWorld()->GetTimeSeconds() > P->mSammelBis || P->TruppStufe(Kommandant) < 4)
 	{
 		return nullptr;
 	}
+	// 0.14 (E5): Tuerme in Reichweite des Spielers, der den Befehl gegeben hat
 	const APlayerController* PC = Turm->GetWorld()->GetFirstPlayerController();
-	const APawn* Spieler = PC ? PC->GetPawn() : nullptr;
+	const APawn* Spieler = P->mSammelVon.IsValid() ? P->mSammelVon.Get() : (PC ? PC->GetPawn() : nullptr);
 	const float Radius = TDBalance::Wert(TEXT("Pionier.Sammelbefehl.Radius"), 30.f) * 100.f;
 	return Spieler && FVector::Dist(Spieler->GetActorLocation(), Turm->GetActorLocation()) <= Radius ? Ziel : nullptr;
 }
@@ -623,7 +713,7 @@ bool UTDPionier::VomSpielerErlegt(const AActor* Gegner)
 bool UTDPionier::JagdBeute(const AActor* Gegner)
 {
 	UTDPionier* P = Gegner ? Get(Gegner) : nullptr;
-	if (!P || P->GetStufe(Jaeger) < 2 || !VomSpielerErlegt(Gegner))
+	if (!P || P->TruppStufe(Jaeger) < 2 || !VomSpielerErlegt(Gegner))
 	{
 		return false;
 	}
@@ -636,7 +726,7 @@ bool UTDPionier::JagdBeute(const AActor* Gegner)
 bool UTDPionier::Bollwerk(const AActor* Bau)
 {
 	UTDPionier* P = Bau ? Get(Bau) : nullptr;
-	if (!P || P->mBollwerkGenutzt || P->GetStufe(Techniker) < 5)
+	if (!P || P->mBollwerkGenutzt || P->TruppStufe(Techniker) < 5)
 	{
 		return false;
 	}
@@ -648,7 +738,7 @@ bool UTDPionier::Bollwerk(const AActor* Bau)
 		const_cast<ATDTurretBase*>(Turm)->ZeigeFaehigkeit(1, Turm->GetActorLocation());   // 0.10.0: Bollwerk sichtbar
 	}
 	const FString Name = Turm ? Turm->GetTurmAnzeige() : TDT(TEXT("Ein Bau"), TEXT("A building"));
-	P->Melde(TDF(TEXT("Bollwerk: %s hält mit halben LP (wieder bereit in der nächsten Welle)."), TEXT("Bulwark: %s holds at half HP (ready again next wave)."), *Name));
+	P->Melde(TD_ZWEI(TDF(TEXT("Bollwerk: %s hält mit halben LP (wieder bereit in der nächsten Welle)."), TEXT("Bulwark: %s holds at half HP (ready again next wave)."), *Name)));
 	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Bollwerk rettet %s"), *Bau->GetName());
 	return true;
 }
@@ -729,7 +819,7 @@ void UTDPionier::Feldreparatur(AFGCharacterPlayer* Spieler, float Sekunden)
 				if (!mPlattenFehltGemeldet)
 				{
 					mPlattenFehltGemeldet = true;
-					Melde(TDT(TEXT("Feldreparatur braucht Eisenplatten im Inventar."), TEXT("Field repair needs Iron Plates in your inventory.")));
+					Melde(TD_ZWEI(TDT(TEXT("Feldreparatur braucht Eisenplatten im Inventar."), TEXT("Field repair needs Iron Plates in your inventory."))));
 				}
 				return;
 			}
@@ -960,7 +1050,7 @@ void UTDPionier::Abschuss(const AFGCreature* Kreatur)
 {
 	TD_NUR_SERVER()
 	// Kommandant 3: Markierung springt auf den naechsten Gegner
-	if (GetStufe(Kommandant) >= 3 && IstMarkiert(Kreatur))
+	if (TruppStufe(Kommandant) >= 3 && IstMarkiert(Kreatur))
 	{
 		SpringeMarke(Kreatur);
 	}
@@ -1020,8 +1110,10 @@ int32 UTDPionier::Waffe(const AActor* Verursacher)
 	return -1;
 }
 
-float UTDPionier::SpielerTreffer(AActor* Getroffen, AActor* Verursacher, float Menge, FName Knochen)
+float UTDPionier::SpielerTreffer(AActor* Getroffen, AActor* Verursacher, const APawn* SpielerPawn, float Menge, FName Knochen)
 {
+	// 0.14 (E5): die Talente des Spielers, der getroffen hat
+	TDNetz::FAkteur Schuetze_(SpielerPawn ? Cast<APlayerController>(SpielerPawn->GetController()) : nullptr);
 	mSpielerTreffer.Add(Getroffen, FPlatformTime::Seconds());
 	if (mSpielerTreffer.Num() > 300)
 	{
@@ -1052,6 +1144,7 @@ float UTDPionier::SpielerTreffer(AActor* Getroffen, AActor* Verursacher, float M
 			++mBilanz.Sammelbefehle;
 		}
 		mSammelZiel = Kreatur;
+		mSammelVon = SpielerPawn;
 		mSammelBis = Jetzt + TDBalance::Wert(TEXT("Pionier.Sammelbefehl.Dauer"), 5.f);
 	}
 	// Jaeger 3 Schwachstelle am Boss
@@ -1069,6 +1162,13 @@ float UTDPionier::SpielerTreffer(AActor* Getroffen, AActor* Verursacher, float M
 	float Skalierung = 1.f, Resistenz = 1.f;
 	const float Hand = W >= 0 ? HandFaktor(W, Verursacher, Getroffen, Munition, Skalierung, Resistenz) : 1.f;
 	float Faktor = Hand * Jagd * Kopf;
+	// 0.14 (E5, Marius 25.11.): Waffenschaden der Spieler durch die Spielerzahl. Zusammen bleiben die Spieler bei 10 bis 20 %
+	// der Abwehr, Simulator und Zielbaender gelten weiter. Die Hinrichtung (Jaeger 5) darunter bleibt ein sicherer Abschuss.
+	const int32 Trupp = TDNetz::SpielerZahl(this);
+	if (Trupp > 1)
+	{
+		Faktor /= static_cast<float>(Trupp);
+	}
 	// Jaeger 5 Hinrichtung: Elite unter 15 % LP stirbt beim naechsten Treffer
 	const UFGHealthComponent* Leben = Kreatur ? Kreatur->GetHealthComponent() : nullptr;
 	if (J >= 5 && bElite && !bBoss && Leben && Menge > 0.f && Leben->GetCurrentHealth() < TDBalance::Wert(TEXT("Pionier.Jaeger.Hinrichtung"), 0.15f) * Leben->GetMaxHealth())
@@ -1090,14 +1190,13 @@ float UTDPionier::SpielerTreffer(AActor* Getroffen, AActor* Verursacher, float M
 		if (!mGemeldeteTreffer.Contains(Klasse + Munition))
 		{
 			mGemeldeteTreffer.Add(Klasse + Munition);
-			UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Handtreffer %s (%s): Spielschaden %.1f -> %.1f, Faktor %.2f (Munition/Spielwert %.2f, Welle x%.2f, Resistenz %.2f, Jaeger %.2f, Kopf %.2f)"),
-				*Klasse, *Munition, Menge, Schaden, Faktor, Hand / FMath::Max(Skalierung * Resistenz, 0.01f), Skalierung, Resistenz, Jagd, Kopf);
+			UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Handtreffer %s (%s): Spielschaden %.1f -> %.1f, Faktor %.2f (Munition/Spielwert %.2f, Welle x%.2f, Resistenz %.2f, Jaeger %.2f, Kopf %.2f, geteilt durch %d Spieler)"),
+				*Klasse, *Munition, Menge, Schaden, Faktor, Hand / FMath::Max(Skalierung * Resistenz, 0.01f), Skalierung, Resistenz, Jagd, Kopf, Trupp);
 		}
 	}
 	if (W >= 0)
 	{
-		const APlayerController* PC = GetWorld()->GetFirstPlayerController();
-		AFGCharacterPlayer* Spieler = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+		AFGCharacterPlayer* Spieler = const_cast<AFGCharacterPlayer*>(Cast<AFGCharacterPlayer>(SpielerPawn));
 		if (S >= 4)
 		{
 			SpareMunition(Verursacher, Spieler);
@@ -1121,7 +1220,7 @@ float UTDPionier::Schadensfaktor(AActor* Getroffen, AController* Ausloeser, AAct
 	const APawn* SpielerPawn = Ausloeser && Ausloeser->IsPlayerController() ? static_cast<const APawn*>(Ausloeser->GetPawn()) : Verursacher ? static_cast<const APawn*>(Verursacher->GetInstigator()) : nullptr;
 	if (bWellenKreatur && SpielerPawn && SpielerPawn->IsA<AFGCharacterPlayer>())
 	{
-		return P->SpielerTreffer(Getroffen, Verursacher, Menge, Knochen);
+		return P->SpielerTreffer(Getroffen, Verursacher, SpielerPawn, Menge, Knochen);
 	}
 	return 1.f;
 }
@@ -1131,13 +1230,36 @@ void UTDPionier::Wirke()
 	TD_NUR_SERVER()
 	RaeumeMarken(false);
 	const ATDDefenseCore* K = Kern();
-	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	AFGCharacterPlayer* Spieler = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
-	if (!K || !Spieler)
+	// 0.14 (E5): alle verbundenen Spieler, jeder mit seinen Talenten (Rangboni gelten fuer alle, der Rang ist gemeinsam)
+	TArray<TPair<APlayerController*, AFGCharacterPlayer*>> Alle;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* PC = It->Get();
+		if (AFGCharacterPlayer* Figur = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr)
+		{
+			Alle.Emplace(PC, Figur);
+		}
+	}
+	if (!K || Alle.Num() == 0)
 	{
 		return;
 	}
 	PruefeAlteTalente();
+	mNachschubTakt -= 0.5f;
+	const bool bNachschub = mNachschubTakt <= 0.f;
+	if (bNachschub)
+	{
+		mNachschubTakt = 2.f;
+	}
+	for (const TPair<APlayerController*, AFGCharacterPlayer*>& Einer : Alle)
+	{
+		TDNetz::FAkteur Akteur(Einer.Key);
+		WirkeAuf(Einer.Value, bNachschub);
+	}
+}
+
+void UTDPionier::WirkeAuf(AFGCharacterPlayer* Spieler, bool bNachschub)
+{
 	const AFGCharacterPlayer* Vorlage = Spieler->GetClass()->GetDefaultObject<AFGCharacterPlayer>();
 	// Rangboni ohne Punkte (0.9.8 P3, ersetzt Ueberleben und Mobilitaet): je 3 Raenge +10 LP und +3 % Lauftempo
 	const int32 Boni = RangBoni();
@@ -1192,10 +1314,8 @@ void UTDPionier::Wirke()
 	}
 	// Techniker 1/2 Feldreparatur, 4 Nachschub (alle 2 s)
 	Feldreparatur(Spieler, 0.5f);
-	mNachschubTakt -= 0.5f;
-	if (mNachschubTakt <= 0.f)
+	if (bNachschub)
 	{
-		mNachschubTakt = 2.f;
 		Nachschub(Spieler);
 	}
 }

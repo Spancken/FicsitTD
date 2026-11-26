@@ -461,6 +461,27 @@ void UTDKernTerminal::BaueOberflaeche()
 	WelleKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::WelleStarten);
 	Aktion(WelleKnopf);
 	mWelleKnopf = WelleKnopf;
+	// 0.14 (E5, Marius 25.11.): mit Mitspielern meldet "Welle starten" nur bereit - der Host darf sofort starten
+	mSofortKnopf = NeuerKnopf(TDT(TEXT("Sofort starten"), TEXT("Start now")), Knopftext);
+	mSofortKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::WelleErzwingen);
+	mSofortKnopf->SetVisibility(ESlateVisibility::Collapsed);
+	Aktion(mSofortKnopf);
+	// 0.14 (E5, Marius 25.11.: "Depot am Kern, jeder hebt ab"): der Lohn liegt mit Mitspielern am Kern
+	mCouponKnopf = NeuerKnopf(TDT(TEXT("Coupons abheben"), TEXT("Withdraw Coupons")), Knopftext);
+	mCouponText = Knopftext;
+	mCouponKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::CouponsAbheben);
+	mDepotReihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+	mDepotReihe->SetVisibility(ESlateVisibility::Collapsed);
+	if (UHorizontalBoxSlot* S = mDepotReihe->AddChildToHorizontalBox(mCouponKnopf))
+	{
+		S->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+	}
+	mFPKnopf = NeuerKnopf(TDT(TEXT("Festplatten abheben"), TEXT("Withdraw Hard Drives")), Knopftext);
+	mFPKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::FestplattenAbheben);
+	if (UHorizontalBoxSlot* S = mDepotReihe->AddChildToHorizontalBox(mFPKnopf))
+	{
+		S->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+	}
 	// 0.9.6 (Marius 12.11.): nach Sieg oder Niederlage statt "Welle starten"
 	mEndeWiederholen = NeuerKnopf(TDT(TEXT("Welle wiederholen"), TEXT("Retry wave")), Knopftext, true);
 	mEndeWiederholen->OnClicked.AddDynamic(this, &UTDKernTerminal::EndeWiederholen);
@@ -523,6 +544,7 @@ void UTDKernTerminal::BaueOberflaeche()
 	mStartKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::EinsatzStarten);
 	Aktion(mStartKnopf);
 	Zeile(Aktionen, 12.f);
+	Zeile(mDepotReihe, 12.f);
 
 	// Drei Spalten: Laden | Auswahl (Vorschau + Bestaetigen) | Kontingent
 	USizeBox* Hoehe = WidgetTree->ConstructWidget<USizeBox>();
@@ -742,7 +764,34 @@ void UTDKernTerminal::Aktualisiere()
 	}
 	mWelle->SetText(FText::FromString(WelleText));
 	mKernLP->SetText(FText::FromString(K ? FString::Printf(TEXT("%.0f %%"), 100.f * K->GetTDHealth() / FMath::Max(K->GetTDMaxHealth(), 1.f)) : TEXT("-")));
+	// 0.14 (E5): mit Mitspielern liegt der Lohn im Depot am Kern - Depot und eigenes Inventar getrennt zeigen
+	const bool bDepot = TDNetz::DepotModus(this);
+	const int32 DepotCoupons = K ? K->mEinsatzPunkte : 0;
+	const int32 DepotFP = K ? K->mFPOffen : 0;
+	if (bDepot && (bEinsatz || UTDKernplatz::IstAbwehr(this)))
+	{
+		mKonto->SetText(FText::FromString(TDF(TEXT("Depot: %d Coupons  ·  %d Festplatten\nDu: %d Coupons  ·  %d Festplatten"),
+			TEXT("Depot: %d Coupons  ·  %d Hard Drives\nYou: %d Coupons  ·  %d Hard Drives"),
+			DepotCoupons, DepotFP, FMath::Max(0, Einsatz->Konto() - DepotCoupons), Einsatz->FPImInventar())));
+	}
+	else
+	{
 	mKonto->SetText(FText::FromString(bEinsatz || UTDKernplatz::IstAbwehr(this) ? TDF(TEXT("%d Coupons  ·  %d Festplatten"), TEXT("%d Coupons  ·  %d Hard Drives"), Einsatz->Konto(), Einsatz->FPImInventar()) : FString(TEXT("-"))));
+	}
+	if (mCouponKnopf && mFPKnopf && mDepotReihe)
+	{
+		const int32 Schritt = FMath::Min(DepotCoupons, 25);
+		mCouponKnopf->SetVisibility(bDepot && DepotCoupons > 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		mCouponText->SetText(TDFX(TEXT("%d Coupons abheben"), TEXT("Withdraw %d Coupons"), Schritt));
+		mFPKnopf->SetVisibility(bDepot && DepotFP > 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		mDepotReihe->SetVisibility(bDepot && (DepotCoupons > 0 || DepotFP > 0) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	// Laden, Auswahl und Kontingent zeigen Konto und Kaeufe: bei einer Aenderung neu bauen (Befund Testfenster 4: beim
+	// Mitspieler kam der Stand nach seinem Kauf erst nach dem Neuaufbau an - Preis und Kontingent blieben alt)
+	if (mListenStand != ListenStand())
+	{
+		BaueListen();
+	}
 	{
 		// 0.11 Endlos: der Knopf zieht vor und nennt den Vorzieh-Bonus
 		const int32 VorziehBonus = Waves->IstEndlos() && Waves->GetCountdown() > 0.f
@@ -752,6 +801,16 @@ void UTDKernTerminal::Aktualisiere()
 			: Waves->WartetAufKernZugang() ? TDTX(TEXT("Kern abgeriegelt (Karte)"), TEXT("Core sealed off (map)"))
 			: VorziehBonus > 0 ? TDFX(TEXT("Welle vorziehen (+%d Coupons)"), TEXT("Bring wave forward (+%d Coupons)"), VorziehBonus)
 			: TDTX(TEXT("Welle starten"), TEXT("Start wave")));
+		// 0.14 (E5, Marius 25.11.): mit Mitspielern ist der Knopf die Bereit-Meldung
+		const int32 Trupp = TDNetz::SpielerZahl(this);
+		const ATDZustand* BereitZustand = ATDZustand::Get(this);
+		if (Trupp > 1 && BereitZustand && !Waves->LaeuftWelle() && !Waves->WartetAufKernZugang())
+		{
+			const UTDFernruf* BereitRuf = UTDFernruf::Fuer(GetOwningPlayer());
+			mWelleText->SetText(BereitRuf && BereitRuf->IstBereit()
+				? TDFX(TEXT("Bereit gemeldet (%d von %d) – zurücknehmen"), TEXT("Ready (%d of %d) – cancel"), BereitZustand->mBereitZahl, Trupp)
+				: TDFX(TEXT("Bereit für die Welle (%d von %d)"), TEXT("Ready for the wave (%d of %d)"), BereitZustand->mBereitZahl, Trupp));
+		}
 	}
 	mWegeText->SetText(K && K->ZeigtWege() ? TDTX(TEXT("Wegvorschau aus"), TEXT("Path preview off")) : TDTX(TEXT("Wegvorschau an"), TEXT("Path preview on")));
 	mFreiText->SetText(Einsatz->IstFrei() ? TDTX(TEXT("Freies Bauen: AN"), TEXT("Free Build: ON")) : TDTX(TEXT("Freies Bauen: aus"), TEXT("Free Build: off")));
@@ -768,6 +827,17 @@ void UTDKernTerminal::Aktualisiere()
 		if (mWelleKnopf)
 		{
 			mWelleKnopf->SetVisibility(Ende ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+		}
+		if (mSofortKnopf)
+		{
+			// 0.14 (E5): der Host uebersteuert die Bereit-Abfrage
+			mSofortKnopf->SetVisibility(bHost && !Ende && Waves->LaeuftKernVerteidigung() && !Waves->LaeuftWelle() && TDNetz::SpielerZahl(this) > 1
+				? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		}
+		if (mFreiKnopf)
+		{
+			// 0.14 (E5, Befund Testfenster 3): "Freies Bauen" sah auch der Mitspieler - der Server lehnt es bei ihm ab
+			mFreiKnopf->SetVisibility(bHost && UTDKernplatz::Entwicklermodus() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 		}
 		const bool bEndlosEnde = K && K->mLaufEndlos;
 		// 0.12-dev Freies Spiel mit Abwehr: Bohr-Knoepfe statt Einsatz; "Welle starten" nur in der Bohrung (zieht vor)
@@ -1959,8 +2029,25 @@ int32 UTDKernTerminal::KorbSumme() const
 	return Summe;
 }
 
+uint32 UTDKernTerminal::ListenStand() const
+{
+	const UWorld* World = GetWorld();
+	const UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+	const ATDDefenseCore* K = Einsatz ? Einsatz->GetKern() : nullptr;
+	uint32 Stand = Einsatz ? static_cast<uint32>(Einsatz->Konto()) * 131u + (Einsatz->IstAktiv() ? 7u : 0u) + (Einsatz->IstFrei() ? 3u : 0u) : 0u;
+	if (K)
+	{
+		for (const TPair<FString, int32>& P : K->mKontingentGekauft)
+		{
+			Stand += GetTypeHash(P.Key) * static_cast<uint32>(P.Value + 1);
+		}
+	}
+	return Stand;
+}
+
 void UTDKernTerminal::BaueListen()
 {
+	mListenStand = ListenStand();
 	UWorld* World = GetWorld();
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
@@ -2329,6 +2416,30 @@ void UTDKernTerminal::WelleStarten()
 	}
 }
 
+void UTDKernTerminal::WelleErzwingen()
+{
+	if (UTDFernruf* Ruf = Fernruf())
+	{
+		Ruf->Server_WelleErzwingen();
+	}
+}
+
+void UTDKernTerminal::CouponsAbheben()
+{
+	if (UTDFernruf* Ruf = Fernruf())
+	{
+		Ruf->Server_DepotAbheben(0, 25);
+	}
+}
+
+void UTDKernTerminal::FestplattenAbheben()
+{
+	if (UTDFernruf* Ruf = Fernruf())
+	{
+		Ruf->Server_DepotAbheben(1, 0);
+	}
+}
+
 void UTDKernTerminal::EndeWiederholen()
 {
 	if (UTDFernruf* Ruf = Fernruf())
@@ -2467,11 +2578,25 @@ void UTDKernTerminal::FernAntwort(ETDAktion Aktion, const FString& Text, bool bO
 		Aktualisiere();
 		break;
 	case ETDAktion::WelleStarten:
+		// 0.14 (E5): mit Mitspielern ist das die Bereit-Meldung - das Menue bleibt offen und zeigt die Antwort
+		if (bOk && TDNetz::SpielerZahl(this) <= 1)
+		{
+			Schliessen();   // ab zur Verteidigung
+		}
+		else
+		{
+			Aktualisiere();
+		}
+		break;
+	case ETDAktion::WelleErzwingen:
 	case ETDAktion::EndeWiederholen:
 		if (bOk)
 		{
 			Schliessen();   // ab zur Verteidigung
 		}
+		break;
+	case ETDAktion::DepotAbheben:
+		Aktualisiere();
 		break;
 	case ETDAktion::Bohren:
 	case ETDAktion::BohrungAbbrechen:
@@ -4587,6 +4712,21 @@ void UTDBonusFenster::NativeDestruct()
 		PC->ResetIgnoreMoveInput();
 	}
 	Super::NativeDestruct();
+}
+
+void UTDBonusFenster::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	// 0.14 (E5, Marius 25.11.: "wer zuerst klickt"): ist keine Wahl mehr offen, hat ein anderer Spieler gewaehlt - das Fenster
+	// haelt sonst die Eingabe fest, bis man es wegklickt. Eine Sekunde Schonfrist, bis der Stand beim Mitspieler angekommen ist.
+	mOffenSeit += InDeltaTime;
+	const UWorld* World = GetWorld();
+	const UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+	if (mOffenSeit > 1.f && Einsatz && !Einsatz->EndlosBonusOffen() && TDNetz::SpielerZahl(this) > 1)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Bonusfenster: geschlossen - die Wahl ist schon getroffen (anderer Spieler)"));
+		RemoveFromParent();
+	}
 }
 
 void UTDBonusFenster::Waehle(int32 Nr)
