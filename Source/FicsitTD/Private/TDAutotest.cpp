@@ -46,6 +46,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/DamageType.h"
 #include "TDPionier.h"
+#include "TDProfil.h"
 #include "TDKernTerminal.h"
 #include "UObject/UObjectIterator.h"
 #include "Misc/FileHelper.h"
@@ -1241,6 +1242,62 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			Pionier ? FString::Printf(TEXT("Wellenbilanz %.0f Schaden, %d Treffer"), Pionier->GetWellenBilanz().Schaden, Pionier->GetWellenBilanz().Treffer) : TEXT("kein Pionier"));
 		return true;
 	}
+	if (S->TryGetStringField(TEXT("profil"), Wort))
+	{
+		// 0.14 (E2): Testprofil vorbereiten ("leeren", "alt" mit "werte", "kaputt") oder ein Lauf-Ende direkt melden ("melde" mit
+		// "modus", "platz", "stufe", "wert", optional "spieler", "sieg", "neu" = erwarteter neuer Bestwert). Wirkt nur im Testprofil.
+		UTDProfil* Profil = UTDProfil::Get(World);
+		bool bOk = false;
+		FString Ist;
+		if (!Profil || !Profil->IstTestprofil())
+		{
+			Ist = TEXT("kein Testprofil");
+		}
+		else if (Wort == TEXT("leeren"))
+		{
+			bOk = Profil->TestLeere();
+			Ist = Profil->Zustand();
+		}
+		else if (Wort == TEXT("alt"))
+		{
+			TMap<FString, int32> Werte;
+			const TSharedPtr<FJsonObject>* AltWerte = nullptr;
+			if (S->TryGetObjectField(TEXT("werte"), AltWerte))
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& V : (*AltWerte)->Values)
+				{
+					Werte.Add(V.Key, static_cast<int32>(V.Value->AsNumber()));
+				}
+			}
+			bOk = Profil->TestSchreibeAlt(Werte);
+			Ist = Profil->Zustand();
+		}
+		else if (Wort == TEXT("kaputt"))
+		{
+			bOk = Profil->TestBeschaedige();
+			Ist = Profil->Zustand();
+		}
+		else if (Wort == TEXT("melde"))
+		{
+			FTDProfilEreignis E;
+			E.Modus = S->GetStringField(TEXT("modus"));
+			E.Platz = S->GetStringField(TEXT("platz"));
+			E.Stufe = static_cast<int32>(S->GetNumberField(TEXT("stufe")));
+			E.Spieler = S->HasField(TEXT("spieler")) ? static_cast<int32>(S->GetNumberField(TEXT("spieler"))) : 1;
+			E.Wert = static_cast<int32>(S->GetNumberField(TEXT("wert")));
+			E.bSieg = S->HasField(TEXT("sieg")) && S->GetBoolField(TEXT("sieg"));
+			const FTDProfilAntwort A = Profil->Melde(E);
+			bOk = A.bGespeichert && (!S->HasField(TEXT("neu")) || S->GetBoolField(TEXT("neu")) == A.bNeuerBestwert);
+			Ist = FString::Printf(TEXT("%s %s Stufe %d, %d Spieler: %d, vorher %d, %s, alle Orte %d"), *E.Modus, *E.Platz, E.Stufe, E.Spieler, E.Wert, A.Vorher,
+				A.bNeuerBestwert ? TEXT("neuer Bestwert") : TEXT("kein neuer Bestwert"), A.AlleOrte);
+		}
+		else
+		{
+			Ist = TEXT("unbekannter Auftrag");
+		}
+		Ergebnis(TEXT("Profil"), Wort, bOk, Ist);
+		return true;
+	}
 	const TSharedPtr<FJsonObject>* TalentWerte = nullptr;
 	if (S->TryGetObjectField(TEXT("talente"), TalentWerte))
 	{
@@ -2234,6 +2291,24 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		const int32 Ist = Waves ? Waves->GetFreigabeWelle() : -1;
 		OutIst = FString::Printf(TEXT("%d (Welle %d, laeuft %d)"), Ist, Waves ? Waves->GetWelle() : -1, Waves && Waves->LaeuftWelle() ? 1 : 0);
 		return !S->HasField(TEXT("soll")) || int32(S->GetNumberField(TEXT("soll"))) == Ist;
+	}
+	if (Name == TEXT("Bestwert"))
+	{
+		// 0.14 (E2): Bestwert im Profil - "modus", "platz" ("*" = alle Orte), "stufe", optional "spieler", "soll"
+		UTDProfil* Profil = UTDProfil::Get(World);
+		const int32 Wert = Profil ? Profil->Bestwert(S->GetStringField(TEXT("modus")), S->GetStringField(TEXT("platz")), static_cast<int32>(S->GetNumberField(TEXT("stufe"))),
+			S->HasField(TEXT("spieler")) ? static_cast<int32>(S->GetNumberField(TEXT("spieler"))) : 1) : -1;
+		OutIst = FString::FromInt(Wert);
+		return Profil && (!S->HasField(TEXT("soll")) || Wert == static_cast<int32>(S->GetNumberField(TEXT("soll"))));
+	}
+	if (Name == TEXT("ProfilPfad"))
+	{
+		// 0.14 (E2): Zustandszeile des Profils (Pfad, Konto, Eintraege, Herkunft) enthaelt "enthaelt" (Standard: Profil-Test)
+		UTDProfil* Profil = UTDProfil::Get(World);
+		OutIst = Profil ? Profil->Zustand() : FString(TEXT("kein Profil"));
+		// "nicht": darf nicht vorkommen (z. B. "Konto lokal" - das Profil muss im Ordner des Plattformkontos liegen)
+		return Profil && OutIst.Contains(S->HasField(TEXT("enthaelt")) ? S->GetStringField(TEXT("enthaelt")) : FString(TEXT("Profil-Test")))
+			&& !(S->HasField(TEXT("nicht")) && OutIst.Contains(S->GetStringField(TEXT("nicht"))));
 	}
 	if (Name == TEXT("Version"))
 	{

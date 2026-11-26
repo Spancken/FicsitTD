@@ -14,6 +14,7 @@
 #include "TDWellenStatistik.h"
 #include "TDForschung.h"
 #include "TDPionier.h"
+#include "TDProfil.h"
 #include "TDLaufProtokoll.h"
 #include "FicsitTDModule.h"
 #include "TDBalance.h"
@@ -2740,21 +2741,22 @@ FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 	return Text;
 }
 
-static FString TDBestwertDatei()
+// 0.14 (Fahrplan E2, Marius 25.11.2026): Bestwerte liegen im Profil des Spielers (UTDProfil, Saved/FicsitTD/<Konto>/Profil.json).
+// Spielerzahl fuer die Wertung: bis Koop steht immer 1 (eigene Wertung je Spielerzahl ist entschieden, das Feld gibt es schon).
+static int32 TDWertungSpieler()
 {
-	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("FicsitTD"), TEXT("Bestwerte.json"));
+	return 1;
 }
 
-int32 UTDEinsatzSubsystem::EndlosBestwert(int32 Stufe)
+int32 UTDEinsatzSubsystem::EndlosBestwert(const UObject* Kontext, const FString& Platz, int32 Stufe)
 {
-	FString Inhalt;
-	TSharedPtr<FJsonObject> Obj;
-	if (!FFileHelper::LoadFileToString(Inhalt, *TDBestwertDatei()) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Inhalt), Obj) || !Obj.IsValid())
+	UTDProfil* Profil = UTDProfil::Get(Kontext);
+	if (!Profil)
 	{
 		return 0;
 	}
-	double Wert = 0.0;
-	return Obj->TryGetNumberField(FString::Printf(TEXT("Endlos.Stufe%d"), FMath::Clamp(Stufe, 0, 3)), Wert) ? FMath::RoundToInt(Wert) : 0;
+	const int32 Hier = Profil->Bestwert(TEXT("Endlos"), Platz, Stufe, TDWertungSpieler());
+	return Hier > 0 ? Hier : Profil->Bestwert(TEXT("Endlos"), UTDProfil::AlleOrte(), Stufe, TDWertungSpieler());
 }
 
 FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
@@ -2767,24 +2769,30 @@ FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 		UE_LOG(LogFicsitTD, Log, TEXT("Endlos: Lauf beendet, %d Wellen, ohne Wertung (Eingriffe oder erweiterte Spieleinstellungen)"), ErreichteWelle);
 		return TDF(TEXT("%d Wellen geschafft - ohne Wertung (Eingriffe oder erweiterte Spieleinstellungen)."), TEXT("%d waves done - not ranked (interventions or advanced game settings)."), ErreichteWelle);
 	}
-	const int32 Alt = EndlosBestwert(Stufe);
-	const bool bNeu = ErreichteWelle > Alt;
-	if (bNeu)
+	// 0.14 (Marius 25.11.): Bestwert je Kernplatz und Stufe (bis 0.13 im Code nur je Stufe, entschieden war am 15.11. "je Startgebiet")
+	FTDProfilEreignis E;
+	E.Modus = TEXT("Endlos");
+	E.Platz = KernW && !KernW->mLaufPlatz.IsEmpty() ? KernW->mLaufPlatz : FString(TEXT("Platz"));
+	E.Stufe = FMath::Clamp(Stufe, 0, 3);
+	E.Spieler = TDWertungSpieler();
+	E.Wert = ErreichteWelle;
+	FTDProfilAntwort A;
+	if (UTDProfil* Profil = UTDProfil::Get(this))
 	{
-		FString Inhalt;
-		TSharedPtr<FJsonObject> Obj;
-		if (!FFileHelper::LoadFileToString(Inhalt, *TDBestwertDatei()) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Inhalt), Obj) || !Obj.IsValid())
-		{
-			Obj = MakeShared<FJsonObject>();
-		}
-		Obj->SetNumberField(FString::Printf(TEXT("Endlos.Stufe%d"), FMath::Clamp(Stufe, 0, 3)), ErreichteWelle);
-		FString Neu;
-		FJsonSerializer::Serialize(Obj.ToSharedRef(), TJsonWriterFactory<>::Create(&Neu));
-		FFileHelper::SaveStringToFile(Neu, *TDBestwertDatei(), FFileHelper::EEncodingOptions::ForceUTF8);
+		A = Profil->Melde(E);
 	}
-	UE_LOG(LogFicsitTD, Log, TEXT("Endlos: Lauf beendet, %d Wellen geschafft (Stufe %d, Bestwert vorher %d%s)"), ErreichteWelle, Stufe, Alt, bNeu ? TEXT(", neuer Bestwert") : TEXT(""));
-	return bNeu ? TDF(TEXT("%d Wellen geschafft - NEUER BESTWERT (vorher %d)!"), TEXT("%d waves done - NEW BEST (before %d)!"), ErreichteWelle, Alt)
-		: TDF(TEXT("%d Wellen geschafft, Bestwert %d."), TEXT("%d waves done, best %d."), ErreichteWelle, Alt);
+	UE_LOG(LogFicsitTD, Log, TEXT("Endlos: Lauf beendet, %d Wellen geschafft (%s Stufe %d, Bestwert vorher %d%s, alle Orte %d)"), ErreichteWelle, *E.Platz, Stufe, A.Vorher,
+		A.bNeuerBestwert ? TEXT(", neuer Bestwert") : TEXT(""), A.AlleOrte);
+	if (A.bNeuerBestwert && A.Vorher > 0)
+	{
+		return TDF(TEXT("%d Wellen geschafft - NEUER BESTWERT an diesem Kernplatz (vorher %d)!"), TEXT("%d waves done - NEW BEST at this core site (before %d)!"), ErreichteWelle, A.Vorher);
+	}
+	if (A.bNeuerBestwert && A.AlleOrte > 0)
+	{
+		return TDF(TEXT("%d Wellen geschafft - erster Bestwert an diesem Kernplatz (bisher an allen Orten: %d)."), TEXT("%d waves done - first best at this core site (so far at all sites: %d)."), ErreichteWelle, A.AlleOrte);
+	}
+	return A.bNeuerBestwert ? TDF(TEXT("%d Wellen geschafft - erster Bestwert an diesem Kernplatz."), TEXT("%d waves done - first best at this core site."), ErreichteWelle)
+		: TDF(TEXT("%d Wellen geschafft, Bestwert an diesem Kernplatz %d."), TEXT("%d waves done, best at this core site %d."), ErreichteWelle, A.Vorher);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2894,30 +2902,27 @@ FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 		UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Lauf %s Stufe %d ohne Wertung (%d Eingriffe)"), *Platz, Stufe, Kern->mLaufEingriffe);
 		return TDF(TEXT("Ohne Wertung: %d Eingriffe in diesem Lauf."), TEXT("Not ranked: %d interventions in this run."), Kern->mLaufEingriffe);
 	}
-	const FString Schluessel = FString::Printf(TEXT("Einsatz.%s.Stufe%d"), *Platz, Stufe);
-	FString Inhalt;
-	TSharedPtr<FJsonObject> Obj;
-	if (!FFileHelper::LoadFileToString(Inhalt, *TDBestwertDatei()) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Inhalt), Obj) || !Obj.IsValid())
+	// 0.14 (E2): ins Profil melden statt in Saved/FicsitTD/Bestwerte.json zu schreiben
+	FTDProfilEreignis E;
+	E.Modus = TEXT("Einsatz");
+	E.Platz = Platz;
+	E.Stufe = Stufe;
+	E.Spieler = TDWertungSpieler();
+	E.Wert = Wertung;
+	E.bSieg = bSieg;
+	FTDProfilAntwort A;
+	if (UTDProfil* Profil = UTDProfil::Get(this))
 	{
-		Obj = MakeShared<FJsonObject>();
+		A = Profil->Melde(E);
 	}
-	double AltWert = 0.0;
-	Obj->TryGetNumberField(Schluessel, AltWert);
-	const int32 Alt = FMath::RoundToInt(AltWert);
+	const int32 Alt = A.Vorher;
 	// Sieg traegt den Kern-Rest (1..100) in den letzten drei Stellen, eine Niederlage 0
 	auto Text = [](int32 W) -> FString
 	{
 		return W % 1000 > 0 ? TDF(TEXT("Sieg mit Kern %d %%"), TEXT("victory with Core %d %%"), W % 1000)
 			: TDF(TEXT("%d Wellen"), TEXT("%d waves"), W / 1000);
 	};
-	const bool bNeu = Wertung > Alt;
-	if (bNeu)
-	{
-		Obj->SetNumberField(Schluessel, Wertung);
-		FString Neu;
-		FJsonSerializer::Serialize(Obj.ToSharedRef(), TJsonWriterFactory<>::Create(&Neu));
-		FFileHelper::SaveStringToFile(Neu, *TDBestwertDatei(), FFileHelper::EEncodingOptions::ForceUTF8);
-	}
+	const bool bNeu = A.bNeuerBestwert;
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Lauf %s Stufe %d gewertet %d (vorher %d%s)"), *Platz, Stufe, Wertung, Alt, bNeu ? TEXT(", neuer Bestwert") : TEXT(""));
 	if (bNeu && Alt > 0)
 	{

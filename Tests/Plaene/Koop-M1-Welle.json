@@ -1,0 +1,92 @@
+{
+  "Name": "Koop-M1-Welle",
+  "_Hinweis": "25.11.2026 (Fahrplan 0.14, E1, Messfenster 1): Host-Plan fuer Starte-Koop.ps1 -HostPlan Koop-M1-Welle. Der Host steht ueber den Startparameter (?listen?loadgame=Koop_FicsitTD_T2) schon in der Welt; der Autotest laedt nicht selbst (kein NeuesSpiel, Welt steht). Erst 120 s Zeit fuer den Beitritt des Clients, dann Welle 11 wie im Grundtest, aber OHNE Zeitraffer (ein Client ist verbunden), Fotos vor und in der Welle. Danach als reine Messung (darf scheitern): Sprung auf Welle 30 und eine grosse Welle fuer Netzlast und Bildrate. Nur Schritte aus bestandenen Plaenen (Grundtest, Flieger, EinsatzPhase). Im Spiel noch nicht gelaufen.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 30,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Kern steht nach dem Laden"
+    },
+    {
+      "pruefe": "TuermeMitStrom",
+      "text": "alle Türme hängen am Stromnetz"
+    },
+    {
+      "warte": 120
+    },
+    {
+      "befehl": "td kern status"
+    },
+    {
+      "foto": "Koop_01_Host_vor_Welle"
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 30
+    },
+    {
+      "warte": 20
+    },
+    {
+      "foto": "Koop_02_Host_in_Welle11"
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 600
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "text": "Welle 11 mit verbundenem Client abgewehrt"
+    },
+    {
+      "pruefe": "SchadenJeTurmart",
+      "text": "jede Turmart hat Schaden gemacht"
+    },
+    {
+      "foto": "Koop_03_Host_nach_Welle11"
+    },
+    {
+      "befehl": "td kern springe 30"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 30
+    },
+    {
+      "warte": 30
+    },
+    {
+      "foto": "Koop_04_Host_in_Welle30"
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 480
+    },
+    {
+      "foto": "Koop_05_Host_Ende"
+    },
+    {
+      "befehl": "td kern status"
+    }
+  ]
+}

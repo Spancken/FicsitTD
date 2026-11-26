@@ -813,7 +813,7 @@ void UTDKernTerminal::Aktualisiere()
 		if (Ende)
 		{
 			mWelle->SetText(Ende == 1 ? TDTX(TEXT("SIEG"), TEXT("VICTORY"))
-				: bEndlosEnde ? TDFX(TEXT("Ende in Welle %d (Bestwert %d)"), TEXT("Over in wave %d (best %d)"), K->mLaufEndWelle, UTDEinsatzSubsystem::EndlosBestwert(K->mLaufStufe))
+				: bEndlosEnde ? TDFX(TEXT("Ende in Welle %d (Bestwert %d)"), TEXT("Over in wave %d (best %d)"), K->mLaufEndWelle, UTDEinsatzSubsystem::EndlosBestwert(this, K->mLaufPlatz, K->mLaufStufe))
 				: TDFX(TEXT("Niederlage in Welle %d"), TEXT("Defeat in wave %d"), K ? K->mLaufEndWelle : 0));
 		}
 	}

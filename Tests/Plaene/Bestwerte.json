@@ -1,0 +1,211 @@
+{
+  "Name": "Bestwerte",
+  "_Hinweis": "25.11.2026 (0.14, Fahrplan E2): Profil des Spielers (UTDProfil). Der Selbsttest schreibt ins Testprofil (Saved/FicsitTD/Profil-Test), nie ins echte. Uebernahme der alten Bestwerte.json (Endlos als alle Orte), Endlos je Kernplatz und Stufe, eigene Wertung je Spielerzahl, kaputte Datei laedt die Sicherung. Kein Kampf, nur das Profil. Einen echten gewerteten Lauf belegt P12-K1-Bolzen im selben Paket (Eintrag im Testprofil, echtes Profil unveraendert).",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 6,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "ProfilPfad",
+      "enthaelt": "Profil-Test",
+      "text": "Selbsttest benutzt das Testprofil, nicht das echte"
+    },
+    {
+      "pruefe": "ProfilPfad",
+      "enthaelt": "Profil-Test",
+      "nicht": "Konto lokal",
+      "text": "Profil liegt im Ordner des Plattformkontos (nicht „lokal“)"
+    },
+    {
+      "profil": "alt",
+      "werte": {
+        "Einsatz.Gras-S8.Stufe1": 7000,
+        "Endlos.Stufe1": 14,
+        "Endlos.Stufe2": 9
+      }
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "3 Bestwerte aus",
+      "min": 1,
+      "text": "alte Bestwerte.json übernommen (3 Einträge)"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 7000,
+      "text": "alter Einsatz-Bestwert übernommen"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Endlos",
+      "platz": "*",
+      "stufe": 1,
+      "soll": 14,
+      "text": "alter Endlos-Bestwert als „alle Orte“ übernommen"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Endlos",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 0,
+      "text": "an diesem Kernplatz noch kein Endlos-Bestwert"
+    },
+    {
+      "profil": "melde",
+      "modus": "Endlos",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 11,
+      "neu": true
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Endlos",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 11,
+      "text": "Endlos-Bestwert je Kernplatz (11, obwohl „alle Orte“ 14 hat)"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Endlos",
+      "platz": "Fels-S8",
+      "stufe": 1,
+      "soll": 0,
+      "text": "anderer Kernplatz bleibt ohne Bestwert"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Endlos",
+      "platz": "Gras-S8",
+      "stufe": 2,
+      "soll": 0,
+      "text": "andere Stufe bleibt ohne Bestwert"
+    },
+    {
+      "profil": "melde",
+      "modus": "Endlos",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 9,
+      "neu": false
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Endlos",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 11,
+      "text": "schlechterer Lauf ändert den Bestwert nicht"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 22000,
+      "neu": true
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 22000,
+      "text": "neuer Einsatz-Bestwert ersetzt den übernommenen"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 2,
+      "wert": 5000,
+      "neu": true
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 2,
+      "soll": 5000,
+      "text": "eigene Wertung für zwei Spieler"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 22000,
+      "text": "Wertung für einen Spieler unberührt"
+    },
+    {
+      "profil": "kaputt"
+    },
+    {
+      "pruefe": "ProfilPfad",
+      "enthaelt": "geladen aus: Sicherung",
+      "text": "kaputte Profil.json: Sicherung geladen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "war nicht lesbar - Sicherung geladen",
+      "min": 1,
+      "text": "Warnung im Log nennt die kaputte Datei"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 22000,
+      "text": "Sicherung enthält den Stand vor dem letzten Speichern"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 2,
+      "soll": 0,
+      "text": "der letzte Eintrag (zwei Spieler) fehlt in der Sicherung, wie erwartet"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 2,
+      "wert": 5000,
+      "neu": true
+    },
+    {
+      "pruefe": "ProfilPfad",
+      "enthaelt": "Profil-Test",
+      "text": "nach der Sicherung wird wieder ins Testprofil geschrieben"
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 0,
+      "text": "Testprofil geleert"
+    }
+  ]
+}

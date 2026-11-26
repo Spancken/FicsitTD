@@ -1,0 +1,417 @@
+#include "TDProfil.h"
+#include "FicsitTDModule.h"
+#include "TDAutotest.h"
+#include "FGSaveSystem.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "HAL/FileManager.h"
+#include "Interfaces/IPluginManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+
+// 0.14 (Fahrplan E2, 25.11.2026): Profil des Spielers ueber alle Spielstaende. Beschreibung in TDProfil.h.
+
+namespace
+{
+	const int32 TDProfilFormat = 1;
+
+	FString TDProfilModVersion()
+	{
+		const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("FicsitTD"));
+		return Plugin.IsValid() ? Plugin->GetDescriptor().VersionName : FString(TEXT("?"));
+	}
+
+	FString TDProfilJetzt()
+	{
+		return FDateTime::Now().ToString(TEXT("%Y-%m-%dT%H:%M:%S"));
+	}
+}
+
+void UTDProfil::Initialize(FSubsystemCollectionBase& Collection)
+{
+	// der Selbsttest entscheidet, ob das Testprofil gilt - er muss vorher stehen
+	Collection.InitializeDependency<UTDAutotest>();
+	Super::Initialize(Collection);
+}
+
+UTDProfil* UTDProfil::Get(const UObject* Kontext)
+{
+	const UWorld* World = Kontext ? Kontext->GetWorld() : nullptr;
+	UGameInstance* Instanz = World ? World->GetGameInstance() : nullptr;
+	return Instanz ? Instanz->GetSubsystem<UTDProfil>() : nullptr;
+}
+
+FString UTDProfil::Konto() const
+{
+	// Das Spiel legt die Spielstaende unter SaveGames/<Konto> ab (Steam-ID, Epic-ID oder "common"). Derselbe Name
+	// trennt die Profile, wenn mehrere Konten an einem Rechner spielen.
+	// Gemessen im Testfenster 2 (25.11.2026): GetSaveDirectoryPath() endet auf "SaveGames", ohne Konto. Den Kontoordner
+	// liefert der Weg, den das Spiel fuer einen neuen Spielstand des angemeldeten Spielers waehlt.
+	const UGameInstance* Instanz = GetGameInstance();
+	const UWorld* World = Instanz ? Instanz->GetWorld() : nullptr;
+	FString Pfad = World ? UFGSaveSystem::CreateAbsolutePath(World, TEXT("TDProfil"), false) : FString();
+	FPaths::NormalizeFilename(Pfad);
+	FString Name = Pfad.IsEmpty() ? FString() : FPaths::GetCleanFilename(FPaths::GetPath(Pfad));
+	FString Sauber;
+	for (const TCHAR C : Name)
+	{
+		if (FChar::IsAlnum(C) || C == TEXT('-') || C == TEXT('_'))
+		{
+			Sauber.AppendChar(C);
+		}
+	}
+	if (Sauber.IsEmpty() || Sauber.Equals(TEXT("SaveGames"), ESearchCase::IgnoreCase) || Sauber.Equals(TEXT("Saved"), ESearchCase::IgnoreCase))
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Profil: kein Kontoordner aus dem Spielstand-Pfad \"%s\" - Konto \"lokal\""), *Pfad);
+		return TEXT("lokal");
+	}
+	return Sauber;
+}
+
+bool UTDProfil::IstTestprofil() const
+{
+	const UGameInstance* Instanz = GetGameInstance();
+	const UTDAutotest* Test = Instanz ? Instanz->GetSubsystem<UTDAutotest>() : nullptr;
+	return Test && Test->IstAktiv();
+}
+
+FString UTDProfil::Wurzel() const
+{
+	const FString Basis = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("FicsitTD"));
+	return IstTestprofil() ? FPaths::Combine(Basis, TEXT("Profil-Test")) : Basis;
+}
+
+FString UTDProfil::Datei() const
+{
+	return FPaths::Combine(Wurzel(), mKonto.IsEmpty() ? Konto() : mKonto, TEXT("Profil.json"));
+}
+
+FString UTDProfil::Schluessel(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler)
+{
+	return FString::Printf(TEXT("%s|%s|%d|%d"), *Modus, Platz.IsEmpty() ? TEXT("Platz") : *Platz, FMath::Clamp(Stufe, 0, 3), FMath::Max(Spieler, 1));
+}
+
+TSharedPtr<FJsonObject> UTDProfil::Bestwerte()
+{
+	StelleSicherGeladen();
+	const TSharedPtr<FJsonObject>* Obj = nullptr;
+	if (!mDaten->TryGetObjectField(TEXT("Bestwerte"), Obj) || !Obj || !Obj->IsValid())
+	{
+		mDaten->SetObjectField(TEXT("Bestwerte"), MakeShared<FJsonObject>());
+		mDaten->TryGetObjectField(TEXT("Bestwerte"), Obj);
+	}
+	return *Obj;
+}
+
+bool UTDProfil::LiesDatei(const FString& Pfad, TSharedPtr<FJsonObject>& Out) const
+{
+	FString Text;
+	TSharedPtr<FJsonObject> Obj;
+	if (!FFileHelper::LoadFileToString(Text, *Pfad) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Obj) || !Obj.IsValid())
+	{
+		return false;
+	}
+	// ein Profil ohne Format-Feld ist keines (z. B. abgeschnittene Datei, die zufaellig noch gueltiges JSON ist)
+	if (!Obj->HasField(TEXT("Format")))
+	{
+		return false;
+	}
+	Out = Obj;
+	return true;
+}
+
+void UTDProfil::Verwirf()
+{
+	mDaten.Reset();
+	mGeladen = false;
+	mHauptdateiGut = false;
+	mHerkunft.Reset();
+	mKonto.Reset();
+}
+
+void UTDProfil::StelleSicherGeladen()
+{
+	if (mGeladen && mDaten.IsValid())
+	{
+		return;
+	}
+	mKonto = Konto();
+	const FString Haupt = Datei();
+	const FString Sicherung = FPaths::Combine(FPaths::GetPath(Haupt), TEXT("Profil.bak.json"));
+	mHauptdateiGut = false;
+	if (LiesDatei(Haupt, mDaten))
+	{
+		mHauptdateiGut = true;
+		mHerkunft = TEXT("Profil.json");
+	}
+	else if (LiesDatei(Sicherung, mDaten))
+	{
+		mHerkunft = TEXT("Sicherung");
+		// die kaputte Hauptdatei aufheben statt sie stumm zu ueberschreiben
+		if (FPaths::FileExists(Haupt))
+		{
+			const FString Kaputt = FPaths::Combine(FPaths::GetPath(Haupt), FString::Printf(TEXT("Profil.kaputt-%s.json"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S"))));
+			IFileManager::Get().Move(*Kaputt, *Haupt, true);
+			UE_LOG(LogFicsitTD, Warning, TEXT("Profil: %s war nicht lesbar - Sicherung geladen, kaputte Datei liegt als %s"), *Haupt, *FPaths::GetCleanFilename(Kaputt));
+		}
+		else
+		{
+			UE_LOG(LogFicsitTD, Warning, TEXT("Profil: %s fehlt - Sicherung geladen"), *Haupt);
+		}
+	}
+	else
+	{
+		const bool bKaputt = FPaths::FileExists(Haupt);
+		if (bKaputt)
+		{
+			const FString Kaputt = FPaths::Combine(FPaths::GetPath(Haupt), FString::Printf(TEXT("Profil.kaputt-%s.json"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S"))));
+			IFileManager::Get().Move(*Kaputt, *Haupt, true);
+			UE_LOG(LogFicsitTD, Warning, TEXT("Profil: %s und die Sicherung waren nicht lesbar - neues Profil, kaputte Datei liegt als %s"), *Haupt, *FPaths::GetCleanFilename(Kaputt));
+		}
+		mDaten = MakeShared<FJsonObject>();
+		mDaten->SetNumberField(TEXT("Format"), TDProfilFormat);
+		mDaten->SetStringField(TEXT("Konto"), mKonto);
+		mDaten->SetStringField(TEXT("Angelegt"), TDProfilJetzt());
+		mDaten->SetObjectField(TEXT("Bestwerte"), MakeShared<FJsonObject>());
+		mHerkunft = TEXT("neu");
+	}
+	mGeladen = true;
+	if (!mDaten->HasField(TEXT("AltUebernommen")))
+	{
+		UebernimmAlt();
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("Profil: %s"), *Zustand());
+}
+
+void UTDProfil::UebernimmAlt()
+{
+	// Bestwerte.json bis 0.13: flache Tabelle "Einsatz.<Platz>.Stufe<n>": Wertung und "Endlos.Stufe<n>": Welle.
+	// Der Endlos-Wert galt fuer alle Orte (Code gegen die Entscheidung vom 15.11.); er wird als Platz "*" uebernommen
+	// (Marius 25.11.: "der alte Wert wird als 'alle Orte' uebernommen"). Die alte Datei bleibt liegen.
+	const FString Alt = FPaths::Combine(Wurzel(), TEXT("Bestwerte.json"));
+	FString Text;
+	TSharedPtr<FJsonObject> Obj;
+	int32 Uebernommen = 0;
+	if (FFileHelper::LoadFileToString(Text, *Alt) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Obj) && Obj.IsValid())
+	{
+		const FString Datum = IFileManager::Get().GetTimeStamp(*Alt).ToString(TEXT("%Y-%m-%dT%H:%M:%S"));
+		const TSharedPtr<FJsonObject> Ziel = Bestwerte();
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& P : Obj->Values)
+		{
+			double Zahl = 0.0;
+			if (!P.Value.IsValid() || !P.Value->TryGetNumber(Zahl) || Zahl <= 0.0)
+			{
+				continue;
+			}
+			int32 Punkt = INDEX_NONE;
+			if (!P.Key.FindLastChar(TEXT('.'), Punkt) || !P.Key.Mid(Punkt + 1).StartsWith(TEXT("Stufe")))
+			{
+				continue;
+			}
+			const int32 Stufe = FCString::Atoi(*P.Key.Mid(Punkt + 6));
+			const FString Vorn = P.Key.Left(Punkt);
+			FString Modus, Platz;
+			if (Vorn == TEXT("Endlos"))
+			{
+				Modus = TEXT("Endlos");
+				Platz = AlleOrte();
+			}
+			else if (Vorn.StartsWith(TEXT("Einsatz.")))
+			{
+				Modus = TEXT("Einsatz");
+				Platz = Vorn.Mid(8);
+			}
+			else
+			{
+				continue;
+			}
+			const FString S = Schluessel(Modus, Platz, Stufe, 1);
+			if (Ziel->HasField(S))
+			{
+				continue;
+			}
+			const TSharedPtr<FJsonObject> Eintrag = MakeShared<FJsonObject>();
+			Eintrag->SetNumberField(TEXT("Wert"), FMath::RoundToInt(Zahl));
+			Eintrag->SetStringField(TEXT("Mod"), TEXT("vor 0.14"));
+			Eintrag->SetStringField(TEXT("Datum"), Datum);
+			Eintrag->SetBoolField(TEXT("Uebernommen"), true);
+			Ziel->SetObjectField(S, Eintrag);
+			++Uebernommen;
+		}
+	}
+	mDaten->SetBoolField(TEXT("AltUebernommen"), true);
+	if (Uebernommen > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Profil: %d Bestwerte aus %s uebernommen (die alte Datei bleibt liegen)"), Uebernommen, *Alt);
+		Speichere();
+	}
+}
+
+bool UTDProfil::Speichere()
+{
+	if (!mDaten.IsValid())
+	{
+		return false;
+	}
+	mDaten->SetNumberField(TEXT("Format"), TDProfilFormat);
+	mDaten->SetStringField(TEXT("ModVersion"), TDProfilModVersion());
+	mDaten->SetStringField(TEXT("Geaendert"), TDProfilJetzt());
+	FString Text;
+	const TSharedRef<TJsonWriter<>> Schreiber = TJsonWriterFactory<>::Create(&Text);
+	if (!FJsonSerializer::Serialize(mDaten.ToSharedRef(), Schreiber))
+	{
+		UE_LOG(LogFicsitTD, Error, TEXT("Profil: nicht gespeichert - JSON liess sich nicht erzeugen"));
+		return false;
+	}
+	const FString Haupt = Datei();
+	const FString Ordner = FPaths::GetPath(Haupt);
+	const FString Neu = FPaths::Combine(Ordner, TEXT("Profil.neu.json"));
+	const FString Sicherung = FPaths::Combine(Ordner, TEXT("Profil.bak.json"));
+	IFileManager& Dateien = IFileManager::Get();
+	Dateien.MakeDirectory(*Ordner, true);
+	// 1. vollstaendig in eine Zwischendatei schreiben  2. den letzten guten Stand zur Sicherung machen  3. umbenennen
+	if (!FFileHelper::SaveStringToFile(Text, *Neu, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+	{
+		UE_LOG(LogFicsitTD, Error, TEXT("Profil: nicht gespeichert - %s liess sich nicht schreiben"), *Neu);
+		return false;
+	}
+	if (mHauptdateiGut && FPaths::FileExists(Haupt))
+	{
+		Dateien.Copy(*Sicherung, *Haupt, true);
+	}
+	if (!Dateien.Move(*Haupt, *Neu, true))
+	{
+		UE_LOG(LogFicsitTD, Error, TEXT("Profil: nicht gespeichert - %s liess sich nicht nach %s umbenennen"), *Neu, *Haupt);
+		return false;
+	}
+	mHauptdateiGut = true;
+	return true;
+}
+
+int32 UTDProfil::Bestwert(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler)
+{
+	const TSharedPtr<FJsonObject>* Eintrag = nullptr;
+	double Wert = 0.0;
+	if (Bestwerte()->TryGetObjectField(Schluessel(Modus, Platz, Stufe, Spieler), Eintrag) && Eintrag && Eintrag->IsValid())
+	{
+		(*Eintrag)->TryGetNumberField(TEXT("Wert"), Wert);
+	}
+	return FMath::RoundToInt(Wert);
+}
+
+FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
+{
+	FTDProfilAntwort Antwort;
+	if (E.Art != TEXT("LaufEnde"))
+	{
+		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: unbekannte Ereignisart %s - nicht verarbeitet"), *E.Art);
+		return Antwort;
+	}
+	if (E.Modus != TEXT("Einsatz") && E.Modus != TEXT("Endlos"))
+	{
+		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: LaufEnde mit unbekanntem Modus %s - nicht verarbeitet"), *E.Modus);
+		return Antwort;
+	}
+	const TSharedPtr<FJsonObject> Tabelle = Bestwerte();
+	const FString S = Schluessel(E.Modus, E.Platz, E.Stufe, E.Spieler);
+	Antwort.Vorher = Bestwert(E.Modus, E.Platz, E.Stufe, E.Spieler);
+	Antwort.AlleOrte = Bestwert(E.Modus, AlleOrte(), E.Stufe, E.Spieler);
+	Antwort.bNeuerBestwert = E.Wert > Antwort.Vorher;
+
+	TSharedPtr<FJsonObject> Eintrag;
+	const TSharedPtr<FJsonObject>* Vorhanden = nullptr;
+	if (Tabelle->TryGetObjectField(S, Vorhanden) && Vorhanden && Vorhanden->IsValid())
+	{
+		Eintrag = *Vorhanden;
+	}
+	else
+	{
+		Eintrag = MakeShared<FJsonObject>();
+		Tabelle->SetObjectField(S, Eintrag);
+	}
+	double Laeufe = 0.0;
+	Eintrag->TryGetNumberField(TEXT("Laeufe"), Laeufe);
+	Eintrag->SetNumberField(TEXT("Laeufe"), FMath::RoundToInt(Laeufe) + 1);
+	if (Antwort.bNeuerBestwert)
+	{
+		Eintrag->SetNumberField(TEXT("Wert"), E.Wert);
+		Eintrag->SetBoolField(TEXT("Sieg"), E.bSieg);
+		// Versionsstempel je Eintrag: nach einer Balance-Aenderung bleiben alte Bestwerte stehen und sind als alt erkennbar
+		Eintrag->SetStringField(TEXT("Mod"), TDProfilModVersion());
+		Eintrag->SetStringField(TEXT("Datum"), TDProfilJetzt());
+		Eintrag->RemoveField(TEXT("Uebernommen"));
+	}
+	else if (!Eintrag->HasField(TEXT("Wert")))
+	{
+		Eintrag->SetNumberField(TEXT("Wert"), 0);
+	}
+	Antwort.bGespeichert = Speichere();
+	UE_LOG(LogFicsitTD, Log, TEXT("Profil: LaufEnde %s %s Stufe %d, %d Spieler: %d (vorher %d%s%s) -> %s%s"), *E.Modus, E.Platz.IsEmpty() ? TEXT("Platz") : *E.Platz, E.Stufe,
+		FMath::Max(E.Spieler, 1), E.Wert, Antwort.Vorher, Antwort.bNeuerBestwert ? TEXT(", neuer Bestwert") : TEXT(""),
+		Antwort.AlleOrte > 0 ? *FString::Printf(TEXT(", alle Orte %d"), Antwort.AlleOrte) : TEXT(""), *Datei(), Antwort.bGespeichert ? TEXT("") : TEXT(" NICHT GESPEICHERT"));
+	return Antwort;
+}
+
+FString UTDProfil::Zustand()
+{
+	StelleSicherGeladen();
+	const TSharedPtr<FJsonObject>* Tabelle = nullptr;
+	const int32 Zahl = mDaten->TryGetObjectField(TEXT("Bestwerte"), Tabelle) && Tabelle && Tabelle->IsValid() ? (*Tabelle)->Values.Num() : 0;
+	return FString::Printf(TEXT("%s, Konto %s, %d Bestwerte, geladen aus: %s%s"), *Datei(), *mKonto, Zahl, *mHerkunft, IstTestprofil() ? TEXT(" (Testprofil)") : TEXT(""));
+}
+
+bool UTDProfil::TestLeere()
+{
+	if (!IstTestprofil())
+	{
+		return false;
+	}
+	Verwirf();
+	const FString Ordner = FPaths::GetPath(Datei());
+	IFileManager& Dateien = IFileManager::Get();
+	TArray<FString> Gefunden;
+	Dateien.FindFiles(Gefunden, *FPaths::Combine(Ordner, TEXT("Profil*.json")), true, false);
+	for (const FString& Name : Gefunden)
+	{
+		Dateien.Delete(*FPaths::Combine(Ordner, Name), false, true, true);
+	}
+	Dateien.Delete(*FPaths::Combine(Wurzel(), TEXT("Bestwerte.json")), false, true, true);
+	return true;
+}
+
+bool UTDProfil::TestSchreibeAlt(const TMap<FString, int32>& Werte)
+{
+	if (!TestLeere())
+	{
+		return false;
+	}
+	const TSharedPtr<FJsonObject> Obj = MakeShared<FJsonObject>();
+	for (const TPair<FString, int32>& P : Werte)
+	{
+		Obj->SetNumberField(P.Key, P.Value);
+	}
+	FString Text;
+	FJsonSerializer::Serialize(Obj.ToSharedRef(), TJsonWriterFactory<>::Create(&Text));
+	IFileManager::Get().MakeDirectory(*Wurzel(), true);
+	// wie bis 0.13 geschrieben: UTF-8 mit BOM
+	const bool bOk = FFileHelper::SaveStringToFile(Text, *FPaths::Combine(Wurzel(), TEXT("Bestwerte.json")), FFileHelper::EEncodingOptions::ForceUTF8);
+	StelleSicherGeladen();
+	return bOk;
+}
+
+bool UTDProfil::TestBeschaedige()
+{
+	if (!IstTestprofil())
+	{
+		return false;
+	}
+	StelleSicherGeladen();
+	const FString Haupt = Datei();
+	Verwirf();
+	const bool bOk = FFileHelper::SaveStringToFile(TEXT("{ \"Format\": 1, \"Bestwerte\": { \"Einsatz|abgeschnitten"), *Haupt, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	StelleSicherGeladen();
+	return bOk;
+}

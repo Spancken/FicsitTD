@@ -1,0 +1,152 @@
+{
+  "Name": "Koop-M1-Client",
+  "_Hinweis": "25.11.2026 (Messfenster 1, Lauf 2b): Plan fuer den CLIENT (Starte-Koop.ps1 -ClientPlan), zweite Fassung mit gemessenen Zeiten: Der Client-Plan beginnt rund 43 s nach dem Host-Start, der Host (Koop-M1-Welle-Lang) startet Welle 11 rund 120 s danach (60 s lang) und Welle 30 bei rund 193 s (Kern faellt nach rund 70 s). Fotos der Client-Sicht in beiden Wellen, Kern-Menue in der Welle und nach der Niederlage, zuletzt Klick auf 'Einsatz starten' und 'Welle starten' im Kern-Menue des Clients (Lage der Knoepfe aus dem Foto Client_02 vom ersten Lauf). Reine Messung: fehlgeschlagene Pruefungen sind Befunde. Kein Bauen, kein Zeitraffer. Erste Fassung (Lauf 2a): Fotos lagen vor dem Wellenstart.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 15,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Client: Mod-Version"
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Client: sieht er den Kern und dessen LP?"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 200,
+      "abstand": 55,
+      "hoehe": 28,
+      "blick": "kern",
+      "blickhoehe": 6,
+      "fov": 80
+    },
+    {
+      "warte": 126
+    },
+    {
+      "foto": "Client_11_Welle11_a"
+    },
+    {
+      "warte": 13
+    },
+    {
+      "foto": "Client_12_Welle11_b"
+    },
+    {
+      "warte": 13
+    },
+    {
+      "foto": "Client_13_Welle11_c"
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Client_14_HUD_in_Welle11"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Client_15_KernMenue_in_Welle11"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 200,
+      "abstand": 55,
+      "hoehe": 28,
+      "blick": "kern",
+      "blickhoehe": 6,
+      "fov": 80
+    },
+    {
+      "warte": 44
+    },
+    {
+      "foto": "Client_16_Welle30_a"
+    },
+    {
+      "warte": 14
+    },
+    {
+      "foto": "Client_17_Welle30_b"
+    },
+    {
+      "warte": 14
+    },
+    {
+      "foto": "Client_18_Welle30_c"
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "warte": 26
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Client: Kern nach der Niederlage des Hosts"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Client_19_KernMenue_nach_Niederlage"
+    },
+    {
+      "klick": [
+        0.745,
+        0.2875
+      ]
+    },
+    {
+      "warte": 6
+    },
+    {
+      "foto": "Client_20_nach_Klick_Einsatz_starten"
+    },
+    {
+      "klick": [
+        0.174,
+        0.2875
+      ]
+    },
+    {
+      "warte": 8
+    },
+    {
+      "foto": "Client_21_nach_Klick_Welle_starten"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 4
+    },
+    {
+      "foto": "Client_22_HUD_Ende"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Client: Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

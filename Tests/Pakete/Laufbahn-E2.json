@@ -1,0 +1,8 @@
+{
+  "Name": "Laufbahn-E2",
+  "_Hinweis": "25.11.2026 (0.14, Fahrplan E2, Testfenster 2): Profil und Bestwerte. Bestwerte = Logik des Profils im Testprofil; P12-K1-Bolzen = ein echter gewerteter Lauf (4 Bolzen, fällt um Welle 7-8), danach muss der Eintrag im Testprofil stehen und das echte Profil unverändert sein.",
+  "Plaene": [
+    "Bestwerte",
+    "P12-K1-Bolzen"
+  ]
+}

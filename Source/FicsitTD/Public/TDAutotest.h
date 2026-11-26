@@ -82,6 +82,8 @@ private:
 public:
 	/** 18.11.: laeuft gerade ein Selbsttest-Plan (das Startfenster bleibt dann zu, der Plan setzt Modus und Stufe selbst) */
 	bool LaeuftPlan() const { return mPlan.IsValid(); }
+	/** 0.14 (E2): in diesem Prozess laeuft ein Selbsttest (Autotest.json beim Start gefunden) - dann gilt das Testprofil */
+	bool IstAktiv() const { return mTicker.IsValid(); }
 private:
 	TSharedPtr<FJsonObject> mPaket;
 	TArray<TSharedPtr<FJsonValue>> mPlaene;

@@ -286,15 +286,16 @@ public:
 	FString WaehleEndlosBonus(int32 Nr);
 	/** Beschriftung der drei Bonus-Knoepfe */
 	static FString EndlosBonusName(int32 Nr);
-	/** Ende eines Endlos-Laufs: Bestwert je Startort/Stufe pruefen und speichern (Saved/FicsitTD/Bestwerte.json); Rueckgabe: Satz fuer die Ansage */
+	/** Ende eines Endlos-Laufs: Bestwert je Kernplatz und Stufe ins Profil melden (UTDProfil, 0.14); Rueckgabe: Satz fuer die Ansage */
 	FString WerteEndlosAus(int32 ErreichteWelle, int32 Stufe);
-	/** Bestwert (erreichte Welle) je Stufe, 0 = noch keiner */
-	static int32 EndlosBestwert(int32 Stufe);
+	/** 0.14 (Marius 25.11.): Bestwert (erreichte Welle) je Kernplatz und Stufe; gibt es an diesem Platz keinen, der Wert "alle Orte"
+	 *  aus der Zeit vor 0.14. 0 = noch keiner */
+	static int32 EndlosBestwert(const UObject* Kontext, const FString& Platz, int32 Stufe);
 	/** 0.11 (Gegencheck Einsatz, Marius 16.11.): nach jeder zehnten Welle Kurzbericht der Phase und Bonuswahl wie im Endlos-Modus */
 	void Phasenabschluss(int32 Welle);
 	/** Kurzbericht der Wellen Von..Bis aus der Wellenstatistik am Kern (Kern-Tief, Coupons, Festplatten, Schaden je Turmart) */
 	TArray<FString> PhasenBericht(int32 Von, int32 Bis) const;
-	/** Sieg oder Niederlage im Einsatz: Abschlussbericht und Bestwert je Kernplatz und Stufe (Saved/FicsitTD/Bestwerte.json).
+	/** Sieg oder Niederlage im Einsatz: Abschlussbericht und Bestwert je Kernplatz und Stufe ins Profil (UTDProfil, 0.14).
 	 *  Wertung = Welle * 1000 + Kern-Rest in Prozent; ein Lauf mit Eingriffen zaehlt nicht. Rueckgabe: Satz fuer die Ansage */
 	FString WerteEinsatzAus(bool bSieg, int32 Welle, float KernAnteil);
 private:
