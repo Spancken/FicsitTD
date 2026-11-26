@@ -7,6 +7,8 @@
 #include "Dom/JsonObject.h"
 #include "TDAutotest.generated.h"
 
+enum class ETDAktion : uint8;
+
 /** Absender fuer /td-Befehle im Selbsttest: gilt als Spieler (erster lokaler Controller) und schreibt die Antworten mit */
 UCLASS()
 class FICSITTD_API UTDAutotestSender : public UCommandSender
@@ -84,6 +86,14 @@ public:
 	bool LaeuftPlan() const { return mPlan.IsValid(); }
 	/** 0.14 (E2): in diesem Prozess laeuft ein Selbsttest (Autotest.json beim Start gefunden) - dann gilt das Testprofil */
 	bool IstAktiv() const { return mTicker.IsValid(); }
+	/** 0.14 (E3): letzte Antwort des Servers auf einen Schritt "fernruf" (kommt beim Mitspieler erst nach dem Schritt an) */
+	void FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk);
+	FString mFernAktion;
+	FString mFernText;
+	bool mFernOk = false;
+	int32 mFernAntworten = 0;
+	FDelegateHandle mFernHandle;
+	TWeakObjectPtr<class UTDFernruf> mFernruf;
 private:
 	TSharedPtr<FJsonObject> mPaket;
 	TArray<TSharedPtr<FJsonValue>> mPlaene;

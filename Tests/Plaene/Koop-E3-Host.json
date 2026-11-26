@@ -1,0 +1,143 @@
+{
+  "Name": "Koop-E3-Host",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E3, Testfenster 2 Teil Koop): Host-Plan fuer Starte-Koop.ps1 -HostPlan Koop-E3-Host -ClientPlan Koop-E3-Client. Der Host tut selbst nichts ausser warten und pruefen: Der Mitspieler schickt ueber den Fernruf 'Einsatz starten' (muss abgelehnt werden, nur der Host) und 'Welle starten' (muss beim Server ankommen und Welle 11 starten). Belegt auf der Host-Seite: Zustandstraeger sammelt, zweiter Spieler zaehlt, die Anfragen des Mitspielers stehen im Server-Log, die Welle laeuft und wird abgewehrt. Gelaufen am 26.11.2026 (Testfenster 2, dritter Lauf: 25 Pruefschritte ohne Fehler).",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 20,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Host: richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Host: Kern steht nach dem Laden"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Vorhanden",
+      "soll": 1,
+      "text": "Host: Zustandsträger ist da"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 0,
+      "text": "Host: dieser Rechner ist kein Mitspieler"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "EinsatzAktiv",
+      "soll": 1,
+      "text": "Host: Zustand kennt den laufenden Einsatz"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Kontingente",
+      "min": 1,
+      "text": "Host: Kontingente im Zustand"
+    },
+    {
+      "fernruf": "KernOeffnen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: fuer",
+      "min": 0,
+      "max": 0,
+      "text": "Host: Fernruf vom Spiel angelegt (kein Nachtragen nötig)"
+    },
+    {
+      "warteBis": "Mitspieler",
+      "max": 240
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Spieler",
+      "soll": 2,
+      "text": "Host: zwei Spieler verbunden"
+    },
+    {
+      "foto": "KoopE3_01_Host_Mitspieler_da"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 300
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: EinsatzStarten von",
+      "min": 1,
+      "text": "Host: 'Einsatz starten' des Mitspielers kam beim Server an"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "(Mitspieler) -> ohne Wirkung",
+      "min": 1,
+      "text": "Host: 'Einsatz starten' des Mitspielers abgelehnt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: WelleStarten von",
+      "min": 1,
+      "text": "Host: 'Welle starten' des Mitspielers kam beim Server an"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "(Mitspieler) -> ok",
+      "min": 1,
+      "text": "Host: 'Welle starten' des Mitspielers hat gewirkt"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Lauf",
+      "soll": 2,
+      "text": "Host: Zustand zeigt die laufende Welle"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Welle",
+      "soll": 11,
+      "text": "Host: Welle 11 läuft"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "foto": "KoopE3_02_Host_in_Welle11"
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 600
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "text": "Host: Welle 11 mit Mitspieler abgewehrt"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Host: Zustand zeigt wieder die Bauphase"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Client-Schutz:",
+      "min": 0,
+      "max": 0,
+      "text": "Host: der Client-Schutz greift auf dem Host nie"
+    },
+    {
+      "warte": 25
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Host: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

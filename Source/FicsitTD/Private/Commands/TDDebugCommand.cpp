@@ -1,4 +1,5 @@
 ﻿#include "Commands/TDDebugCommand.h"
+#include "TDNetz.h"
 #include "Command/CommandSender.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
@@ -92,6 +93,22 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 		{
 			Antwort(Sender, TDT(TEXT("Dieser Befehl ist nur im Entwicklermodus verfügbar. Spielerbefehle: /td ada, /td kern status, /td kern weiter, /td baender reparieren, /td modus einsatz, /td modus abwehr."),
 				TEXT("This command is only available in developer mode. Player commands: /td ada, /td kern status, /td kern weiter, /td baender reparieren, /td modus einsatz, /td modus abwehr.")));
+			return EExecutionStatus::COMPLETED;
+		}
+	}
+	// 0.14 (E3, Marius 25.11.: "schreibend nur Host"): SML fuehrt Chat-Befehle auf dem Server aus und kennt keine Rechte.
+	// Ein Mitspieler darf lesen (Hilfe, Status), alles andere nur der Host - sonst koennte jeder Mitspieler Wellen starten,
+	// den Modus umstellen oder, wenn der Host Entwickler ist, die Entwickler-Befehle senden.
+	if (Player && !TDNetz::IstHost(Player))
+	{
+		const FString Befehl = Arguments.Num() > 0 ? Arguments[0].ToLower() : FString();
+		const FString Unter = Arguments.Num() > 1 ? Arguments[1].ToLower() : FString();
+		const bool bLesend = Befehl == TEXT("hilfe") || Befehl == TEXT("help") || (Befehl == TEXT("kern") && Unter == TEXT("status"));
+		if (!bLesend)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Befehlsrechte: /td %s von einem Mitspieler abgelehnt"), *FString::Join(Arguments, TEXT(" ")));
+			Antwort(Sender, TDT(TEXT("Diesen Befehl kann nur der Host ausführen. Für Mitspieler: /td kern status, /td hilfe."),
+				TEXT("Only the host can run this command. For other players: /td kern status, /td hilfe.")));
 			return EExecutionStatus::COMPLETED;
 		}
 	}

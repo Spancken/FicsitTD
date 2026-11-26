@@ -7,6 +7,8 @@
 #include "UI/FGOptionsValueController.h"
 #include "TDKernTerminal.generated.h"
 
+enum class ETDAktion : uint8;
+
 class ATDDefenseCore;
 class ATDTurretBase;
 class UBorder;
@@ -88,6 +90,11 @@ private:
 	/** Laden- und Kontingentlisten neu aufbauen (beim Oeffnen und nach Kaeufen) */
 	void BaueListen();
 	void Melde(const FString& Text);
+	/** 0.14 (E3): Fernruf des Spielers, der das Fenster offen hat; haengt die Antwort des Servers an FernAntwort */
+	class UTDFernruf* Fernruf();
+	void FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk);
+	TWeakObjectPtr<class UTDFernruf> mFernruf;
+	FDelegateHandle mFernHandle;
 	ATDDefenseCore* Kern() const;
 
 	UTextBlock* NeuerText(const FString& Text, int32 Groesse, const FLinearColor& Farbe, bool bFett = false);
@@ -377,6 +384,11 @@ public:
 	/** Zielwahl am Turm setzen (Knopf), Anzeige sofort nachziehen */
 	void WaehleZiel(int32 Modus, const FString& Familie, bool bFamilie);
 	void KaufeUpgrade(int32 Art);
+	/** 0.14 (E3): Fernruf des Spielers, der das Fenster offen hat; haengt die Antwort des Servers an FernAntwort */
+	class UTDFernruf* Fernruf();
+	void FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk);
+	TWeakObjectPtr<class UTDFernruf> mFernruf;
+	FDelegateHandle mFernHandle;
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;

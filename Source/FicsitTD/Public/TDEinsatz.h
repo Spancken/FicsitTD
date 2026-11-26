@@ -210,7 +210,7 @@ public:
 	void SammleBaumaterial(const FString& Key, int32 Anzahl, TMap<UClass*, int32>& Out) const;
 	ATDDefenseCore* GetKern() const { return mKern.Get(); }
 	/** 0.12-dev Freies Spiel mit Abwehr: Kern der Bohrung fuer Material/Festplatten am Kern (nur ohne laufenden Einsatz) */
-	void SetzeAbwehrKern(ATDDefenseCore* Kern) { if (!mAktiv) { mKern = Kern; } }
+	void SetzeAbwehrKern(ATDDefenseCore* Kern);
 	/** /td laden: Konto, kaufbare Kontingente mit Preis */
 	TArray<FString> LadenText() const;
 	/** 0.12 (C7): die eine Regel "Laden zu" - in der Welle geschlossen, im Endlos-Modus immer offen. Kaufe, KaufeKorb und das Kern-Menue fragen hier */
@@ -252,6 +252,8 @@ public:
 	const FString& GetHudZeile() const { return mHudZeile; }
 	/** 0.12 E4/E5: Rezept des AWESOME-Shops geben, sobald Welle Einsatz.Shop.AbWelle geschafft ist (auch alte Spielstaende) */
 	void FreigabeShop();
+	/** 0.14 (E3): Statuszeile auf dem Rechner eines Mitspielers ein- oder ausblenden (ATDZustand ruft das aus dem uebertragenen Zustand) */
+	void SetzeHudFuerMitspieler(bool bAn);
 	/** Zu Beginn jeder Welle: alle Verteidigungsanlagen auf 100 % (Marius: kein Reparieren waehrend der Welle) */
 	void HeileVerteidigung();
 

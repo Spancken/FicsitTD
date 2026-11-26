@@ -1,4 +1,5 @@
 #include "TDPionier.h"
+#include "TDNetz.h"
 #include "TDKernplatz.h"
 #include "TDGegnerHirn.h"
 #include "FicsitTDModule.h"
@@ -228,6 +229,7 @@ void UTDPionier::BossGeschafft(const UObject* Kontext, int32 Welle)
 
 FString UTDPionier::Lerne(int32 Zweig)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* K = Kern();
 	if (!K || !Zweige().IsValidIndex(Zweig))
 	{
@@ -252,6 +254,7 @@ FString UTDPionier::Lerne(int32 Zweig)
 
 void UTDPionier::SetzeStufe(const FString& Key, int32 Neu)
 {
+	TD_NUR_SERVER()
 	if (ATDDefenseCore* K = Kern())
 	{
 		K->mTalente.FindOrAdd(Key) = FMath::Clamp(Neu, 0, MaxStufe);
@@ -267,6 +270,7 @@ int32 UTDPionier::NeuVerteilenPreis()
 
 FString UTDPionier::NeuVerteilen()
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* K = Kern();
 	UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
 	if (!K || !Einsatz)
@@ -355,6 +359,7 @@ void UTDPionier::Melde(const FString& Text) const
 
 void UTDPionier::GibXP(int32 XP, const FString& Grund)
 {
+	TD_NUR_SERVER()
 	ATDDefenseCore* K = Kern();
 	if (!K || XP <= 0)
 	{
@@ -377,6 +382,7 @@ void UTDPionier::GibXP(int32 XP, const FString& Grund)
 
 void UTDPionier::WelleBeendet(int32 Welle, float KernAnteil)
 {
+	TD_NUR_SERVER()
 	// 0.9.8 P3: Wellen-XP halbiert (Standard 20 + 3 x N, +10 bei vollem Kern), dazu XP fuer eigene Leistung
 	int32 XP = TDBalance::Ganz(TEXT("Pionier.XPWelle"), 20) + TDBalance::Ganz(TEXT("Pionier.XPJeWelle"), 3) * Welle
 		+ (KernAnteil >= 99.5f ? TDBalance::Ganz(TEXT("Pionier.XPKernVoll"), 10) : 0);
@@ -399,6 +405,7 @@ void UTDPionier::WelleBeendet(int32 Welle, float KernAnteil)
 
 void UTDPionier::WellenStart()
 {
+	TD_NUR_SERVER()
 	mTrefferZaehler = 0;
 	mBilanz = FSpielerBilanz();
 	mBollwerkGenutzt = false;
@@ -460,6 +467,7 @@ FString UTDPionier::IstWerte(int32 Zweig) const
 
 void UTDPionier::Markiere(AActor* Gegner)
 {
+	TD_NUR_SERVER()
 	if (!Gegner || !GetWorld() || TDBalance::Wert(TEXT("Pionier.Markierung.An"), 1.f) < 0.5f)
 	{
 		return;
@@ -652,6 +660,7 @@ bool UTDPionier::KannUebersteuern() const
 
 FString UTDPionier::Uebersteuere(ATDTurretBase* Turm)
 {
+	TD_NUR_SERVER(FString())
 	if (!Turm || !KannUebersteuern())
 	{
 		return TDT(TEXT("Übersteuern braucht Techniker 3 oder Kommandant 5."), TEXT("Overdrive needs Engineer 3 or Commander 5."));
@@ -691,6 +700,7 @@ FString UTDPionier::Uebersteuere(ATDTurretBase* Turm)
 
 void UTDPionier::Feldreparatur(AFGCharacterPlayer* Spieler, float Sekunden)
 {
+	TD_NUR_SERVER()
 	const int32 T = GetStufe(Techniker);
 	if (T < 1 || !Spieler)
 	{
@@ -743,6 +753,7 @@ void UTDPionier::Feldreparatur(AFGCharacterPlayer* Spieler, float Sekunden)
 
 void UTDPionier::Nachschub(AFGCharacterPlayer* Spieler)
 {
+	TD_NUR_SERVER()
 	if (GetStufe(Techniker) < 4 || !Spieler || !Spieler->GetInventory())
 	{
 		return;
@@ -947,6 +958,7 @@ float UTDPionier::HandFaktor(int32 W, const AActor* Verursacher, const AActor* G
 
 void UTDPionier::Abschuss(const AFGCreature* Kreatur)
 {
+	TD_NUR_SERVER()
 	// Kommandant 3: Markierung springt auf den naechsten Gegner
 	if (GetStufe(Kommandant) >= 3 && IstMarkiert(Kreatur))
 	{
@@ -1116,6 +1128,7 @@ float UTDPionier::Schadensfaktor(AActor* Getroffen, AController* Ausloeser, AAct
 
 void UTDPionier::Wirke()
 {
+	TD_NUR_SERVER()
 	RaeumeMarken(false);
 	const ATDDefenseCore* K = Kern();
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();

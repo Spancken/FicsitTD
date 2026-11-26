@@ -1,4 +1,7 @@
 #include "TDKernTerminal.h"
+#include "TDFernruf.h"
+#include "TDNetz.h"
+#include "TDZustand.h"
 #include "TDSpielstand.h"
 #include "TDWellenStatistik.h"
 #include "TDLaufProtokoll.h"
@@ -654,23 +657,11 @@ ATDDefenseCore* UTDKernTerminal::Kern() const
 void UTDKernTerminal::NativeConstruct()
 {
 	Super::NativeConstruct();
-	// Forschungspunkte, die wegen vollem Inventar warten, beim Oeffnen nachreichen
-	if (UTDEinsatzSubsystem* Einsatz = GetWorld() ? GetWorld()->GetSubsystem<UTDEinsatzSubsystem>() : nullptr)
+	// Forschungspunkte, Coupons und Baumaterial, die wegen vollem Inventar am Kern warten, beim Oeffnen nachreichen.
+	// 0.14 (E3): ueber den Fernruf - der Server gibt die Items aus, die Antwort kommt als Zeile ins Menue (FernAntwort).
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		// 16.11. (Nachpruefung F4): ohne Einsatz (Freies Spiel mit Abwehr, nach dem Laden) holt das Menue ueber diesen Kern ab
-		Einsatz->SetzeAbwehrKern(Kern());
-		if (const int32 Nach = Einsatz->GibOffeneFP())
-		{
-			Melde(TDF(TEXT("%d Festplatten ins Inventar nachgereicht."), TEXT("%d Hard Drives added to your inventory."), Nach));
-		}
-		if (const int32 Coupons = Einsatz->GibOffeneCoupons())
-		{
-			Melde(TDF(TEXT("%d FICSIT-Coupons vom Kern ins Inventar geholt."), TEXT("%d FICSIT Coupons moved from the Core to your inventory."), Coupons));
-		}
-		if (const int32 Teile = Einsatz->GibOffenesMaterial())
-		{
-			Melde(TDF(TEXT("%d Teile Baumaterial vom Kern ins Inventar geholt."), TEXT("%d building materials moved from the Core to your inventory."), Teile));
-		}
+		Ruf->Server_KernOeffnen(Kern());
 	}
 	BaueListen();
 	Aktualisiere();
@@ -698,6 +689,11 @@ void UTDKernTerminal::NativeConstruct()
 
 void UTDKernTerminal::NativeDestruct()
 {
+	if (UTDFernruf* Ruf = mFernruf.Get())
+	{
+		Ruf->OnAntwort.Remove(mFernHandle);
+	}
+	mFernHandle.Reset();
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(mTimer);
@@ -864,20 +860,10 @@ void UTDKernTerminal::VorschauWahl(const FString& Pfad, int32 Welle)
 
 void UTDKernTerminal::Springen()
 {
-	UTDWaveSubsystem* Waves = GetWorld() ? GetWorld()->GetSubsystem<UTDWaveSubsystem>() : nullptr;
-	if (Waves && mAuswahlWelle > 0)
+	UTDFernruf* Ruf = Fernruf();
+	if (Ruf && mAuswahlWelle > 0)
 	{
-		const bool bOk = Waves->SpringeZuWelle(mAuswahlWelle);
-		if (bOk)
-		{
-			if (UTDLaufProtokoll* Lauf = UTDLaufProtokoll::Get(this))
-			{
-				Lauf->Eingriff(FString::Printf(TEXT("Testsprung zu Welle %d"), mAuswahlWelle));
-			}
-		}
-		Melde(bOk ? TDF(TEXT("Test: nächste Welle ist jetzt %d."), TEXT("Test: next wave is now %d."), mAuswahlWelle) : TDT(TEXT("Springen geht nur in der Bauphase."), TEXT("Jumping only works in the build phase.")));
-		mAuswahlWelle = -1;
-		BaueVorschau();
+		Ruf->Server_Springen(mAuswahlWelle);
 	}
 }
 
@@ -1632,19 +1618,17 @@ void UTDKernTerminal::BauePionier()
 
 void UTDKernTerminal::LerneTalent(int32 Zweig)
 {
-	if (UTDPionier* P = UTDPionier::Get(this))
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		Melde(P->Lerne(Zweig));
-		BauePionier();
+		Ruf->Server_TalentLernen(Zweig);
 	}
 }
 
 void UTDKernTerminal::TalenteNeu()
 {
-	if (UTDPionier* P = UTDPionier::Get(this))
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		Melde(P->NeuVerteilen());
-		BauePionier();
+		Ruf->Server_TalenteNeu();
 	}
 }
 
@@ -2311,20 +2295,20 @@ void UTDKernTerminal::AendereKorb(const FString& Key, int32 Schritt)
 
 void UTDKernTerminal::Bestaetigen()
 {
-	UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
-	if (!Einsatz)
+	UTDFernruf* Ruf = Fernruf();
+	if (!Ruf)
 	{
 		return;
 	}
-	const int32 Vorher = Einsatz->Konto();
-	Melde(Einsatz->KaufeKorb(mKorb));
-	if (Einsatz->Konto() != Vorher)
+	TArray<FTDKorbPosten> Korb;
+	for (const TPair<FString, int32>& P : mKorb)
 	{
-		mKorb.Reset();
-		Einsatz->AktualisiereToDo();
+		FTDKorbPosten Posten;
+		Posten.Key = P.Key;
+		Posten.Anzahl = P.Value;
+		Korb.Add(Posten);
 	}
-	BaueListen();
-	Aktualisiere();
+	Ruf->Server_KorbKaufen(Korb);
 }
 
 void UTDKernTerminal::Verwerfen()
@@ -2336,29 +2320,17 @@ void UTDKernTerminal::Verwerfen()
 
 void UTDKernTerminal::WelleStarten()
 {
-	UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
-	if (!Waves || !Waves->LaeuftKernVerteidigung())
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		Melde(TDT(TEXT("Es läuft kein Einsatz - zuerst \"Einsatz starten\"."), TEXT("No operation running - first \"Start operation\".")));
-		return;
-	}
-	if (Waves->NaechsteWelleJetzt())
-	{
-		Melde(TDT(TEXT("Welle gestartet."), TEXT("Wave started.")));
-		Schliessen();   // ab zur Verteidigung
-	}
-	else
-	{
-		Melde(TDT(TEXT("Die Welle läuft bereits."), TEXT("The wave is already running.")));
+		Ruf->Server_WelleStarten();
 	}
 }
 
 void UTDKernTerminal::EndeWiederholen()
 {
-	if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		Melde(Einsatz->WiederholeWelle(GetOwningPlayer()));
-		Schliessen();
+		Ruf->Server_EndeWiederholen();
 	}
 }
 
@@ -2368,31 +2340,19 @@ void UTDKernTerminal::Bohre2() { Bohre(2); }
 
 void UTDKernTerminal::Bohre(int32 Stufe)
 {
-	UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
-	UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
+	UTDFernruf* Ruf = Fernruf();
 	ATDDefenseCore* K = Kern();
-	if (!Waves || !K)
+	if (Ruf && K)
 	{
-		return;
+		Ruf->Server_Bohren(K, Stufe);
 	}
-	FString Meldung;
-	Waves->StarteBohrung(K, Stufe, Meldung);
-	Melde(Meldung);
-	if (Einsatz)
-	{
-		Einsatz->Melde(Meldung);
-	}
-	mBohrInfoUhr = 0.f;
-	Aktualisiere();
 }
 
 void UTDKernTerminal::BohrungAbbrechen()
 {
-	if (UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>())
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		Melde(Waves->BrecheBohrungAb());
-		mBohrInfoUhr = 0.f;
-		Aktualisiere();
+		Ruf->Server_BohrungAbbrechen();
 	}
 }
 
@@ -2402,37 +2362,25 @@ void UTDKernTerminal::WaehleBonus2() { WaehleBonus(2); }
 
 void UTDKernTerminal::WaehleBonus(int32 Nr)
 {
-	if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		Melde(Einsatz->WaehleEndlosBonus(Nr));
-		Aktualisiere();
+		Ruf->Server_BonusWaehlen(Nr);
 	}
 }
 
 void UTDKernTerminal::EndeNeustart()
 {
-	if (!UTDKernplatz::Entwicklermodus())
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		return;
-	}
-	if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
-	{
-		APlayerController* PC = GetOwningPlayer();
-		Melde(Einsatz->StarteNeu(PC ? PC->GetPawn() : nullptr));
-		mKorb.Reset();
-		BaueListen();
-		Aktualisiere();
+		Ruf->Server_EndeNeustart();
 	}
 }
 
 void UTDKernTerminal::EndeBeenden()
 {
-	if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		Melde(Einsatz->BeendeNachEnde());
-		mKorb.Reset();
-		BaueListen();
-		Aktualisiere();
+		Ruf->Server_EndeBeenden();
 	}
 }
 
@@ -2460,55 +2408,101 @@ void UTDKernTerminal::WegeUmschalten()
 
 void UTDKernTerminal::FreiUmschalten()
 {
-	if (!UTDKernplatz::Entwicklermodus())
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		return;
+		Ruf->Server_FreiUmschalten();
 	}
-	UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
-	if (!Einsatz || !Einsatz->IstAktiv())
-	{
-		Melde(TDT(TEXT("Freies Bauen gibt es nur im Einsatz."), TEXT("Free Build is only available in an operation.")));
-		return;
-	}
-	const bool bAn = !Einsatz->IstFrei();
-	if (bAn && UTDLaufProtokoll::bBalancing)
-	{
-		Melde(TDT(TEXT("Im Balancing-Lauf ist Freies Bauen gesperrt (/td lauf balancing aus)."), TEXT("Free Build is locked in a balancing run (/td lauf balancing aus).")));
-		return;
-	}
-	Einsatz->SetzeFrei(bAn);
-	if (bAn)
-	{
-		if (UTDLaufProtokoll* Lauf = UTDLaufProtokoll::Get(this))
-		{
-			Lauf->Eingriff(TEXT("Freies Bauen"));
-		}
-	}
-	Melde(bAn ? TDT(TEXT("Freies Bauen AN: keine Kontingente, keine Bausperre. Forschung bleibt wie sie ist."), TEXT("Free Build ON: no quotas, no build lock. Research stays as it is."))
-		: TDT(TEXT("Freies Bauen aus: Kontingente gelten wieder."), TEXT("Free Build off: quotas apply again.")));
-	Aktualisiere();
 }
 
 void UTDKernTerminal::EinsatzStarten()
 {
-	UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
-	APlayerController* PC = GetOwningPlayer();
-	if (!Einsatz)
+	if (UTDFernruf* Ruf = Fernruf())
 	{
-		return;
+		Ruf->Server_EinsatzStarten(Kern(), mLaenge);
 	}
-	const ATDSpielstand* StandS = ATDSpielstand::Get(this);
-	if (!UTDKernplatz::Entwicklermodus() && ((Kern() && Kern()->mEinsatzStartkit) || (StandS && StandS->mEinsatzBeendet)))
+}
+
+UTDFernruf* UTDKernTerminal::Fernruf()
+{
+	UTDFernruf* Ruf = UTDFernruf::Fuer(GetOwningPlayer());
+	if (!Ruf)
 	{
-		Melde(TDT(TEXT("An diesem Kern lief schon ein Einsatz. Ein neuer Lauf beginnt mit einem neuen Spiel."), TEXT("This Core already ran an operation. A new run starts with a new game.")));
-		return;
+		Melde(TDT(TEXT("Keine Verbindung zur Spiellogik. Bitte das Menü schließen und neu öffnen."), TEXT("No connection to the game logic. Please close and reopen the menu.")));
+		return nullptr;
 	}
-	TArray<FString> Meldungen;
-	static const int32 Wellen[] = { 20, 30, 50, 0 };
-	Einsatz->Starte(Kern(), 1, Wellen[FMath::Clamp(mLaenge, 0, 3)], PC ? PC->GetPawn() : nullptr, Meldungen);
-	Melde(FString::Join(Meldungen, TEXT("\n")));
-	BaueListen();
-	Aktualisiere();
+	if (mFernruf.Get() != Ruf || !mFernHandle.IsValid())
+	{
+		if (UTDFernruf* Alt = mFernruf.Get())
+		{
+			Alt->OnAntwort.Remove(mFernHandle);
+		}
+		mFernruf = Ruf;
+		mFernHandle = Ruf->OnAntwort.AddUObject(this, &UTDKernTerminal::FernAntwort);
+	}
+	return Ruf;
+}
+
+void UTDKernTerminal::FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk)
+{
+	// 0.14 (E3): Antwort des Servers auf eine Aktion dieses Menues. Im Einzelspieler und beim Host kommt sie noch im Klick an.
+	if (Aktion == ETDAktion::TurmLevel || Aktion == ETDAktion::TurmUebersteuern || Aktion == ETDAktion::TurmZielwahl)
+	{
+		return;   // gehoert dem Turmfenster
+	}
+	if (!Text.IsEmpty())
+	{
+		Melde(Text);
+	}
+	switch (Aktion)
+	{
+	case ETDAktion::KorbKaufen:
+		if (bOk)
+		{
+			mKorb.Reset();
+		}
+		BaueListen();
+		Aktualisiere();
+		break;
+	case ETDAktion::WelleStarten:
+	case ETDAktion::EndeWiederholen:
+		if (bOk)
+		{
+			Schliessen();   // ab zur Verteidigung
+		}
+		break;
+	case ETDAktion::Bohren:
+	case ETDAktion::BohrungAbbrechen:
+		mBohrInfoUhr = 0.f;
+		Aktualisiere();
+		break;
+	case ETDAktion::EndeNeustart:
+	case ETDAktion::EndeBeenden:
+		if (bOk)
+		{
+			mKorb.Reset();
+			BaueListen();
+			Aktualisiere();
+		}
+		break;
+	case ETDAktion::EinsatzStarten:
+		BaueListen();
+		Aktualisiere();
+		break;
+	case ETDAktion::Springen:
+		mAuswahlWelle = -1;
+		BaueVorschau();
+		break;
+	case ETDAktion::TalentLernen:
+	case ETDAktion::TalenteNeu:
+		BauePionier();
+		break;
+	case ETDAktion::BonusWaehlen:
+	case ETDAktion::FreiUmschalten:
+		Aktualisiere();
+		break;
+	default:
+		break;
+	}
 }
 
 void UTDKernTerminal::LaengeWechseln()
@@ -2557,20 +2551,49 @@ void UTDUpgradeKnopf::Geklickt()
 
 void UTDTurmInfo::KaufeUpgrade(int32 Art)
 {
-	if (ATDTurretBase* Turm = mTurm.Get(); Turm && Art == 20)
+	ATDTurretBase* Turm = mTurm.Get();
+	UTDFernruf* Ruf = Fernruf();
+	if (!Turm || !Ruf)
 	{
-		// 0.9.8 P4: Knopf Uebersteuern
-		UTDPionier* Pionier = UTDPionier::Get(Turm);
-		mUpgradeMeldung = Pionier ? Pionier->Uebersteuere(Turm) : FString();
-		mUpgradeMeldungZeit = 6.f;
-		Fuelle();
 		return;
 	}
-	if (ATDTurretBase* Turm = mTurm.Get())
+	if (Art == 20)
 	{
-		mUpgradeMeldung = Turm->KaufeLevel();
+		// 0.9.8 P4: Knopf Uebersteuern
+		Ruf->Server_TurmUebersteuern(Turm);
+	}
+	else
+	{
+		Ruf->Server_TurmLevel(Turm);
+	}
+}
+
+UTDFernruf* UTDTurmInfo::Fernruf()
+{
+	UTDFernruf* Ruf = UTDFernruf::Fuer(GetOwningPlayer());
+	if (Ruf && (mFernruf.Get() != Ruf || !mFernHandle.IsValid()))
+	{
+		if (UTDFernruf* Alt = mFernruf.Get())
+		{
+			Alt->OnAntwort.Remove(mFernHandle);
+		}
+		mFernruf = Ruf;
+		mFernHandle = Ruf->OnAntwort.AddUObject(this, &UTDTurmInfo::FernAntwort);
+	}
+	return Ruf;
+}
+
+void UTDTurmInfo::FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk)
+{
+	if (Aktion == ETDAktion::TurmLevel || Aktion == ETDAktion::TurmUebersteuern)
+	{
+		mUpgradeMeldung = Text;
 		mUpgradeMeldungZeit = 6.f;
 		Fuelle();
+	}
+	else if (Aktion == ETDAktion::TurmZielwahl)
+	{
+		FuelleZielwahl();
 	}
 }
 
@@ -2626,10 +2649,11 @@ void UTDTurmInfo::FuelleUpgrades()
 
 void UTDTurmInfo::WaehleZiel(int32 Modus, const FString& Familie, bool bFamilie)
 {
-	if (ATDTurretBase* Turm = mTurm.Get())
+	ATDTurretBase* Turm = mTurm.Get();
+	UTDFernruf* Ruf = Fernruf();
+	if (Turm && Ruf)
 	{
-		Turm->SetzeZielwahl(bFamilie ? Turm->GetZielModus() : Modus, bFamilie ? Familie : Turm->GetZielFamilie());
-		FuelleZielwahl();
+		Ruf->Server_TurmZielwahl(Turm, bFamilie ? Turm->GetZielModus() : Modus, bFamilie ? Familie : Turm->GetZielFamilie());
 	}
 }
 
@@ -3177,6 +3201,16 @@ void UTDHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 void UTDHud::Aktualisiere()
 {
 	UWorld* World = GetWorld();
+	if (TDNetz::IstClient(this))
+	{
+		// 0.14 (E3): Mitspieler - die eigenen Subsysteme sind leer, die Zeile kommt aus dem uebertragenen Zustand
+		const ATDZustand* Zustand = ATDZustand::Get(this);
+		if (Zustand && mText)
+		{
+			mText->SetText(FText::FromString(Zustand->HudText()));
+		}
+		return;
+	}
 	const UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (!Waves || !Einsatz || !mText)
@@ -4563,9 +4597,9 @@ void UTDBonusFenster::Waehle(int32 Nr)
 {
 	if (Nr >= 0)
 	{
-		if (UTDEinsatzSubsystem* Einsatz = GetWorld() ? GetWorld()->GetSubsystem<UTDEinsatzSubsystem>() : nullptr)
+		if (UTDFernruf* Ruf = UTDFernruf::Fuer(GetOwningPlayer()))
 		{
-			Einsatz->WaehleEndlosBonus(Nr);
+			Ruf->Server_BonusWaehlen(Nr);
 		}
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Bonusfenster: %s"), Nr >= 0 ? *FString::Printf(TEXT("Bonus %d gewaehlt"), Nr) : TEXT("spaeter"));

@@ -6,6 +6,7 @@
 // lokalen Grenzen. Nicht gespeichert - beim Laden, Laufstart und vor jeder Pruefung neu gesetzt; verschwindet mit dem Bau.
 
 #include "TDWaveSubsystem.h"
+#include "TDNetz.h"
 #include "TDBalance.h"
 #include "TDEinsatz.h"
 #include "TDDefenseCore.h"
@@ -178,6 +179,7 @@ void UTDWaveSubsystem::RaeumeBauSperren(bool bAlle)
 
 void UTDWaveSubsystem::BauGebaut(AFGBuildable* Bau)
 {
+	TD_NUR_SERVER()
 	const ATDDefenseCore* Kern = mKern.Get();
 	if (!Kern || mLauf == ETDLauf::Aus || !Bau || TDBalance::Wert(TEXT("Gegner.BauSperren"), 1.f) <= 0.f)
 	{

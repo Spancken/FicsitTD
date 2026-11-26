@@ -1,4 +1,5 @@
 #include "TDTurretBase.h"
+#include "TDNetz.h"
 #include "FGRadioactivitySubsystem.h"
 #include "TDPionier.h"
 #include "TDGegnerHirn.h"
@@ -502,6 +503,7 @@ FString ATDTurretBase::LevelSperre() const
 
 FString ATDTurretBase::KaufeLevel()
 {
+	TD_NUR_SERVER(FString())
 	const FString Sperre = LevelSperre();
 	if (!Sperre.IsEmpty())
 	{
@@ -1487,6 +1489,7 @@ FString ATDTurretBase::FamilieVon(const AActor* Ziel)
 
 void ATDTurretBase::SetzeZielwahl(int32 Modus, const FString& Familie)
 {
+	TD_NUR_SERVER()
 	mZielModus = FMath::Clamp(Modus, 0, ZielModusAnzahl - 1);
 	mZielFamilie = Familie;
 	UE_LOG(LogFicsitTD, Log, TEXT("Zielwahl %s: %s, bevorzugt %s"), *GetName(), ZielModusName(mZielModus), *FamilienName(mZielFamilie));

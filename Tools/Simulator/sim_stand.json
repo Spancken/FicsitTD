@@ -1,12 +1,12 @@
 {
-  "datum": "2026-11-25 18:33",
+  "datum": "2026-11-26 08:36",
   "hinweis": "SHA-256 der Quelldateien, gegen die sim_alle_modi.py zuletzt gerechnet hat",
   "code_stand": {
     "Source/FicsitTD/Private/TDBalance.cpp": "87441ab5d388248432f653c816d3298a4aeb7f6951d4fa62ed44ba0e49e802d3",
-    "Source/FicsitTD/Private/TDWaveSubsystem.cpp": "c7f159702a1dddf39e028df62566ac6f6819daf8266a29e1f0c73441ae10856f",
-    "Source/FicsitTD/Private/TDEinsatz.cpp": "da5e9e9ffc4144a69fd783e3ff0454f59254ee35945065343d56199f37db8b81",
-    "Source/FicsitTD/Private/TDBohrung.cpp": "4462de51d6638847332b85eaf22fd75728a00eb5b429dc39a049316b397ee106",
-    "Source/FicsitTD/Private/TDTurretBase.cpp": "d7f7e1886bda2c7c0a3b92f810939c898e2127e107e88201a3142736004c2bfa",
+    "Source/FicsitTD/Private/TDWaveSubsystem.cpp": "4dd0885e6a40921f8e76014c0cebe308d51ba05a60046801ae21a852816fc768",
+    "Source/FicsitTD/Private/TDEinsatz.cpp": "16a5c2f7cc58aab2b94f5680734df0cf6165bbe328253cecad192611c7b2a5f9",
+    "Source/FicsitTD/Private/TDBohrung.cpp": "351b4324bfdb8cf43ee5dd7e90b92648bd375485ef92740ab4bf72fde4f53465",
+    "Source/FicsitTD/Private/TDTurretBase.cpp": "678ecf170c5464241e4ac36e8081570fa3223fa47542c6d0402803707fabeda7",
     "Source/FicsitTD/Private/TDForschungInfo.inl": "32bc9f2be57b39ff1f4e1e2085942e838e643aea28cb638c17e70c6cc4118755",
     "Source/FicsitTD/Private/TDForschungVoraussetzungen.inl": "5d8a893d9f5a927fd638e4ce5cfee7dbad564e062028d422518c4ab962353f81",
     "Scripts/create_research.py": "16f2f5c6c20b5623ce9f223d67e614ab678cae2f989de2e97fc5a9509bbc1eed"

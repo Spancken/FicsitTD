@@ -1,4 +1,5 @@
 #include "Commands/WelleCommand.h"
+#include "TDNetz.h"
 #include "Command/CommandSender.h"
 #include "Creature/FGCreature.h"
 #include "Engine/World.h"
@@ -41,6 +42,11 @@ static AActor* AngeschautesObjekt(AFGPlayerController* Player)
 
 EExecutionStatus AWelleCommand::ExecuteCommand_Implementation(UCommandSender* Sender, const TArray<FString>& Arguments, const FString& Label)
 {
+	// 0.14 (E3): Testbefehl des Entwicklermodus - im Koop nur fuer den Host
+	if (Sender && Sender->GetPlayer() && !TDNetz::IstHost(Sender->GetPlayer()))
+	{
+		return EExecutionStatus::INSUFFICIENT_PERMISSIONS;
+	}
 	UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 	AFGPlayerController* Player = Sender->GetPlayer();
 	APawn* Pawn = Player ? Player->GetPawn() : nullptr;

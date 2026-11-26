@@ -34,6 +34,7 @@
 #include "InstanceData.h"
 #include "TDEinsatz.h"
 #include "TDGameInstanceModule.h"
+#include "TDZustand.h"
 #include "TDGegnerHirn.h"
 #include "AI/Navigation/NavigationTypes.h"
 #include "FGHUD.h"
@@ -1915,6 +1916,10 @@ bool UTDKernplatz::SetzeModusAbwehr(const UObject* WorldContext)
 		return false;
 	}
 	Einstellungen->ForceSetOptionValue(UTDGameInstanceModule::ModusId, FVariant(static_cast<int32>(ETDModus::Abwehr)), Einstellungen);
+	if (ATDZustand* Zustand = ATDZustand::Get(World))
+	{
+		Zustand->UebernimmEinstellungen();   // 0.14 (E3): vom Mod gesetzt, nicht von einem Mitspieler
+	}
 	const bool bOk = Einstellungen->GetIntOptionValue(UTDGameInstanceModule::ModusId) == ETDModus::Abwehr;
 	UE_LOG(LogFicsitTD, Log, TEXT("Spielmodus nachtraeglich auf Freies Spiel mit Abwehr gesetzt: %s"), bOk ? TEXT("ok") : TEXT("FEHLGESCHLAGEN"));
 	return bOk;
@@ -1972,6 +1977,10 @@ bool UTDKernplatz::SetzeModusEinsatz(const UObject* WorldContext)
 	}
 	// ForceSet: ohne Apply-Zyklus; SML schreibt den Wert in die GameMode-Optionen (OnOptionUpdated), damit er mitgespeichert wird
 	Einstellungen->ForceSetOptionValue(UTDGameInstanceModule::ModusId, FVariant(static_cast<int32>(ETDModus::Einsatz)), Einstellungen);
+	if (ATDZustand* Zustand = ATDZustand::Get(World))
+	{
+		Zustand->UebernimmEinstellungen();   // 0.14 (E3): vom Mod gesetzt, nicht von einem Mitspieler
+	}
 	const bool bOk = Einstellungen->GetIntOptionValue(UTDGameInstanceModule::ModusId) == ETDModus::Einsatz;
 	UE_LOG(LogFicsitTD, Log, TEXT("Spielmodus nachtraeglich auf Einsatz gesetzt: %s"), bOk ? TEXT("ok") : TEXT("FEHLGESCHLAGEN"));
 	return bOk;
@@ -2034,6 +2043,10 @@ void UTDKernplatz::PruefeTDStart()
 			if (USessionSettingsManager* Einstellungen = World->GetSubsystem<USessionSettingsManager>())
 			{
 				Einstellungen->ForceSetOptionValue(UTDGameInstanceModule::ModusId, FVariant(static_cast<int32>(ETDModus::Aus)), Einstellungen);
+			}
+			if (ATDZustand* Zustand = ATDZustand::Get(World))
+			{
+				Zustand->UebernimmEinstellungen();
 			}
 			UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: bestehende Welt ohne Abwehrkern (Bauten vorhanden) - Spielmodus auf Aus gesetzt"));
 			Melde(TDT(TEXT("FICSIT Tower Defense ist in diesem Spielstand aus (bestehende Welt ohne Abwehrkern). Für einen Einsatz ein neues Spiel starten. Nur Türme und Abwehr ohne Wellen: /td modus abwehr"),
@@ -2119,6 +2132,10 @@ void UTDKernplatz::StartfensterGewaehlt(int32 Modus, int32 Stufe)
 	{
 		Einstellungen->ForceSetOptionValue(UTDGameInstanceModule::ModusId, FVariant(Modus), Einstellungen);
 		Einstellungen->ForceSetOptionValue(UTDGameInstanceModule::StufeId, FVariant(Stufe), Einstellungen);
+	}
+	if (ATDZustand* Zustand = ATDZustand::Get(World))
+	{
+		Zustand->UebernimmEinstellungen();   // 0.14 (E3): vom Mod gesetzt, nicht von einem Mitspieler
 	}
 	if (ATDSpielstand* Stand = ATDSpielstand::Get(this))
 	{

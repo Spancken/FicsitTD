@@ -4,6 +4,7 @@
 // auf Schwer einen Talentpunkt. Abbruch jederzeit ohne Strafe, bei Kernverlust endet nur der Lauf - der Kern repariert sich.
 // Nichts greift an, was der Spieler nicht eingeschaltet hat.
 #include "TDWaveSubsystem.h"
+#include "TDNetz.h"
 #include "TDDefenseCore.h"
 #include "TDEinsatz.h"
 #include "TDKernplatz.h"
@@ -218,6 +219,7 @@ TArray<FString> UTDWaveSubsystem::BohrInfo(ATDDefenseCore* Kern)
 
 bool UTDWaveSubsystem::StarteBohrung(ATDDefenseCore* Kern, int32 Stufe, FString& OutMeldung)
 {
+	TD_NUR_SERVER(false)
 	Stufe = FMath::Clamp(Stufe, 0, 2);
 	AFGResourceNode* Knoten = nullptr;
 	OutMeldung = BohrPruefung(Kern, &Knoten);
@@ -341,6 +343,7 @@ void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FString& Grund)
 
 FString UTDWaveSubsystem::BrecheBohrungAb()
 {
+	TD_NUR_SERVER(FString())
 	if (!IstBohrung())
 	{
 		return TDT(TEXT("Es läuft keine Bohrung."), TEXT("No drilling is running."));

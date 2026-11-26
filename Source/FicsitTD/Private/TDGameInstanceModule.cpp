@@ -3,6 +3,7 @@
 #include "TDSprache.h"
 #include "TDBalance.h"
 #include "TDKernTerminal.h"
+#include "TDFernruf.h"
 #include "SessionSettings/SessionSetting.h"
 #include "Settings/FGUserSetting.h"
 #include "Settings/FGUserSettingCategory.h"   // 16.11.: kam bisher nur zufaellig ueber die Unity-Gruppe mit
@@ -15,6 +16,8 @@ const TCHAR* UTDGameInstanceModule::StufeId = TEXT("FicsitTD.StufeInt");
 UTDGameInstanceModule::UTDGameInstanceModule()
 {
 	bRootModule = true;
+	// 0.14 (E3): Befehlsweg Fenster -> Server; das Spiel legt je Spieler-Controller ein Objekt an
+	RemoteCallObjects.Add(UTDFernruf::StaticClass());
 	// 0.10.1: Auswahl "Spielmodus" in eigener Kategorie (Scripts/create_session_modus.py). Die alte Ankreuzbox
 	// (SessionSetting_TowerDefense, bei den SML-Cheats) wird nicht mehr angezeigt.
 	static ConstructorHelpers::FObjectFinder<USMLSessionSetting> Modus(TEXT("/FicsitTD/SessionSettings/SessionSetting_Modus.SessionSetting_Modus"));

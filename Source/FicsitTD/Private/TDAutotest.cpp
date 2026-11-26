@@ -47,6 +47,9 @@
 #include "GameFramework/DamageType.h"
 #include "TDPionier.h"
 #include "TDProfil.h"
+#include "TDFernruf.h"
+#include "TDNetz.h"
+#include "TDZustand.h"
 #include "TDKernTerminal.h"
 #include "UObject/UObjectIterator.h"
 #include "Misc/FileHelper.h"
@@ -646,7 +649,13 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		const bool bLaeuft = Waves && Waves->LaeuftWelle();
 		// 0.11: "EinsatzAktiv" fuer den Plan Endlos (der Kernplatz startet den Einsatz erst nach dem Netz)
 		const UTDEinsatzSubsystem* EinsatzWarte = World->GetSubsystem<UTDEinsatzSubsystem>();
+		// 0.14 (E3, Zwei-Instanzen-Test): "Mitspieler" = ein zweiter Spieler ist verbunden; "ZustandWelle"/"ZustandAufbau" lesen den
+		// replizierten Zustand und gelten deshalb auch auf dem Rechner eines Mitspielers
+		const ATDZustand* ZustandWarte = ATDZustand::Get(World);
 		const bool bErreicht = Wort == TEXT("WelleLaeuft") ? bLaeuft
+			: Wort == TEXT("Mitspieler") ? (ZustandWarte && ZustandWarte->mSpieler >= 2)
+			: Wort == TEXT("ZustandWelle") ? (ZustandWarte && ZustandWarte->mLauf == 2)
+			: Wort == TEXT("ZustandAufbau") ? (ZustandWarte && ZustandWarte->mLauf == 1)
 			: Wort == TEXT("EinsatzAktiv") ? (EinsatzWarte && EinsatzWarte->IstAktiv())
 			: Wort == TEXT("BohrungVorbei") ? (Waves && !Waves->IstBohrung())   // 0.12-dev Freies Spiel mit Abwehr
 			: !bLaeuft;
@@ -1240,6 +1249,40 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		const UTDPionier* Pionier = UTDPionier::Get(World);
 		Ergebnis(TEXT("Spieler"), FString::Printf(TEXT("Treffer %.0f"), Menge), Pionier && Pionier->GetWellenBilanz().Treffer > 0,
 			Pionier ? FString::Printf(TEXT("Wellenbilanz %.0f Schaden, %d Treffer"), Pionier->GetWellenBilanz().Schaden, Pionier->GetWellenBilanz().Treffer) : TEXT("kein Pionier"));
+		return true;
+	}
+	if (S->TryGetStringField(TEXT("fernruf"), Wort))
+	{
+		// 0.14 (E3): eine Aktion ueber den Fernruf schicken, wie der Knopf im Kern-Menue, aber ohne Fenster. Laeuft auf dem Host
+		// und beim Mitspieler (Zwei-Instanzen-Test). Die Antwort des Servers prueft "FernAntwort" - beim Mitspieler nach einer Wartezeit.
+		// "WelleStarten", "EinsatzStarten" (optional "laenge" 0..3), "EndeBeenden", "FreiUmschalten", "KernOeffnen", "BonusWaehlen" ("nr")
+		UTDFernruf* Ruf = UTDFernruf::Fuer(World->GetFirstPlayerController());
+		ATDDefenseCore* FernKern = nullptr;
+		for (TActorIterator<ATDDefenseCore> It(World); It && !FernKern; ++It)
+		{
+			FernKern = *It;
+		}
+		bool bGesendet = Ruf != nullptr;
+		if (Ruf)
+		{
+			if (mFernruf.Get() != Ruf || !mFernHandle.IsValid())
+			{
+				mFernruf = Ruf;
+				mFernHandle = Ruf->OnAntwort.AddUObject(this, &UTDAutotest::FernAntwort);
+			}
+			mFernAktion.Reset();
+			mFernText.Reset();
+			mFernOk = false;
+			if (Wort == TEXT("WelleStarten")) { Ruf->Server_WelleStarten(); }
+			else if (Wort == TEXT("EinsatzStarten")) { Ruf->Server_EinsatzStarten(FernKern, S->HasField(TEXT("laenge")) ? static_cast<int32>(S->GetNumberField(TEXT("laenge"))) : 2); }
+			else if (Wort == TEXT("EndeBeenden")) { Ruf->Server_EndeBeenden(); }
+			else if (Wort == TEXT("FreiUmschalten")) { Ruf->Server_FreiUmschalten(); }
+			else if (Wort == TEXT("KernOeffnen")) { Ruf->Server_KernOeffnen(FernKern); }
+			else if (Wort == TEXT("BonusWaehlen")) { Ruf->Server_BonusWaehlen(S->HasField(TEXT("nr")) ? static_cast<int32>(S->GetNumberField(TEXT("nr"))) : 0); }
+			else { bGesendet = false; }
+		}
+		Ergebnis(TEXT("Fernruf"), Wort, bGesendet, !Ruf ? FString(TEXT("kein Fernruf fuer den Spieler")) : !bGesendet ? FString(TEXT("unbekannte Aktion"))
+			: FString::Printf(TEXT("gesendet%s, Kern %s"), TDNetz::IstClient(World) ? TEXT(" vom Mitspieler") : TEXT(" vom Host"), FernKern ? TEXT("gefunden") : TEXT("fehlt")));
 		return true;
 	}
 	if (S->TryGetStringField(TEXT("profil"), Wort))
@@ -2813,6 +2856,51 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		OutIst = bWartet ? (WavesW->GetKernZugang().Sperre.IsEmpty() ? FString(TEXT("wartet")) : TEXT("wartet, Sperre ") + WavesW->GetKernZugang().Sperre) : FString(TEXT("wartet nicht"));
 		return bWartet == bSoll;
 	}
+	if (Name == TEXT("FernAntwort"))
+	{
+		// 0.14 (E3): Antwort des Servers auf den letzten Schritt "fernruf": "aktion" (Name), optional "ok" (true/false), "enthaelt"
+		OutIst = mFernAktion.IsEmpty() ? FString(TEXT("keine Antwort"))
+			: FString::Printf(TEXT("%s: %s%s%s"), *mFernAktion, mFernOk ? TEXT("ok") : TEXT("ohne Wirkung"), mFernText.IsEmpty() ? TEXT("") : TEXT(" - "), *mFernText.Left(140));
+		if (mFernAktion.IsEmpty() || (S->HasField(TEXT("aktion")) && S->GetStringField(TEXT("aktion")) != mFernAktion))
+		{
+			return false;
+		}
+		if (S->HasField(TEXT("ok")) && S->GetBoolField(TEXT("ok")) != mFernOk)
+		{
+			return false;
+		}
+		return !S->HasField(TEXT("enthaelt")) || mFernText.Contains(S->GetStringField(TEXT("enthaelt")));
+	}
+	if (Name == TEXT("Zustand"))
+	{
+		// 0.14 (E3): der replizierte Zustand, wie ihn dieser Rechner sieht (Host oder Mitspieler). "feld": Vorhanden, Client,
+		// EinsatzAktiv, Lauf (0 aus, 1 Aufbau, 2 Welle), Welle, WellenGesamt, Kontingente, Spieler, Kern (1 = Kern-LP bekannt), Modus;
+		// dazu "soll" oder "min"/"max"
+		const ATDZustand* Zustand = ATDZustand::Get(World);
+		const FString Feld = S->HasField(TEXT("feld")) ? S->GetStringField(TEXT("feld")) : FString(TEXT("Vorhanden"));
+		OutIst = Zustand ? Zustand->Zeile() : FString(TEXT("kein Zustand auf diesem Rechner"));
+		int32 Wert = 0;
+		if (Feld == TEXT("Vorhanden")) { Wert = Zustand ? 1 : 0; }
+		else if (Feld == TEXT("Client")) { Wert = TDNetz::IstClient(World) ? 1 : 0; }
+		else if (!Zustand) { return false; }
+		else if (Feld == TEXT("EinsatzAktiv")) { Wert = Zustand->mEinsatzAktiv ? 1 : 0; }
+		else if (Feld == TEXT("Lauf")) { Wert = Zustand->mLauf; }
+		else if (Feld == TEXT("Welle")) { Wert = Zustand->mWelle; }
+		else if (Feld == TEXT("WellenGesamt")) { Wert = Zustand->mWellenGesamt; }
+		else if (Feld == TEXT("Kontingente")) { Wert = Zustand->mKontingente.Num(); }
+		else if (Feld == TEXT("Spieler")) { Wert = Zustand->mSpieler; }
+		else if (Feld == TEXT("Kern")) { Wert = Zustand->mKern && Zustand->mKernMaxLP > 0.f ? 1 : 0; }
+		else if (Feld == TEXT("Modus")) { Wert = Zustand->mModus; }
+		else { OutIst = TEXT("unbekanntes Feld ") + Feld; return false; }
+		OutIst = FString::Printf(TEXT("%s = %d (%s)"), *Feld, Wert, *OutIst);
+		if (S->HasField(TEXT("soll")))
+		{
+			return Wert == static_cast<int32>(S->GetNumberField(TEXT("soll")));
+		}
+		const int32 Min = S->HasField(TEXT("min")) ? static_cast<int32>(S->GetNumberField(TEXT("min"))) : 1;
+		const int32 Max = S->HasField(TEXT("max")) ? static_cast<int32>(S->GetNumberField(TEXT("max"))) : MAX_int32;
+		return Wert >= Min && Wert <= Max;
+	}
 	if (Name == TEXT("LogEnthaelt"))
 	{
 		// 0.10.1: kommt der Text im Log dieses Plans vor? "suche", "min" (Standard 1), optional "max"
@@ -2837,6 +2925,14 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 	}
 	OutIst = TEXT("unbekannte Pruefung");
 	return false;
+}
+
+void UTDAutotest::FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk)
+{
+	mFernAktion = UTDFernruf::Name(Aktion);
+	mFernText = Text;
+	mFernOk = bOk;
+	++mFernAntworten;
 }
 
 void UTDAutotest::Ergebnis(const FString& Art, const FString& Text, bool bOk, const FString& Ist, const TArray<FString>& Antworten)

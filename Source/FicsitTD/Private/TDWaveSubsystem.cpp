@@ -1,4 +1,5 @@
 #include "TDWaveSubsystem.h"
+#include "TDNetz.h"
 #include "TDStrom.h"
 #include "Engine/OverlapResult.h"
 #include "TDFlieger.h"
@@ -190,6 +191,7 @@ TArray<FSoftClassPath> UTDWaveSubsystem::FindCreatureClasses()
 
 int32 UTDWaveSubsystem::SpawnWave(TSubclassOf<AFGCreature> CreatureClass, int32 Count, float DistanceCm, const FVector& Center, AActor* Target)
 {
+	TD_NUR_SERVER(0)
 	UWorld* World = GetWorld();
 	if (!World || !CreatureClass)
 	{
@@ -345,6 +347,7 @@ TArray<AFGCreature*> UTDWaveSubsystem::GetLivingWaveCreatures() const
 
 int32 UTDWaveSubsystem::StopAll()
 {
+	TD_NUR_SERVER(0)
 	int32 Removed = 0;
 	for (const FTDWellenGegner& Gegner : mGegner)
 	{
@@ -423,6 +426,7 @@ void UTDWaveSubsystem::SteuereKreaturen()
 
 void UTDWaveSubsystem::SchalteSandkastenFrei()
 {
+	TD_NUR_SERVER()
 	AFGRecipeManager* Manager = AFGRecipeManager::Get(GetWorld());
 	int32 Anzahl = 0;
 	for (const TCHAR* Pfad : SandkastenRezepte)
@@ -1385,6 +1389,7 @@ void UTDWaveSubsystem::Ansage(const FString& Text) const
 
 bool UTDWaveSubsystem::StarteKernVerteidigung(ATDDefenseCore* Kern, int32 Wellen, float ErsterCountdown, float Countdown, int32 Stufe)
 {
+	TD_NUR_SERVER(false)
 	mPlanWelle = -1;   // T3: Wellenplan haengt an Kern und Stufe
 	mFrontCheckWelle = -1;
 	mFrontCheckFruehWelle = -1;
@@ -1487,6 +1492,7 @@ void UTDWaveSubsystem::PruefeFrontenNach()
 
 bool UTDWaveSubsystem::NaechsteWelleJetzt()
 {
+	TD_NUR_SERVER(false)
 	if (mLauf != ETDLauf::Aufbau)
 	{
 		return false;
@@ -1511,6 +1517,7 @@ bool UTDWaveSubsystem::NaechsteWelleJetzt()
 
 bool UTDWaveSubsystem::SpringeZuWelle(int32 N)
 {
+	TD_NUR_SERVER(false)
 	if (mLauf != ETDLauf::Aufbau || N < 1 || (mWellenGesamt > 0 && N > mWellenGesamt))
 	{
 		return false;
@@ -1546,6 +1553,7 @@ bool UTDWaveSubsystem::SpringeZuWelle(int32 N)
 
 void UTDWaveSubsystem::StoppeLauf(const FString& Grund)
 {
+	TD_NUR_SERVER()
 	if (mLauf == ETDLauf::Aus)
 	{
 		return;
@@ -1602,6 +1610,7 @@ void UTDWaveSubsystem::SpeichereLauf() const
 
 void UTDWaveSubsystem::SetzeLaufFort(ATDDefenseCore* Kern)
 {
+	TD_NUR_SERVER()
 	mPlanWelle = -1;   // T3: Wellenplan haengt an Kern und Stufe
 	mFrontCheckWelle = -1;
 	mFrontCheckFruehWelle = -1;
@@ -1692,6 +1701,7 @@ void UTDWaveSubsystem::SetzeLaufFort(ATDDefenseCore* Kern)
 
 void UTDWaveSubsystem::KernGefallen(ATDDefenseCore* Kern)
 {
+	TD_NUR_SERVER()
 	if (mLauf != ETDLauf::Aus && Kern == mKern.Get())
 	{
 		// 0.9.6 (Gesamtreview 12.11.): die verlorene Welle fehlte in Messung und Statistik - wie eine beendete Welle auswerten
@@ -4384,6 +4394,7 @@ int32 UTDWaveSubsystem::GeschosseGesamt = 0;
 
 void UTDWaveSubsystem::Tick(float DeltaTime)
 {
+	TD_NUR_SERVER()
 	// 23.11. (Marius, Stromzweig): Kraftwerke je Brennstoff (TDStrom.cpp), alle Strom.Takt s
 	mStromUhr -= DeltaTime;
 	if (mStromUhr <= 0.f)

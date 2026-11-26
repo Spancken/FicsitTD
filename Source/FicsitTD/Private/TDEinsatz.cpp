@@ -1,4 +1,5 @@
 #include "TDEinsatz.h"
+#include "TDNetz.h"
 #include "TDSpielZugriff.h"
 #include "FGGameState.h"
 #include "TDSpielstand.h"
@@ -545,6 +546,7 @@ void UTDEinsatzSubsystem::AktualisiereGratisRezepte()
 
 void UTDEinsatzSubsystem::SchalteScannerFrei()
 {
+	TD_NUR_SERVER()
 	AFGRecipeManager* Rezepte = AFGRecipeManager::Get(GetWorld());
 	AFGUnlockSubsystem* Freischaltung = AFGUnlockSubsystem::Get(GetWorld());
 	if (!mAktiv || !Rezepte || !Freischaltung)
@@ -592,6 +594,7 @@ void UTDEinsatzSubsystem::SchalteScannerFrei()
 
 void UTDEinsatzSubsystem::PruefeForschungsbaeume()
 {
+	TD_NUR_SERVER()
 	// 0.83.1 (Marius 07.11.: eine neue Seite wie Ballistik erschien erst nach Schliessen und Oeffnen des MAM): das offene MAM baut
 	// die Liste der Baeume nicht neu auf. Deshalb sind alle vier Baeume ab Start freigeschaltet (create_research.py ohne
 	// Baum-Voraussetzung); ihre Wurzeln bleiben grau, bis die Voraussetzung erforscht ist. Hier nur noch fuer alte Spielstaende,
@@ -761,6 +764,7 @@ int32 UTDEinsatzSubsystem::Grenze(const FString& Key) const
 
 void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 {
+	TD_NUR_SERVER()
 	ATDDefenseCore* Kern = mKern.Get();
 	if (!mAktiv || !Kern)
 	{
@@ -906,6 +910,7 @@ void UTDEinsatzSubsystem::SammleBaumaterial(const FString& Key, int32 Anzahl, TM
 
 FString UTDEinsatzSubsystem::GibMaterial(const TMap<UClass*, int32>& Items)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const AFGCharacterPlayer* Pioneer = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
@@ -936,6 +941,7 @@ FString UTDEinsatzSubsystem::GibMaterial(const TMap<UClass*, int32>& Items)
 
 int32 UTDEinsatzSubsystem::GibOffenesMaterial()
 {
+	TD_NUR_SERVER(0)
 	ATDDefenseCore* Kern = mKern.Get();
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const AFGCharacterPlayer* Pioneer = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
@@ -961,6 +967,7 @@ int32 UTDEinsatzSubsystem::GibOffenesMaterial()
 
 void UTDEinsatzSubsystem::GebaeudeZerstoert(const UClass* BauKlasse)
 {
+	TD_NUR_SERVER()
 	const FString Key = Schluessel(BauKlasse);
 	// 16.11. (Nachpruefung F2): auch in der Bohrung (Freies Spiel mit Abwehr) - wer verliert, verliert nur den Ertrag
 	const UTDWaveSubsystem* WavesZ = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
@@ -1016,6 +1023,7 @@ int32 UTDEinsatzSubsystem::FPImInventar() const
 
 int32 UTDEinsatzSubsystem::GibOffeneFP()
 {
+	TD_NUR_SERVER(0)
 	ATDDefenseCore* Kern = mKern.Get();
 	UFGInventoryComponent* Inventar = SpielerInventar(GetWorld());
 	UClass* FP = FPKlasse();
@@ -1030,6 +1038,7 @@ int32 UTDEinsatzSubsystem::GibOffeneFP()
 
 int32 UTDEinsatzSubsystem::GibOffeneCoupons()
 {
+	TD_NUR_SERVER(0)
 	ATDDefenseCore* Kern = mKern.Get();
 	UFGInventoryComponent* Inventar = SpielerInventar(GetWorld());
 	UClass* Coupon = CouponKlasse();
@@ -1048,6 +1057,7 @@ int32 UTDEinsatzSubsystem::GibOffeneCoupons()
 
 int32 UTDEinsatzSubsystem::TauscheAlteKampfdaten()
 {
+	TD_NUR_SERVER(0)
 	ATDDefenseCore* Kern = mKern.Get();
 	UFGInventoryComponent* Inventar = SpielerInventar(GetWorld());
 	UClass* Alt = LoadClass<UFGItemDescriptor>(nullptr, TEXT("/FicsitTD/Items/Desc_TD_Kampfdaten.Desc_TD_Kampfdaten_C"));
@@ -1089,6 +1099,7 @@ static bool RezeptVerfuegbar(UWorld* World, const TCHAR* Pfad)
 
 void UTDEinsatzSubsystem::GibEP(int32 Punkte, const TCHAR* Grund)
 {
+	TD_NUR_SERVER()
 	ATDDefenseCore* Kern = mKern.Get();
 	if (!mAktiv || !Kern || Punkte <= 0)
 	{
@@ -1109,6 +1120,7 @@ int32 UTDEinsatzSubsystem::Konto() const
 
 FString UTDEinsatzSubsystem::ZahleEP(int32 Preis, const FString& Posten, bool bAuchInWelle)
 {
+	TD_NUR_SERVER(FString(TEXT("Client")))
 	ATDDefenseCore* Kern = mKern.Get();
 	// 0.12-dev (Marius 15.11.): im Freien Spiel mit Abwehr bezahlt man Turmlevel mit Coupons aus dem AWESOME-Sink
 	const bool bAbwehr = !mAktiv && UTDKernplatz::IstAbwehr(this);
@@ -1441,6 +1453,43 @@ void UTDEinsatzSubsystem::ZeigeHud()
 	}
 }
 
+void UTDEinsatzSubsystem::SetzeAbwehrKern(ATDDefenseCore* Kern)
+{
+	// 0.14 (E3): aus dem Header hierher - dort war ATDDefenseCore je nach Include-Reihenfolge unvollstaendig
+	if (!mAktiv)
+	{
+		mKern = Kern;
+	}
+}
+
+void UTDEinsatzSubsystem::SetzeHudFuerMitspieler(bool bAn)
+{
+	// nur fuer Mitspieler: dort gibt es keinen To-do-Takt und keine Einkaufsliste des Einsatzes, nur die Statuszeile
+	if (!TDNetz::IstClient(this))
+	{
+		return;
+	}
+	const bool bDa = mHud && mHud->IsInViewport();
+	if (bAn && !bDa)
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		if (PC && PC->IsLocalController())
+		{
+			mHud = CreateWidget<UTDHud>(PC, UTDHud::StaticClass());
+			if (mHud)
+			{
+				mHud->AddToViewport(-10);
+				UE_LOG(LogFicsitTD, Log, TEXT("HUD (Mitspieler): Statuszeile eingeblendet"));
+			}
+		}
+	}
+	else if (!bAn && mHud)
+	{
+		mHud->RemoveFromParent();
+		mHud = nullptr;
+	}
+}
+
 void UTDEinsatzSubsystem::VersteckeHud()
 {
 	GetWorld()->GetTimerManager().ClearTimer(mToDoTimer);
@@ -1496,6 +1545,7 @@ bool UTDEinsatzSubsystem::LadenInWelleZu() const
 
 FString UTDEinsatzSubsystem::Kaufe(const FString& Name, int32 Anzahl)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	if (!mAktiv || !Kern)
 	{
@@ -1691,6 +1741,7 @@ int32 UTDEinsatzSubsystem::PreisFuer(const FString& Key, int32 Anzahl) const
 
 FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 Kosten)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	const FTDLadenEintrag* E = LadenFuer(Key);
 	if (!Kern || !E || Gekauft <= 0)
@@ -1739,6 +1790,7 @@ FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 
 
 FString UTDEinsatzSubsystem::KaufeKorb(const TMap<FString, int32>& Korb)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	if (!mAktiv || !Kern)
 	{
@@ -1851,6 +1903,7 @@ void UTDEinsatzSubsystem::SetzeEinkauf(UFGShoppingListComponent* Liste, UClass* 
 
 void UTDEinsatzSubsystem::FreigabeShop()
 {
+	TD_NUR_SERVER()
 	// 0.12 E4/E5 (Marius 14.11.: nach Welle 2 der Shop; 0.13, Marius 22.11.: nach Welle 1 - Einsatz.Shop.AbWelle): Rezept geben,
 	// sobald die Welle geschafft ist - auch in alten Spielstaenden
 	if (!mAktiv)
@@ -1874,6 +1927,7 @@ void UTDEinsatzSubsystem::FreigabeShop()
 
 void UTDEinsatzSubsystem::FreigabeMam()
 {
+	TD_NUR_SERVER()
 	// 22.11. (Handspiel H2): MAM-Rezept nach Einsatz.Mam.AbWelle geben (vorher Startrezept) - auch in alten Spielstaenden
 	if (!mAktiv)
 	{
@@ -1893,6 +1947,7 @@ void UTDEinsatzSubsystem::FreigabeMam()
 
 void UTDEinsatzSubsystem::AktualisiereToDo()
 {
+	TD_NUR_SERVER()
 	FreigabeShop();
 	FreigabeMam();
 	// neu freigeschaltete Logistik-Rezepte (z. B. Band Mk2 aus dem MAM) ebenfalls kostenlos machen
@@ -2236,6 +2291,7 @@ void UTDEinsatzSubsystem::Verbinde()
 
 void UTDEinsatzSubsystem::GebaeudeGebaut(AFGBuildable* Gebaeude)
 {
+	TD_NUR_SERVER()
 	const ATDDefenseCore* Kern = mKern.Get();
 	if (!mAktiv || mFrei || !Gebaeude || !Kern)
 	{
@@ -2302,6 +2358,7 @@ void UTDEinsatzSubsystem::SchalteStartFrei()
 
 void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen, APawn* Spieler, TArray<FString>& Meldungen)
 {
+	TD_NUR_SERVER()
 	if (!Kern)
 	{
 		Kern = SetzeKern(Spieler);
@@ -2407,6 +2464,7 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 
 void UTDEinsatzSubsystem::Beende()
 {
+	TD_NUR_SERVER()
 	VersteckeHud();
 	mAktiv = false;
 	mFrei = false;
@@ -2439,6 +2497,7 @@ int32 UTDEinsatzSubsystem::LaufEnde() const
 
 FString UTDEinsatzSubsystem::WiederholeWelle(APlayerController* Spieler)
 {
+	TD_NUR_SERVER(FString())
 	const ATDDefenseCore* Kern = mKern.Get();
 	if (!Kern || Kern->mLaufEnde != 2)
 	{
@@ -2466,6 +2525,7 @@ FString UTDEinsatzSubsystem::WiederholeWelle(APlayerController* Spieler)
 
 FString UTDEinsatzSubsystem::StarteNeu(APawn* Spieler)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 	if (!Kern || !Waves)
@@ -2488,6 +2548,7 @@ FString UTDEinsatzSubsystem::StarteNeu(APawn* Spieler)
 
 FString UTDEinsatzSubsystem::BeendeNachEnde()
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	Beende();
 	if (ATDSpielstand* Stand = ATDSpielstand::Get(this))
@@ -2506,6 +2567,7 @@ FString UTDEinsatzSubsystem::BeendeNachEnde()
 
 void UTDEinsatzSubsystem::Lade(ATDDefenseCore* Kern)
 {
+	TD_NUR_SERVER()
 	mKern = Kern;
 	mAktiv = Kern && Kern->mEinsatzAktiv;
 	mFrei = Kern && Kern->mEinsatzFrei;
@@ -2549,6 +2611,7 @@ void UTDEinsatzSubsystem::Lade(ATDDefenseCore* Kern)
 
 void UTDEinsatzSubsystem::UmstellungNachLaden()
 {
+	TD_NUR_SERVER()
 	if (!SpielerInventar(GetWorld()) && ++mUmstellVersuche < 90)
 	{
 		return;   // noch kein Spieler: bis zu 3 min weiter warten
@@ -2568,6 +2631,7 @@ void UTDEinsatzSubsystem::UmstellungNachLaden()
 
 void UTDEinsatzSubsystem::SetzeFrei(bool bFrei)
 {
+	TD_NUR_SERVER()
 	mFrei = bFrei;
 	if (ATDDefenseCore* Kern = mKern.Get())
 	{
@@ -2612,6 +2676,7 @@ TArray<FString> UTDEinsatzSubsystem::StatusText()
 
 void UTDEinsatzSubsystem::HeileVerteidigung()
 {
+	TD_NUR_SERVER()
 	// 16.11. (Nachpruefung F2): auch zu Beginn jeder Bohrwelle
 	const UTDWaveSubsystem* WavesH = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 	if (!mAktiv && !(WavesH && WavesH->IstBohrung()))
@@ -2643,6 +2708,7 @@ void UTDEinsatzSubsystem::HeileVerteidigung()
 
 void UTDEinsatzSubsystem::GibEndlosCoupons(int32 Anzahl, const FString& Grund)
 {
+	TD_NUR_SERVER()
 	ATDDefenseCore* Kern = mKern.Get();
 	if (!mAktiv || !Kern || Anzahl <= 0)
 	{
@@ -2655,6 +2721,7 @@ void UTDEinsatzSubsystem::GibEndlosCoupons(int32 Anzahl, const FString& Grund)
 
 void UTDEinsatzSubsystem::BieteEndlosBonusAn(int32 Welle)
 {
+	TD_NUR_SERVER()
 	ATDDefenseCore* Kern = mKern.Get();
 	if (!mAktiv || !Kern)
 	{
@@ -2695,6 +2762,7 @@ FString UTDEinsatzSubsystem::EndlosBonusName(int32 Nr)
 
 FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	if (!EndlosBonusOffen() || !Kern)
 	{
@@ -2761,6 +2829,7 @@ int32 UTDEinsatzSubsystem::EndlosBestwert(const UObject* Kontext, const FString&
 
 FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 {
+	TD_NUR_SERVER(FString())
 	// 16.11. (Nachpruefung E8): wie im Einsatz - Eingriffe und erweiterte Spieleinstellungen: ohne Wertung
 	const ATDDefenseCore* KernW = mKern.Get();
 	const AFGGameState* SpielW = GetWorld()->GetGameState<AFGGameState>();
@@ -2855,6 +2924,7 @@ TArray<FString> UTDEinsatzSubsystem::PhasenBericht(int32 Von, int32 Bis) const
 
 void UTDEinsatzSubsystem::Phasenabschluss(int32 Welle)
 {
+	TD_NUR_SERVER()
 	if (!mAktiv || !mKern.IsValid())
 	{
 		return;
@@ -2871,6 +2941,7 @@ void UTDEinsatzSubsystem::Phasenabschluss(int32 Welle)
 
 FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float KernAnteil)
 {
+	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
 	const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 	if (!Kern || !Waves)
