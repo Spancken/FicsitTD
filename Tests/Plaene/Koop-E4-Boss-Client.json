@@ -1,0 +1,160 @@
+{
+  "Name": "Koop-E4-Boss-Client",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E4, Testfenster 3): Mitspieler in der Bosswelle (Host: Koop-E4-Boss-Host). Belegt: neue Tuerme des Hosts kommen an, Vorschau der Bosswelle stimmt mit dem Server ueberein, Elite und Boss werden sichtbar gemacht (Logzeile der Huelle), Boss-Balken (Fotos), Bonusfenster nach der Bosswelle, Bonuswahl ueber den Fernruf.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 15,
+  "MaxMinuten": 18,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Mitspieler: Mod-Version"
+    },
+    {
+      "warte": 40
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Aktiv",
+      "soll": 1,
+      "text": "Mitspieler: Einsatz des Hosts"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Tuerme",
+      "min": 18,
+      "text": "Mitspieler: die 12 neuen Tuerme des Hosts sind da"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TurmLevelSumme",
+      "min": 30,
+      "text": "Mitspieler: neue Tuerme mit Level 2 vom Server"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 9,
+      "text": "Mitspieler: Sprung des Hosts angekommen (naechste Welle 10)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "VorschauGegner",
+      "min": 1,
+      "text": "Mitspieler: Vorschau der Bosswelle"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "PlanGleich",
+      "soll": 1,
+      "text": "Mitspieler: Plan der Bosswelle stimmt mit dem Server ueberein"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "kernansicht": 1
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "KoopE4Boss_11_Client_Vorschau_Boss"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warteBis": "ZustandWelle",
+      "max": 400
+    },
+    {
+      "warte": 20
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "StatusGegner",
+      "min": 5,
+      "text": "Mitspieler: Seitenleiste der Bosswelle"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Rollen",
+      "min": 0,
+      "text": "Mitspieler: Elite und Boss nach 20 s"
+    },
+    {
+      "foto": "KoopE4Boss_12_Client_20s"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Rollen",
+      "min": 0,
+      "text": "Mitspieler: Elite und Boss nach 35 s"
+    },
+    {
+      "foto": "KoopE4Boss_13_Client_35s"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "foto": "KoopE4Boss_14_Client_50s"
+    },
+    {
+      "warteBis": "ZustandAufbau",
+      "max": 500
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Huelle Boss.",
+      "min": 1,
+      "text": "Mitspieler: Boss sichtbar gemacht (Huelle geladen)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bonusfenster: geoeffnet nach Bosswelle 10",
+      "min": 1,
+      "text": "Mitspieler: Bonusfenster nach der Bosswelle"
+    },
+    {
+      "foto": "KoopE4Boss_15_Client_Bonusfenster"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "fernruf": "BonusWaehlen",
+      "nr": 0
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "BonusWaehlen",
+      "ok": true,
+      "text": "Mitspieler: Bonuswahl vom Server angenommen"
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "welle": 10,
+      "text": "Mitspieler: Statistik zeigt die Bosswelle"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Mitspieler: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

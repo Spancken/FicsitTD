@@ -145,6 +145,10 @@ void ATDDefenseCore::BeginPlay()
 
 float ATDDefenseCore::GetTDMaxHealth() const
 {
+	if (mNetzMaxLP > 0.f)
+	{
+		return mNetzMaxLP;   // 0.14 (E4): Mitspieler - der Hoechstwert haengt an der Stufe des Laufs, die nur der Server setzt
+	}
 	return mMaxHealth * (TDForschung::Hat(this, TEXT("KernPanzer")) ? TDBalance::Wert(TEXT("Forschung.KernPanzer.Faktor"), 1.3f) : 1.f)
 		* (1.f + mKernBonusStufen * TDBalance::Wert(TEXT("Einsatz.Bonus.KernMax"), 0.1f));
 }

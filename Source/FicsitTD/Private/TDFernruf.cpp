@@ -39,8 +39,55 @@ const TCHAR* UTDFernruf::Name(ETDAktion Aktion)
 	case ETDAktion::TurmLevel: return TEXT("TurmLevel");
 	case ETDAktion::TurmUebersteuern: return TEXT("TurmUebersteuern");
 	case ETDAktion::TurmZielwahl: return TEXT("TurmZielwahl");
+	case ETDAktion::Wege: return TEXT("Wege");
+	case ETDAktion::BauAbgelehnt: return TEXT("BauAbgelehnt");
 	}
 	return TEXT("?");
+}
+
+void UTDFernruf::Server_Wege_Implementation(ATDDefenseCore* Kern)
+{
+	// 0.14 (E4): die Wegsuche braucht das Navigationsnetz, das es nur auf dem Server gibt
+	UWorld* World = GetWorld();
+	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	if (!Waves || !Kern)
+	{
+		return;
+	}
+	FString Bericht;
+	const TArray<TArray<FVector>> Wege = Waves->BerechneWege(Kern, Bericht);
+	TArray<FVector> Punkte;
+	TArray<int32> Laengen;
+	for (const TArray<FVector>& Weg : Wege)
+	{
+		Laengen.Add(Weg.Num());
+		Punkte.Append(Weg);
+	}
+	const AFGPlayerController* PC = GetOwnerPlayerController();
+	UE_LOG(LogFicsitTD, Log, TEXT("Fernruf: Wege von %s -> %d Wege, %d Punkte: %s"), PC && PC->PlayerState ? *PC->PlayerState->GetPlayerName() : TEXT("?"),
+		Laengen.Num(), Punkte.Num(), *Bericht);
+	Client_Wege(Kern, Punkte, Laengen, Bericht);
+}
+
+void UTDFernruf::Client_Wege_Implementation(ATDDefenseCore* Kern, const TArray<FVector>& Punkte, const TArray<int32>& Laengen, const FString& Bericht)
+{
+	TArray<TArray<FVector>> Wege;
+	int32 Start = 0;
+	for (const int32 Laenge : Laengen)
+	{
+		if (Laenge < 0 || Start + Laenge > Punkte.Num())
+		{
+			break;
+		}
+		TArray<FVector>& Weg = Wege.AddDefaulted_GetRef();
+		Weg.Append(&Punkte[Start], Laenge);
+		Start += Laenge;
+	}
+	if (Kern)
+	{
+		Kern->ZeigeWege(Wege);
+	}
+	OnAntwort.Broadcast(ETDAktion::Wege, Bericht, Wege.Num() > 0);
 }
 
 UTDFernruf* UTDFernruf::Fuer(APlayerController* Spieler)
@@ -200,8 +247,14 @@ void UTDFernruf::Server_BonusWaehlen_Implementation(int32 Nr)
 	UWorld* World = GetWorld();
 	if (UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr)
 	{
+		// 0.14 (Befund Testfenster 3): "hat gewirkt" = eine offene Wahl wurde eingeloest. Vorher galt "danach ist keine mehr
+		// offen" - mit zwei offenen Wahlen (nicht abgeholter Bonus) kam die Wahl an, die Antwort sagte aber "ohne Wirkung".
+		const ATDDefenseCore* BonusKern = Einsatz->GetKern();
 		const bool bOffen = Einsatz->EndlosBonusOffen();
-		Antworte(ETDAktion::BonusWaehlen, Einsatz->WaehleEndlosBonus(Nr), bOffen && !Einsatz->EndlosBonusOffen());
+		const int32 Vorher = BonusKern ? BonusKern->mBonusOffen : 0;
+		const FString Text = Einsatz->WaehleEndlosBonus(Nr);
+		const bool bEingeloest = bOffen && (!Einsatz->EndlosBonusOffen() || (BonusKern && BonusKern->mBonusOffen < Vorher));
+		Antworte(ETDAktion::BonusWaehlen, Text, bEingeloest);
 	}
 }
 

@@ -1,5 +1,7 @@
 ﻿#include "TDWellenStatistik.h"
 #include "TDKernplatz.h"
+#include "TDNetz.h"
+#include "TDZustand.h"
 #include "FicsitTDModule.h"
 #include "TDDefenseCore.h"
 #include "TDEinsatz.h"
@@ -173,6 +175,12 @@ void UTDWellenStatistik::Tick(float DeltaTime)
 
 TArray<FTDTurmStat> UTDWellenStatistik::Live() const
 {
+	if (TDNetz::IstClient(this))
+	{
+		// 0.14 (E4): Mitspieler - Schaden und Abschuesse zaehlen nur die Tuerme des Servers
+		const ATDZustand* Zustand = ATDZustand::Get(this);
+		return Zustand ? Zustand->mLive : TArray<FTDTurmStat>();
+	}
 	TMap<FString, FTDTurmStat> Je;
 	Sammle(Je);
 	TArray<FTDTurmStat> Liste;

@@ -29,6 +29,10 @@ enum class ETDAktion : uint8
 	TurmLevel,
 	TurmUebersteuern,
 	TurmZielwahl,
+	/** 0.14 (E4): Wegvorschau - die Wege rechnet der Server (Navigationsnetz), gezeigt werden sie beim Spieler */
+	Wege,
+	/** 0.14 (E4): der Server hat einen Bau dieses Spielers zurueckgenommen (Bauregel verletzt) */
+	BauAbgelehnt,
 };
 
 /** Ein Posten des Warenkorbs (Unreal uebertraegt keine TMap) */
@@ -101,6 +105,14 @@ public:
 	void Server_TalentLernen(int32 Zweig);
 	UFUNCTION(Server, Reliable)
 	void Server_TalenteNeu();
+	/** 0.14 (E4): Wege der aktiven Fronten zum Kern berechnen; die Antwort (Client_Wege) zeigt sie beim Spieler an */
+	UFUNCTION(Server, Reliable)
+	void Server_Wege(ATDDefenseCore* Kern);
+	/** Wege als ein Feld von Punkten und die Laenge jedes Wegs (Unreal uebertraegt keine Felder von Feldern) */
+	UFUNCTION(Client, Reliable)
+	void Client_Wege(ATDDefenseCore* Kern, const TArray<FVector>& Punkte, const TArray<int32>& Laengen, const FString& Bericht);
+	/** 0.14 (E4): Zeile an genau diesen Spieler, ohne dass er etwas angefragt hat (z. B. Bau vom Server zurueckgenommen) */
+	void Melde(ETDAktion Aktion, const FString& Text) { Antworte(Aktion, Text, false); }
 
 	// ---- Turmfenster ----
 	UFUNCTION(Server, Reliable)

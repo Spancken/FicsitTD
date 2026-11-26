@@ -759,7 +759,10 @@ void UTDKernTerminal::Aktualisiere()
 	// 0.11 (Gegencheck Einsatz A2/A5, Marius 16.11.): ohne Entwicklermodus nur ein Einsatz je Kern - ein neuer Lauf ist ein neues Spiel
 	const ATDSpielstand* StandE = ATDSpielstand::Get(this);
 	const bool bSchonBeendet = (K && K->mEinsatzStartkit) || (StandE && StandE->mEinsatzBeendet);
-	mStartKnopf->SetVisibility(bEinsatz || !(UTDKernplatz::Entwicklermodus() || (UTDKernplatz::TowerDefenseAn(this) && !bSchonBeendet)) ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	// 0.14 (E4, Marius 25.11.): Einsatz starten und beenden, Welle wiederholen und Neustart gibt es nur beim Host -
+	// beim Mitspieler fehlen die Knoepfe (der Server lehnt die Aktion ohnehin ab)
+	const bool bHost = TDNetz::IstHost(GetOwningPlayer());
+	mStartKnopf->SetVisibility(!bHost || bEinsatz || !(UTDKernplatz::Entwicklermodus() || (UTDKernplatz::TowerDefenseAn(this) && !bSchonBeendet)) ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
 	{
 		const int32 Ende = Einsatz->LaufEnde();
 		if (mWelleKnopf)
@@ -800,11 +803,11 @@ void UTDKernTerminal::Aktualisiere()
 		if (mEndeWiederholen)
 		{
 			// 0.11 (Marius 15.11.): ein Endlos-Lauf endet mit Wertung - kein Wiederholen
-			mEndeWiederholen->SetVisibility(Ende == 2 && !bEndlosEnde ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+			mEndeWiederholen->SetVisibility(Ende == 2 && !bEndlosEnde && bHost ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 			// 0.11 (Gegencheck Einsatz A2, Marius 16.11.): "Neu starten" behielt Coupons, Turmlevel und Forschung und
 			// zahlte alle Wellen erneut - fuer Spieler raus, ein neuer Lauf ist ein neues Spiel. Bleibt fuer Selbsttests.
-			mEndeNeustart->SetVisibility(Ende && UTDKernplatz::Entwicklermodus() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-			mEndeBeenden->SetVisibility(Ende ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+			mEndeNeustart->SetVisibility(Ende && bHost && UTDKernplatz::Entwicklermodus() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+			mEndeBeenden->SetVisibility(Ende && bHost ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 		}
 		if (Ende)
 		{
@@ -2397,11 +2400,11 @@ void UTDKernTerminal::WegeUmschalten()
 		K->VersteckeWege();
 		Melde(TDT(TEXT("Wegvorschau aus."), TEXT("Path preview off.")));
 	}
-	else
+	else if (UTDFernruf* Ruf = Fernruf())
 	{
-		FString Bericht;
-		K->ZeigeWege(Waves->BerechneWege(K, Bericht));
-		Melde(Bericht);
+		// 0.14 (E4): die Wege rechnet der Server (Navigationsnetz); die Antwort zeigt sie am Kern dieses Rechners an
+		// und kommt als Zeile ins Menue (FernAntwort). Beim Host und im Einzelspieler noch im selben Klick.
+		Ruf->Server_Wege(K);
 	}
 	Aktualisiere();
 }
@@ -2498,6 +2501,7 @@ void UTDKernTerminal::FernAntwort(ETDAktion Aktion, const FString& Text, bool bO
 		break;
 	case ETDAktion::BonusWaehlen:
 	case ETDAktion::FreiUmschalten:
+	case ETDAktion::Wege:
 		Aktualisiere();
 		break;
 	default:
@@ -3201,16 +3205,8 @@ void UTDHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 void UTDHud::Aktualisiere()
 {
 	UWorld* World = GetWorld();
-	if (TDNetz::IstClient(this))
-	{
-		// 0.14 (E3): Mitspieler - die eigenen Subsysteme sind leer, die Zeile kommt aus dem uebertragenen Zustand
-		const ATDZustand* Zustand = ATDZustand::Get(this);
-		if (Zustand && mText)
-		{
-			mText->SetText(FText::FromString(Zustand->HudText()));
-		}
-		return;
-	}
+	// 0.14 (E4): kein eigener Zweig fuer Mitspieler mehr - Wellen-, Einsatz- und Pionier-Subsystem zeigen dort den Zustand des
+	// Servers (TDSpiegel.cpp), die Zeile entsteht auf jedem Rechner gleich. Coupons und Festplatten sind die des eigenen Inventars.
 	const UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
 	if (!Waves || !Einsatz || !mText)

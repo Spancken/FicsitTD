@@ -2,6 +2,7 @@
   "Name": "Koop-E3-Client",
   "_Hinweis": "26.11.2026 (Fahrplan 0.14, E3, Testfenster 2 Teil Koop): Plan fuer den MITSPIELER (Starte-Koop.ps1 -ClientPlan Koop-E3-Client, Host mit Koop-E3-Host). Belegt auf der Seite des Mitspielers: der replizierte Zustand kommt an (Einsatz aktiv, Kern, Kontingente, zwei Spieler), die Statuszeile entsteht aus diesem Zustand, 'Einsatz starten' wird vom Server abgelehnt und startet keinen Schatten-Einsatz (Messfenster 1: Startkit, Ringsignale, eigenes HUD 'Welle 1/50'), 'Welle starten' kommt beim Server an und der Zustand zeigt danach Welle 11 des Hosts. Gelaufen am 26.11.2026 (Testfenster 2, dritter Lauf: 24 Pruefschritte ohne Fehler).",
   "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
   "ErweiterteEinstellungen": true,
   "WarteNachLaden": 15,
   "MaxMinuten": 15,

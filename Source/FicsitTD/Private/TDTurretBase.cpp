@@ -1,5 +1,6 @@
 #include "TDTurretBase.h"
 #include "TDNetz.h"
+#include "TDZustand.h"
 #include "FGRadioactivitySubsystem.h"
 #include "TDPionier.h"
 #include "TDGegnerHirn.h"
@@ -742,6 +743,8 @@ void ATDTurretBase::BeginPlay()
 	mTaktBonusCache.store(TaktBonus());
 	if (!HasAuthority())
 	{
+		// 0.14 (E4): Mitspieler - keine Spiellogik (Zielsuche, Schuss, Schaden), nur die Anzeige aus dem uebertragenen Stand
+		GetWorldTimerManager().SetTimer(mZielTimer, this, &ATDTurretBase::ZielenBeimMitspieler, TurmZielIntervall, true);
 		return;
 	}
 	if (mHealth < 0.f)
@@ -1207,27 +1210,7 @@ void ATDTurretBase::Zielen()
 			}
 		}
 	}
-	// T2f: Drehtakt - nur N-mal je Sekunde drehen, dafuer mit groesseren Schritten
-	mDrehZeit += TurmZielIntervall;
-	const bool bDrehtakt = UTDWaveSubsystem::StressDrehtakt <= 0.f || mDrehZeit >= 1.f / UTDWaveSubsystem::StressDrehtakt - KINDA_SMALL_NUMBER;
-	if (Ziel && mDreht && mYawMesh && mHeadMesh && !UTDWaveSubsystem::bStressDrehenAus && bDrehtakt)
-	{
-		const float MaxSchritt = mTurnSpeed * FMath::Min(mDrehZeit, 0.5f);
-		mDrehZeit = 0.f;
-		const FVector Lokal = GetActorTransform().InverseTransformPosition(Ziel->GetActorLocation());
-		FRotator Gier = mYawMesh->GetRelativeRotation();
-		Gier.Yaw = FMath::FixedTurn(Gier.Yaw, FMath::RadiansToDegrees(FMath::Atan2(Lokal.Y, Lokal.X)), MaxSchritt);
-		mYawMesh->SetRelativeRotation(Gier);
-		const FVector ImDrehteil = mYawMesh->GetComponentTransform().InverseTransformPosition(Ziel->GetActorLocation()) - mNeigeachse;
-		const float SollNeigung = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ImDrehteil.Z, FVector2D(ImDrehteil.X, ImDrehteil.Y).Size())), mNeigungMin, mNeigungMax);
-		FRotator Neigung = mHeadMesh->GetRelativeRotation();
-		Neigung.Pitch = FMath::FixedTurn(Neigung.Pitch, SollNeigung, MaxSchritt);
-		mHeadMesh->SetRelativeRotation(Neigung);
-	}
-	else if (!Ziel)
-	{
-		mDrehZeit = 0.f;
-	}
+	DreheZu(Ziel);
 	if (!UTDWaveSubsystem::bStressEffekteAus)
 	{
 		Animieren(TurmZielIntervall, Ziel);
@@ -1249,6 +1232,122 @@ void ATDTurretBase::Zielen()
 		}
 		TickeEffekte(TurmZielIntervall);
 	}
+}
+
+void ATDTurretBase::DreheZu(const AFGCreature* Ziel)
+{
+	// T2f: Drehtakt - nur N-mal je Sekunde drehen, dafuer mit groesseren Schritten
+	mDrehZeit += TurmZielIntervall;
+	const bool bDrehtakt = UTDWaveSubsystem::StressDrehtakt <= 0.f || mDrehZeit >= 1.f / UTDWaveSubsystem::StressDrehtakt - KINDA_SMALL_NUMBER;
+	if (Ziel && mDreht && mYawMesh && mHeadMesh && !UTDWaveSubsystem::bStressDrehenAus && bDrehtakt)
+	{
+		const float MaxSchritt = mTurnSpeed * FMath::Min(mDrehZeit, 0.5f);
+		mDrehZeit = 0.f;
+		const FVector Lokal = GetActorTransform().InverseTransformPosition(Ziel->GetActorLocation());
+		FRotator Gier = mYawMesh->GetRelativeRotation();
+		Gier.Yaw = FMath::FixedTurn(Gier.Yaw, FMath::RadiansToDegrees(FMath::Atan2(Lokal.Y, Lokal.X)), MaxSchritt);
+		mYawMesh->SetRelativeRotation(Gier);
+		const FVector ImDrehteil = mYawMesh->GetComponentTransform().InverseTransformPosition(Ziel->GetActorLocation()) - mNeigeachse;
+		const float SollNeigung = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ImDrehteil.Z, FVector2D(ImDrehteil.X, ImDrehteil.Y).Size())), mNeigungMin, mNeigungMax);
+		FRotator Neigung = mHeadMesh->GetRelativeRotation();
+		Neigung.Pitch = FMath::FixedTurn(Neigung.Pitch, SollNeigung, MaxSchritt);
+		mHeadMesh->SetRelativeRotation(Neigung);
+	}
+	else if (!Ziel)
+	{
+		mDrehZeit = 0.f;
+	}
+}
+
+// ---- 0.14 (E4) Koop: Stand des Turms fuer Mitspieler ----
+
+void ATDTurretBase::FuelleNetz(FTDNetzTurm& N, float ServerZeit) const
+{
+	const float Jetzt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	N.Turm = const_cast<ATDTurretBase*>(this);
+	N.Ziel = mAktuellesZiel.Get();
+	N.Level = static_cast<uint8>(GetLevel());
+	N.ZielModus = static_cast<uint8>(FMath::Clamp(mZielModus, 0, 255));
+	N.Lampe = static_cast<int8>(mLampenZustand);
+	// ganze Lebenspunkte reichen fuer die Anzeige (sonst aendert sich der Wert bei jeder Heilung in der letzten Stelle)
+	N.LP = FMath::RoundToFloat(mHealth);
+	N.Kills = mKills;
+	N.Schuesse = mSchuesse;
+	N.Familie = mZielFamilie;
+	// Uebersteuern als Serverzeit: die Weltzeit zaehlt auf jedem Rechner anders
+	N.UeberBis = mUebersteuernBis > Jetzt ? FMath::RoundToFloat(ServerZeit + (mUebersteuernBis - Jetzt)) : -1.f;
+	N.UeberPauseBis = mUebersteuernPauseBis > Jetzt ? FMath::RoundToFloat(ServerZeit + (mUebersteuernPauseBis - Jetzt)) : -1.f;
+}
+
+void ATDTurretBase::UebernimmNetz(const FTDNetzTurm& N, float ServerZeit)
+{
+	if (HasAuthority())
+	{
+		return;
+	}
+	const float Jetzt = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	mLevel = N.Level;
+	mZielModus = N.ZielModus;
+	mZielFamilie = N.Familie;
+	mHealth = N.LP;
+	mKills = N.Kills;
+	mAktuellesZiel = N.Ziel;
+	mNetzLampe = N.Lampe;
+	mUebersteuernBis = N.UeberBis >= 0.f ? Jetzt + (N.UeberBis - ServerZeit) : -1.f;
+	mUebersteuernPauseBis = N.UeberPauseBis >= 0.f ? Jetzt + (N.UeberPauseBis - ServerZeit) : -1.f;
+	// neue Schuesse seit dem letzten Stand: der Takt zeigt dafuer eine Leuchtspur (nicht beim ersten Stand nach dem Beitritt)
+	if (mNetzSchuesseBekannt && N.Schuesse > mSchuesse)
+	{
+		mNetzSchuesseOffen += N.Schuesse - mSchuesse;
+	}
+	mSchuesse = N.Schuesse;
+	mNetzSchuesseBekannt = true;
+}
+
+void ATDTurretBase::ZielenBeimMitspieler()
+{
+	AFGCreature* Ziel = mAktuellesZiel.Get();
+	DreheZu(Ziel);
+	ZeigeStufenTeile();
+	SetzeLampe(mNetzLampe);
+	if (UTDWaveSubsystem::bStressEffekteAus)
+	{
+		mNetzSchuesseOffen = 0;
+		return;
+	}
+	// Schuss: eine Leuchtspur in der Farbe der Schadensart von der Muendung zum Ziel. Die turmeigenen Effekte (Flammenkegel,
+	// Blitze, Wurfbahn, Laufdrehung) haengen an der Schusslogik des Servers und fehlen beim Mitspieler noch.
+	if (mNetzSchuesseOffen > 0)
+	{
+		mNetzSchuesseOffen = 0;
+		if (Ziel && Ziel->IsAliveAndWell())
+		{
+			FLinearColor Farbe(1.f, 0.85f, 0.55f);
+			float Dicke = 0.3f;
+			switch (mSchadensart)
+			{
+			case ETDSchadensart::Feuer:     Farbe = FLinearColor(1.f, 0.4f, 0.05f); Dicke = 0.8f; break;
+			case ETDSchadensart::Strom:     Farbe = FLinearColor(0.4f, 0.65f, 1.f); Dicke = 1.f; break;
+			case ETDSchadensart::Explosion: Farbe = FLinearColor(1.f, 0.55f, 0.15f); Dicke = 0.5f; break;
+			case ETDSchadensart::Gift:      Farbe = FLinearColor(0.45f, 1.f, 0.3f); Dicke = 0.5f; break;
+			case ETDSchadensart::Kugel:     Farbe = FLinearColor(1.f, 0.9f, 0.4f); Dicke = 0.22f; break;
+			default: break;
+			}
+			const FVector Muendung = GetMuzzleLocation();
+			ZeigeSpur(Muendung, Ziel->GetActorLocation() + FVector(0.f, 0.f, 60.f), Farbe, 0.07f, Dicke);
+			ZeigeLeuchten(Muendung, Farbe, 0.8f, 0.08f);
+		}
+	}
+	mFaehigkeitPuls -= TurmZielIntervall;
+	if (mFaehigkeitPuls <= 0.f)
+	{
+		mFaehigkeitPuls = 0.5f;
+		if (UebersteuernRest() > 0.f)
+		{
+			ZeigeLeuchten(GetMuzzleLocation(), FLinearColor(1.f, 0.55f, 0.15f), 2.2f, 0.45f, 0.f, true, 30.f);
+		}
+	}
+	TickeEffekte(TurmZielIntervall);
 }
 
 void ATDTurretBase::ZeigeFaehigkeit(int32 Art, const FVector& Von)
@@ -1328,7 +1427,12 @@ void ATDTurretBase::AktualisiereLampe()
 	else if (RunsOnPower() && !HasPower())            Zustand = 1;
 	else if (!GetCurrentRecipe() || !HatMunition())   Zustand = 2;
 	else                                              Zustand = mAktuellesZiel.IsValid() ? 4 : 3;
-	if (Zustand == mLampenZustand || !mLampenMaterial)
+	SetzeLampe(Zustand);
+}
+
+void ATDTurretBase::SetzeLampe(int32 Zustand)
+{
+	if (Zustand == mLampenZustand || !mLampenMaterial || Zustand < 0 || Zustand > 4)
 	{
 		return;
 	}
@@ -1893,6 +1997,7 @@ namespace TDKombo
 
 void ATDTurretBase::TrefferArt(AFGCreature* Ziel, float Schaden, const FVector& Richtung, float Betaeubung, float Verzoegerung, ETDSchadensart Art)
 {
+	TD_NUR_SERVER()   // 0.14 (E4): Schaden rechnet nur der Server, beim Mitspieler ist der Turm reine Anzeige
 	// 0.9.1 E3 Sammelpunkt (Endgame-Konzept 09.11.): vom Lockfeuer gebuendelte Gegner nehmen mehr Explosionsschaden
 	if (Art == ETDSchadensart::Explosion && Ziel && TDKombo::Aktiv(this, TEXT("Sammelpunkt")) && ATDLureBeacon::LockKoeder(GetWorld(), Ziel->GetActorLocation()))
 	{

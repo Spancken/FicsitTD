@@ -57,6 +57,51 @@ void ATDZustand::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(ATDZustand, mKontingente);
 	DOREPLIFETIME(ATDZustand, mWellenText);
 	DOREPLIFETIME(ATDZustand, mHudZeile);
+	// 0.14 (E4): Kern
+	DOREPLIFETIME(ATDZustand, mKernOrt);
+	DOREPLIFETIME(ATDZustand, mKernStartkit);
+	DOREPLIFETIME(ATDZustand, mKernLaufEndlos);
+	DOREPLIFETIME(ATDZustand, mBalancingLauf);
+	DOREPLIFETIME(ATDZustand, mLaufSaat);
+	DOREPLIFETIME(ATDZustand, mKernBonusStufen);
+	DOREPLIFETIME(ATDZustand, mLaufEndWelle);
+	DOREPLIFETIME(ATDZustand, mBonusOffenZahl);
+	DOREPLIFETIME(ATDZustand, mPionierXP);
+	DOREPLIFETIME(ATDZustand, mPionierBonusPunkte);
+	DOREPLIFETIME(ATDZustand, mLaufPlatz);
+	DOREPLIFETIME(ATDZustand, mGekauft);
+	DOREPLIFETIME(ATDZustand, mTalente);
+	DOREPLIFETIME(ATDZustand, mBohrErfolge);
+	DOREPLIFETIME(ATDZustand, mStatistik);
+	// 0.14 (E4): laufende Welle
+	DOREPLIFETIME(ATDZustand, mZwischen);
+	DOREPLIFETIME(ATDZustand, mWellenStart);
+	DOREPLIFETIME(ATDZustand, mWellenGroesse);
+	DOREPLIFETIME(ATDZustand, mBohrStufe);
+	DOREPLIFETIME(ATDZustand, mRichtungen);
+	DOREPLIFETIME(ATDZustand, mZugangWartet);
+	DOREPLIFETIME(ATDZustand, mZugangSperre);
+	DOREPLIFETIME(ATDZustand, mStartHaelt);
+	DOREPLIFETIME(ATDZustand, mArten);
+	DOREPLIFETIME(ATDZustand, mBossName);
+	DOREPLIFETIME(ATDZustand, mBossLP);
+	DOREPLIFETIME(ATDZustand, mBossMaxLP);
+	DOREPLIFETIME(ATDZustand, mBossLebend);
+	DOREPLIFETIME(ATDZustand, mBossGesamt);
+	DOREPLIFETIME(ATDZustand, mBossBalken);
+	DOREPLIFETIME(ATDZustand, mErsterBoss);
+	DOREPLIFETIME(ATDZustand, mFrontOrte);
+	DOREPLIFETIME(ATDZustand, mFrontWinkel);
+	DOREPLIFETIME(ATDZustand, mFrontWeg);
+	DOREPLIFETIME(ATDZustand, mGueltigeRichtungen);
+	DOREPLIFETIME(ATDZustand, mLive);
+	DOREPLIFETIME(ATDZustand, mAderPunkte);
+	DOREPLIFETIME(ATDZustand, mAderLaengen);
+	DOREPLIFETIME(ATDZustand, mPlanWelle);
+	DOREPLIFETIME(ATDZustand, mPlanSumme);
+	// 0.14 (E4): Tuerme und Gegner-Rollen
+	DOREPLIFETIME(ATDZustand, mTuerme);
+	DOREPLIFETIME(ATDZustand, mRollen);
 }
 
 void ATDZustand::BeginPlay()
@@ -74,7 +119,8 @@ void ATDZustand::BeginPlay()
 	}
 	else
 	{
-		World->GetTimerManager().SetTimer(mTakt, this, &ATDZustand::PflegeClient, 0.5f, true, 0.5f);
+		// 0.14 (E4): viermal je Sekunde wie der Server - Tuerme drehen auf ihr Ziel, Leisten zeigen den Stand der Welle
+		World->GetTimerManager().SetTimer(mTakt, this, &ATDZustand::PflegeClient, 0.25f, true, 0.5f);
 		UE_LOG(LogFicsitTD, Log, TEXT("Zustand: beim Mitspieler angekommen - %s"), *Zeile());
 	}
 }
@@ -123,7 +169,8 @@ void ATDZustand::Sammle()
 	}
 	// Countdown als Ende in Serverzeit: jeder Rechner zaehlt selbst herunter. Nur bei einem Sprung neu senden
 	// (Start, Vorziehen, Pause), nicht bei jedem Rundungsrest.
-	const float Rest = Waves->GetCountdown();
+	// 0.14 (E4): bei Wellen auf Knopfdruck steht der Countdown - dann keinen senden (das Ende wanderte sonst mit der Uhr mit)
+	const float Rest = Waves->IstManuell() && Waves->GetCountdown() > 0.f ? -1.f : Waves->GetCountdown();
 	const AGameStateBase* Spiel = World->GetGameState();
 	const float Ende = Rest >= 0.f && Spiel ? static_cast<float>(Spiel->GetServerWorldTimeSeconds()) + Rest : -1.f;
 	if ((Ende < 0.f) != (mCountdownEnde < 0.f) || FMath::Abs(Ende - mCountdownEnde) > 0.75f)
@@ -138,6 +185,33 @@ void ATDZustand::Sammle()
 	}
 	mWellenText = Waves->LaeuftWelle() ? Lauf : bLaeuft ? Waves->GetBereitText() : FString();
 	mHudZeile = Einsatz->GetHudZeile();
+	// 0.14 (E4): alles, was Fenster, Leisten, Bauregeln und Tuerme des Mitspielers brauchen (TDSpiegel.cpp).
+	// Unveraenderte Werte kosten im Netz nichts - Unreal sendet nur, was sich geaendert hat.
+	// Nur mit verbundenem Mitspieler: im Einzelspieler liest niemand diese Felder, die Sammlung kostet dort keine Rechenzeit.
+	const bool bMitspieler = mSpieler > 1;
+	if (bMitspieler != mSammeltFuerMitspieler)
+	{
+		mSammeltFuerMitspieler = bMitspieler;
+		UE_LOG(LogFicsitTD, Log, TEXT("Zustand: Sammlung fuer Mitspieler %s (%d Spieler)"), bMitspieler ? TEXT("an - Kern, Welle, Tuerme, Gegner-Rollen, Lebensadern") : TEXT("aus"), mSpieler);
+	}
+	if (bMitspieler)
+	{
+		SammleKern(Kern);
+		Waves->FuelleNetz(*this);
+		SammleTuerme();
+	}
+	if (const UTDWellenStatistik* Statistik = bMitspieler ? UTDWellenStatistik::Get(this) : nullptr)
+	{
+		// Schaden je Turmart der laufenden Welle, einmal je Sekunde (geht ueber alle Tuerme)
+		if (!Waves->LaeuftWelle())
+		{
+			mLive.Reset();
+		}
+		else if (mTaktNr % 4 == 0)
+		{
+			mLive = Statistik->Live();
+		}
+	}
 	// Kontingente einmal je Sekunde (die Zaehlung geht ueber alle Gebaeude)
 	if (mTaktNr % 4 == 0)
 	{
@@ -248,11 +322,9 @@ void ATDZustand::PflegeClient()
 	{
 		return;
 	}
-	// HUD des Mitspielers: entsteht auf seinem Rechner aus dem uebertragenen Zustand, nicht durch die Server-Logik
-	if (UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>())
-	{
-		Einsatz->SetzeHudFuerMitspieler(mEinsatzAktiv);
-	}
+	// 0.14 (E4): der Zustand landet in Kern, Subsystemen und Tuermen dieses Rechners - Fenster, HUD, Leisten und Bauregeln
+	// lesen dort wie beim Host. Die Statuszeile blendet das Einsatz-Subsystem dabei ein und aus.
+	VerteileBeimMitspieler();
 	// nur Wechsel ins Log (Nachweis im Zwei-Instanzen-Test: der Mitspieler sieht die Welle des Hosts)
 	const FString Kurz = FString::Printf(TEXT("%d|%d|%d|%d"), mEinsatzAktiv ? 1 : 0, mLauf, mWelle, mWellenGesamt);
 	if (Kurz != mLetzteZeile)

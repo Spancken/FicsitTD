@@ -1,0 +1,127 @@
+{
+  "Name": "Koop-E4-Boss-Host",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E4, Testfenster 3): Bosswelle mit Mitspieler. Der Host baut 12 Bolzentuerme (Level 2) dazu, springt zurueck auf Bosswelle 10 und startet sie. Belegt mit Koop-E4-Boss-Client: Elite und Boss beim Mitspieler sichtbar, Boss-Balken, Phasenabschluss mit Bonusfenster auf beiden Rechnern, Bonuswahl des Mitspielers ueber den Fernruf. Freies Bauen bleibt an (Spielstand), der Sprung ist ein Eingriff - keine Wertung.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 22,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Host: richtige Mod-Version geladen"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 150
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 12,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td kern springe 10"
+    },
+    {
+      "warteBis": "Mitspieler",
+      "max": 240
+    },
+    {
+      "_Hinweis": "Testfenster 2: nach dem Beitritt mindestens 100 s",
+      "warte": 110
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Tuerme",
+      "min": 18,
+      "text": "Host: 18 Tuerme"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "VorschauGegner",
+      "min": 1,
+      "text": "Host: Vorschau der Bosswelle"
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 10,
+      "text": "Host: Bosswelle 10 laeuft"
+    },
+    {
+      "warte": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Rollen",
+      "min": 0,
+      "text": "Host: Elite und Boss nach 30 s"
+    },
+    {
+      "foto": "KoopE4Boss_01_Host_30s"
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 600
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "welle": 10,
+      "text": "Host: Bosswelle 10 mit Mitspieler abgewehrt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Einsatz: Bonuswahl nach Bosswelle 10",
+      "min": 1,
+      "text": "Host: Bonuswahl angeboten"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bonusfenster: geoeffnet nach Bosswelle 10",
+      "min": 1,
+      "text": "Host: Bonusfenster offen"
+    },
+    {
+      "foto": "KoopE4Boss_02_Host_Bonusfenster"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 25
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: BonusWaehlen von",
+      "min": 1,
+      "text": "Host: Bonuswahl des Mitspielers kam beim Server an"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "BauregelVerstoesse",
+      "soll": 0,
+      "text": "Host: kein Bau trotz Bauregel entstanden"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Host: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -2,9 +2,83 @@
 
 #include "CoreMinimal.h"
 #include "Subsystem/ModSubsystem.h"
+#include "TDWellenStatistik.h"
 #include "TDZustand.generated.h"
 
 class ATDDefenseCore;
+class ATDTurretBase;
+class AFGCreature;
+
+/** 0.14 (E4): Schluessel und Zahl - fuer gekaufte Kontingente und Talente (TMap wird nicht uebertragen) */
+USTRUCT()
+struct FICSITTD_API FTDNetzPaar
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	FString Key;
+	UPROPERTY()
+	int32 Wert = 0;
+};
+
+/** 0.14 (E4): Stand einer Gegnerart der laufenden Welle (Seitenleiste des Mitspielers) */
+USTRUCT()
+struct FICSITTD_API FTDNetzArt
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	FString Pfad;
+	UPROPERTY()
+	int32 Lebend = 0;
+	UPROPERTY()
+	int32 Offen = 0;
+	UPROPERTY()
+	int32 Gesamt = 0;
+	UPROPERTY()
+	bool bBoss = false;
+};
+
+/** 0.14 (E4): was ein Mitspieler von einem Turm wissen muss. Gebaeude des Spiels schlafen im Netz, solange niemand ihr Fenster
+ *  offen hat (mToggleDormancyOnInteraction) - deshalb laufen diese Werte gesammelt ueber den Zustandstraeger. */
+USTRUCT()
+struct FICSITTD_API FTDNetzTurm
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	TObjectPtr<ATDTurretBase> Turm;
+	UPROPERTY()
+	TObjectPtr<AFGCreature> Ziel;
+	UPROPERTY()
+	uint8 Level = 1;
+	UPROPERTY()
+	uint8 ZielModus = 0;
+	/** Zustand der Statuslampe wie auf dem Server (ATDTurretBase::mLampenZustand) */
+	UPROPERTY()
+	int8 Lampe = -1;
+	UPROPERTY()
+	float LP = 0.f;
+	UPROPERTY()
+	int32 Kills = 0;
+	UPROPERTY()
+	int32 Schuesse = 0;
+	UPROPERTY()
+	FString Familie;
+	/** Uebersteuern: Ende und Ende der Pause als Serverzeit, -1 = aus */
+	UPROPERTY()
+	float UeberBis = -1.f;
+	UPROPERTY()
+	float UeberPauseBis = -1.f;
+};
+
+/** 0.14 (E4): Rolle eines Wellengegners (Tags eines Actors werden nicht uebertragen): 1 Elite, 2 Boss */
+USTRUCT()
+struct FICSITTD_API FTDNetzGegner
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	TObjectPtr<AFGCreature> Kreatur;
+	UPROPERTY()
+	uint8 Rolle = 0;
+};
 
 /** Ein Kontingent fuer die Anzeige beim Mitspieler (Unreal uebertraegt keine TMap: Feld aus Schluessel und Werten) */
 USTRUCT()
@@ -106,9 +180,120 @@ public:
 	UPROPERTY(Replicated)
 	FString mHudZeile;
 
+	// ---- 0.14 (E4): Stand des Kerns, den die Fenster des Mitspielers lesen (landet dort im Kern-Actor) ----
+	/** Ort des Kerns mit voller Genauigkeit: Saat des Wellenplans (die Lage eines Actors kommt gerundet an) */
+	UPROPERTY(Replicated)
+	FVector mKernOrt = FVector::ZeroVector;
+	UPROPERTY(Replicated)
+	bool mKernStartkit = false;
+	UPROPERTY(Replicated)
+	bool mKernLaufEndlos = false;
+	UPROPERTY(Replicated)
+	bool mBalancingLauf = false;
+	UPROPERTY(Replicated)
+	int32 mLaufSaat = 0;
+	UPROPERTY(Replicated)
+	int32 mKernBonusStufen = 0;
+	UPROPERTY(Replicated)
+	int32 mLaufEndWelle = 0;
+	UPROPERTY(Replicated)
+	int32 mBonusOffenZahl = 0;
+	UPROPERTY(Replicated)
+	int32 mPionierXP = 0;
+	UPROPERTY(Replicated)
+	int32 mPionierBonusPunkte = 0;
+	UPROPERTY(Replicated)
+	FString mLaufPlatz;
+	UPROPERTY(Replicated)
+	TArray<FTDNetzPaar> mGekauft;
+	UPROPERTY(Replicated)
+	TArray<FTDNetzPaar> mTalente;
+	UPROPERTY(Replicated)
+	TArray<FString> mBohrErfolge;
+	/** Statistik der abgeschlossenen Wellen (Reiter Statistik, Phasenbericht im Bonusfenster) */
+	UPROPERTY(Replicated)
+	TArray<FTDWellenStat> mStatistik;
+
+	// ---- 0.14 (E4): laufende Welle ----
+	UPROPERTY(Replicated)
+	float mZwischen = 600.f;
+	/** Beginn der laufenden Welle als Serverzeit, -1 = keine */
+	UPROPERTY(Replicated)
+	float mWellenStart = -1.f;
+	UPROPERTY(Replicated)
+	int32 mWellenGroesse = 0;
+	UPROPERTY(Replicated)
+	int32 mBohrStufe = 0;
+	/** Himmelsrichtungen der laufenden Welle und Name der Sperre, in der Sprache des Servers (E5: Schluessel) */
+	UPROPERTY(Replicated)
+	FString mRichtungen;
+	/** Der Wellenstart wartet, weil der Kern abgeriegelt ist (leer = wartet nicht auf einen Bau) */
+	UPROPERTY(Replicated)
+	bool mZugangWartet = false;
+	UPROPERTY(Replicated)
+	FString mZugangSperre;
+	/** Der Wellenstart ist angefordert, haelt aber noch (Netzumbau, Frontpruefung) - Befund Testfenster 2 */
+	UPROPERTY(Replicated)
+	bool mStartHaelt = false;
+	UPROPERTY(Replicated)
+	TArray<FTDNetzArt> mArten;
+	UPROPERTY(Replicated)
+	FString mBossName;
+	UPROPERTY(Replicated)
+	float mBossLP = 0.f;
+	UPROPERTY(Replicated)
+	float mBossMaxLP = 0.f;
+	UPROPERTY(Replicated)
+	int32 mBossLebend = 0;
+	UPROPERTY(Replicated)
+	int32 mBossGesamt = 0;
+	UPROPERTY(Replicated)
+	bool mBossBalken = false;
+	UPROPERTY(Replicated)
+	TObjectPtr<AFGCreature> mErsterBoss;
+	/** Fronten des Laufs (Ort, Winkel, Weglaenge in cm; 0 = ungeprueft) und Zahl der begehbaren Richtungen */
+	UPROPERTY(Replicated)
+	TArray<FVector> mFrontOrte;
+	UPROPERTY(Replicated)
+	TArray<float> mFrontWinkel;
+	UPROPERTY(Replicated)
+	TArray<float> mFrontWeg;
+	UPROPERTY(Replicated)
+	int32 mGueltigeRichtungen = 0;
+	/** Schaden je Turmart in der laufenden Welle (Seitenleiste) */
+	UPROPERTY(Replicated)
+	TArray<FTDTurmStat> mLive;
+	/** Lebensadern (volle Wege zum Kern) fuer die Wegpruefung im Hologramm des Mitspielers: alle Punkte hintereinander und die
+	 *  Laenge jedes Wegs (0 = kein voller Weg in dieser Richtung) */
+	UPROPERTY(Replicated)
+	TArray<FVector> mAderPunkte;
+	UPROPERTY(Replicated)
+	TArray<int32> mAderLaengen;
+	/** Pruefsumme des Wellenplans der naechsten bzw. laufenden Welle: jeder Rechner plant selbst (gleiche Saat) und vergleicht */
+	UPROPERTY(Replicated)
+	int32 mPlanWelle = 0;
+	UPROPERTY(Replicated)
+	int32 mPlanSumme = 0;
+
+	// ---- 0.14 (E4): Tuerme und Gegner-Rollen ----
+	UPROPERTY(Replicated)
+	TArray<FTDNetzTurm> mTuerme;
+	UPROPERTY(Replicated)
+	TArray<FTDNetzGegner> mRollen;
+
 private:
 	void PflegeClient();
 	void HalteEinstellungenFest(bool bLaeuft);
+	/** 0.14 (E4, TDSpiegel.cpp): Server - Stand des Kerns und der Tuerme einsammeln */
+	void SammleKern(const ATDDefenseCore* Kern);
+	void SammleTuerme();
+	/** 0.14 (E4, TDSpiegel.cpp): Mitspieler - den Zustand in Kern, Subsysteme und Tuerme dieses Rechners schreiben */
+	void VerteileBeimMitspieler();
+	/** Mitspieler: zuletzt gesehene Zahl offener Bonuswahlen (-1 = noch keine) und uebernommene Tuerme (Log nur bei Aenderung) */
+	int32 mLetzteBonusZahl = -1;
+	int32 mLetzteTurmZahl = -1;
+	/** Server: die Sammlung fuer Mitspieler laeuft gerade (nur mit mindestens zwei Spielern) */
+	bool mSammeltFuerMitspieler = false;
 
 	FTimerHandle mTakt;
 	int32 mTaktNr = 0;

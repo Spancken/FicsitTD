@@ -350,6 +350,20 @@ public:
 	int32 RingSignaleZahl() const;
 	/** gruene Signale entlang der letzten Lebensader am roten Hologramm (0,6 s sichtbar) */
 	void ZeigeLetzteLuecke(const FBox& Kasten, const TArray<FVector>& Ader);
+	// ---- 0.14 (E4) Koop: Spiegel des Server-Zustands beim Mitspieler (TDSpiegel.cpp) ----
+	/** Server: Werte des Laufs und der laufenden Welle fuer die Mitspieler in den Zustandstraeger schreiben */
+	void FuelleNetz(class ATDZustand& Z);
+	/** Pruefsumme des Wellenplans einer Welle (Arten, Anzahl, Elite, Boss) - Abgleich zwischen Server und Mitspieler */
+	int32 PlanSumme(int32 Nummer) const;
+	/** Mitspieler: stimmt der eigene Wellenplan mit dem des Servers ueberein? -1 = noch nicht verglichen, 0 = nein, 1 = ja */
+	int32 SpiegelPlanGleich() const { return mSpiegelPlanGleich; }
+	/** Mitspieler: den uebertragenen Zustand in dieses (dort sonst leere) Subsystem uebernehmen. Fenster, HUD und Leisten
+	 *  lesen danach dieselben Funktionen wie beim Host. */
+	void UebernimmNetz(const class ATDZustand& Z);
+	/** Dieses Subsystem zeigt den Zustand des Servers (Rechner eines Mitspielers) */
+	bool IstSpiegel() const { return mSpiegel; }
+	/** Elite oder Boss sichtbar machen: Groesse, leuchtende Huelle, Toenung, Tag. Server beim Spawnen, Mitspieler aus dem Zustand */
+	void ZeigeRolle(AFGCreature* Kreatur, bool bBoss);
 	/** Alle TD-Rezepte freischalten (freier Modus; im Einsatz kommen sie ueber das MAM) */
 	void SchalteSandkastenFrei();
 	int32 mWellenGesamt = 30;
@@ -753,6 +767,24 @@ private:
 
 	UPROPERTY()
 	TArray<TWeakObjectPtr<ATDTestWall>> mTestMauern;
+
+	/** 0.14 (E4): Spiegel beim Mitspieler - Stand der Welle, Boss und Kernort kommen vom Server */
+	bool mSpiegel = false;
+	FVector mSpiegelKernOrt = FVector::ZeroVector;
+	FTDWellenStatus mSpiegelStatus;
+	float mSpiegelBossLP = 0.f;
+	float mSpiegelBossMaxLP = 0.f;
+	int32 mSpiegelBossLebend = 0;
+	int32 mSpiegelBossGesamt = 0;
+	TWeakObjectPtr<AFGCreature> mSpiegelBoss;
+	/** Gegner, deren Rolle beim Mitspieler schon sichtbar gemacht ist */
+	TSet<TWeakObjectPtr<AFGCreature>> mSpiegelRollen;
+	/** Server: Welle, fuer die die Pruefsumme des Plans schon gerechnet ist. Mitspieler: verglichene Welle und Ergebnis */
+	int32 mNetzPlanWelle = -1;
+	int32 mNetzPlanSumme = 0;
+	int32 mNetzAderTakt = 0;
+	int32 mSpiegelPlanWelle = -1;
+	int32 mSpiegelPlanGleich = -1;
 
 	bool mRezepteFreigeschaltet = false;
 	/** 0.11: einmal "Modus Aus" ins Log */

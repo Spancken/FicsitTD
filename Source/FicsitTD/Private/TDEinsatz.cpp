@@ -1387,7 +1387,10 @@ TArray<FTDLadenZeile> UTDEinsatzSubsystem::LadenZeilen() const
 TArray<FTDKontingentZeile> UTDEinsatzSubsystem::KontingentZeilen()
 {
 	TArray<FTDKontingentZeile> Zeilen;
-	ZaehleNeu();
+	if (!TDNetz::IstClient(this))   // 0.14 (E4): beim Mitspieler zaehlt der Server
+	{
+		ZaehleNeu();
+	}
 	TSet<FString> Gezeigt;
 	auto Neu = [&](const FString& Key)
 	{
@@ -2161,6 +2164,12 @@ void UTDEinsatzSubsystem::ZaehleNeu()
 
 int32 UTDEinsatzSubsystem::Belegt(const FString& Key)
 {
+	// 0.14 (E4): Mitspieler - die Zaehlung kommt vom Server (UebernimmNetz), entfernte Gebaeude sind hier nicht immer geladen
+	if (TDNetz::IstClient(this))
+	{
+		const int32* Vom = mBelegt.Find(Key);
+		return Vom ? *Vom : 0;
+	}
 	// Hologramme pruefen jedes Bild - Zaehlung hoechstens alle 0,5 s
 	if (mBelegtZeit < 0.f || GetWorld()->GetTimeSeconds() - mBelegtZeit > 0.5f)
 	{
@@ -2196,6 +2205,21 @@ void UTDEinsatzSubsystem::PruefeHologramm(AFGHologram* Hologramm)
 			Grund = TEXT("Boden");
 		}
 	}
+	// 0.14 (E4): dieselbe Pruefung laeuft auf jedem Rechner mit dem Zustand des Servers (beim Mitspieler aus dem Spiegel).
+	// Nachweis fuer das Zwei-Instanzen-Fenster: lehnt der Server das Hologramm eines Mitspielers ab, steht es hier im Log.
+	if (!Grund.IsEmpty() && !TDNetz::IstClient(this))
+	{
+		const APawn* Bauherr = Hologramm->GetConstructionInstigator();
+		if (Bauherr && !Bauherr->IsLocallyControlled())
+		{
+			static double Zuletzt = -100.0;
+			if (FPlatformTime::Seconds() - Zuletzt > 2.0)
+			{
+				Zuletzt = FPlatformTime::Seconds();
+				UE_LOG(LogFicsitTD, Log, TEXT("Bauregel (Server): Hologramm %s eines Mitspielers abgelehnt (%s)"), *GetNameSafe(Hologramm->GetBuildClass()), *Grund);
+			}
+		}
+	}
 	if (Grund == TEXT("Welle"))
 	{
 		Hologramm->AddConstructDisqualifier(UTDCDWellenSperre::StaticClass());
@@ -2203,8 +2227,12 @@ void UTDEinsatzSubsystem::PruefeHologramm(AFGHologram* Hologramm)
 	else if (Grund == TEXT("Boden"))
 	{
 		Hologramm->AddConstructDisqualifier(UTDCDBodenInstabil::StaticClass());
-		// 0.13 (Marius 22.11.): ADA beim ersten Versuch, im Ring zu bauen (Stimme einmal je Kern)
-		TDAda::Sage(this, mKern.Get(), TEXT("RingInstabil"));
+		// 0.13 (Marius 22.11.): ADA beim ersten Versuch, im Ring zu bauen (Stimme einmal je Kern).
+		// 0.14 (E4): nur auf dem Server - ADA fuer Mitspieler in ihrer Sprache kommt mit E5
+		if (!TDNetz::IstClient(this))
+		{
+			TDAda::Sage(this, mKern.Get(), TEXT("RingInstabil"));
+		}
 	}
 	else if (Grund == TEXT("Sink"))
 	{
@@ -2298,12 +2326,40 @@ void UTDEinsatzSubsystem::GebaeudeGebaut(AFGBuildable* Gebaeude)
 		return;
 	}
 	const FString Key = Schluessel(Gebaeude->GetClass());
+	// 0.14 (E4): Nachpruefung auf dem Server. Die Bauregeln stehen im Hologramm (jeder Rechner prueft dort mit dem Zustand
+	// des Servers). Steht trotzdem ein Bau, den eine Regel verbietet, zaehlt diese Zeile mit - Ziel sind 0 Zeilen.
+	// Sie zeigt im Zwei-Instanzen-Fenster, ob das Spiel das Hologramm eines Mitspielers auf dem Server noch einmal prueft.
+	{
+		const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
+		const float Abstand = FVector::Dist2D(Gebaeude->GetActorLocation(), Kern->GetActorLocation());
+		FString Verstoss;
+		if (TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f && IstFabrikgebaeude(Gebaeude->GetClass()) && Abstand < TDBalance::Wert(TEXT("Einsatz.Ring.Radius"), 60.f) * 100.f)
+		{
+			Verstoss = TEXT("Boden");
+		}
+		else if (!Key.IsEmpty() && Waves && Waves->LaeuftWelle() && !Waves->IstEndlos() && Abstand < EinsatzFeldRadius)
+		{
+			Verstoss = TEXT("Welle");
+		}
+		if (!Verstoss.IsEmpty())
+		{
+			++mBauregelVerstoesse;
+			UE_LOG(LogFicsitTD, Log, TEXT("Bauregel-Nachpruefung (Server): %s steht trotz Regel %s, %.0f m vom Kern (Nr. %d in dieser Sitzung)"),
+				*Gebaeude->GetClass()->GetName(), *Verstoss, Abstand / 100.f, mBauregelVerstoesse);
+		}
+	}
 	if (Key.IsEmpty())
 	{
 		return;
 	}
 	ZaehleNeu();
 	const int32 Jetzt = Belegt(Key), Max = Grenze(Key);
+	if (Jetzt > Max)
+	{
+		++mBauregelVerstoesse;
+		UE_LOG(LogFicsitTD, Log, TEXT("Bauregel-Nachpruefung (Server): %s steht trotz Regel Kontingent, %d von %d (Nr. %d in dieser Sitzung)"),
+			*Gebaeude->GetClass()->GetName(), Jetzt, Max, mBauregelVerstoesse);
+	}
 	Melde(FString::Printf(TEXT("%s %d/%d%s"), *TDAnzeige(Key), Jetzt, Max, Jetzt >= Max ? *TDT(TEXT(" - Kontingent voll"), TEXT(" - quota full")) : TEXT("")));
 }
 

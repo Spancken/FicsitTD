@@ -1,0 +1,197 @@
+{
+  "Name": "Koop-E4-Host",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E4, Testfenster 3): Host-Plan fuer Starte-Koop.ps1 -HostPlan Koop-E4-Host -ClientPlan Koop-E4-Client. Der Host wartet und prueft; der Mitspieler holt die Wegvorschau, stellt die Zielwahl eines Bolzenturms um und startet die Welle. Die Spiegel-Pruefungen stehen in beiden Plaenen mit denselben Feldern, damit sich die Berichte nebeneinander lesen lassen (Vorschau, Fronten, Kontingent, Statistik). Im Spiel noch nicht gelaufen.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 22,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Host: richtige Mod-Version geladen"
+    },
+    {
+      "_Hinweis": "Lauf 1 (26.11.): im Spielstand ist Freies Bauen an - dann gelten keine Bauregeln und der Mitspieler sah 'erlaubt'",
+      "befehl": "td einsatz frei aus"
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Host: Kern steht nach dem Laden"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 0,
+      "text": "Host: dieser Rechner ist kein Mitspieler"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Aktiv",
+      "soll": 1,
+      "text": "Host: Einsatz aktiv"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "KernProzent",
+      "min": 90,
+      "max": 100,
+      "text": "Host: Kern-Lebenspunkte"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 10,
+      "text": "Host: Welle 10 geschafft"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Fronten",
+      "min": 1,
+      "text": "Host: Fronten des Laufs"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "VorschauGegner",
+      "min": 1,
+      "text": "Host: Wellenvorschau der naechsten Welle"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Kontingent",
+      "key": "Bolzenturm",
+      "min": 1,
+      "text": "Host: Kontingent Bolzenturm (Grenze und Belegung)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "LadenZeilen",
+      "min": 5,
+      "text": "Host: Laden hat Zeilen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Rang",
+      "min": 2,
+      "text": "Host: Pionier-Rang"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Statistik",
+      "min": 1,
+      "text": "Host: Statistik der abgeschlossenen Wellen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TurmLevelSumme",
+      "min": 6,
+      "text": "Host: Summe der Turmlevel"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: fuer",
+      "min": 0,
+      "max": 0,
+      "text": "Host: Fernruf vom Spiel angelegt (kein Nachtragen noetig)"
+    },
+    {
+      "warteBis": "Mitspieler",
+      "max": 240
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Spieler",
+      "soll": 2,
+      "text": "Host: zwei Spieler verbunden"
+    },
+    {
+      "foto": "KoopE4_01_Host_Mitspieler_da"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 400
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: Wege von",
+      "min": 1,
+      "text": "Host: Wegvorschau des Mitspielers auf dem Server berechnet"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: TurmZielwahl von",
+      "min": 1,
+      "text": "Host: Zielwahl des Mitspielers kam beim Server an"
+    },
+    {
+      "_Hinweis": "welcher Bolzenturm der erste ist, kann auf beiden Rechnern verschieden sein - deshalb die Logzeile des Servers statt des ersten Turms",
+      "pruefe": "LogEnthaelt",
+      "suche": ": Meiste LP",
+      "min": 1,
+      "text": "Host: Zielwahl eines Bolzenturms auf 'Meiste LP' umgestellt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fernruf: WelleStarten von",
+      "min": 1,
+      "text": "Host: 'Welle starten' des Mitspielers kam beim Server an"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 11,
+      "text": "Host: Welle 11 laeuft"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "StatusGegner",
+      "min": 20,
+      "text": "Host: Seitenleiste kennt die Gegner der Welle"
+    },
+    {
+      "foto": "KoopE4_02_Host_in_Welle11"
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 600
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "welle": 11,
+      "text": "Host: Welle 11 mit Mitspieler abgewehrt"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Host: wieder Bauphase"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "BauregelVerstoesse",
+      "soll": 0,
+      "text": "Host: kein Bau trotz Bauregel entstanden"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Client-Schutz:",
+      "min": 0,
+      "max": 0,
+      "text": "Host: der Client-Schutz greift auf dem Host nie"
+    },
+    {
+      "warte": 25
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Host: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

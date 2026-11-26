@@ -1,0 +1,320 @@
+{
+  "Name": "Koop-E4-Client",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E4, Testfenster 3): Plan fuer den MITSPIELER (Starte-Koop.ps1 -HostPlan Koop-E4-Host -ClientPlan Koop-E4-Client). Belegt auf der Seite des Mitspielers, dass seine Fenster denselben Stand lesen wie der Host: Einsatz und Kern, Kontingente und Laden, Fronten, Wellenvorschau (Pruefsumme gegen den Server), Statistik, Tuerme (Level, Ziel in der Welle), Bauregeln (Ring, Kontingent, Wellensperre), kostenlose Logistik, Wegvorschau vom Server, Zielwahl ueber den Fernruf, Seitenleiste und Ende der Welle. Wartezeiten wie im Testfenster 2 (100 s nach dem Beitritt, 150 s auf den Wellenstart). Im Spiel noch nicht gelaufen.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 15,
+  "MaxMinuten": 18,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Mitspieler: Mod-Version"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 1,
+      "text": "Mitspieler: dieser Rechner ist ein Mitspieler"
+    },
+    {
+      "_Hinweis": "der Host schaltet zu Beginn seines Plans Freies Bauen aus (30 s nach dem Laden)",
+      "warte": 25
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Aktiv",
+      "soll": 1,
+      "text": "Mitspieler: Einsatz-Subsystem zeigt den Einsatz des Hosts"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Kern",
+      "soll": 1,
+      "text": "Mitspieler: Einsatz kennt den Kern"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "KernProzent",
+      "min": 90,
+      "max": 100,
+      "text": "Mitspieler: Kern-Lebenspunkte wie beim Host"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Mitspieler: Wellen-Subsystem in der Bauphase"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 10,
+      "text": "Mitspieler: Welle 10 geschafft"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Fronten",
+      "min": 1,
+      "text": "Mitspieler: Fronten des Laufs angekommen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "VorschauGegner",
+      "min": 1,
+      "text": "Mitspieler: Wellenvorschau der naechsten Welle"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "PlanGleich",
+      "soll": 1,
+      "text": "Mitspieler: Wellenplan stimmt mit dem Server ueberein"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Kontingent",
+      "key": "Bolzenturm",
+      "min": 1,
+      "text": "Mitspieler: Kontingent Bolzenturm (Grenze und Belegung)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "LadenZeilen",
+      "min": 5,
+      "text": "Mitspieler: Laden hat Zeilen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Rang",
+      "min": 2,
+      "text": "Mitspieler: Pionier-Rang des Laufs"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Statistik",
+      "min": 1,
+      "text": "Mitspieler: Statistik der abgeschlossenen Wellen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Tuerme",
+      "min": 6,
+      "text": "Mitspieler: Tuerme stehen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TurmLevelSumme",
+      "min": 6,
+      "text": "Mitspieler: Tuerme haben Level und Lebenspunkte vom Server"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "GratisZutaten",
+      "soll": 0,
+      "text": "Mitspieler: Foerderband kostet im Einsatz nichts"
+    },
+    {
+      "pruefe": "Bausperre",
+      "klasse": "/Game/FactoryGame/Buildable/Factory/ConstructorMk1/Build_ConstructorMk1.Build_ConstructorMk1_C",
+      "abstand": 30,
+      "soll": "Boden",
+      "text": "Mitspieler: Konstruktor 30 m vom Kern ist gesperrt (instabiler Boden)"
+    },
+    {
+      "pruefe": "Bausperre",
+      "klasse": "/Game/FactoryGame/Buildable/Factory/ConstructorMk1/Build_ConstructorMk1.Build_ConstructorMk1_C",
+      "abstand": 80,
+      "anzahl": 50,
+      "soll": "Kontingent",
+      "text": "Mitspieler: 50 Konstruktoren sprengen das Kontingent"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Ringsignale",
+      "min": 12,
+      "text": "Mitspieler: Ringsignale um den Kern angelegt"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lebensadern",
+      "min": 3,
+      "text": "Mitspieler: Lebensadern fuer die Wegpruefung angekommen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "HUD (Mitspieler): Statuszeile eingeblendet",
+      "min": 1,
+      "text": "Mitspieler: Statuszeile"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "KoopE4_11_Client_KernMenue"
+    },
+    {
+      "kernansicht": 1
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "KoopE4_12_Client_Wellenvorschau"
+    },
+    {
+      "kernansicht": 4
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "KoopE4_13_Client_Statistik"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "_Hinweis": "Testfenster 2: nach dem Beitritt mindestens 100 s, bis die Grafikkarte beide Instanzen geladen hat",
+      "warte": 80
+    },
+    {
+      "fernruf": "Wege"
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "Wege",
+      "ok": true,
+      "text": "Mitspieler: Wegvorschau vom Server bekommen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Wege",
+      "soll": 1,
+      "text": "Mitspieler: Wege am Kern sichtbar"
+    },
+    {
+      "foto": "KoopE4_14_Client_Wegvorschau"
+    },
+    {
+      "fernruf": "TurmZielwahl",
+      "turm": "Bolzenturm",
+      "modus": 3
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TurmZielModus",
+      "turm": "Bolzenturm",
+      "soll": 3,
+      "text": "Mitspieler: Zielwahl des Bolzenturms kommt vom Server zurueck"
+    },
+    {
+      "fernruf": "WelleStarten"
+    },
+    {
+      "warteBis": "ZustandWelle",
+      "max": 150
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 2,
+      "text": "Mitspieler: Wellen-Subsystem in der Welle"
+    },
+    {
+      "pruefe": "Bausperre",
+      "klasse": "/Game/FactoryGame/Buildable/Factory/ConstructorMk1/Build_ConstructorMk1.Build_ConstructorMk1_C",
+      "abstand": 80,
+      "soll": "Welle",
+      "text": "Mitspieler: Bausperre im Verteidigungsfeld waehrend der Welle"
+    },
+    {
+      "warte": 8
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "StatusGegner",
+      "min": 20,
+      "text": "Mitspieler: Seitenleiste kennt die Gegner der Welle"
+    },
+    {
+      "_Hinweis": "die Gegner brauchen rund 20 bis 30 s von der Front bis in die Reichweite der Tuerme",
+      "warteBis": "TurmZiel",
+      "max": 90
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TuermeMitZiel",
+      "min": 1,
+      "text": "Mitspieler: mindestens ein Turm hat ein Ziel (dreht sich)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Rollen",
+      "min": 0,
+      "text": "Mitspieler: Elite und Boss der Welle (Zahl haengt am Wellenplan)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Tuermen uebernommen",
+      "min": 1,
+      "text": "Mitspieler: Turmstand uebernommen"
+    },
+    {
+      "foto": "KoopE4_15_Client_in_Welle11"
+    },
+    {
+      "warteBis": "ZustandAufbau",
+      "max": 240
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Lauf",
+      "soll": 1,
+      "text": "Mitspieler: sieht das Ende der Welle"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Welle",
+      "soll": 11,
+      "text": "Mitspieler: Welle 11 geschafft"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Statistik",
+      "min": 2,
+      "text": "Mitspieler: Statistik hat die neue Welle"
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "welle": 11,
+      "text": "Mitspieler: Statistik zeigt Welle 11 als abgewehrt"
+    },
+    {
+      "foto": "KoopE4_16_Client_nach_Welle11"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Startkit",
+      "min": 0,
+      "max": 0,
+      "text": "Mitspieler: kein Schatten-Einsatz"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Mitspieler: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

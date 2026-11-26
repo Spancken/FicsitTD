@@ -108,6 +108,19 @@ static ATDTurretBase* TDTestTurm(UWorld* World, const FString& Typ)
 	return nullptr;
 }
 
+/** 0.14 (E4): hat irgendein Turm gerade ein Ziel? */
+static bool TDTestTurmMitZiel(UWorld* World)
+{
+	for (TActorIterator<ATDTurretBase> It(World); It; ++It)
+	{
+		if (It->GetAktuellesZiel())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 static const TCHAR* TDZustandName(ETDForschungZustand Z)
 {
 	switch (Z)
@@ -410,6 +423,19 @@ bool UTDAutotest::Tick(float /*BildDt*/)
 			Figur->SetCanBeDamaged(false);
 		}
 	}
+	// 0.14 (Befund Testfenster 3, 26.11.): zwei Instanzen auf einem Rechner ohne Bildratengrenze - das Fenster im Vordergrund
+	// lastet die Grafikkarte zu 99 % aus, die Instanz im Hintergrund bekommt rund 2 Bilder je Sekunde (Host 322 bis 428 ms je
+	// Bild, Tuerme kommen kaum zum Schuss). Plan-Feld "Bildrate" begrenzt deshalb die Bilder je Sekunde dieser Instanz.
+	if (mPlan.IsValid() && mPlan->HasField(TEXT("Bildrate")))
+	{
+		static IConsoleVariable* MaxBilder = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+		const float Soll = static_cast<float>(mPlan->GetNumberField(TEXT("Bildrate")));
+		if (MaxBilder && !FMath::IsNearlyEqual(MaxBilder->GetFloat(), Soll, 0.5f))
+		{
+			MaxBilder->Set(Soll, ECVF_SetByConsole);
+			UE_LOG(LogFicsitTD, Log, TEXT("Autotest: Bildrate dieser Instanz auf %.0f Bilder je Sekunde begrenzt (Plan-Feld Bildrate)"), Soll);
+		}
+	}
 	const float MaxSekunden = 60.f * (mPlan.IsValid() && mPlan->HasField(TEXT("MaxMinuten")) ? mPlan->GetNumberField(TEXT("MaxMinuten")) : 12.f);
 	if (mPhase != EPhase::Fertig && mPlanZeit > MaxSekunden)
 	{
@@ -656,6 +682,8 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			: Wort == TEXT("Mitspieler") ? (ZustandWarte && ZustandWarte->mSpieler >= 2)
 			: Wort == TEXT("ZustandWelle") ? (ZustandWarte && ZustandWarte->mLauf == 2)
 			: Wort == TEXT("ZustandAufbau") ? (ZustandWarte && ZustandWarte->mLauf == 1)
+			// 0.14 (E4): "TurmZiel" = irgendein Turm hat ein Ziel (beim Mitspieler aus dem uebertragenen Stand)
+			: Wort == TEXT("TurmZiel") ? TDTestTurmMitZiel(World)
 			: Wort == TEXT("EinsatzAktiv") ? (EinsatzWarte && EinsatzWarte->IstAktiv())
 			: Wort == TEXT("BohrungVorbei") ? (Waves && !Waves->IstBohrung())   // 0.12-dev Freies Spiel mit Abwehr
 			: !bLaeuft;
@@ -1279,6 +1307,23 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			else if (Wort == TEXT("FreiUmschalten")) { Ruf->Server_FreiUmschalten(); }
 			else if (Wort == TEXT("KernOeffnen")) { Ruf->Server_KernOeffnen(FernKern); }
 			else if (Wort == TEXT("BonusWaehlen")) { Ruf->Server_BonusWaehlen(S->HasField(TEXT("nr")) ? static_cast<int32>(S->GetNumberField(TEXT("nr"))) : 0); }
+			// 0.14 (E4): "Wege" (Wegvorschau), "TurmZielwahl" ("turm" = Turmart oder "*", "modus" 0..5), "TurmLevel" ("turm"),
+			// "KorbKaufen" ("key", "anzahl")
+			else if (Wort == TEXT("Wege")) { Ruf->Server_Wege(FernKern); }
+			else if (Wort == TEXT("TurmZielwahl") || Wort == TEXT("TurmLevel"))
+			{
+				ATDTurretBase* FernTurm = TDTestTurm(World, S->HasField(TEXT("turm")) ? S->GetStringField(TEXT("turm")) : FString(TEXT("*")));
+				bGesendet = FernTurm != nullptr;
+				if (FernTurm && Wort == TEXT("TurmLevel")) { Ruf->Server_TurmLevel(FernTurm); }
+				else if (FernTurm) { Ruf->Server_TurmZielwahl(FernTurm, S->HasField(TEXT("modus")) ? static_cast<int32>(S->GetNumberField(TEXT("modus"))) : 1, FString()); }
+			}
+			else if (Wort == TEXT("KorbKaufen"))
+			{
+				FTDKorbPosten Posten;
+				Posten.Key = S->HasField(TEXT("key")) ? S->GetStringField(TEXT("key")) : FString(TEXT("Mauer"));
+				Posten.Anzahl = S->HasField(TEXT("anzahl")) ? static_cast<int32>(S->GetNumberField(TEXT("anzahl"))) : 1;
+				Ruf->Server_KorbKaufen({ Posten });
+			}
 			else { bGesendet = false; }
 		}
 		Ergebnis(TEXT("Fernruf"), Wort, bGesendet, !Ruf ? FString(TEXT("kein Fernruf fuer den Spieler")) : !bGesendet ? FString(TEXT("unbekannte Aktion"))
@@ -2443,6 +2488,13 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		if (Name == TEXT("WelleAbgewehrt"))
 		{
 			OutIst = FString::Printf(TEXT("Welle %d, %d Gegner, %.0f s, Kern %.0f -> %.0f %%"), W.Welle, W.Gegner, W.Dauer, W.KernStart, W.KernEnde);
+			// 0.14 (Befund Testfenster 2): mit "welle" muss es die Statistik genau dieser Welle sein - sonst bestand die Pruefung
+			// mit der vorigen Welle, wenn der Kern in der laufenden gefallen war
+			if (S->HasField(TEXT("welle")) && W.Welle != static_cast<int32>(S->GetNumberField(TEXT("welle"))))
+			{
+				OutIst += FString::Printf(TEXT(" (erwartet Welle %d)"), static_cast<int32>(S->GetNumberField(TEXT("welle"))));
+				return false;
+			}
 			return W.KernEnde > 0.f && (!Waves || !Waves->LaeuftWelle());
 		}
 		TArray<FString> Teile;
@@ -2893,6 +2945,105 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		else if (Feld == TEXT("Modus")) { Wert = Zustand->mModus; }
 		else { OutIst = TEXT("unbekanntes Feld ") + Feld; return false; }
 		OutIst = FString::Printf(TEXT("%s = %d (%s)"), *Feld, Wert, *OutIst);
+		if (S->HasField(TEXT("soll")))
+		{
+			return Wert == static_cast<int32>(S->GetNumberField(TEXT("soll")));
+		}
+		const int32 Min = S->HasField(TEXT("min")) ? static_cast<int32>(S->GetNumberField(TEXT("min"))) : 1;
+		const int32 Max = S->HasField(TEXT("max")) ? static_cast<int32>(S->GetNumberField(TEXT("max"))) : MAX_int32;
+		return Wert >= Min && Wert <= Max;
+	}
+	if (Name == TEXT("Spiegel"))
+	{
+		// 0.14 (E4): was die Fenster dieses Rechners lesen - beim Host die Subsysteme selbst, beim Mitspieler der uebernommene
+		// Zustand des Servers. "feld" mit "soll" oder "min"/"max"; Felder siehe unten. Die Zeile nennt den Wert im Klartext,
+		// damit sich Host- und Mitspieler-Bericht nebeneinander lesen lassen.
+		UTDWaveSubsystem* Waves = World->GetSubsystem<UTDWaveSubsystem>();
+		UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		const UTDPionier* Pionier = UTDPionier::Get(World);
+		const FString Feld = S->HasField(TEXT("feld")) ? S->GetStringField(TEXT("feld")) : FString();
+		if (!Waves || !Einsatz)
+		{
+			OutIst = TEXT("Subsysteme fehlen");
+			return false;
+		}
+		ATDDefenseCore* Kern = Einsatz->GetKern();
+		int32 Wert = 0;
+		FString Text;
+		if (Feld == TEXT("Aktiv")) { Wert = Einsatz->IstAktiv() ? 1 : 0; }
+		else if (Feld == TEXT("Kern")) { Wert = Kern ? 1 : 0; }
+		else if (Feld == TEXT("KernProzent")) { Wert = Kern ? FMath::RoundToInt(100.f * Kern->GetTDHealth() / FMath::Max(1.f, Kern->GetTDMaxHealth())) : -1; }
+		else if (Feld == TEXT("Welle")) { Wert = Waves->GetWelle(); }
+		else if (Feld == TEXT("Lauf")) { Wert = Waves->LaeuftWelle() ? 2 : Waves->LaeuftKernVerteidigung() ? 1 : 0; Text = Waves->LaeuftWelle() ? Waves->GetLaufText() : Waves->GetBereitText(); }
+		else if (Feld == TEXT("Fronten")) { Wert = Waves->GetFronten().Num(); Text = FString::Join(Waves->GetFrontenText(Kern), TEXT(" / ")); }
+		else if (Feld == TEXT("VorschauGegner"))
+		{
+			const FTDWellenVorschau V = Waves->GetVorschau();
+			Wert = V.bGueltig ? V.Gegner : -1;
+			TArray<FString> Teile;
+			for (const FTDPlanGruppe& G : V.Gruppen)
+			{
+				const FString Zusatz = G.bBoss ? FString(TEXT(" Boss")) : G.Elite > 0 ? FString::Printf(TEXT(" (%d Elite)"), G.Elite) : FString();
+				Teile.Add(FString::Printf(TEXT("%s x%d%s"), *FPaths::GetBaseFilename(G.Pfad), G.Anzahl, *Zusatz));
+			}
+			Text = FString::Printf(TEXT("Welle %d: %s"), V.Welle, *FString::Join(Teile, TEXT(", ")));
+		}
+		else if (Feld == TEXT("PlanGleich")) { Wert = Waves->IstSpiegel() ? Waves->SpiegelPlanGleich() : 1; Text = Waves->IstSpiegel() ? TEXT("Vergleich mit dem Server") : TEXT("Host"); }
+		else if (Feld == TEXT("StatusGegner") || Feld == TEXT("StatusLebend"))
+		{
+			const FTDWellenStatus St = Waves->GetWellenStatus();
+			Wert = !St.bGueltig ? -1 : Feld == TEXT("StatusGegner") ? St.Groesse : St.Lebend;
+			Text = FString::Printf(TEXT("%d Gegner, %d unterwegs, %d kommen noch, %d besiegt, %d Arten"), St.Groesse, St.Lebend, St.Offen, St.Besiegt, St.Arten.Num());
+		}
+		else if (Feld == TEXT("Kontingent"))
+		{
+			const FString Key = S->HasField(TEXT("key")) ? S->GetStringField(TEXT("key")) : FString(TEXT("Bolzenturm"));
+			Wert = Einsatz->Grenze(Key);
+			Text = FString::Printf(TEXT("%s %d von %d"), *Key, Einsatz->Belegt(Key), Wert);
+		}
+		else if (Feld == TEXT("KontingentBelegt")) { Wert = Einsatz->Belegt(S->HasField(TEXT("key")) ? S->GetStringField(TEXT("key")) : FString(TEXT("Bolzenturm"))); }
+		else if (Feld == TEXT("LadenZeilen")) { Wert = Einsatz->LadenZeilen().Num(); }
+		else if (Feld == TEXT("Konto")) { Wert = Einsatz->Konto(); }
+		else if (Feld == TEXT("Rang")) { Wert = Pionier ? Pionier->GetRang() : -1; }
+		else if (Feld == TEXT("Statistik")) { const UTDWellenStatistik* St = UTDWellenStatistik::Get(World); Wert = St ? St->Verlauf().Num() : -1; }
+		else if (Feld == TEXT("Tuerme") || Feld == TEXT("TuermeMitZiel") || Feld == TEXT("TurmLevelSumme") || Feld == TEXT("TurmZielModus"))
+		{
+			const FString Typ = S->HasField(TEXT("turm")) ? S->GetStringField(TEXT("turm")) : FString(TEXT("*"));
+			int32 Alle = 0, MitZiel = 0, Level = 0, Modus = -1;
+			for (TActorIterator<ATDTurretBase> It(World); It; ++It)
+			{
+				if (Typ != TEXT("*") && It->GetTurmName() != Typ) { continue; }
+				++Alle;
+				MitZiel += It->GetAktuellesZiel() ? 1 : 0;
+				Level += It->GetTDHealth() > 0.f ? It->GetLevel() : 0;
+				Modus = Modus < 0 ? It->GetZielModus() : Modus;
+			}
+			Wert = Feld == TEXT("Tuerme") ? Alle : Feld == TEXT("TuermeMitZiel") ? MitZiel : Feld == TEXT("TurmLevelSumme") ? Level : Modus;
+			Text = FString::Printf(TEXT("%d Tuerme (%s), %d mit Ziel, Summe der Level %d, Zielwahl des ersten %d"), Alle, *Typ, MitZiel, Level, Modus);
+		}
+		else if (Feld == TEXT("Rollen"))
+		{
+			int32 Elite = 0, Boss = 0;
+			for (TActorIterator<AFGCreature> It(World); It; ++It)
+			{
+				Elite += It->Tags.Contains(TEXT("FicsitTDElite")) ? 1 : 0;
+				Boss += It->Tags.Contains(TEXT("FicsitTDBoss")) ? 1 : 0;
+			}
+			Wert = Elite + Boss;
+			Text = FString::Printf(TEXT("%d Elite, %d Boss sichtbar gemacht"), Elite, Boss);
+		}
+		else if (Feld == TEXT("GratisZutaten"))
+		{
+			// Zutaten des Bau-Rezepts fuer das Foerderband Mk.1: im Einsatz 0 (Logistik kostenlos), sonst 1
+			UClass* Rezept = LoadClass<UFGRecipe>(nullptr, TEXT("/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk1.Recipe_ConveyorBeltMk1_C"));
+			Wert = Rezept ? UFGRecipe::GetIngredients(World, TSubclassOf<UFGRecipe>(Rezept)).Num() : -1;
+		}
+		else if (Feld == TEXT("Wege")) { Wert = Kern && Kern->ZeigtWege() ? 1 : 0; }
+		else if (Feld == TEXT("Lebensadern")) { Wert = Waves->GetLebensadernZahl(); }
+		else if (Feld == TEXT("Ringsignale")) { Wert = Waves->RingSignaleZahl(); }
+		else if (Feld == TEXT("BauregelVerstoesse")) { Wert = Einsatz->BauregelVerstoesse(); }
+		else { OutIst = TEXT("unbekanntes Feld ") + Feld; return false; }
+		OutIst = FString::Printf(TEXT("%s = %d%s%s%s"), *Feld, Wert, Text.IsEmpty() ? TEXT("") : TEXT(" ("), *Text.Left(260), Text.IsEmpty() ? TEXT("") : TEXT(")"));
 		if (S->HasField(TEXT("soll")))
 		{
 			return Wert == static_cast<int32>(S->GetNumberField(TEXT("soll")));

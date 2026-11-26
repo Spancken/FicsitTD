@@ -1,0 +1,523 @@
+#include "TDZustand.h"
+#include "FicsitTDModule.h"
+#include "TDNetz.h"
+#include "TDDefenseCore.h"
+#include "TDEinsatz.h"
+#include "TDForschung.h"
+#include "TDKernTerminal.h"
+#include "TDShop.h"
+#include "TDTurretBase.h"
+#include "TDWaveSubsystem.h"
+#include "Creature/FGCreature.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/GameStateBase.h"
+
+// 0.14 (Fahrplan E4, 26.11.2026): "Spiegel" - der Zustand des Servers landet beim Mitspieler in denselben Objekten, aus denen der
+// Host liest (Wellen-Subsystem, Einsatz-Subsystem, Abwehrkern, Tuerme). Kern-Menue, Turmfenster, HUD, Wellenleiste, Boss-Balken,
+// Bauregeln und Kosten rufen dadurch auf jedem Rechner dieselben Funktionen auf; es gibt keinen zweiten Anzeige-Weg.
+// Der Server schreibt mit FuelleNetz in den Zustandstraeger (ATDZustand), der Mitspieler liest mit UebernimmNetz.
+// Die Spiellogik selbst laeuft weiter nur auf dem Server (TD_NUR_SERVER an allen schreibenden Einstiegen).
+
+static float TDServerZeit(const UObject* Kontext)
+{
+	const UWorld* World = Kontext ? Kontext->GetWorld() : nullptr;
+	const AGameStateBase* Spiel = World ? World->GetGameState() : nullptr;
+	return Spiel ? static_cast<float>(Spiel->GetServerWorldTimeSeconds()) : 0.f;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Wellen
+// ---------------------------------------------------------------------------------------------------------------
+
+int32 UTDWaveSubsystem::PlanSumme(int32 Nummer) const
+{
+	int32 Art = 0;
+	uint32 Summe = GetTypeHash(Nummer);
+	for (const FTDPlanGruppe& G : PlanFuer(Nummer, Art))
+	{
+		Summe = HashCombine(Summe, GetTypeHash(G.Pfad));
+		Summe = HashCombine(Summe, GetTypeHash(G.Anzahl * 1000 + G.Elite * 2 + (G.bBoss ? 1 : 0)));
+	}
+	return static_cast<int32>(Summe & 0x7fffffff);
+}
+
+void UTDWaveSubsystem::FuelleNetz(ATDZustand& Z)
+{
+	const float Jetzt = TDServerZeit(this);
+	Z.mZwischen = mZwischenCountdown;
+	// Beginn der Welle als Serverzeit: nur bei einem Sprung neu senden, nicht bei jedem Rundungsrest
+	const float Start = mLauf == ETDLauf::Welle ? Jetzt - mWellenZeit : -1.f;
+	if ((Start < 0.f) != (Z.mWellenStart < 0.f) || FMath::Abs(Start - Z.mWellenStart) > 0.75f)
+	{
+		Z.mWellenStart = Start;
+	}
+	Z.mWellenGroesse = mWellenGroesse;
+	Z.mBohrStufe = mBohrStufe;
+	Z.mRichtungen = mRichtungen;
+	Z.mZugangWartet = mLauf == ETDLauf::Aufbau && mZugangWarte > 0.f && mZugangGemeldet;
+	Z.mZugangSperre = Z.mZugangWartet ? mKernZugang.Sperre : FString();
+	// Testfenster 2 (26.11.): der Start ist angefordert, die Welle haelt aber noch (Frontpruefung, Netzumbau)
+	Z.mStartHaelt = mLauf == ETDLauf::Aufbau && mCountdown <= 0.f;
+
+	// Stand je Gegnerart (Seitenleiste)
+	const FTDWellenStatus S = GetWellenStatus();
+	TArray<FTDNetzArt> Arten;
+	Arten.Reserve(S.Arten.Num());
+	for (const FTDArtStatus& A : S.Arten)
+	{
+		FTDNetzArt N;
+		N.Pfad = A.Pfad;
+		N.Lebend = A.Lebend;
+		N.Offen = A.Offen;
+		N.Gesamt = A.Gesamt;
+		N.bBoss = A.bBoss;
+		Arten.Add(N);
+	}
+	Z.mArten = MoveTemp(Arten);
+
+	// Boss-Balken
+	FString Name;
+	float LP = 0.f, MaxLP = 0.f;
+	int32 Lebend = 0, Gesamt = 0;
+	const bool bBoss = GetBossStatus(Name, LP, MaxLP, Lebend, Gesamt);
+	Z.mBossName = bBoss ? Name : FString();
+	Z.mBossLP = FMath::RoundToFloat(LP);
+	Z.mBossMaxLP = FMath::RoundToFloat(MaxLP);
+	Z.mBossLebend = Lebend;
+	Z.mBossGesamt = Gesamt;
+	Z.mBossBalken = bBoss && (Lebend > 0 || NachschubHatBoss());
+	Z.mErsterBoss = GetErsterBoss();
+
+	// Fronten des Laufs
+	TArray<FVector> Orte;
+	TArray<float> Winkel, Wege;
+	for (const FTDFront& F : mFronten)
+	{
+		Orte.Add(F.Ort);
+		Winkel.Add(F.Winkel);
+		Wege.Add(F.Weg);
+	}
+	Z.mFrontOrte = MoveTemp(Orte);
+	Z.mFrontWinkel = MoveTemp(Winkel);
+	Z.mFrontWeg = MoveTemp(Wege);
+	Z.mGueltigeRichtungen = mGueltigeRichtungen;
+
+	// Wellenplan: jeder Rechner plant die Welle selbst (gleiche Saat aus Kernort, Stufe und Welle). Die Pruefsumme zeigt,
+	// ob beide dasselbe planen - unterschiedliche Balance-Dateien wuerden sonst unbemerkt verschiedene Vorschauen zeigen.
+	const int32 Aktuell = mLauf == ETDLauf::Aus ? 0 : mLauf == ETDLauf::Welle ? mWelle : mWelle + 1;
+	if (Aktuell != mNetzPlanWelle)
+	{
+		mNetzPlanWelle = Aktuell;
+		mNetzPlanSumme = Aktuell > 0 && mKern.IsValid() ? PlanSumme(Aktuell) : 0;
+	}
+	Z.mPlanWelle = mNetzPlanWelle;
+	Z.mPlanSumme = mNetzPlanSumme;
+
+	// Lebensadern fuer die Wegpruefung im Hologramm des Mitspielers, einmal je Sekunde. Unreal uebertraegt hoechstens 2048
+	// Eintraege je Feld: darueber wird jeder Weg ausgeduennt (jeder zweite Punkt, Anfang und Ende bleiben).
+	if (++mNetzAderTakt % 4 == 0)
+	{
+		int32 AderPunkteGesamt = 0;
+		for (const TArray<FVector>& A : mLebensadern)
+		{
+			AderPunkteGesamt += A.Num();
+		}
+		const int32 Schritt = FMath::Max(1, FMath::DivideAndRoundUp(AderPunkteGesamt, 1900));
+		TArray<FVector> Punkte;
+		TArray<int32> Laengen;
+		for (const TArray<FVector>& A : mLebensadern)
+		{
+			const int32 Vorher = Punkte.Num();
+			for (int32 k = 0; k < A.Num(); ++k)
+			{
+				if (k % Schritt == 0 || k == A.Num() - 1)
+				{
+					// auf ganze Zentimeter: sonst aendert jede Neuberechnung das Feld in der letzten Stelle
+					Punkte.Add(FVector(FMath::RoundToDouble(A[k].X), FMath::RoundToDouble(A[k].Y), FMath::RoundToDouble(A[k].Z)));
+				}
+			}
+			Laengen.Add(Punkte.Num() - Vorher);
+		}
+		Z.mAderPunkte = MoveTemp(Punkte);
+		Z.mAderLaengen = MoveTemp(Laengen);
+	}
+
+	// Rollen der lebenden Wellengegner: Tags eines Actors werden nicht uebertragen
+	TArray<FTDNetzGegner> Rollen;
+	for (const FTDWellenGegner& G : mGegner)
+	{
+		AFGCreature* K = G.Kreatur.Get();
+		if (!G.bKern || !K || !K->IsAliveAndWell())
+		{
+			continue;
+		}
+		const bool bIstBoss = K->Tags.Contains(TEXT("FicsitTDBoss"));
+		if (bIstBoss || K->Tags.Contains(TEXT("FicsitTDElite")))
+		{
+			FTDNetzGegner N;
+			N.Kreatur = K;
+			N.Rolle = bIstBoss ? 2 : 1;
+			Rollen.Add(N);
+		}
+	}
+	Z.mRollen = MoveTemp(Rollen);
+}
+
+void UTDWaveSubsystem::UebernimmNetz(const ATDZustand& Z)
+{
+	if (!TDNetz::IstClient(this))
+	{
+		return;
+	}
+	mSpiegel = true;
+	mLauf = Z.mLauf == 2 ? ETDLauf::Welle : Z.mLauf == 1 ? ETDLauf::Aufbau : ETDLauf::Aus;
+	mWelle = Z.mWelle;
+	mWellenGesamt = Z.mWellenGesamt;
+	mStufe = Z.mStufe;
+	mManuell = Z.mManuell;
+	mEndlos = Z.mEndlos;
+	mBohrung = Z.mBohrung;
+	mBohrStufe = Z.mBohrStufe;
+	mKern = Z.mKern;
+	mSpiegelKernOrt = Z.mKernOrt;
+	mZwischenCountdown = Z.mZwischen;
+	// Countdown und Wellenzeit rechnet jeder Rechner aus der Serverzeit; ohne Countdown (Wellen auf Knopfdruck) bleibt der Wert ueber 0
+	const float Rest = Z.Countdown();
+	mCountdown = Z.mStartHaelt ? 0.f : Rest >= 0.f ? Rest : FMath::Max(1.f, mZwischenCountdown);
+	mWellenZeit = Z.mWellenStart >= 0.f ? FMath::Max(0.f, TDServerZeit(this) - Z.mWellenStart) : 0.f;
+	mWellenGroesse = Z.mWellenGroesse;
+	mRichtungen = Z.mRichtungen;
+	mZugangWarte = Z.mZugangWartet ? 1.f : 0.f;
+	mZugangGemeldet = Z.mZugangWartet;
+	mKernZugang.Sperre = Z.mZugangSperre;
+
+	// Stand der Welle fuer Seitenleiste und Wellenzeile
+	mSpiegelStatus = FTDWellenStatus();
+	if (mLauf == ETDLauf::Welle)
+	{
+		mSpiegelStatus.bGueltig = true;
+		mSpiegelStatus.Welle = mWelle;
+		mSpiegelStatus.WellenGesamt = mWellenGesamt;
+		for (const FTDNetzArt& N : Z.mArten)
+		{
+			FTDArtStatus A;
+			A.Pfad = N.Pfad;
+			A.Lebend = N.Lebend;
+			A.Offen = N.Offen;
+			A.Gesamt = N.Gesamt;
+			A.bBoss = N.bBoss;
+			mSpiegelStatus.Arten.Add(A);
+			mSpiegelStatus.Groesse += N.Gesamt;
+			mSpiegelStatus.Lebend += N.Lebend;
+			mSpiegelStatus.Offen += N.Offen;
+		}
+		mSpiegelStatus.Besiegt = FMath::Max(0, mSpiegelStatus.Groesse - mSpiegelStatus.Lebend - mSpiegelStatus.Offen);
+	}
+
+	// Boss
+	mBossName = Z.mBossName;
+	mSpiegelBossLP = Z.mBossLP;
+	mSpiegelBossMaxLP = Z.mBossMaxLP;
+	mSpiegelBossLebend = Z.mBossLebend;
+	mSpiegelBossGesamt = Z.mBossGesamt;
+	mSpiegelBoss = Z.mErsterBoss;
+
+	// Fronten (Text im Kern-Menue, Richtungen der Vorschau, Zahl der aktiven Fronten)
+	mFronten.Reset();
+	for (int32 i = 0; i < Z.mFrontOrte.Num(); ++i)
+	{
+		FTDFront F;
+		F.Ort = Z.mFrontOrte[i];
+		F.Winkel = Z.mFrontWinkel.IsValidIndex(i) ? Z.mFrontWinkel[i] : 0.f;
+		F.Weg = Z.mFrontWeg.IsValidIndex(i) ? Z.mFrontWeg[i] : 0.f;
+		mFronten.Add(F);
+	}
+	mGueltigeRichtungen = Z.mGueltigeRichtungen;
+
+	// Lebensadern: die Wegpruefung im Hologramm (PruefeHologrammZugang) rechnet damit auf diesem Rechner
+	mLebensadern.Reset();
+	int32 AderStart = 0;
+	for (const int32 Laenge : Z.mAderLaengen)
+	{
+		TArray<FVector>& A = mLebensadern.AddDefaulted_GetRef();
+		if (Laenge > 0 && AderStart + Laenge <= Z.mAderPunkte.Num())
+		{
+			A.Append(&Z.mAderPunkte[AderStart], Laenge);
+		}
+		AderStart += FMath::Max(0, Laenge);
+	}
+
+	// Wellenplan mit dem des Servers vergleichen (einmal je Welle)
+	if (Z.mPlanWelle > 0 && Z.mPlanWelle != mSpiegelPlanWelle && mKern.IsValid())
+	{
+		mSpiegelPlanWelle = Z.mPlanWelle;
+		const int32 Eigene = PlanSumme(Z.mPlanWelle);
+		mSpiegelPlanGleich = Eigene == Z.mPlanSumme ? 1 : 0;
+		if (mSpiegelPlanGleich)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Wellenplan (Mitspieler): Welle %d stimmt mit dem Server ueberein (Pruefsumme %d)"), Z.mPlanWelle, Eigene);
+		}
+		else
+		{
+			UE_LOG(LogFicsitTD, Warning, TEXT("Wellenplan (Mitspieler): Welle %d weicht vom Server ab (hier %d, Server %d) - die Wellenvorschau zeigt andere Gegner. Ursache meist eine eigene Balance.json auf einem der Rechner."),
+				Z.mPlanWelle, Eigene, Z.mPlanSumme);
+		}
+	}
+
+	// Ringsignale im Baumodus (Ring "instabiler Boden") - auf dem Server pflegt sie der Takt des Subsystems
+	PflegeRingSignale(0.25f);
+
+	// Anzeigen, die auf dem Server die Spiellogik ein- und ausblendet
+	if (mLauf == ETDLauf::Welle)
+	{
+		ZeigeWellenLeiste();
+	}
+	else
+	{
+		EntferneWellenLeiste();
+	}
+	if (Z.mBossBalken)
+	{
+		ZeigeBossBalken();
+	}
+	else if (mBossBalken)
+	{
+		mBossBalken->RemoveFromParent();
+		mBossBalken = nullptr;
+	}
+
+	// Elite und Boss sichtbar machen (einmal je Gegner)
+	for (const FTDNetzGegner& N : Z.mRollen)
+	{
+		AFGCreature* K = N.Kreatur.Get();
+		if (K && N.Rolle > 0 && !mSpiegelRollen.Contains(K))
+		{
+			mSpiegelRollen.Add(K);
+			ZeigeRolle(K, N.Rolle == 2);
+		}
+	}
+	if (mSpiegelRollen.Num() > 64 && mLauf != ETDLauf::Welle)
+	{
+		mSpiegelRollen.Reset();   // zwischen den Wellen aufraeumen
+	}
+}
+
+void UTDWaveSubsystem::ZeigeRolle(AFGCreature* Kreatur, bool bBoss)
+{
+	if (!Kreatur)
+	{
+		return;
+	}
+	const UClass* Klasse = Kreatur->GetClass();
+	// T4: Elite groesser mit violetter Huelle, Boss deutlich groesser mit rot pulsierender Huelle
+	if (USkeletalMeshComponent* Modell = Kreatur->GetMesh())
+	{
+		// Groesse aufs Modell, nicht auf den Actor: beim Tod schrumpfte der Koerper sonst zurueck (Test 0.49.2)
+		Modell->SetRelativeScale3D(Modell->GetRelativeScale3D() * OptikWert(Klasse, bBoss, TEXT("Groesse"), bBoss ? 1.8f : 1.3f));
+		if (UMaterialInstanceDynamic* H = Huelle(Klasse, bBoss))
+		{
+			Modell->SetOverlayMaterial(H);
+		}
+		Faerbe(Kreatur, Klasse, bBoss);
+	}
+	// Zielwahl "Elite und Boss zuerst", Boss-Balken, Seitenleiste
+	Kreatur->Tags.AddUnique(bBoss ? TEXT("FicsitTDBoss") : TEXT("FicsitTDElite"));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Einsatz
+// ---------------------------------------------------------------------------------------------------------------
+
+void UTDEinsatzSubsystem::UebernimmNetz(const ATDZustand& Z)
+{
+	UWorld* World = GetWorld();
+	if (!World || !TDNetz::IstClient(this))
+	{
+		return;
+	}
+	const bool bVorher = mAktiv;
+	mKern = Z.mKern;
+	mAktiv = Z.mEinsatzAktiv;
+	mFrei = Z.mFrei;
+	mHudZeile = Z.mHudZeile;
+	// Belegte Kontingente zaehlt der Server: entfernte Gebaeude sind beim Mitspieler nicht immer geladen
+	mBelegt.Reset();
+	for (const FTDNetzKontingent& K : Z.mKontingente)
+	{
+		mBelegt.Add(K.Key, K.Belegt);
+	}
+	mBelegtZeit = World->GetTimeSeconds();
+	// Kosten: Logistik, HUB, MAM und Shop sind im Einsatz auf jedem Rechner kostenlos (Rezepte dieses Prozesses);
+	// neu freigeschaltete Rezepte alle 5 s nachziehen
+	if (mAktiv != bVorher || (mAktiv && ++mSpiegelTakt % 20 == 0))
+	{
+		AktualisiereGratisRezepte();
+		// Preise der Laden-Posten im AWESOME-Shop (steigen mit jedem Kauf) und Statuskarten im MAM: beides sind Werte dieses
+		// Prozesses, die auf dem Server der To-do-Takt bzw. der Takt des Wellen-Subsystems setzt
+		TDShop::SetzePreise(this);
+		TDForschung::AktualisiereMamKarten(this);
+		if (mAktiv != bVorher)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Einsatz (Mitspieler): %s, Kern %s"), mAktiv ? TEXT("aktiv - Kontingente, Bauregeln und kostenlose Logistik gelten") : TEXT("beendet"),
+				mKern.IsValid() ? *mKern->GetName() : TEXT("noch nicht geladen"));
+		}
+	}
+	SetzeHudFuerMitspieler(mAktiv);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Abwehrkern
+// ---------------------------------------------------------------------------------------------------------------
+
+void ATDDefenseCore::UebernimmNetz(const ATDZustand& Z)
+{
+	if (!TDNetz::IstClient(this))
+	{
+		return;
+	}
+	mHealth = Z.mKernLP;
+	mNetzMaxLP = Z.mKernMaxLP;
+	mEinsatzAktiv = Z.mEinsatzAktiv;
+	mEinsatzFrei = Z.mFrei;
+	mEinsatzStartkit = Z.mKernStartkit;
+	mLaufAktiv = Z.mLauf != 0;
+	mLaufWelle = Z.mWelle;
+	mLaufWellenGesamt = Z.mWellenGesamt;
+	mLaufStufe = Z.mStufe;
+	mLaufManuell = Z.mManuell;
+	mLaufEndlos = Z.mKernLaufEndlos;
+	mLaufBohrung = Z.mBohrung;
+	mLaufEnde = Z.mLaufEnde;
+	mLaufEndWelle = Z.mLaufEndWelle;
+	mLaufPlatz = Z.mLaufPlatz;
+	mLaufSaat = Z.mLaufSaat;
+	mBonusOffen = Z.mBonusOffenZahl;
+	mEndlosBonusOffen = Z.mBonusOffen && Z.mBonusOffenZahl <= 0;
+	mKernBonusStufen = Z.mKernBonusStufen;
+	mBalancingLauf = Z.mBalancingLauf;
+	mEinsatzPunkte = Z.mDepotCoupons;
+	mFPOffen = Z.mDepotFestplatten;
+	mPionierXP = Z.mPionierXP;
+	mPionierBonusPunkte = Z.mPionierBonusPunkte;
+	mBohrErfolge = Z.mBohrErfolge;
+	mKontingentGekauft.Reset();
+	for (const FTDNetzPaar& P : Z.mGekauft)
+	{
+		mKontingentGekauft.Add(P.Key, P.Wert);
+	}
+	mTalente.Reset();
+	for (const FTDNetzPaar& P : Z.mTalente)
+	{
+		mTalente.Add(P.Key, P.Wert);
+	}
+	// immer uebernehmen: eine wiederholte Welle ersetzt ihren Eintrag (gleiche Zahl, gleiche Wellennummer)
+	mStatistik = Z.mStatistik;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Zustandstraeger: Kern und Tuerme sammeln (Server), alles verteilen (Mitspieler)
+// ---------------------------------------------------------------------------------------------------------------
+
+void ATDZustand::SammleKern(const ATDDefenseCore* Kern)
+{
+	mKernOrt = Kern ? Kern->GetActorLocation() : FVector::ZeroVector;
+	mKernStartkit = Kern && Kern->mEinsatzStartkit;
+	mKernLaufEndlos = Kern && Kern->mLaufEndlos;
+	mBalancingLauf = Kern && Kern->mBalancingLauf;
+	mLaufSaat = Kern ? Kern->mLaufSaat : 0;
+	mKernBonusStufen = Kern ? Kern->mKernBonusStufen : 0;
+	mLaufEndWelle = Kern ? Kern->mLaufEndWelle : 0;
+	mBonusOffenZahl = Kern ? Kern->mBonusOffen : 0;
+	mPionierXP = Kern ? Kern->mPionierXP : 0;
+	mPionierBonusPunkte = Kern ? Kern->mPionierBonusPunkte : 0;
+	mLaufPlatz = Kern ? Kern->mLaufPlatz : FString();
+	TArray<FTDNetzPaar> Gekauft, Talente;
+	if (Kern)
+	{
+		for (const TPair<FString, int32>& P : Kern->mKontingentGekauft)
+		{
+			FTDNetzPaar N;
+			N.Key = P.Key;
+			N.Wert = P.Value;
+			Gekauft.Add(N);
+		}
+		for (const TPair<FString, int32>& P : Kern->mTalente)
+		{
+			FTDNetzPaar N;
+			N.Key = P.Key;
+			N.Wert = P.Value;
+			Talente.Add(N);
+		}
+	}
+	// feste Reihenfolge, damit sich das Feld im Netz nur bei echten Aenderungen aendert
+	Gekauft.Sort([](const FTDNetzPaar& A, const FTDNetzPaar& B) { return A.Key < B.Key; });
+	Talente.Sort([](const FTDNetzPaar& A, const FTDNetzPaar& B) { return A.Key < B.Key; });
+	mGekauft = MoveTemp(Gekauft);
+	mTalente = MoveTemp(Talente);
+	mBohrErfolge = Kern ? Kern->mBohrErfolge : TArray<FString>();
+	// Statistik: immer zuweisen - Unreal sendet nur bei einer Aenderung, und eine wiederholte Welle ersetzt ihren Eintrag
+	// (gleiche Zahl, gleiche Wellennummer; Befund Testfenster 3: der Mitspieler sah die alte Welle 10)
+	mStatistik = Kern ? Kern->mStatistik : TArray<FTDWellenStat>();
+}
+
+void ATDZustand::SammleTuerme()
+{
+	const float Jetzt = TDServerZeit(this);
+	TArray<FTDNetzTurm> Neu;
+	for (TActorIterator<ATDTurretBase> It(GetWorld()); It; ++It)
+	{
+		ATDTurretBase* Turm = *It;
+		if (Turm && !Turm->IsActorBeingDestroyed())
+		{
+			FTDNetzTurm& N = Neu.AddDefaulted_GetRef();
+			Turm->FuelleNetz(N, Jetzt);
+		}
+	}
+	mTuerme = MoveTemp(Neu);
+}
+
+void ATDZustand::VerteileBeimMitspieler()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	// Reihenfolge: zuerst der Kern (Einsatz und Wellen lesen ihn), dann die Subsysteme, dann die Tuerme
+	if (ATDDefenseCore* Kern = mKern)
+	{
+		Kern->UebernimmNetz(*this);
+	}
+	if (UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>())
+	{
+		Einsatz->UebernimmNetz(*this);
+	}
+	if (UTDWaveSubsystem* Waves = World->GetSubsystem<UTDWaveSubsystem>())
+	{
+		Waves->UebernimmNetz(*this);
+	}
+	const float Jetzt = TDServerZeit(this);
+	int32 Tuerme = 0;
+	for (const FTDNetzTurm& N : mTuerme)
+	{
+		if (ATDTurretBase* Turm = N.Turm)
+		{
+			Turm->UebernimmNetz(N, Jetzt);
+			++Tuerme;
+		}
+	}
+	// Bonuswahl nach einer Bosswelle: das Fenster oeffnet auf dem Server nur beim Host - hier bei jeder neuen offenen Wahl
+	if (mBonusOffenZahl > mLetzteBonusZahl && mLetzteBonusZahl >= 0 && mEinsatzAktiv)
+	{
+		UTDBonusFenster::Zeige(this, mWelle, mEndlos);
+	}
+	mLetzteBonusZahl = mBonusOffenZahl;
+	if (Tuerme != mLetzteTurmZahl)
+	{
+		mLetzteTurmZahl = Tuerme;
+		UE_LOG(LogFicsitTD, Log, TEXT("Zustand (Mitspieler): %d von %d Tuermen uebernommen (Stufe, Lebenspunkte, Zielwahl, Ziel)"), Tuerme, mTuerme.Num());
+	}
+}

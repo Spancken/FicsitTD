@@ -48,6 +48,9 @@ public:
 
 	/** Volle Lebenspunkte (Start eines Laufs) */
 	void Aufladen();
+	/** 0.14 (E4, TDSpiegel.cpp): Mitspieler - den vom Server uebertragenen Stand in diesen Kern schreiben (Lebenspunkte, Lauf,
+	 *  Einsatz, gekaufte Kontingente, Talente, Statistik). Der Kern eines Mitspielers wird nie gespeichert. */
+	void UebernimmNetz(const class ATDZustand& Z);
 
 	/** Gespeicherter Stand eines laufenden Durchgangs (das Wellen-System schreibt ihn laufend, nach dem Laden setzt es fort) */
 	UPROPERTY(SaveGame)
@@ -195,6 +198,8 @@ private:
 
 	UPROPERTY(SaveGame)
 	float mHealth = -1.f;
+	/** 0.14 (E4): Mitspieler - Hoechstwert vom Server (0 = selbst rechnen) */
+	float mNetzMaxLP = 0.f;
 
 	UPROPERTY()
 	TArray<TObjectPtr<ATDDecoy>> mDecoys;

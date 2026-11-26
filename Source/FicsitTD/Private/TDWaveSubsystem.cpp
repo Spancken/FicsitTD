@@ -1245,7 +1245,8 @@ TArray<FString> UTDWaveSubsystem::GetFrontenText(ATDDefenseCore* Kern)
 	{
 		return Zeilen;
 	}
-	if (mLauf == ETDLauf::Aus || mFronten.Num() == 0)
+	// 0.14 (E4): beim Mitspieler kommen die Fronten vom Server - dort gibt es kein Navigationsnetz zum Suchen
+	if (!mSpiegel && (mLauf == ETDLauf::Aus || mFronten.Num() == 0))
 	{
 		FrontenFuer(Kern);
 	}
@@ -1283,7 +1284,7 @@ TArray<FString> UTDWaveSubsystem::GetFrontenText(ATDDefenseCore* Kern)
 		}
 		Zeilen.Add(FString::Printf(TEXT("%d. %s%s"), i + 1, *FrontName(i), *Ab));
 	}
-	if (mGueltigeRichtungen == 0 && !bNochOffen)
+	if (mGueltigeRichtungen == 0 && !bNochOffen && !mSpiegel)
 	{
 		Zeilen.Add(TDT(TEXT("Kein Weg geprüft (Navigationsnetz fehlt dort?) - Gegner kommen aus ungeprüften Richtungen."), TEXT("No path checked (navigation mesh missing there?) - enemies come from unchecked directions.")));
 		Zeilen.Add(NavDiagnose(GetWorld(), Kern->GetActorLocation()));
@@ -1763,7 +1764,13 @@ FString UTDWaveSubsystem::GetLaufText() const
 		{
 			Lebend += G.bKern && G.Kreatur.IsValid() && G.Kreatur->IsAliveAndWell() ? 1 : 0;
 		}
-		const int32 Offen = FMath::Max(0, mNachschub.Num() - mNachschubIndex);
+		int32 Offen = FMath::Max(0, mNachschub.Num() - mNachschubIndex);
+		if (mSpiegel)
+		{
+			// 0.14 (E4): Mitspieler - Gegner und Nachschub kennt nur der Server
+			Lebend = mSpiegelStatus.Lebend;
+			Offen = mSpiegelStatus.Offen;
+		}
 		if (mEndlos)
 		{
 			// Endlos: Restzeit bis zur naechsten Welle (Abstand zaehlt ab Wellenbeginn)
@@ -1794,6 +1801,13 @@ FString UTDWaveSubsystem::GetBereitText(bool bKurz) const
 	{
 		return bKurz ? TDF(TEXT("Welle %d wartet: Kern abgeriegelt"), TEXT("Wave %d waiting: Core sealed off"), mWelle + 1)
 			: TDF(TEXT("Welle %d wartet: Kern abgeriegelt durch %s (Kern-Menü: E)"), TEXT("Wave %d waiting: Core sealed off by %s (Core Menu: E)"), mWelle + 1, *mKernZugang.Sperre);
+	}
+	// 0.14 (E4, Befund Testfenster 2): der Start ist ausgeloest, die Welle haelt aber noch, bis Fronten und Wegenetz geprueft sind
+	// (bis zu einer Minute). Vorher stand hier weiter "bereit" - beim Host und beim Mitspieler.
+	if (mLauf == ETDLauf::Aufbau && mCountdown <= 0.f)
+	{
+		return bKurz ? TDF(TEXT("Welle %d startet ..."), TEXT("Wave %d starting ..."), mWelle + 1)
+			: TDF(TEXT("Welle %d startet - Wege werden geprüft"), TEXT("Wave %d starting - checking paths"), mWelle + 1);
 	}
 	// Gegencheck 15.11. (F1): auf Zeit zeigt die Zeile den Countdown statt "3/0 bereit"
 	if (!mManuell && mLauf == ETDLauf::Aufbau)
@@ -1923,6 +1937,16 @@ void UTDWaveSubsystem::Faerbe(AFGCreature* Kreatur, const UClass* Klasse, bool b
 
 bool UTDWaveSubsystem::GetBossStatus(FString& Name, float& LP, float& MaxLP, int32& Lebend, int32& Gesamt) const
 {
+	if (mSpiegel)
+	{
+		// 0.14 (E4): Mitspieler - die Bosse der Welle kennt nur der Server
+		Name = mBossName;
+		LP = mSpiegelBossLP;
+		MaxLP = mSpiegelBossMaxLP;
+		Lebend = mSpiegelBossLebend;
+		Gesamt = mSpiegelBossGesamt;
+		return Gesamt > 0;
+	}
 	LP = MaxLP = 0.f;
 	Lebend = 0;
 	Gesamt = mBosse.Num();
@@ -1946,6 +1970,10 @@ bool UTDWaveSubsystem::GetBossStatus(FString& Name, float& LP, float& MaxLP, int
 
 AFGCreature* UTDWaveSubsystem::GetErsterBoss() const
 {
+	if (mSpiegel)
+	{
+		return mSpiegelBoss.Get();
+	}
 	for (const TWeakObjectPtr<AFGCreature>& B : mBosse)
 	{
 		if (AFGCreature* K = B.Get(); K && K->IsAliveAndWell())
@@ -1961,6 +1989,13 @@ FTDWellenStatus UTDWaveSubsystem::GetWellenStatus() const
 	FTDWellenStatus S;
 	if (mLauf != ETDLauf::Welle)
 	{
+		return S;
+	}
+	if (mSpiegel)
+	{
+		// 0.14 (E4): Mitspieler - Zahlen je Art vom Server, der Name der Wellenart in der eigenen Sprache
+		S = mSpiegelStatus;
+		S.Art = WellenArtName(mWelle % 5);
 		return S;
 	}
 	S.bGueltig = true;
@@ -2249,33 +2284,17 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 				NachSpawnOhne += bGut ? 0 : 1;
 			}
 		}
-		// T4: Elite groesser mit violetter Huelle, Boss deutlich groesser mit rot pulsierender Huelle
+		// T4: Elite groesser mit violetter Huelle, Boss deutlich groesser mit rot pulsierender Huelle.
+		// 0.14 (E4): Groesse, Huelle, Toenung und Tag in ZeigeRolle (TDSpiegel.cpp) - der Mitspieler ruft dasselbe aus dem Zustand
 		if (bBoss)
 		{
-			if (USkeletalMeshComponent* Modell = Kreatur->GetMesh())
-			{
-				// Groesse aufs Modell, nicht auf den Actor: beim Tod schrumpfte der Koerper sonst zurueck (Test 0.49.2)
-				Modell->SetRelativeScale3D(Modell->GetRelativeScale3D() * OptikWert(Klasse, true, TEXT("Groesse"), 1.8f));
-			}
-			Kreatur->Tags.AddUnique(TEXT("FicsitTDBoss"));
+			ZeigeRolle(Kreatur, true);
 			mBosse.Add(Kreatur);
 			ZeigeBossBalken();
 		}
 		else if (bElite)
 		{
-			Kreatur->Tags.AddUnique(TEXT("FicsitTDElite"));   // Zielwahl "Elite und Boss zuerst"
-			if (USkeletalMeshComponent* Modell = Kreatur->GetMesh())
-			{
-				Modell->SetRelativeScale3D(Modell->GetRelativeScale3D() * OptikWert(Klasse, false, TEXT("Groesse"), 1.3f));
-			}
-		}
-		if ((bBoss || bElite) && Kreatur->GetMesh())
-		{
-			if (UMaterialInstanceDynamic* H = Huelle(Klasse, bBoss))
-			{
-				Kreatur->GetMesh()->SetOverlayMaterial(H);
-			}
-			Faerbe(Kreatur, Klasse, bBoss);
+			ZeigeRolle(Kreatur, false);
 		}
 		FTDWellenGegner G;
 		G.Kreatur = Kreatur;
@@ -2305,7 +2324,9 @@ TArray<FTDPlanGruppe> UTDWaveSubsystem::PlanFuer(int32 Nummer, int32& OutArt) co
 	TArray<FTDPlanGruppe> Plan;
 	// Reproduzierbar je Kern (Ort), Stufe und Welle: dieselbe Vorschau auch nach dem Laden
 	const ATDDefenseCore* Kern = mKern.Get();
-	const FVector Ort = Kern ? Kern->GetActorLocation() : FVector::ZeroVector;
+	// 0.14 (E4): beim Mitspieler der Ort, den der Server uebertragen hat - die Lage eines Actors kommt im Netz gerundet an,
+	// und die Vorschau muss auf jedem Rechner dieselbe Welle zeigen
+	const FVector Ort = mSpiegel ? mSpiegelKernOrt : Kern ? Kern->GetActorLocation() : FVector::ZeroVector;
 	const uint32 Saat = HashCombine(HashCombine(GetTypeHash(FIntVector(FMath::RoundToInt(Ort.X / 100.f), FMath::RoundToInt(Ort.Y / 100.f), 0)), GetTypeHash(mStufe)), GetTypeHash(Nummer));
 	// 0.84: optional je Einsatz verschieden (ATDDefenseCore::mLaufSaat, Balance Wellen.VariationJeEinsatz)
 	FRandomStream Zufall(static_cast<int32>(Kern && Kern->mLaufSaat ? HashCombine(Saat, GetTypeHash(Kern->mLaufSaat)) : Saat));

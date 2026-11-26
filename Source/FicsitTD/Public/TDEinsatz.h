@@ -254,6 +254,9 @@ public:
 	void FreigabeShop();
 	/** 0.14 (E3): Statuszeile auf dem Rechner eines Mitspielers ein- oder ausblenden (ATDZustand ruft das aus dem uebertragenen Zustand) */
 	void SetzeHudFuerMitspieler(bool bAn);
+	/** 0.14 (E4, TDSpiegel.cpp): Mitspieler - Einsatz, Kern, freies Bauen und belegte Kontingente vom Server uebernehmen.
+	 *  Laden, Kontingente, Bauregeln und Kosten rechnen danach auf diesem Rechner mit denselben Funktionen wie beim Host. */
+	void UebernimmNetz(const class ATDZustand& Z);
 	/** Zu Beginn jeder Welle: alle Verteidigungsanlagen auf 100 % (Marius: kein Reparieren waehrend der Welle) */
 	void HeileVerteidigung();
 
@@ -336,4 +339,10 @@ private:
 	bool mFrei = false;
 	TMap<FString, int32> mBelegt;
 	float mBelegtZeit = -1.f;
+	/** 0.14 (E4): Mitspieler - Takt fuer das Nachziehen der kostenlosen Rezepte */
+	int32 mSpiegelTakt = 0;
+	/** 0.14 (E4): Server - Bauten, die trotz Bauregel entstanden sind (Nachpruefung nach dem Bau, Ziel 0) */
+	int32 mBauregelVerstoesse = 0;
+public:
+	int32 BauregelVerstoesse() const { return mBauregelVerstoesse; }
 };

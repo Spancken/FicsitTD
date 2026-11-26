@@ -180,6 +180,15 @@ FString UTDWaveSubsystem::BohrPruefung(ATDDefenseCore* Kern, AFGResourceNode** O
 TArray<FString> UTDWaveSubsystem::BohrInfo(ATDDefenseCore* Kern)
 {
 	TArray<FString> Zeilen;
+	if (mSpiegel)
+	{
+		// 0.14 (E4): die Platzpruefung braucht das Navigationsnetz und laeuft deshalb nur beim Host. Der Mitspieler bekommt den
+		// Grund als Antwort, wenn er die Bohrung startet (noch offen: Knoten, Stufen und Erstlohn vorab anzeigen).
+		Zeilen.Add(IstBohrung() ? TDF(TEXT("Bohrung %s läuft. Abbrechen geht jederzeit ohne Strafe."), TEXT("%s drilling running. You can abort at any time without penalty."), *BohrStufenName(mBohrStufe))
+			: TDT(TEXT("Der Platz wird beim Host geprüft: Starte die Bohrung, die Antwort nennt den Grund, falls der Platz nicht taugt."),
+				TEXT("The site is checked on the host: start the drilling, the reply tells you why if the site is unsuitable.")));
+		return Zeilen;
+	}
 	if (IstBohrung())
 	{
 		Zeilen.Add(TDF(TEXT("Bohrung %s läuft: %s, bisher %d Erz. Abbrechen geht jederzeit ohne Strafe."), TEXT("%s drilling running: %s, %d ore so far. You can abort at any time without penalty."),

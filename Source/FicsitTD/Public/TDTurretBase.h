@@ -232,6 +232,12 @@ public:
 	virtual void RegisterInteractingPlayer_Implementation(class AFGCharacterPlayer* player) override;
 	virtual void UnregisterInteractingPlayer_Implementation(class AFGCharacterPlayer* player) override;
 
+	// ---- 0.14 (E4) Koop: Stand des Turms fuer Mitspieler ----
+	/** Server: Level, Lebenspunkte, Zielwahl, Ziel, Zaehler und Lampe in den Netz-Eintrag schreiben */
+	void FuelleNetz(struct FTDNetzTurm& N, float ServerZeit) const;
+	/** Mitspieler: den Stand des Servers uebernehmen. Drehen, Lampe, Stufenteile und Leuchtspur rechnet dieser Rechner selbst. */
+	void UebernimmNetz(const struct FTDNetzTurm& N, float ServerZeit);
+
 protected:
 	/** Kampfwerte der eingelegten Munition (Schaden, Feuerrate, Schaden pro Sekunde ...) */
 	virtual void Kampfwerte(TArray<FTDKennwert>& Out) const {}
@@ -388,6 +394,16 @@ private:
 
 	void Spielschritt();
 	void Zielen();
+	/** Drehteil und Kanzel einen Schritt auf das Ziel drehen (Server in Zielen, Mitspieler in ZielenBeimMitspieler) */
+	void DreheZu(const AFGCreature* Ziel);
+	/** Farbe und Leuchtkraft der Statuslampe setzen (0 aus, 1 rot, 2 gelb, 3 gruen, 4 hellgruen) */
+	void SetzeLampe(int32 Zustand);
+	/** 0.14 (E4): Takt des Turms beim Mitspieler - nur Anzeige: drehen, Lampe, Stufenteile, Leuchtspur je uebertragenem Schuss */
+	void ZielenBeimMitspieler();
+	/** Mitspieler: seit dem letzten Bild sind Schuesse dazugekommen; Lampenzustand des Servers */
+	int32 mNetzSchuesseOffen = 0;
+	bool mNetzSchuesseBekannt = false;
+	int32 mNetzLampe = -1;
 	AFGCreature* SucheZiel(const FVector& Achse) const;
 	bool FreieSicht(const FVector& Von, const AActor* Ziel) const;
 	void SetzeErkennungsfarbe();

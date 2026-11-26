@@ -2,6 +2,7 @@
   "Name": "Koop-E3-Host",
   "_Hinweis": "26.11.2026 (Fahrplan 0.14, E3, Testfenster 2 Teil Koop): Host-Plan fuer Starte-Koop.ps1 -HostPlan Koop-E3-Host -ClientPlan Koop-E3-Client. Der Host tut selbst nichts ausser warten und pruefen: Der Mitspieler schickt ueber den Fernruf 'Einsatz starten' (muss abgelehnt werden, nur der Host) und 'Welle starten' (muss beim Server ankommen und Welle 11 starten). Belegt auf der Host-Seite: Zustandstraeger sammelt, zweiter Spieler zaehlt, die Anfragen des Mitspielers stehen im Server-Log, die Welle laeuft und wird abgewehrt. Gelaufen am 26.11.2026 (Testfenster 2, dritter Lauf: 25 Pruefschritte ohne Fehler).",
   "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
   "ErweiterteEinstellungen": true,
   "WarteNachLaden": 30,
   "MaxMinuten": 20,
