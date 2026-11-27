@@ -35,7 +35,7 @@ experiment:
 - Freie Kerne außerhalb der Bohrung (Kern-Verteidigung auf dem Spielstand W06) können andere Fronten bekommen als bisher, sobald dort neu gesucht wird. Geladene Spielstände behalten ihre gespeicherten Fronten.
 - In sehr felsigem Gelände kann jede Richtung eine Klippe am Startpunkt haben. Dann gilt die Wahl wie bisher.
 
-**Stand:** kompiliert (Shipping und Editor, 27.11.2026), statisch geprüft, nicht paketiert. **Im Spiel nicht getestet.** Nachweis im nächsten Testfenster: Plan `Bohrung` (zwei Läufe am selben Kern) mit „kein Sicherheitsnetz ausgelöst“ und den zwei neuen Prüfungen, danach Paket `Release` als Regression.
+**Stand:** gebaut und **im Selbsttest belegt, in einem Lauf** (27.11.2026, Bericht `Satisfactory\Testberichte\2026-11-27_Testpaket.md`): Plan `Bohrung` bestanden, 0-mal festgefahren, kein Sicherheitsnetz, keine Hilfe; erster Lauf Front 1 Westen (16 Hängestellen, Startpunkt frei), zweiter Lauf am selben Kern Südwesten (0 Hängestellen), Osten wird ausgelassen; „schließt den Startpunkt ein“ keinmal; 20 Sperrflächen. Kosten: 41 bis 45 Wege in 107 bis 124 ms bei frischer Suche, danach 0 bis 10 ms aus dem Speicher. **Nicht belegt:** Wiederholbarkeit über mehrere Läufe, Paket `Release` mit diesem Stand (freie Kerne außerhalb der Bohrung), von Hand.
 
 **Changelog EN:** Fixed: at drill sites next to cliffs, enemies could spawn right at a cliff wall and get stuck. Fronts are now chosen so that their starting point is clear of cliffs.
 

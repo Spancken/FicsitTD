@@ -1642,6 +1642,11 @@ bool UTDWaveSubsystem::SpringeZuWelle(int32 N)
 
 void UTDWaveSubsystem::StoppeLauf(const FString& Grund)
 {
+	StoppeLauf(FTDZwei(Grund));   // derselbe Text fuer alle (Entwicklerbefehle)
+}
+
+void UTDWaveSubsystem::StoppeLauf(const FTDZwei& Grund)
+{
 	TD_NUR_SERVER()
 	if (mLauf == ETDLauf::Aus)
 	{
@@ -1803,31 +1808,32 @@ void UTDWaveSubsystem::KernGefallen(ATDDefenseCore* Kern)
 		if (mBohrung)
 		{
 			// 0.12-dev: der Bohrer geht nie verloren - nur der Lauf endet, der Ertrag bis hierher bleibt
-			BohrungEnde(false, TDF(TEXT("Bohrung in Welle %d gescheitert - der Bohrer repariert sich, versuch es nochmal"), TEXT("Drilling failed in wave %d - the drill repairs itself, try again"), Welle));
+			BohrungEnde(false, TD_ZWEI(TDF(TEXT("Bohrung in Welle %d gescheitert - der Bohrer repariert sich, versuch es nochmal"), TEXT("Drilling failed in wave %d - the drill repairs itself, try again"), Welle)));
 			return;
 		}
 		if (mEndlos)
 		{
 			// 0.11 (Marius 15.11.): der Endlos-Lauf endet mit Wertung - Bestwert je Startort/Stufe, kein Wiederholen
-			FString Wertung;
+			FTDZwei Wertung;
 			if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
 			{
 				Wertung = Einsatz->WerteEndlosAus(FMath::Max(0, Welle - 1), mStufe);
 			}
-			StoppeLauf(TDF(TEXT("ENDE: Der Abwehrkern ist in Welle %d gefallen. %s Im Kern-Menü (E am Kern): Lauf beenden - der nächste Lauf ist ein neues Spiel."),
-				TEXT("GAME OVER: The Defense Core fell in wave %d. %s In the Core menu (E at the Core): end the run - the next run is a new game."), Welle, *Wertung));
+			StoppeLauf(TD_ZWEI(TDF(TEXT("ENDE: Der Abwehrkern ist in Welle %d gefallen. %s Im Kern-Menü (E am Kern): Lauf beenden - der nächste Lauf ist ein neues Spiel."),
+				TEXT("GAME OVER: The Defense Core fell in wave %d. %s In the Core menu (E at the Core): end the run - the next run is a new game."), Welle, *Wertung.Jetzt())));
 		}
 		else
 		{
 			// 0.11 (Gegencheck Einsatz, Marius 16.11.): "Neu starten" gibt es fuer Spieler nicht mehr; Abschlussbericht und Bestwert
-			FString Wertung;
+			FTDZwei Wertung;
 			if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
 			{
 				Wertung = Einsatz->WerteEinsatzAus(false, Welle, 0.f);
 			}
-			const FString Von = mWellenGesamt > 0 ? TDF(TEXT(" von %d"), TEXT(" of %d"), mWellenGesamt) : FString();
-			StoppeLauf(TDF(TEXT("NIEDERLAGE: Der Abwehrkern ist in Welle %d%s gefallen. %s Im Kern-Menü (E am Kern): Welle wiederholen oder Einsatz beenden."),
-				TEXT("DEFEAT: The Defense Core fell in wave %d%s. %s In the Core menu (E at the Core): retry the wave or end the operation."), mWelle, *Von, *Wertung));
+			// 27.11. (Befund F, Testfenster 5: der englische Mitspieler las "NIEDERLAGE: ..." auf Deutsch): der Text entsteht je Sprache
+			auto Von = [this]() -> FString { return mWellenGesamt > 0 ? TDF(TEXT(" von %d"), TEXT(" of %d"), mWellenGesamt) : FString(); };
+			StoppeLauf(TD_ZWEI(TDF(TEXT("NIEDERLAGE: Der Abwehrkern ist in Welle %d%s gefallen. %s Im Kern-Menü (E am Kern): Welle wiederholen oder Einsatz beenden."),
+				TEXT("DEFEAT: The Defense Core fell in wave %d%s. %s In the Core menu (E at the Core): retry the wave or end the operation."), mWelle, *Von(), *Wertung.Jetzt())));
 		}
 		Kern->mLaufEnde = 2;
 		Kern->mLaufEndWelle = Welle;
@@ -3400,7 +3406,7 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 	}
 	if (!mKern.IsValid())
 	{
-		StoppeLauf(TDT(TEXT("Kern-Verteidigung beendet: der Abwehrkern wurde abgebaut."), TEXT("Core defense ended: the Defense Core was dismantled.")));
+		StoppeLauf(TD_ZWEI(TDT(TEXT("Kern-Verteidigung beendet: der Abwehrkern wurde abgebaut."), TEXT("Core defense ended: the Defense Core was dismantled."))));
 		return;
 	}
 	// 0.13 N1: nach einem Bau-Ereignis die Sperrflaechen nachziehen (auch in der Welle: Endlos und Bohrung erlauben Bauen)
@@ -3787,7 +3793,7 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 		BohrWelleBeendet(Anteil);
 		if (mWelle >= mBohrEndWelle)
 		{
-			BohrungEnde(true, TDF(TEXT("BOHRUNG GESCHAFFT (%s, Kern %.0f %%)"), TEXT("DRILLING COMPLETE (%s, Core %.0f %%)"), *BohrStufenName(mBohrStufe), Anteil));
+			BohrungEnde(true, TD_ZWEI(TDF(TEXT("BOHRUNG GESCHAFFT (%s, Kern %.0f %%)"), TEXT("DRILLING COMPLETE (%s, Core %.0f %%)"), *BohrStufenName(mBohrStufe), Anteil)));
 			return;
 		}
 	}
@@ -3808,13 +3814,13 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 		}
 		MarkiereFronten();
 		// 0.11 (Gegencheck Einsatz, Marius 16.11.): Abschlussbericht und Bestwert je Kernplatz und Stufe
-		FString Wertung;
+		FTDZwei Wertung;
 		if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
 		{
 			Wertung = Einsatz->WerteEinsatzAus(true, mWelle, Anteil);
 		}
 		Ansage(TD_ZWEI(TDF(TEXT("SIEG! Alle %d Wellen abgewehrt, Kern bei %.0f %%. %s Im Kern-Menü: Einsatz beenden."),
-			TEXT("VICTORY! All %d waves repelled, Core at %.0f %%. %s In the Core menu: end the operation."), mWellenGesamt, Anteil, *Wertung)));
+			TEXT("VICTORY! All %d waves repelled, Core at %.0f %%. %s In the Core menu: end the operation."), mWellenGesamt, Anteil, *Wertung.Jetzt())));
 		return;
 	}
 	mLauf = ETDLauf::Aufbau;

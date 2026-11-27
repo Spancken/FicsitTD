@@ -107,6 +107,18 @@
       "text": "Host: Abschlussfenster nach dem Fall des Kerns"
     },
     {
+      "pruefe": "Chat",
+      "enthaelt": "NIEDERLAGE: Der Abwehrkern",
+      "nicht": "DEFEAT: The Defense Core",
+      "text": "Host: Niederlagen-Zeile im Chat auf Deutsch (Befund F, 27.11.)"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "Gegner abgewehrt",
+      "nicht": "enemies repelled",
+      "text": "Host: Zeile des Abschlussberichts auf Deutsch"
+    },
+    {
       "foto": "KoopE6_11_Host_Abschluss_echt"
     },
     {

@@ -268,6 +268,8 @@ public:
 	/** Test: im Aufbau zur Welle N springen (naechste Welle ist dann N); Fronten-Marker und Ansagen wie nach Welle N-1 */
 	bool SpringeZuWelle(int32 N);
 	void StoppeLauf(const FString& Grund);
+	/** 27.11. (Befund F): der Grund geht als Chatzeile an alle - in beiden Sprachen, jeder Rechner zeigt seine */
+	void StoppeLauf(const struct FTDZwei& Grund);
 	void KernGefallen(ATDDefenseCore* Kern);
 	/** Nach dem Laden: Durchgang aus dem Kern-Speicherstand fortsetzen (laufende Welle wird wiederholt) */
 	void SetzeLaufFort(ATDDefenseCore* Kern);
@@ -728,7 +730,7 @@ private:
 	float mBohrReinheit = 1.f;
 	int32 mBohrErz = 0;
 	void BohrWelleBeendet(float KernAnteil);
-	void BohrungEnde(bool bErfolg, const FString& Grund);
+	void BohrungEnde(bool bErfolg, const struct FTDZwei& Grund);
 	TArray<FTDFront> mFronten;
 	TWeakObjectPtr<ATDDefenseCore> mFrontenKern;
 	int32 mFrontenStufe = -1;

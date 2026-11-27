@@ -305,13 +305,13 @@ void UTDWaveSubsystem::BohrWelleBeendet(float KernAnteil)
 	Ansage(TD_ZWEI(TDF(TEXT("Bohrung: Welle %d abgewehrt - %s."), TEXT("Drilling: wave %d repelled - %s."), mWelle, *Text)));
 }
 
-void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FString& Grund)
+void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund)
 {
 	ATDDefenseCore* Kern = mKern.Get();
 	const int32 Stufe = mBohrStufe;
 	const FTDBohrStufe& B = TDBohrStufen[Stufe];
 	mBohrung = false;
-	TArray<FString> Teile;
+	TArray<FTDZwei> Teile;   // 27.11. (Befund F): die Schlusszeile geht in beiden Sprachen an alle
 	Teile.Add(Grund);
 	if (bErfolg && Kern && mBohrKnoten.IsValid())
 	{
@@ -325,22 +325,30 @@ void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FString& Grund)
 			{
 				Einsatz->GibOffeneFP();
 			}
-			Teile.Add(TDF(TEXT("Erstlohn: %d Festplatten"), TEXT("First-time reward: %d Hard Drives"), FP));
+			Teile.Add(TD_ZWEI(TDF(TEXT("Erstlohn: %d Festplatten"), TEXT("First-time reward: %d Hard Drives"), FP)));
 			const int32 TP = BohrWert(Stufe, TEXT("Talentpunkte"), B.Talentpunkte);
 			if (TP > 0)
 			{
 				Kern->mPionierBonusPunkte += TP;
-				Teile.Add(TDF(TEXT("+%d Talentpunkt (Reiter Pionier)"), TEXT("+%d Talent Point (Pioneer tab)"), TP));
+				Teile.Add(TD_ZWEI(TDF(TEXT("+%d Talentpunkt (Reiter Pionier)"), TEXT("+%d Talent Point (Pioneer tab)"), TP)));
 			}
 			UE_LOG(LogFicsitTD, Log, TEXT("Bohrung: Erstlohn %s - %d Festplatten, %d Talentpunkte"), *Key, FP, TP);
 		}
 		const int32 XP = BohrWert(Stufe, TEXT("XP"), B.XP);
 		Kern->mPionierXP += XP;
-		Teile.Add(TDF(TEXT("+%d Pionier-XP"), TEXT("+%d Pioneer XP"), XP));
+		Teile.Add(TD_ZWEI(TDF(TEXT("+%d Pionier-XP"), TEXT("+%d Pioneer XP"), XP)));
 	}
-	Teile.Add(TDF(TEXT("Ertrag %d %s"), TEXT("yield %d %s"), mBohrErz, *mBohrRohstoff));
+	Teile.Add(TD_ZWEI(TDF(TEXT("Ertrag %d %s"), TEXT("yield %d %s"), mBohrErz, *mBohrRohstoff)));
 	UE_LOG(LogFicsitTD, Log, TEXT("Bohrung beendet (%s, %s): %d Erz"), B.Key, bErfolg ? TEXT("Erfolg") : TEXT("ohne Erfolg"), mBohrErz);
-	StoppeLauf(FString::Join(Teile, TEXT(". ")) + TEXT("."));
+	FTDZwei Schluss;
+	for (const FTDZwei& T : Teile)
+	{
+		Schluss.De += T.De + TEXT(". ");
+		Schluss.En += T.En + TEXT(". ");
+	}
+	Schluss.De.TrimEndInline();
+	Schluss.En.TrimEndInline();
+	StoppeLauf(Schluss);
 	if (Kern)
 	{
 		// der Bohrer geht nie verloren: Lauf zu Ende, Kern voll, kein Ende-Menue
@@ -357,6 +365,6 @@ FString UTDWaveSubsystem::BrecheBohrungAb()
 	{
 		return TDT(TEXT("Es läuft keine Bohrung."), TEXT("No drilling is running."));
 	}
-	BohrungEnde(false, TDT(TEXT("Bohrung abgebrochen - ohne Strafe"), TEXT("Drilling aborted - no penalty")));
+	BohrungEnde(false, TD_ZWEI(TDT(TEXT("Bohrung abgebrochen - ohne Strafe"), TEXT("Drilling aborted - no penalty"))));
 	return TDT(TEXT("Bohrung abgebrochen. Der Bohrer ist wieder voll."), TEXT("Drilling aborted. The drill is fully repaired."));
 }

@@ -2599,7 +2599,7 @@ void UTDEinsatzSubsystem::Beende()
 	if (UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>())
 	{
 		Waves->SetManuell(false);
-		Waves->StoppeLauf(TDT(TEXT("Einsatz beendet."), TEXT("Operation ended.")));
+		Waves->StoppeLauf(TD_ZWEI(TDT(TEXT("Einsatz beendet."), TEXT("Operation ended."))));
 		Waves->SetEndlos(false);
 	}
 	AktualisiereToDo();
@@ -2956,9 +2956,9 @@ int32 UTDEinsatzSubsystem::EndlosBestwert(const UObject* Kontext, const FString&
 	return Hier > 0 ? Hier : Profil->Bestwert(TEXT("Endlos"), UTDProfil::AlleOrte(), Stufe, TDWertungSpieler(Kontext));
 }
 
-FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
+FTDZwei UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 {
-	TD_NUR_SERVER(FString())
+	TD_NUR_SERVER(FTDZwei())
 	// 0.14 (E6): jedes Ende geht an alle Rechner (Abschlussfenster, eigenes Profil der Mitspieler) - auch ohne Wertung
 	mLetzteAntwort = FTDProfilAntwort();
 	bool bGewertetE6 = false;
@@ -2974,7 +2974,7 @@ FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 	if ((KernW && KernW->mLaufEingriffe > 0) || (SpielW && TDKreativModusAn(SpielW)))
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Endlos: Lauf beendet, %d Wellen, ohne Wertung (Eingriffe oder erweiterte Spieleinstellungen)"), ErreichteWelle);
-		return TDF(TEXT("%d Wellen geschafft - ohne Wertung (Eingriffe oder erweiterte Spieleinstellungen)."), TEXT("%d waves done - not ranked (interventions or advanced game settings)."), ErreichteWelle);
+		return TD_ZWEI(TDF(TEXT("%d Wellen geschafft - ohne Wertung (Eingriffe oder erweiterte Spieleinstellungen)."), TEXT("%d waves done - not ranked (interventions or advanced game settings)."), ErreichteWelle));
 	}
 	// 0.14 (Marius 25.11.): Bestwert je Kernplatz und Stufe (bis 0.13 im Code nur je Stufe, entschieden war am 15.11. "je Startgebiet")
 	FTDProfilEreignis E;
@@ -2994,14 +2994,14 @@ FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 		A.bNeuerBestwert ? TEXT(", neuer Bestwert") : TEXT(""), A.AlleOrte);
 	if (A.bNeuerBestwert && A.Vorher > 0)
 	{
-		return TDF(TEXT("%d Wellen geschafft - NEUER BESTWERT an diesem Kernplatz (vorher %d)!"), TEXT("%d waves done - NEW BEST at this core site (before %d)!"), ErreichteWelle, A.Vorher);
+		return TD_ZWEI(TDF(TEXT("%d Wellen geschafft - NEUER BESTWERT an diesem Kernplatz (vorher %d)!"), TEXT("%d waves done - NEW BEST at this core site (before %d)!"), ErreichteWelle, A.Vorher));
 	}
 	if (A.bNeuerBestwert && A.AlleOrte > 0)
 	{
-		return TDF(TEXT("%d Wellen geschafft - erster Bestwert an diesem Kernplatz (bisher an allen Orten: %d)."), TEXT("%d waves done - first best at this core site (so far at all sites: %d)."), ErreichteWelle, A.AlleOrte);
+		return TD_ZWEI(TDF(TEXT("%d Wellen geschafft - erster Bestwert an diesem Kernplatz (bisher an allen Orten: %d)."), TEXT("%d waves done - first best at this core site (so far at all sites: %d)."), ErreichteWelle, A.AlleOrte));
 	}
-	return A.bNeuerBestwert ? TDF(TEXT("%d Wellen geschafft - erster Bestwert an diesem Kernplatz."), TEXT("%d waves done - first best at this core site."), ErreichteWelle)
-		: TDF(TEXT("%d Wellen geschafft, Bestwert an diesem Kernplatz %d."), TEXT("%d waves done, best at this core site %d."), ErreichteWelle, A.Vorher);
+	return TD_ZWEI(A.bNeuerBestwert ? TDF(TEXT("%d Wellen geschafft - erster Bestwert an diesem Kernplatz."), TEXT("%d waves done - first best at this core site."), ErreichteWelle)
+		: TDF(TEXT("%d Wellen geschafft, Bestwert an diesem Kernplatz %d."), TEXT("%d waves done, best at this core site %d."), ErreichteWelle, A.Vorher));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -3125,6 +3125,27 @@ TArray<FString> UTDEinsatzSubsystem::PhasenBericht(int32 Von, int32 Bis) const
 	return Zeilen;
 }
 
+TArray<FTDZwei> UTDEinsatzSubsystem::PhasenBerichtZwei(int32 Von, int32 Bis) const
+{
+	// 27.11. (Befund F, Testfenster 5: der englische Mitspieler las Phasen- und Abschlussbericht auf Deutsch): PhasenBericht liest
+	// nur, deshalb je Sprache einmal bauen. Gleiche Daten, gleiche Zeilenzahl.
+	TArray<FString> De, En;
+	{
+		TDSprache::FErzwinge Sprache(0);
+		De = PhasenBericht(Von, Bis);
+	}
+	{
+		TDSprache::FErzwinge Sprache(1);
+		En = PhasenBericht(Von, Bis);
+	}
+	TArray<FTDZwei> Zeilen;
+	for (int32 i = 0; i < De.Num(); ++i)
+	{
+		Zeilen.Add(FTDZwei(De[i], En.IsValidIndex(i) ? En[i] : De[i]));
+	}
+	return Zeilen;
+}
+
 void UTDEinsatzSubsystem::Phasenabschluss(int32 Welle)
 {
 	TD_NUR_SERVER()
@@ -3134,31 +3155,31 @@ void UTDEinsatzSubsystem::Phasenabschluss(int32 Welle)
 	}
 	const int32 Phase = Welle / 10;
 	Melde(TD_ZWEI(TDF(TEXT("PHASE %d ABGESCHLOSSEN"), TEXT("PHASE %d COMPLETE"), Phase)));
-	for (const FString& Z : PhasenBericht(Welle - 9, Welle))
+	for (const FTDZwei& Z : PhasenBerichtZwei(Welle - 9, Welle))
 	{
 		Melde(Z);
-		UE_LOG(LogFicsitTD, Log, TEXT("Phasenabschluss %d: %s"), Phase, *Z);
+		UE_LOG(LogFicsitTD, Log, TEXT("Phasenabschluss %d: %s"), Phase, *Z.Hier());
 	}
 	BieteEndlosBonusAn(Welle);
 }
 
-FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float KernAnteil)
+FTDZwei UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float KernAnteil)
 {
-	TD_NUR_SERVER(FString())
+	TD_NUR_SERVER(FTDZwei())
 	ATDDefenseCore* Kern = mKern.Get();
 	const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 	if (!Kern || !Waves)
 	{
-		return FString();
+		return FTDZwei();
 	}
 	const int32 Stufe = FMath::Clamp(Waves->GetLaufStufe(), 0, 3);
 	const FString Platz = Kern->mLaufPlatz.IsEmpty() ? FString(TEXT("Platz")) : Kern->mLaufPlatz;
 	// Abschlussbericht: der ganze Lauf aus der Wellenstatistik
 	Melde(TD_ZWEI(bSieg ? TDT(TEXT("ABSCHLUSSBERICHT – Sieg"), TEXT("FINAL REPORT – Victory")) : TDT(TEXT("ABSCHLUSSBERICHT – Niederlage"), TEXT("FINAL REPORT – Defeat"))));
-	for (const FString& Z : PhasenBericht(1, Welle))
+	for (const FTDZwei& Z : PhasenBerichtZwei(1, Welle))
 	{
 		Melde(Z);
-		UE_LOG(LogFicsitTD, Log, TEXT("Abschlussbericht: %s"), *Z);
+		UE_LOG(LogFicsitTD, Log, TEXT("Abschlussbericht: %s"), *Z.Hier());
 	}
 	const int32 Erreicht = bSieg ? Welle : FMath::Max(0, Welle - 1);
 	const int32 Wertung = Erreicht * 1000 + (bSieg ? FMath::Clamp(FMath::RoundToInt(KernAnteil), 1, 100) : 0);
@@ -3173,13 +3194,13 @@ FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 		if (TDKreativModusAn(Spiel))
 		{
 			UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Lauf %s Stufe %d ohne Wertung (erweiterte Spieleinstellungen)"), *Platz, Stufe);
-			return TDT(TEXT("Ohne Wertung: erweiterte Spieleinstellungen sind an."), TEXT("Not ranked: advanced game settings are on."));
+			return TD_ZWEI(TDT(TEXT("Ohne Wertung: erweiterte Spieleinstellungen sind an."), TEXT("Not ranked: advanced game settings are on.")));
 		}
 	}
 	if (Kern->mLaufEingriffe > 0)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Lauf %s Stufe %d ohne Wertung (%d Eingriffe)"), *Platz, Stufe, Kern->mLaufEingriffe);
-		return TDF(TEXT("Ohne Wertung: %d Eingriffe in diesem Lauf."), TEXT("Not ranked: %d interventions in this run."), Kern->mLaufEingriffe);
+		return TD_ZWEI(TDF(TEXT("Ohne Wertung: %d Eingriffe in diesem Lauf."), TEXT("Not ranked: %d interventions in this run."), Kern->mLaufEingriffe));
 	}
 	// 0.14 (E2): ins Profil melden statt in Saved/FicsitTD/Bestwerte.json zu schreiben
 	FTDProfilEreignis E;
@@ -3207,8 +3228,8 @@ FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Lauf %s Stufe %d gewertet %d (vorher %d%s)"), *Platz, Stufe, Wertung, Alt, bNeu ? TEXT(", neuer Bestwert") : TEXT(""));
 	if (bNeu && Alt > 0)
 	{
-		return TDF(TEXT("NEUER BESTWERT an diesem Kernplatz: %s (vorher %s)."), TEXT("NEW BEST at this core site: %s (before %s)."), *Text(Wertung), *Text(Alt));
+		return TD_ZWEI(TDF(TEXT("NEUER BESTWERT an diesem Kernplatz: %s (vorher %s)."), TEXT("NEW BEST at this core site: %s (before %s)."), *Text(Wertung), *Text(Alt)));
 	}
-	return bNeu ? TDF(TEXT("Erster Bestwert an diesem Kernplatz: %s."), TEXT("First best at this core site: %s."), *Text(Wertung))
-		: TDF(TEXT("Bestwert an diesem Kernplatz: %s."), TEXT("Best at this core site: %s."), *Text(Alt));
+	return TD_ZWEI(bNeu ? TDF(TEXT("Erster Bestwert an diesem Kernplatz: %s."), TEXT("First best at this core site: %s."), *Text(Wertung))
+		: TDF(TEXT("Bestwert an diesem Kernplatz: %s."), TEXT("Best at this core site: %s."), *Text(Alt)));
 }

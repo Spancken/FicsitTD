@@ -96,6 +96,24 @@
       "text": "Mitspieler: Abschlussfenster nach dem Fall des Kerns"
     },
     {
+      "pruefe": "Chat",
+      "enthaelt": "DEFEAT: The Defense Core fell",
+      "nicht": "NIEDERLAGE: Der Abwehrkern",
+      "text": "Mitspieler: Niederlagen-Zeile im Chat auf Englisch (Befund F, 27.11.)"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "Not ranked",
+      "nicht": "Ohne Wertung",
+      "text": "Mitspieler: Wertungssatz in der Niederlagen-Zeile auf Englisch"
+    },
+    {
+      "pruefe": "Chat",
+      "enthaelt": "enemies repelled",
+      "nicht": "Gegner abgewehrt",
+      "text": "Mitspieler: Zeile des Abschlussberichts auf Englisch"
+    },
+    {
       "foto": "KoopE6_21_Client_Abschluss_echt_en"
     },
     {

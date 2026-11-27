@@ -297,7 +297,7 @@ public:
 	/** Beschriftung der drei Bonus-Knoepfe */
 	static FString EndlosBonusName(int32 Nr);
 	/** Ende eines Endlos-Laufs: Bestwert je Kernplatz und Stufe ins Profil melden (UTDProfil, 0.14); Rueckgabe: Satz fuer die Ansage */
-	FString WerteEndlosAus(int32 ErreichteWelle, int32 Stufe);
+	struct FTDZwei WerteEndlosAus(int32 ErreichteWelle, int32 Stufe);
 	/** 0.14 (Marius 25.11.): Bestwert (erreichte Welle) je Kernplatz und Stufe; gibt es an diesem Platz keinen, der Wert "alle Orte"
 	 *  aus der Zeit vor 0.14. 0 = noch keiner */
 	static int32 EndlosBestwert(const UObject* Kontext, const FString& Platz, int32 Stufe);
@@ -305,9 +305,11 @@ public:
 	void Phasenabschluss(int32 Welle);
 	/** Kurzbericht der Wellen Von..Bis aus der Wellenstatistik am Kern (Kern-Tief, Coupons, Festplatten, Schaden je Turmart) */
 	TArray<FString> PhasenBericht(int32 Von, int32 Bis) const;
+	/** 27.11. (Befund F): derselbe Bericht in beiden Sprachen, fuer die Chatzeilen an alle */
+	TArray<struct FTDZwei> PhasenBerichtZwei(int32 Von, int32 Bis) const;
 	/** Sieg oder Niederlage im Einsatz: Abschlussbericht und Bestwert je Kernplatz und Stufe ins Profil (UTDProfil, 0.14).
 	 *  Wertung = Welle * 1000 + Kern-Rest in Prozent; ein Lauf mit Eingriffen zaehlt nicht. Rueckgabe: Satz fuer die Ansage */
-	FString WerteEinsatzAus(bool bSieg, int32 Welle, float KernAnteil);
+	struct FTDZwei WerteEinsatzAus(bool bSieg, int32 Welle, float KernAnteil);
 	// --- 0.14 (E6): Bestwert als Ziel, Lauf-Ende an alle Rechner ---
 	/** "Bestwert hier: Welle N" aus dem Profil DIESES Rechners fuer den laufenden Einsatz oder Endlos-Lauf (leer ohne Bestwert) */
 	FString BestwertHierText() const;
