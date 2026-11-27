@@ -1,0 +1,16 @@
+{
+  "Name": "Fenster-6",
+  "_Hinweis": "27.11.2026 nachmittags: Abschlussfenster der Bohrung und Bohr-Erfolge im Profil (Abschluss, Laufbahn, Bohrung), Hoechstzahl der Klippensperren je Kern (Bohrung-Zwei-Plaetze), Messung Fels-S8 (sechsmal Fels-S8-Netz).",
+  "Plaene": [
+    "Abschluss",
+    "Laufbahn",
+    "Bohrung",
+    "Bohrung-Zwei-Plaetze",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz"
+  ]
+}

@@ -581,3 +581,39 @@ void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FStri
 	D.FreiJetzt = Profil && bGewertet ? Profil->HoechsteFreieStufe() : A.FreiVorher;
 	UTDAbschlussFenster::Zeige(this, D);
 }
+
+void ATDZustand::Multi_BohrEnde_Implementation(const FString& Rohstoff, int32 Stufe, bool bErfolg, int32 Welle, int32 WellenGesamt, int32 KernProzent, int32 Erz, int32 Festplatten, int32 Talentpunkte, int32 XP, int32 Spieler)
+{
+	FTDLaufEndeDaten D;
+	D.Modus = TEXT("Bohrung");
+	D.Platz = Rohstoff;
+	D.Stufe = FMath::Clamp(Stufe, 0, 2);
+	D.Spieler = FMath::Max(1, Spieler);
+	D.Welle = Welle;
+	D.WellenGesamt = WellenGesamt;
+	D.KernProzent = KernProzent;
+	D.bSieg = bErfolg;
+	D.bGewertet = bErfolg;
+	D.Erz = Erz;
+	D.Festplatten = Festplatten;
+	D.Talentpunkte = Talentpunkte;
+	D.XP = XP;
+	// Marius 27.11.: das Profil merkt sich, welche Rohstoffe und Stufen je in irgendeinem Spielstand geschafft wurden. Der Lohn
+	// bleibt je Spielstand (am Kern). Jeder Rechner schreibt sein eigenes Profil, auch der Host erst hier.
+	if (bErfolg && !Rohstoff.IsEmpty())
+	{
+		if (UTDProfil* Profil = UTDProfil::Get(this))
+		{
+			FTDProfilEreignis E;
+			E.Modus = TEXT("Bohrung");
+			E.Platz = Rohstoff;
+			E.Stufe = D.Stufe;
+			E.Spieler = 1;
+			E.Wert = 1;
+			E.bSieg = true;
+			const FTDProfilAntwort A = Profil->Melde(E);
+			D.bNeuerBestwert = A.bNeuerBestwert;
+		}
+	}
+	UTDAbschlussFenster::Zeige(this, D);
+}

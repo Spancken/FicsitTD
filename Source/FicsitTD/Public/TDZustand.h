@@ -292,6 +292,10 @@ public:
 	 *  und zeigt sein Abschlussfenster. Welle = geschaffte Wellen, KernProzent nur bei Sieg. */
 	UFUNCTION(NetMulticast, Reliable)
 	void Multi_LaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler, int32 Welle, int32 WellenGesamt, int32 KernProzent, bool bSieg, bool bGewertet);
+	/** 27.11. (Marius): Ende einer Bohrung (geschafft oder gescheitert, nicht nach einem Abbruch) an alle Rechner. Jeder Rechner
+	 *  zeigt sein Abschlussfenster und merkt sich einen Erfolg in seinem eigenen Profil. Rohstoff = Klassenpfad. */
+	UFUNCTION(NetMulticast, Reliable)
+	void Multi_BohrEnde(const FString& Rohstoff, int32 Stufe, bool bErfolg, int32 Welle, int32 WellenGesamt, int32 KernProzent, int32 Erz, int32 Festplatten, int32 Talentpunkte, int32 XP, int32 Spieler);
 	/** Bereit-Abfrage (Marius 25.11.): so viele Spieler haben sich fuer die naechste Welle bereit gemeldet */
 	UPROPERTY(Replicated)
 	int32 mBereitZahl = 0;

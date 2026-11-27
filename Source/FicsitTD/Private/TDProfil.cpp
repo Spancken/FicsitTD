@@ -310,7 +310,9 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: unbekannte Ereignisart %s - nicht verarbeitet"), *E.Art);
 		return Antwort;
 	}
-	if (E.Modus != TEXT("Einsatz") && E.Modus != TEXT("Endlos"))
+	// 27.11. (Marius): "Bohrung" = eine geschaffte Bohrung; Platz ist der Rohstoff (Klassenpfad), Stufe 0 Leicht bis 2 Schwer, Wert 1.
+	// Die Zahl der Erfolge steht in "Laeufe" und "Siege". Fuer die Stufen-Sperre zaehlen nur Einsatz-Siege (HatSieg).
+	if (E.Modus != TEXT("Einsatz") && E.Modus != TEXT("Endlos") && E.Modus != TEXT("Bohrung"))
 	{
 		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: LaufEnde mit unbekanntem Modus %s - nicht verarbeitet"), *E.Modus);
 		return Antwort;

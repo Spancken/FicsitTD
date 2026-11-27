@@ -1302,6 +1302,11 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		D.SiegKernVorher = LiesZahl(TEXT("siegKernVorher"), 0);
 		D.FreiVorher = LiesZahl(TEXT("freiVorher"), 1);
 		D.FreiJetzt = LiesZahl(TEXT("freiJetzt"), D.FreiVorher);
+		// 27.11.: Modus "Bohrung" - "platz" ist der Rohstoff (Klassenpfad), dazu der Lohn
+		D.Erz = LiesZahl(TEXT("erz"), 0);
+		D.Festplatten = LiesZahl(TEXT("festplatten"), 0);
+		D.Talentpunkte = LiesZahl(TEXT("talentpunkte"), 0);
+		D.XP = LiesZahl(TEXT("xp"), 0);
 		UTDAbschlussFenster::Zeige(World, D);
 		const TArray<FString> Neu = UTDAbschlussFenster::NeueMedaillen(D);
 		bool bOk = true;

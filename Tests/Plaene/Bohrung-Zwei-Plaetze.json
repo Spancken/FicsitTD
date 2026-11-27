@@ -1,0 +1,138 @@
+{
+  "Name": "Bohrung-Zwei-Plaetze",
+  "_Hinweis": "27.11.2026 (Schritt 2 zu Befund C): zwei Bohrungen an zwei Knoten in einer Sitzung. Die Hoechstzahl der Klippensperren gilt je Kern - am zweiten Platz darf keine Haengestelle wegen der Hoechstzahl offen bleiben. Am zweiten Platz (reiner Kalkstein, Hang) stehen keine Tuerme: die Bohrung darf dort scheitern, geprueft werden nur Klippen und Sicherheitsnetze. Aussagekraeftig nur, wenn am zweiten Platz Klippen im Weg stehen (Zeile 'Zaehler je Kern').",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 3
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 30,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "befehl": "td bohrung platz -61337 228043"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bohrung: Testkern gesetzt",
+      "min": 1,
+      "text": "erster Testkern (Kalkstein unrein)"
+    },
+    {
+      "warte": 20
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 50
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 4,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td bohrung leicht"
+    },
+    {
+      "zeitraffer": 6
+    },
+    {
+      "warteBis": "BohrungVorbei",
+      "max": 700
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bohrung beendet (Leicht, Erfolg)",
+      "min": 1,
+      "text": "erste Bohrung geschafft"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "als Sperrflaeche ins Netz genommen",
+      "min": 1,
+      "text": "am ersten Platz wurden Klippen gesperrt"
+    },
+    {
+      "befehl": "td bohrung abriss"
+    },
+    {
+      "befehl": "td bohrung platz -78889 204746",
+      "_Hinweis": "reiner Kalkstein am Hang (T1-1), rund 290 m vom ersten Platz"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bohrung: Testkern gesetzt",
+      "min": 2,
+      "text": "zweiter Testkern an einem anderen Knoten"
+    },
+    {
+      "warte": 20
+    },
+    {
+      "befehl": "td bohrung info"
+    },
+    {
+      "befehl": "td bohrung leicht"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bohrung gestartet: Leicht",
+      "min": 2,
+      "text": "zweite Bohrung gestartet"
+    },
+    {
+      "zeitraffer": 6
+    },
+    {
+      "warteBis": "BohrungVorbei",
+      "max": 700
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Klippensperre: Zaehler je Kern",
+      "min": 0,
+      "text": "Zaehler je Kern umgestellt (nur wenn am zweiten Platz gesperrt wurde - die Zahl zeigt es)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "nicht gesperrt - Hoechstzahl",
+      "min": 0,
+      "max": 0,
+      "text": "keine Sperre an der Hoechstzahl gescheitert"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Haengestellen an Klippen bleiben offen",
+      "min": 0,
+      "max": 0,
+      "text": "keine Haengestelle bleibt wegen der Hoechstzahl offen"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgeloest"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

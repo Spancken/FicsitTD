@@ -2260,6 +2260,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	const TArray<FVector> Weg = VorWeg ? *VorWeg : UTDGegnerHirn::BerechneWeg(World, FrontOrt, mKern.Get());
 	int32 Gespawnt = 0;
 	int32 ProbeAbgelehnt = 0, AnDerFront = 0, FrontNichtAufNetz = 0, KlassenNetzTreffer = 0, KlassenNetzOhne = 0;
+	// 27.11. (Release-Lauf 16:32, Plan Bohrung: ein Hog erschien 35 m neben dem Frontstart, 0,2 m vor CliffPillar_01, und kam nie vom
+	// Fleck - das Spawnfeld ist 40 m breit, Frontwahl und Klippenprobe pruefen nur den Startpunkt und den Weg): ein Spawnpunkt braucht
+	// Freiraum, keine Klippenwand im Umkreis Wellen.SpawnFreiRadius (m, 0 = aus). Verworfene Punkte zaehlen in der Spawnprobe-Zeile.
+	const float SpawnFrei = TDBalance::Wert(TEXT("Wellen.SpawnFreiRadius"), 3.f) * 100.f;
+	int32 KlippeAbgelehnt = 0;
 	int32 NachSpawnGeprueft = 0, NachSpawnUmgesetzt = 0, NachSpawnOhne = 0;
 	const ANavigationData* GenutztesNetz = nullptr;
 	for (int32 i = 0; i < Anzahl; ++i)
@@ -2293,6 +2298,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			bTrocken = Nav->GetRandomReachablePointInRadius(Mittelpunkt, Versuch < 6 ? 1000.f : 1500.f, NavOrt, NavDaten, Filter)
 				&& FMath::Abs(NavOrt.Location.Z - FrontOrt.Z) <= TDBalance::Wert(TEXT("Wellen.SpawnHoehe"), 4.f) * 100.f
 				&& !PunktImWasser(World, NavOrt.Location);
+			if (bTrocken && SpawnFrei > 0.f && KlippeNahBei(NavOrt.Location, SpawnFrei))
+			{
+				bTrocken = false;
+				++KlippeAbgelehnt;
+			}
 			// 0.84.3 Ursache der Nachzuegler am Frontstart (Pruefung0842, Hirn-Diagnose: 85 von 479 standen am Start der Front
 			// Suedosten mit "Weg VERSPERRT", Rest wenige Meter): "erreichbar" galt nur vom seitlich versetzten Suchpunkt aus. Lag der
 			// auf einem abgeschnittenen Stueck Netz (Felsabsatz), erschien der Gegner dort und kam nie vom Fleck. Jetzt muss der
@@ -2406,9 +2416,9 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe: %s x%d im Netz der Groesse %s: %d Punkte dort, %d im Standardnetz"), *Klasse->GetName(), Anzahl,
 			*SpawnNetzFuer(FNavigationSystem::GetCurrent<UNavigationSystemV1>(World), Klasse, FrontOrt)->GetName(), KlassenNetzTreffer, KlassenNetzOhne);
 	}
-	if (ProbeAbgelehnt > 0 || AnDerFront > 0 || FrontNichtAufNetz > 0)
+	if (ProbeAbgelehnt > 0 || AnDerFront > 0 || FrontNichtAufNetz > 0 || KlippeAbgelehnt > 0)
 	{
-		UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe: %s x%d, %d Punkte ohne vollen Weg zur Front verworfen, %d an der Front selbst, Front %d-mal nicht auf dem Netz"), *Klasse->GetName(), Anzahl, ProbeAbgelehnt, AnDerFront, FrontNichtAufNetz);
+		UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe: %s x%d, %d Punkte ohne vollen Weg zur Front verworfen, %d an der Front selbst, Front %d-mal nicht auf dem Netz, %d Punkte an einer Klippe verworfen"), *Klasse->GetName(), Anzahl, ProbeAbgelehnt, AnDerFront, FrontNichtAufNetz, KlippeAbgelehnt);
 	}
 	return Gespawnt;
 }
@@ -4286,6 +4296,7 @@ bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
 	{
 		return false;
 	}
+	WaehleKlippenZaehler(Kern);   // 27.11.: Hoechstzahl je Kern
 	if (!Stelle)
 	{
 		mKlippenGeprueft.Add(Klippe);
@@ -4435,6 +4446,33 @@ bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
 	return true;
 }
 
+void UTDWaveSubsystem::WaehleKlippenZaehler(ATDDefenseCore* Kern)
+{
+	if (!Kern || mKlippenKern.Get() == Kern)
+	{
+		return;
+	}
+	const int32 Vorher = mKlippenGesperrt;
+	if (mKlippenKern.IsValid())
+	{
+		mKlippenJeKern.Add(mKlippenKern, mKlippenGesperrt);
+	}
+	for (auto It = mKlippenJeKern.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().IsValid())
+		{
+			It.RemoveCurrent();   // abgerissene Kerne
+		}
+	}
+	mKlippenGesperrt = mKlippenJeKern.FindRef(Kern);
+	mKlippenKern = Kern;
+	if (Vorher > 0 || mKlippenGesperrt > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Klippensperre: Zaehler je Kern - an diesem Kern bisher %d, am vorigen %d (Hoechstzahl %d je Kern)"),
+			mKlippenGesperrt, Vorher, (int32)TDBalance::Wert(TEXT("Gegner.KlippenSperrenMax"), 12.f));
+	}
+}
+
 void UTDWaveSubsystem::PruefeKlippenSperre(TWeakObjectPtr<AActor> Klippe, int32 Versuch)
 {
 	AActor* K = Klippe.Get();
@@ -4544,6 +4582,7 @@ void UTDWaveSubsystem::KlippenNachprobe()
 		return;
 	}
 	++mKlippenNachproben;
+	WaehleKlippenZaehler(mKern.Get());   // vor dem Vergleich: der Zaehler gehoert dem Kern dieses Laufs
 	const int32 Vorher = mKlippenGesperrt;
 	PruefeFrontenVorWelle(mWelle + 1);
 	const int32 Neu = mKlippenGesperrt - Vorher;

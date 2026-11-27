@@ -1,0 +1,58 @@
+{
+  "Name": "Fels-S8-Netz",
+  "_Hinweis": "27.11.2026 (Befund D aus Testfenster 5): Messplan. Neues Spiel in der Felsenwüste (Kernplatz Fels-S8), der Einsatz startet von selbst, sobald das Netz um die Kernplattform verbunden ist. Gemessen wird, wie lange das dauert und was die Messzeile 'Kernplatz Netz-Messung' je Richtung sagt. Im Paket Fels-S8-Messung sechsmal hintereinander. Rot heisst hier: die Plattform war beim ersten Versuch nicht verbunden.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 8,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz: Netz nach",
+      "min": 1,
+      "zeit": 240
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz: Netz nach",
+      "min": 1,
+      "text": "Einsatz gestartet (Zeile nennt die Wartezeit und die Punkte auf dem Netz)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "kein voller Weg aus 100 m zum Kern",
+      "min": 0,
+      "max": 0,
+      "text": "Plattform ohne Neuaufbau des Netzes verbunden"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz Netz-Messung nach",
+      "min": 0,
+      "max": 0,
+      "text": "keine Messzeile (jede Zeile = 2 s ohne vollen Weg)"
+    },
+    {
+      "warte": 12
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "hat nur noch einen Teilweg",
+      "min": 0,
+      "max": 0,
+      "text": "Fronten nach dem Start mit vollem Weg"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

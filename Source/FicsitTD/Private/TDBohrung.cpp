@@ -5,6 +5,7 @@
 // Nichts greift an, was der Spieler nicht eingeschaltet hat.
 #include "TDWaveSubsystem.h"
 #include "TDNetz.h"
+#include "TDZustand.h"
 #include "TDDefenseCore.h"
 #include "TDEinsatz.h"
 #include "TDKernplatz.h"
@@ -305,7 +306,7 @@ void UTDWaveSubsystem::BohrWelleBeendet(float KernAnteil)
 	Ansage(TD_ZWEI(TDF(TEXT("Bohrung: Welle %d abgewehrt - %s."), TEXT("Drilling: wave %d repelled - %s."), mWelle, *Text)));
 }
 
-void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund)
+void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund, bool bAbschluss)
 {
 	ATDDefenseCore* Kern = mKern.Get();
 	const int32 Stufe = mBohrStufe;
@@ -313,6 +314,7 @@ void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund)
 	mBohrung = false;
 	TArray<FTDZwei> Teile;   // 27.11. (Befund F): die Schlusszeile geht in beiden Sprachen an alle
 	Teile.Add(Grund);
+	int32 LohnFP = 0, LohnTP = 0, LohnXP = 0;   // 27.11.: fuer das Abschlussfenster
 	if (bErfolg && Kern && mBohrKnoten.IsValid())
 	{
 		const FString Key = ErfolgKey(mBohrKnoten->GetResourceClass()->GetPathName(), Stufe);
@@ -321,6 +323,7 @@ void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund)
 			Kern->mBohrErfolge.Add(Key);
 			const int32 FP = BohrWert(Stufe, TEXT("Festplatten"), B.Festplatten);
 			Kern->mFPOffen += FMath::Max(0, FP);
+			LohnFP = FMath::Max(0, FP);
 			if (UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>())
 			{
 				Einsatz->GibOffeneFP();
@@ -330,12 +333,14 @@ void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund)
 			if (TP > 0)
 			{
 				Kern->mPionierBonusPunkte += TP;
+				LohnTP = TP;
 				Teile.Add(TD_ZWEI(TDF(TEXT("+%d Talentpunkt (Reiter Pionier)"), TEXT("+%d Talent Point (Pioneer tab)"), TP)));
 			}
 			UE_LOG(LogFicsitTD, Log, TEXT("Bohrung: Erstlohn %s - %d Festplatten, %d Talentpunkte"), *Key, FP, TP);
 		}
 		const int32 XP = BohrWert(Stufe, TEXT("XP"), B.XP);
 		Kern->mPionierXP += XP;
+		LohnXP = XP;
 		Teile.Add(TD_ZWEI(TDF(TEXT("+%d Pionier-XP"), TEXT("+%d Pioneer XP"), XP)));
 	}
 	Teile.Add(TD_ZWEI(TDF(TEXT("Ertrag %d %s"), TEXT("yield %d %s"), mBohrErz, *mBohrRohstoff)));
@@ -348,6 +353,20 @@ void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund)
 	}
 	Schluss.De.TrimEndInline();
 	Schluss.En.TrimEndInline();
+	// 27.11. (Marius: "Ja, immer" - Abschlussfenster nach jeder Bohrung, geschafft oder gescheitert): an alle Rechner, dort auch
+	// der Eintrag ins eigene Profil. Nicht nach einem Abbruch durch den Spieler (wie "Einsatz beenden").
+	if (bAbschluss)
+	{
+		if (ATDZustand* Zustand = ATDZustand::Get(this))
+		{
+			const int32 Von = BohrWert(Stufe, TEXT("VonWelle"), B.VonWelle);
+			const int32 Gesamt = FMath::Max(1, mBohrEndWelle - Von + 1);
+			const int32 Geschafft = bErfolg ? Gesamt : FMath::Clamp(mWelle - Von, 0, Gesamt);
+			const int32 KernProzent = Kern && bErfolg ? FMath::Clamp(FMath::RoundToInt(100.f * Kern->GetTDHealth() / FMath::Max(Kern->GetTDMaxHealth(), 1.f)), 0, 100) : 0;
+			const FString Rohstoff = mBohrKnoten.IsValid() && mBohrKnoten->GetResourceClass() ? mBohrKnoten->GetResourceClass()->GetPathName() : FString();
+			Zustand->Multi_BohrEnde(Rohstoff, Stufe, bErfolg, Geschafft, Gesamt, KernProzent, mBohrErz, LohnFP, LohnTP, LohnXP, FMath::Max(1, TDNetz::SpielerZahl(this)));
+		}
+	}
 	StoppeLauf(Schluss);
 	if (Kern)
 	{
@@ -365,6 +384,6 @@ FString UTDWaveSubsystem::BrecheBohrungAb()
 	{
 		return TDT(TEXT("Es läuft keine Bohrung."), TEXT("No drilling is running."));
 	}
-	BohrungEnde(false, TD_ZWEI(TDT(TEXT("Bohrung abgebrochen - ohne Strafe"), TEXT("Drilling aborted - no penalty"))));
+	BohrungEnde(false, TD_ZWEI(TDT(TEXT("Bohrung abgebrochen - ohne Strafe"), TEXT("Drilling aborted - no penalty"))), false);
 	return TDT(TEXT("Bohrung abgebrochen. Der Bohrer ist wieder voll."), TEXT("Drilling aborted. The drill is fully repaired."));
 }

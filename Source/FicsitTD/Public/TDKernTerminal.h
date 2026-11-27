@@ -759,6 +759,12 @@ struct FICSITTD_API FTDLaufEndeDaten
 	/** hoechste freie Stufe vor und nach dem Lauf (1 Normal, 2 Hart, 3 Albtraum) */
 	int32 FreiVorher = 1;
 	int32 FreiJetzt = 1;
+	/** 27.11. (Marius: Abschlussfenster nach jeder Bohrung): Modus "Bohrung" - Platz ist dann der Rohstoff (Klassenpfad), Stufe 0 Leicht
+	 *  bis 2 Schwer, bSieg = geschafft, bNeuerBestwert = zum ersten Mal im Profil dieses Rechners. Lohn dieser Bohrung: */
+	int32 Erz = 0;
+	int32 Festplatten = 0;
+	int32 Talentpunkte = 0;
+	int32 XP = 0;
 };
 
 /**

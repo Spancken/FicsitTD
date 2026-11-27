@@ -488,7 +488,14 @@ private:
 	int32 mFrontwahlKlippenStand = -1;
 	void PruefeKlippenSperre(TWeakObjectPtr<AActor> Klippe, int32 Versuch);
 	TSet<TWeakObjectPtr<AActor>> mKlippenGeprueft;
+	/** Sperrflaechen am Kern mKlippenKern. 27.11. (Schritt 2 zu Befund C, Testfenster 5: der Zaehler lief ueber die ganze Sitzung und
+	 *  ueber alle Kerne - eine Bohrung an einem Platz mit Klippen verbrauchte 16 bis 20 der 24 Sperrflaechen, der naechste Bohrplatz in
+	 *  derselben Sitzung bekam keine mehr): die Hoechstzahl Gegner.KlippenSperrenMax gilt je Kern. WaehleKlippenZaehler stellt den
+	 *  Zaehler auf den Kern des Laufs um; die Staende der anderen Kerne stehen in mKlippenJeKern. */
 	int32 mKlippenGesperrt = 0;
+	TWeakObjectPtr<ATDDefenseCore> mKlippenKern;
+	TMap<TWeakObjectPtr<ATDDefenseCore>, int32> mKlippenJeKern;
+	void WaehleKlippenZaehler(ATDDefenseCore* Kern);
 	int32 mKlippenZurueck = 0;
 	/** 16.11. (W06: Sperre und Wellenstart im selben Frame): Klippensperren, deren Netzumbau noch nicht bestaetigt ist */
 	int32 mKlippenOffen = 0;
@@ -730,7 +737,8 @@ private:
 	float mBohrReinheit = 1.f;
 	int32 mBohrErz = 0;
 	void BohrWelleBeendet(float KernAnteil);
-	void BohrungEnde(bool bErfolg, const struct FTDZwei& Grund);
+	/** bAbschluss: Abschlussfenster und Profil auf allen Rechnern (27.11., Marius); nicht nach einem Abbruch durch den Spieler */
+	void BohrungEnde(bool bErfolg, const struct FTDZwei& Grund, bool bAbschluss = true);
 	TArray<FTDFront> mFronten;
 	TWeakObjectPtr<ATDDefenseCore> mFrontenKern;
 	int32 mFrontenStufe = -1;

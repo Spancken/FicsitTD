@@ -1748,14 +1748,32 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 	if (Kern && mEinsatzWarten < MaxTakte)
 	{
 		bool bVerbunden = false;
+		// 27.11. (Befund D, Testfenster 5: Fels-S8 nach 60 s nicht verbunden, in 2 von 2 Release-Laeufen; Ursache offen): je Richtung
+		// festhalten, ob der Weg voll ist und wie weit vor dem Kern ein Teilweg endet - Messzeile fuer den Plan Fels-S8-Netz
+		TArray<FString> Mess;
 		for (int32 r = 0; r < 8 && !bVerbunden; ++r)
 		{
 			bool bVoll = false;
-			UTDGegnerHirn::BerechneWeg(GetWorld(), Kern->GetActorLocation() + FRotator(0.f, 45.f * r, 0.f).Vector() * 10000.f, Kern, &bVoll);
+			const TArray<FVector> Weg = UTDGegnerHirn::BerechneWeg(GetWorld(), Kern->GetActorLocation() + FRotator(0.f, 45.f * r, 0.f).Vector() * 10000.f, Kern, &bVoll);
 			bVerbunden = bVoll;
+			Mess.Add(bVoll ? FString::Printf(TEXT("r%d voll"), r)
+				: Weg.Num() >= 2 ? FString::Printf(TEXT("r%d Teilweg %d Punkte, endet %.0f m vor dem Kern (Hoehe %+.1f m)"), r, Weg.Num(), FVector::Dist2D(Weg.Last(), Kern->GetActorLocation()) / 100.f, (Weg.Last().Z - Kern->GetActorLocation().Z) / 100.f)
+				: FString::Printf(TEXT("r%d kein Weg"), r));
 		}
 		if (!bVerbunden)
 		{
+			UNavigationSystemV1* NavMess = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+			// zweite Messrunde (27.11. nachmittags, 2 von 6 Starts ohne Anbindung, Netz ab 38 s ruhig): liegt der Kern selbst auf dem Netz?
+			// Eng = Netz auf der Plattform unter dem Kern, weit = die Projektion, mit der die Frontsuche rechnet (Versatz zeigt, wohin sie faellt)
+			FNavLocation KernEng, KernWeit;
+			const FVector KernOrt = Kern->GetActorLocation();
+			const bool bEng = NavMess && NavMess->ProjectPointToNavigation(KernOrt, KernEng, FVector(150.f, 150.f, 300.f));
+			const bool bWeit = NavMess && NavMess->ProjectPointToNavigation(KernOrt, KernWeit, FVector(1200.f, 1200.f, 1000.f));
+			UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz Netz-Messung nach %d s: %d/16 Punkte auf dem Netz, Umbau %s, %d Auftraege, Kern auf dem Netz %s, weite Projektion %s | %s"), mEinsatzWarten * 2, Auf,
+				NavMess && NavMess->IsNavigationBuildInProgress() ? TEXT("laeuft") : TEXT("ruht"), NavMess ? NavMess->GetNumRemainingBuildTasks() : -1,
+				bEng ? *FString::Printf(TEXT("ja (Hoehe %+.1f m)"), (KernEng.Location.Z - KernOrt.Z) / 100.f) : TEXT("NEIN"),
+				bWeit ? *FString::Printf(TEXT("%.1f m seitlich, Hoehe %+.1f m"), FVector::Dist2D(KernWeit.Location, KernOrt) / 100.f, (KernWeit.Location.Z - KernOrt.Z) / 100.f) : TEXT("keine"),
+				*FString::Join(Mess, TEXT(", ")));
 			// 23.11.: nicht nur einmal - ein Umbau sehr frueh nach dem Bau bindet die Plattform manchmal nicht an (Fels-S8, 3 von 7 Laeufen).
 			// Alle Kernplatz.NetzAuffrischTakt s erneut, bis ein voller Weg da ist.
 			const int32 Takt = FMath::Max(1, FMath::RoundToInt(TDBalance::Wert(TEXT("Kernplatz.NetzAuffrischTakt"), 20.f) / 2.f));

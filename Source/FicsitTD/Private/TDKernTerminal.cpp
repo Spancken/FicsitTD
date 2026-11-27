@@ -5054,8 +5054,39 @@ void UTDKernTerminal::BaueLaufbahn()
 		Zeile(Hinweis(TDT(TEXT("Noch keine Bohrung geschafft. Der Erstlohn je Rohstoff und Stufe gilt für diesen Spielstand."),
 			TEXT("No drilling completed yet. The first reward per resource and level belongs to this save."))), 4.f);
 	}
-	UE_LOG(LogFicsitTD, Log, TEXT("Laufbahn: %d Eintraege im Profil, %d Spielerzahlen im Einsatz, %d Endlos-Bestwerte, %d Bohr-Erfolge, freie Stufe %d%s"),
-		Alle.Num(), Zahlen.Num(), EndlosZahl, BohrZahl, Frei, bNotausgang ? TEXT(" (Notausgang)") : TEXT(""));
+	// 27.11. (Marius): was je in irgendeinem Spielstand geschafft wurde, steht im Profil. Der Erstlohn bleibt je Spielstand.
+	Zeile(NeuerText(FString(), 6, TDUI::Grau), 8.f);
+	Zeile(NeuerText(TDT(TEXT("Bohrung über alle Spielstände"), TEXT("Drilling across all saves")), 17, TDUI::Akzent, true), 4.f);
+	int32 BohrProfil = 0;
+	for (const FTDProfilEintrag& E : Alle)
+	{
+		if (E.Modus != TEXT("Bohrung") || !E.bSieg)
+		{
+			continue;
+		}
+		++BohrProfil;
+		UClass* Rohstoff = LoadClass<UFGItemDescriptor>(nullptr, *E.Platz);
+		const FString Name = Rohstoff ? UFGItemDescriptor::GetItemName(Rohstoff).ToString() : E.Platz;
+		UHorizontalBox* Reihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+		USizeBox* Feld = WidgetTree->ConstructWidget<USizeBox>();
+		Feld->SetWidthOverride(340.f);
+		Feld->AddChild(NeuerText(Name, 14, TDUI::Hell));
+		Reihe->AddChildToHorizontalBox(Feld);
+		Reihe->AddChildToHorizontalBox(TDMedaille(WidgetTree, UTDWaveSubsystem::BohrStufenName(FMath::Clamp(E.Stufe, 0, 2)).ToUpper(), true));
+		if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(NeuerText(TDF(TEXT("%d-mal geschafft"), TEXT("completed %d times"), FMath::Max(1, E.Laeufe)), 12, TDUI::Grau)))
+		{
+			S->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+			S->SetVerticalAlignment(VAlign_Center);
+		}
+		Zeile(Reihe, 4.f);
+	}
+	if (BohrProfil == 0)
+	{
+		Zeile(Hinweis(TDT(TEXT("Noch keine Bohrung im Profil. Hier steht jede geschaffte Bohrung je Rohstoff und Stufe, egal in welchem Spielstand."),
+			TEXT("No drilling in your profile yet. Every completed drilling per resource and level is listed here, whatever the save."))), 4.f);
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("Laufbahn: %d Eintraege im Profil, %d Spielerzahlen im Einsatz, %d Endlos-Bestwerte, %d Bohr-Erfolge, freie Stufe %d%s, %d Bohr-Erfolge im Profil"),
+		Alle.Num(), Zahlen.Num(), EndlosZahl, BohrZahl, Frei, bNotausgang ? TEXT(" (Notausgang)") : TEXT(""), BohrProfil);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -5139,6 +5170,20 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 	{
 		const FTDLaufEndeDaten& D = mDaten;
 		const bool bEinsatz = D.Modus == TEXT("Einsatz");
+		// 27.11. (Marius: Abschlussfenster nach jeder Bohrung): Platz ist dann der Rohstoff, Stufe 0 Leicht bis 2 Schwer
+		const bool bBohrung = D.Modus == TEXT("Bohrung");
+		FString BohrRohstoff, BohrTitel, BohrHinweis;
+		if (bBohrung)
+		{
+			UClass* RohstoffKlasse = D.Platz.IsEmpty() ? nullptr : LoadClass<UFGItemDescriptor>(nullptr, *D.Platz);
+			BohrRohstoff = RohstoffKlasse ? UFGItemDescriptor::GetItemName(RohstoffKlasse).ToString() : TDT(TEXT("Rohstoff"), TEXT("Resource"));
+			BohrTitel = D.bSieg ? TDT(TEXT("BOHRUNG GESCHAFFT"), TEXT("DRILLING COMPLETE")) : TDT(TEXT("BOHRUNG GESCHEITERT"), TEXT("DRILLING FAILED"));
+			BohrHinweis = D.bSieg
+				? TDT(TEXT("Wiederholen geht jederzeit am Bohrer (E am Kern): Erz und Pionier-XP gibt es jedes Mal, den Erstlohn einmal je Rohstoff und Stufe in diesem Spielstand."),
+					TEXT("Repeat any time at the drill (E at the Core): ore and Pioneer XP every time, the first reward once per resource and level in this save."))
+				: TDT(TEXT("Der Ertrag bis hierher bleibt, der Bohrer ist wieder voll. Mehr Türme oder eine leichtere Stufe, dann noch einmal (E am Kern)."),
+					TEXT("The yield so far is yours and the drill is fully repaired. More turrets or an easier level, then try again (E at the Core)."));
+		}
 		UCanvasPanel* Flaeche = WidgetTree->ConstructWidget<UCanvasPanel>();
 		WidgetTree->RootWidget = Flaeche;
 		UBorder* Dunkel = WidgetTree->ConstructWidget<UBorder>();
@@ -5169,12 +5214,12 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 		Kopf->SetPadding(FMargin(20.f, 12.f));
 		UVerticalBox* KopfSpalte = WidgetTree->ConstructWidget<UVerticalBox>();
 		Kopf->AddChild(KopfSpalte);
-		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, D.bSieg ? TDT(TEXT("SIEG – Einsatz geschafft"), TEXT("VICTORY – Operation complete"))
+		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, bBohrung ? BohrTitel : D.bSieg ? TDT(TEXT("SIEG – Einsatz geschafft"), TEXT("VICTORY – Operation complete"))
 			: bEinsatz ? TDT(TEXT("NIEDERLAGE – der Abwehrkern ist gefallen"), TEXT("DEFEAT – the Defense Core has fallen"))
 			: TDT(TEXT("ENDE – der Abwehrkern ist gefallen"), TEXT("THE END – the Defense Core has fallen")), 24, D.bSieg ? TDUI::DunkelText : TDUI::Hell, true));
 		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, FString::Printf(TEXT("%s  ·  %s  ·  %s  ·  %s"),
-			bEinsatz ? *TDT(TEXT("Einsatz"), TEXT("Operation")) : *TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves")),
-			*TDPlatzAnzeige(D.Platz), *StartStufeName(D.Stufe + 1), *TDSpielerAnzeige(D.Spieler)), 14, D.bSieg ? TDUI::DunkelText : TDUI::Grau));
+			bBohrung ? *TDT(TEXT("Bohrung"), TEXT("Drilling")) : bEinsatz ? *TDT(TEXT("Einsatz"), TEXT("Operation")) : *TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves")),
+			bBohrung ? *BohrRohstoff : *TDPlatzAnzeige(D.Platz), bBohrung ? *UTDWaveSubsystem::BohrStufenName(FMath::Clamp(D.Stufe, 0, 2)) : *StartStufeName(D.Stufe + 1), *TDSpielerAnzeige(D.Spieler)), 14, D.bSieg ? TDUI::DunkelText : TDUI::Grau));
 		Spalte->AddChildToVerticalBox(Kopf);
 
 		UVerticalBox* Inhalt = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -5204,6 +5249,31 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 				S->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 			}
 		};
+		if (bBohrung)
+		{
+			Wert(TDT(TEXT("WELLEN"), TEXT("WAVES")), D.bSieg ? TDF(TEXT("%d von %d abgewehrt"), TEXT("%d of %d repelled"), D.Welle, D.WellenGesamt)
+				: TDF(TEXT("gescheitert in Welle %d von %d"), TEXT("failed in wave %d of %d"), FMath::Min(D.Welle + 1, FMath::Max(1, D.WellenGesamt)), D.WellenGesamt), TDUI::Akzent);
+			Wert(TDT(TEXT("BOHRER"), TEXT("DRILL")), D.bSieg ? TDF(TEXT("%d %% übrig"), TEXT("%d %% left"), D.KernProzent)
+				: TDT(TEXT("ausgefallen, repariert sich von selbst"), TEXT("knocked out, repairs itself")), D.bSieg ? TDUI::Akzent : TDUI::Hell);
+			Wert(TDT(TEXT("ERTRAG"), TEXT("YIELD")), FString::Printf(TEXT("%d %s"), D.Erz, *BohrRohstoff), TDUI::Akzent);
+			if (D.bSieg)
+			{
+				FString Lohn = D.Festplatten > 0 ? TDF(TEXT("%d Festplatten"), TEXT("%d Hard Drives"), D.Festplatten) : FString();
+				if (D.Talentpunkte > 0)
+				{
+					Lohn += (Lohn.IsEmpty() ? FString() : FString(TEXT(", "))) + TDF(TEXT("+%d Talentpunkt"), TEXT("+%d Talent Point"), D.Talentpunkte);
+				}
+				Wert(TDT(TEXT("ERSTLOHN"), TEXT("FIRST REWARD")), Lohn.IsEmpty()
+					? TDT(TEXT("schon abgeholt (einmal je Rohstoff und Stufe in diesem Spielstand)"), TEXT("already collected (once per resource and level in this save)")) : Lohn,
+					Lohn.IsEmpty() ? TDUI::Hell : TDUI::Akzent);
+				Wert(TDT(TEXT("PIONIER"), TEXT("PIONEER")), TDF(TEXT("+%d XP"), TEXT("+%d XP"), D.XP), TDUI::Hell);
+				Wert(TDT(TEXT("LAUFBAHN"), TEXT("CAREER")), D.bNeuerBestwert
+					? TDT(TEXT("zum ersten Mal geschafft – steht jetzt im Reiter Laufbahn"), TEXT("completed for the first time – now listed in the Career tab"))
+					: TDT(TEXT("steht schon in deiner Laufbahn"), TEXT("already in your career")), D.bNeuerBestwert ? TDUI::C(150, 215, 125) : TDUI::Hell);
+			}
+		}
+		else
+		{
 		Wert(TDT(TEXT("WELLEN"), TEXT("WAVES")), bEinsatz ? TDF(TEXT("%d von %d geschafft"), TEXT("%d of %d cleared"), D.Welle, D.WellenGesamt)
 			: TDF(TEXT("%d geschafft"), TEXT("%d cleared"), D.Welle), TDUI::Akzent);
 		Wert(TDT(TEXT("ABWEHRKERN"), TEXT("DEFENSE CORE")), D.bSieg ? TDF(TEXT("%d %% übrig"), TEXT("%d %% left"), D.KernProzent)
@@ -5261,7 +5331,8 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 		{
 			Wert(TDT(TEXT("FREIGESCHALTET"), TEXT("UNLOCKED")), TDF(TEXT("Stufe %s ist jetzt frei"), TEXT("Difficulty %s is now unlocked"), *StartStufeName(D.FreiJetzt + 1)), TDUI::C(150, 215, 125));
 		}
-		UTextBlock* Hinweis = TDUI::Text(WidgetTree, D.bSieg
+		}   // Ende Einsatz/Endlos (die Zeilen der Bohrung stehen oben)
+		UTextBlock* Hinweis = TDUI::Text(WidgetTree, bBohrung ? BohrHinweis : D.bSieg
 			? TDT(TEXT("Im Kern-Menü (E am Kern): „Einsatz beenden“ gibt die Welt frei. Alles Geschaffte steht dort im Reiter Laufbahn."),
 				TEXT("In the Core Menu (E at the Core): \"End operation\" releases the world. Everything you achieved is in the Career tab."))
 			: TDT(TEXT("Im Kern-Menü (E am Kern) geht es weiter. Alles Geschaffte steht dort im Reiter Laufbahn, der Verlauf im Reiter Statistik."),

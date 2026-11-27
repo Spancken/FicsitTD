@@ -214,6 +214,83 @@
       "text": "Fenster wieder zu"
     },
     {
+      "_Hinweis": "27.11. (Marius): Abschlussfenster der Bohrung, geschafft mit Erstlohn und zum ersten Mal im Profil",
+      "abschluss": {
+        "modus": "Bohrung",
+        "platz": "/Game/FactoryGame/Resource/RawResources/Stone/Desc_Stone.Desc_Stone_C",
+        "stufe": 0,
+        "welle": 4,
+        "gesamt": 4,
+        "kern": 96,
+        "sieg": true,
+        "neu": true,
+        "erz": 120,
+        "festplatten": 2,
+        "talentpunkte": 0,
+        "xp": 60,
+        "medaillen": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Bohrung geschafft mit Erstlohn: Fenster offen"
+    },
+    {
+      "foto": "Abschluss_7_Bohrung_geschafft"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Bohrung auf Mittel gescheitert in der dritten von fünf Wellen",
+      "abschluss": {
+        "modus": "Bohrung",
+        "platz": "/Game/FactoryGame/Resource/RawResources/Stone/Desc_Stone.Desc_Stone_C",
+        "stufe": 1,
+        "welle": 2,
+        "gesamt": 5,
+        "kern": 0,
+        "sieg": false,
+        "gewertet": false,
+        "erz": 120,
+        "medaillen": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Bohrung gescheitert: Fenster offen"
+    },
+    {
+      "foto": "Abschluss_8_Bohrung_gescheitert"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
       "_Hinweis": "echter Weg: der Kern faellt in diesem Einsatz",
       "kernfaellt": true
     },

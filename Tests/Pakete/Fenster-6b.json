@@ -1,0 +1,13 @@
+{
+  "Name": "Fenster-6b",
+  "_Hinweis": "27.11.2026 abends: Nachtest zum Spawn-Freiraum (Wellen.SpawnFreiRadius). Zweimal Bohrung, zwei Bohrplaetze, dazu Plaene mit Klippen am Frontstart (Pionier-P2, Front-Gras-S8) und Flieger.",
+  "Plaene": [
+    "Bohrung",
+    "Bohrung",
+    "Bohrung-Zwei-Plaetze",
+    "Pionier-P2",
+    "Front-Gras-S8",
+    "Flieger",
+    "Grundtest"
+  ]
+}
