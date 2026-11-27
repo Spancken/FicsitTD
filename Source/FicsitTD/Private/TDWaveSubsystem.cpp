@@ -1011,6 +1011,17 @@ FString UTDWaveSubsystem::FrontenSignatur() const
 	return FString::Printf(TEXT("%d gueltig: %s"), mGueltigeRichtungen, *FString::Join(Teile, TEXT(", ")));
 }
 
+// 27.11. (Frontwahl mit Klippenprobe): derselbe Weg wird bei jeder Frontsuche wieder vorgeschlagen - Ergebnis je Weg merken (auf 0,5 m gerundet)
+static uint32 TDWegSchluessel(const TArray<FVector>& Weg)
+{
+	uint32 H = GetTypeHash(Weg.Num());
+	for (const FVector& P : Weg)
+	{
+		H = HashCombine(H, GetTypeHash(FIntVector(FMath::RoundToInt(P.X / 50.f), FMath::RoundToInt(P.Y / 50.f), FMath::RoundToInt(P.Z / 50.f))));
+	}
+	return H;
+}
+
 void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 {
 	UWorld* World = GetWorld();
@@ -1027,8 +1038,30 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		UE_LOG(LogFicsitTD, Log, TEXT("Kern-Umgebung: Fronten auf nicht fertig geladener Umgebung gemessen - werden neu gemessen, sobald sie geladen ist"));
 	}
 
+	// 18.11.: feste Fronten je Kernplatz (nur fuer den Kern dieses Laufs, nicht in der Bohrung und nicht bei der Platzpruefung)
+	const ATDDefenseCore* FestKern = mKern.Get();
+	const FTDFesteFront* Fest = (!mBohrung && FestKern && FVector::Dist2D(FestKern->GetActorLocation(), Mitte) < 5000.f
+		&& TDBalance::Wert(TEXT("Gegner.FesteFronten"), 1.f) > 0.f) ? FindeFesteFronten(FestKern->mLaufPlatz) : nullptr;
+	// 27.11. (Testfenster 5, Plan Bohrung, zweiter Lauf am selben Kern: Front 1 = Osten, Startpunkt direkt an CliffPillar_02, 12 bis 30
+	// Haengestellen im Umkreis von 15 m; SperreKlippe lehnt jeden Kasten ab, der den Startpunkt einschliesst, und verlegen liess sich
+	// der Start nicht - 22 bis 50 Hogs fuhren sich am Spawn und 90 m weiter fest, jeder hoechstens 10 m neben einer Stelle, die die
+	// Probe gemeldet hatte): die Frontwahl prueft ihre Kandidaten selbst mit der Klippenprobe. Eine Front mit Klippe am Startpunkt
+	// kommt nur noch zum Zug, wenn es keine andere gibt; Wege mit mehr Haengestellen, als Sperrflaechen erlaubt sind, kommen nach
+	// den uebrigen. Nicht bei festen Fronten je Kernplatz (die sind vermessen). Gegner.Frontwahl.Klippen 0 = wie bis 0.13.
+	const bool bKlippenwahl = !Fest && TDBalance::Wert(TEXT("Gegner.Frontwahl.Klippen"), 1.f) > 0.f && TDBalance::Wert(TEXT("Gegner.KlippenProbe"), 1.f) > 0.f;
+	const int32 HaengeMax = (int32)TDBalance::Wert(TEXT("Gegner.KlippenSperrenMax"), 12.f);
+	const float StartFrei = TDBalance::Wert(TEXT("Gegner.FrontFreiRadius"), 12.f) * 100.f;
+	if (mFrontwahlKlippenStand != mKlippenStellen.Num() || mFrontwahlKlippen.Num() > 512)
+	{
+		mFrontwahlKlippen.Reset();
+		mFrontwahlKlippenStand = mKlippenStellen.Num();
+	}
+	double KlippenZeit = 0.0;
+	int32 KlippenGeprobt = 0, KlippenGemerkt = 0;
+	TArray<FString> KlippenText;
+
 	// je Richtung der beste gepruefte Punkt (kleinster Umweg), sonst ein Ersatzpunkt mit Boden ohne Wasser
-	TArray<FTDFront> Gueltig, Ersatz;
+	TArray<FTDFront> Gueltig, Viele, AnKlippe, Ersatz;   // 27.11.: Viele = ueber der Hoechstzahl, AnKlippe = Klippe am Startpunkt
 	TArray<FString> Richtungen;
 	// 18.11.: je Richtung und Abstand der Kandidat (fuer feste Fronten je Kernplatz)
 	const float Abstaende[3] = { S.MinAbstand, 0.5f * (S.MinAbstand + S.MaxAbstand), S.MaxAbstand };
@@ -1039,6 +1072,8 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		const float Winkel = 22.5f * r;
 		FTDFront Beste, ErsatzPunkt;
 		float BesterUmweg = TNumericLimits<float>::Max();
+		int32 BesteKlasse = 3;   // 0 = Startpunkt frei, 1 = dazu mehr Haengestellen als Sperrflaechen, 2 = Klippe am Startpunkt
+		FString KlippenGrund;
 		bool bErsatz = false;
 		FString Grund;   // 18.11.: je Abstand das Ergebnis fuers Richtungsprotokoll
 		for (int32 k = 0; k < 3; ++k)
@@ -1096,35 +1131,65 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 			Kand[r][k].Ort = NavOrt.Location;
 			Kand[r][k].Weg = Laenge;
 			Kand[r][k].Punkte = Pfad->PathPoints;
-			if (Umweg <= 1.8f && Umweg < BesterUmweg)
+			int32 Klasse = 0;
+			if (bKlippenwahl)
 			{
+				const uint32 Schluessel = TDWegSchluessel(Pfad->PathPoints);
+				FIntPoint Wert(0, 0);
+				if (const FIntPoint* Gemerkt = mFrontwahlKlippen.Find(Schluessel))
+				{
+					Wert = *Gemerkt;
+					++KlippenGemerkt;
+				}
+				else
+				{
+					const double Ab = FPlatformTime::Seconds();
+					int32 AmStart = 0;
+					Wert.X = ZaehleKlippenAmWeg(Pfad->PathPoints, AmStart);
+					Wert.Y = AmStart + (KlippeNahBei(NavOrt.Location, StartFrei) ? 1000 : 0);
+					KlippenZeit += FPlatformTime::Seconds() - Ab;
+					++KlippenGeprobt;
+					if (!mFrontenUnfertig)   // auf nicht geladener Umgebung fehlen die Klippen: nicht merken
+					{
+						mFrontwahlKlippen.Add(Schluessel, Wert);
+					}
+				}
+				Kand[r][k].Haenge = Wert.X;
+				Kand[r][k].bStartKlippe = Wert.Y > 0;
+				Klasse = Wert.Y > 0 ? 2 : (Wert.X > HaengeMax ? 1 : 0);
+				KlippenGrund += FString::Printf(TEXT(" %s%s%d"), k == 0 ? TEXT("n") : k == 1 ? TEXT("m") : TEXT("f"), Wert.Y > 0 ? TEXT("K") : TEXT(""), Wert.X);
+			}
+			if (Umweg <= 1.8f && (Klasse < BesteKlasse || (Klasse == BesteKlasse && Umweg < BesterUmweg)))
+			{
+				BesteKlasse = Klasse;
 				BesterUmweg = Umweg;
-				Beste.Winkel = Winkel;
-				Beste.Ort = NavOrt.Location;
-				Beste.Weg = Laenge;
-				Beste.Punkte = Pfad->PathPoints;
-				Beste.Richtung = r;
-				Beste.Abstand = k;
+				Beste = Kand[r][k];   // Winkel, Ort, Weg, Punkte, Richtung, Abstand und die Klippenwerte
 			}
 		}
 		if (Beste.Weg > 0.f)
 		{
-			Gueltig.Add(Beste);
+			(BesteKlasse == 2 ? AnKlippe : BesteKlasse == 1 ? Viele : Gueltig).Add(Beste);
 		}
 		else if (bErsatz)
 		{
 			Ersatz.Add(ErsatzPunkt);
 		}
 		Richtungen.Add(FString::Printf(TEXT("r%d %s:%s"), r, *Himmelsrichtung(Winkel, true), *Grund));
+		if (!KlippenGrund.IsEmpty())
+		{
+			KlippenText.Add(FString::Printf(TEXT("r%d %s:%s"), r, *Himmelsrichtung(Winkel, true), *KlippenGrund));
+		}
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Fronten-Richtungen (nah/mittel/fern, Weg in m, u = Umweg): %s"), *FString::Join(Richtungen, TEXT(" |")));
-	mGueltigeRichtungen = Gueltig.Num();
+	const int32 Saubere = Gueltig.Num() + Viele.Num();
+	const int32 Gepruefte = Saubere + AnKlippe.Num();
+	mGueltigeRichtungen = Gepruefte;
 
 	// Reihenfolge: Start = gepruefte Richtung mit dem laengsten Weg (meiste Vorwarnzeit, 0.56), ohne gepruefte Zufall;
 	// dann jeweils die Richtung mit dem groessten Abstand zu den schon gewaehlten.
 	// Gepruefte Richtungen haben Vorrang; Ersatzpunkte nur, wenn es zu wenige gepruefte gibt.
 	mFronten.Reset();
-	TArray<FTDFront> Pool = Gueltig.Num() > 0 ? Gueltig : Ersatz;
+	TArray<FTDFront> Pool = Gueltig.Num() > 0 ? Gueltig : Viele.Num() > 0 ? Viele : AnKlippe.Num() > 0 ? AnKlippe : Ersatz;
 	if (Pool.Num() > 0)
 	{
 		// Zufall fest am Kernort: dieselben Fronten bei jedem Abruf (Test 0.16.4: Wege wechselten bei jedem /td kern wege)
@@ -1168,10 +1233,21 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		}
 	};
 	Waehle(Gueltig);
+	Waehle(Viele);
+	// 27.11.: Fronten mit Klippe am Startpunkt nur als Auffueller; in der Bohrung gar nicht, sobald es eine andere gibt (wie die
+	// Ersatzpunkte seit B17: weniger Fronten heisst mehr Gegner je Weg bei gleicher Wellengroesse)
+	if (!(mBohrung && Saubere > 0))
+	{
+		Waehle(AnKlippe);
+	}
+	else if (AnKlippe.Num() > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Bohrung: %d Richtungen mit Klippe am Startpunkt ausgelassen, Gegner kommen ueber %d Wege mit freiem Startpunkt"), AnKlippe.Num(), mFronten.Num());
+	}
 	// 17.11. (B17, Marius: "entsprechend mehr Gegner auf den verbleibenden Wegen"): in der Bohrung keine ungeprueften
 	// Ersatzpunkte, sobald es einen geprueften Weg gibt. Die Gegner einer Welle verteilen sich reihum auf die aktiven Fronten,
 	// weniger Fronten heisst also mehr Gegner je Weg bei gleicher Wellengroesse.
-	if (!(mBohrung && Gueltig.Num() > 0))
+	if (!(mBohrung && Gepruefte > 0))
 	{
 		Waehle(Ersatz);
 	}
@@ -1180,10 +1256,6 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		UE_LOG(LogFicsitTD, Log, TEXT("Bohrung: %d Ersatzpunkte ohne geprueften Weg ausgelassen, Gegner kommen ueber %d gepruefte Wege"), Ersatz.Num(), mFronten.Num());
 	}
 
-	// 18.11.: feste Fronten je Kernplatz (nur fuer den Kern dieses Laufs, nicht in der Bohrung und nicht bei der Platzpruefung)
-	const ATDDefenseCore* FestKern = mKern.Get();
-	const FTDFesteFront* Fest = (!mBohrung && FestKern && FVector::Dist2D(FestKern->GetActorLocation(), Mitte) < 5000.f
-		&& TDBalance::Wert(TEXT("Gegner.FesteFronten"), 1.f) > 0.f) ? FindeFesteFronten(FestKern->mLaufPlatz) : nullptr;
 	if (Fest)
 	{
 		mFronten.Reset();
@@ -1226,9 +1298,17 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 	UE_LOG(LogFicsitTD, Log, TEXT("Fronten verworfen: ohne Boden %d, Wasser %d, Hoehe %d, ohne Netz %d (Kern auf Netz: %s), kein Pfad %d, teilweise %d, Umweg %d, Turm in 60 m %d, Weg durch Wasser %d"),
 		OhneBoden, Wasser, ZuHoch, OhneNetz, bMitteNav ? TEXT("ja") : TEXT("nein"), OhnePfad, Teilweise, Umwege, Tuerme, WasserWeg);
 	UE_LOG(LogFicsitTD, Log, TEXT("Fronten %s"), *NavDiagnose(World, Mitte));
+	if (bKlippenwahl)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Frontwahl Klippen (n/m/f = nah/mittel/fern, Zahl = Haengestellen am Weg, K = Klippe am Startpunkt): %s"), *FString::Join(KlippenText, TEXT(" |")));
+		UE_LOG(LogFicsitTD, Log, TEXT("Frontwahl: %d Richtungen mit freiem Startpunkt (davon %d mit mehr als %d Haengestellen), %d nur mit Klippe am Startpunkt; %d Wege geprobt in %.1f ms, %d aus dem Speicher"),
+			Saubere, Viele.Num(), HaengeMax, AnKlippe.Num(), KlippenGeprobt, KlippenZeit * 1000.0, KlippenGemerkt);
+	}
 	for (int32 i = 0; i < mFronten.Num(); ++i)
 	{
-		UE_LOG(LogFicsitTD, Log, TEXT("Front %d: %s bei %s (r=%d d=%d)"), i + 1, *FrontText(mFronten, i, true), *mFronten[i].Ort.ToCompactString(), mFronten[i].Richtung, mFronten[i].Abstand);
+		const FString Klippen = bKlippenwahl && mFronten[i].Weg > 0.f
+			? FString::Printf(TEXT(", %d Haengestellen am Weg, Startpunkt %s"), mFronten[i].Haenge, mFronten[i].bStartKlippe ? TEXT("AN EINER KLIPPE") : TEXT("frei")) : FString();
+		UE_LOG(LogFicsitTD, Log, TEXT("Front %d: %s bei %s (r=%d d=%d)%s"), i + 1, *FrontText(mFronten, i, true), *mFronten[i].Ort.ToCompactString(), mFronten[i].Richtung, mFronten[i].Abstand, *Klippen);
 	}
 }
 
@@ -4055,12 +4135,12 @@ void UTDWaveSubsystem::EntschaerfeLogistik(const FVector& Mitte)
 	}
 }
 
-int32 UTDWaveSubsystem::ProbeWegKlippen(const TArray<FVector>& Weg, int32 Front)
+void UTDWaveSubsystem::KlippenTreffer(const TArray<FVector>& Weg, TFunctionRef<void(const FHitResult&)> Melde) const
 {
 	UWorld* World = GetWorld();
-	if (!World || Weg.Num() < 2 || TDBalance::Wert(TEXT("Gegner.KlippenProbe"), 1.f) <= 0.f)
+	if (!World || Weg.Num() < 2)
 	{
-		return 0;
+		return;
 	}
 	// Kapsel etwa wie ein Hog (Radius 55, Halbhoehe 55), etwas groesser, damit auch Elite-Hogs erfasst werden
 	const float Radius = TDBalance::Wert(TEXT("Gegner.KlippenProbe.Radius"), 70.f);
@@ -4069,8 +4149,6 @@ int32 UTDWaveSubsystem::ProbeWegKlippen(const TArray<FVector>& Weg, int32 Front)
 	const float SteilZ = FMath::Cos(FMath::DegreesToRadians(TDBalance::Wert(TEXT("Gegner.KlippenProbe.Neigung"), 45.f)));
 	const FCollisionShape Kapsel = FCollisionShape::MakeCapsule(Radius, Halb);
 	FCollisionQueryParams Abfrage(TEXT("TDKlippenProbe"), false);
-	TSet<AActor*> Gemeldet;
-	int32 Gesperrt = 0;
 	// G2 15.11. (BautenP2): Gegner planen ab ihrem eigenen Spawnpunkt und laufen seitlich neben dem Frontweg um Pfeiler herum -
 	// deshalb auch parallele Linien links und rechts abfahren (Gegner.KlippenProbe.Breite = halbe Breite in m)
 	const float Breite = TDBalance::Wert(TEXT("Gegner.KlippenProbe.Breite"), 6.f) * 100.f;
@@ -4081,44 +4159,118 @@ int32 UTDWaveSubsystem::ProbeWegKlippen(const TArray<FVector>& Weg, int32 Front)
 		const FVector Quer(-Richtung.Y, Richtung.X, 0.f);
 		for (const float V : Versaetze)
 		{
-		if (V != 0.f && Breite <= 0.f)
-		{
-			continue;
-		}
-		const FVector A = Weg[i] + Quer * V + FVector(0.f, 0.f, Halb + 20.f);
-		const FVector B = Weg[i + 1] + Quer * V + FVector(0.f, 0.f, Halb + 20.f);
-		const int32 Teile = FMath::Max(1, FMath::CeilToInt(FVector::Dist(A, B) / Schritt));
-		for (int32 t = 0; t < Teile; ++t)
-		{
-			const FVector Von = FMath::Lerp(A, B, (float)t / Teile);
-			const FVector Bis = FMath::Lerp(A, B, (float)(t + 1) / Teile);
-			TArray<FHitResult> Treffer;
-			World->SweepMultiByChannel(Treffer, Von, Bis, FQuat::Identity, ECC_WorldStatic, Kapsel, Abfrage);
-			for (const FHitResult& H : Treffer)
+			if (V != 0.f && Breite <= 0.f)
 			{
-				AActor* Klippe = H.GetActor();
-				if (!Klippe || !Klippe->GetClass()->GetName().Contains(TEXT("CliffActor")) || H.ImpactNormal.Z >= SteilZ)
+				continue;
+			}
+			const FVector A = Weg[i] + Quer * V + FVector(0.f, 0.f, Halb + 20.f);
+			const FVector B = Weg[i + 1] + Quer * V + FVector(0.f, 0.f, Halb + 20.f);
+			const int32 Teile = FMath::Max(1, FMath::CeilToInt(FVector::Dist(A, B) / Schritt));
+			for (int32 t = 0; t < Teile; ++t)
+			{
+				const FVector Von = FMath::Lerp(A, B, (float)t / Teile);
+				const FVector Bis = FMath::Lerp(A, B, (float)(t + 1) / Teile);
+				TArray<FHitResult> Treffer;
+				World->SweepMultiByChannel(Treffer, Von, Bis, FQuat::Identity, ECC_WorldStatic, Kapsel, Abfrage);
+				for (const FHitResult& H : Treffer)
 				{
-					continue;
-				}
-				// 16.11. (W06): je Stelle ein kleiner Sperrkasten - eine Stelle, die schon ein Kasten abdeckt, nicht erneut melden
-				const float SperrAbstand = TDBalance::Wert(TEXT("Gegner.KlippenProbe.SperrAbstand"), 8.f) * 100.f;
-				if (mKlippenStellen.ContainsByPredicate([&H, SperrAbstand](const FVector& P) { return FVector::Dist(P, H.ImpactPoint) < SperrAbstand; }))
-				{
-					continue;
-				}
-				Gemeldet.Add(Klippe);
-				UE_LOG(LogFicsitTD, Log, TEXT("Klippenprobe Front %d: Kapsel haengt bei %s an %s (Neigung %.0f Grad) - vorab sperren"),
-					Front, *H.ImpactPoint.ToCompactString(), *Klippe->GetName(), FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(H.ImpactNormal.Z, -1.f, 1.f))));
-				if (SperreKlippe(Klippe, &H.ImpactPoint))
-				{
-					++Gesperrt;
+					const AActor* Klippe = H.GetActor();
+					if (!Klippe || !Klippe->GetClass()->GetName().Contains(TEXT("CliffActor")) || H.ImpactNormal.Z >= SteilZ)
+					{
+						continue;
+					}
+					Melde(H);
 				}
 			}
 		}
+	}
+}
+
+int32 UTDWaveSubsystem::ProbeWegKlippen(const TArray<FVector>& Weg, int32 Front)
+{
+	if (!GetWorld() || Weg.Num() < 2 || TDBalance::Wert(TEXT("Gegner.KlippenProbe"), 1.f) <= 0.f)
+	{
+		return 0;
+	}
+	// 16.11. (W06): je Stelle ein kleiner Sperrkasten - eine Stelle, die schon ein Kasten abdeckt, nicht erneut melden
+	const float SperrAbstand = TDBalance::Wert(TEXT("Gegner.KlippenProbe.SperrAbstand"), 8.f) * 100.f;
+	int32 Gesperrt = 0;
+	KlippenTreffer(Weg, [this, Front, SperrAbstand, &Gesperrt](const FHitResult& H)
+	{
+		if (mKlippenStellen.ContainsByPredicate([&H, SperrAbstand](const FVector& P) { return FVector::Dist(P, H.ImpactPoint) < SperrAbstand; }))
+		{
+			return;
+		}
+		AActor* Klippe = H.GetActor();
+		UE_LOG(LogFicsitTD, Log, TEXT("Klippenprobe Front %d: Kapsel haengt bei %s an %s (Neigung %.0f Grad) - vorab sperren"),
+			Front, *H.ImpactPoint.ToCompactString(), *Klippe->GetName(), FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(H.ImpactNormal.Z, -1.f, 1.f))));
+		if (SperreKlippe(Klippe, &H.ImpactPoint))
+		{
+			++Gesperrt;
+		}
+	});
+	return Gesperrt;
+}
+
+int32 UTDWaveSubsystem::ZaehleKlippenAmWeg(const TArray<FVector>& Weg, int32& OutAmStart) const
+{
+	OutAmStart = 0;
+	if (Weg.Num() < 2 || TDBalance::Wert(TEXT("Gegner.KlippenProbe"), 1.f) <= 0.f)
+	{
+		return 0;
+	}
+	// Gezaehlt wird wie gesperrt wuerde: je Stelle ein Kasten, Nachbarn im SperrAbstand deckt er mit ab; schon gesperrte Stellen
+	// zaehlen nicht. Stellen am Kern (dort sperrt SperreKlippe nie) bleiben aussen vor - sie haengen nicht an der Wahl der Front.
+	const float SperrAbstand = TDBalance::Wert(TEXT("Gegner.KlippenProbe.SperrAbstand"), 8.f) * 100.f;
+	const float R = TDBalance::Wert(TEXT("Gegner.KlippenProbe.SperrRadius"), 10.f) * 100.f;
+	const float FrontAbstand = TDBalance::Wert(TEXT("Gegner.KlippenFrontAbstand"), 15.f) * 100.f;
+	const FVector Start = Weg[0];
+	const FVector Ziel = Weg.Last();
+	TArray<FVector> Stellen;
+	int32 AmStart = 0;
+	KlippenTreffer(Weg, [this, &Stellen, &AmStart, &Start, &Ziel, SperrAbstand, R, FrontAbstand](const FHitResult& H)
+	{
+		const FVector P = H.ImpactPoint;
+		auto Nah = [&P, SperrAbstand](const FVector& Q) { return FVector::Dist(Q, P) < SperrAbstand; };
+		if (mKlippenStellen.ContainsByPredicate(Nah) || Stellen.ContainsByPredicate(Nah))
+		{
+			return;
+		}
+		const FBox Kasten(P - FVector(R), P + FVector(R));
+		if (Kasten.ExpandBy(3000.f).IsInsideXY(Ziel))
+		{
+			return;
+		}
+		Stellen.Add(P);
+		// dieselbe Bedingung, mit der SperreKlippe den Kasten ablehnt ("schliesst den Startpunkt ein")
+		AmStart += Kasten.ExpandBy(FrontAbstand).IsInsideXY(Start) ? 1 : 0;
+	});
+	OutAmStart = AmStart;
+	return Stellen.Num();
+}
+
+bool UTDWaveSubsystem::KlippeNahBei(const FVector& P, float Radius) const
+{
+	UWorld* World = GetWorld();
+	if (!World || Radius <= 0.f)
+	{
+		return false;
+	}
+	// 8 waagerechte Strahlen in 1,5 m Hoehe: trifft einer im Umkreis eine Klippe, steht dort eine Wand oder ein Pfeiler.
+	// Begehbarer Felsboden (CliffFlat) unter dem Punkt zaehlt nicht (Nachtest: Front 3 auf Gras-S8 galt sonst als "ohne Freiraum").
+	FCollisionQueryParams Abfrage(TEXT("TDFrontFrei"), true);
+	const FVector Mitte = P + FVector(0.f, 0.f, 150.f);
+	for (int32 r = 0; r < 8; ++r)
+	{
+		FHitResult Hit;
+		const FVector Ende = Mitte + FRotator(0.f, 45.f * r, 0.f).Vector() * Radius;
+		if (World->LineTraceSingleByChannel(Hit, Mitte, Ende, ECC_WorldStatic, Abfrage) && Hit.GetActor()
+			&& Hit.GetActor()->GetClass()->GetName().Contains(TEXT("CliffActor")))
+		{
+			return true;
 		}
 	}
-	return Gesperrt;
+	return false;
 }
 
 bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
@@ -4192,28 +4344,7 @@ bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
 				// Pfeilern haengen): der neue Startpunkt braucht Freiraum ohne Klippe im Umkreis Gegner.FrontFreiRadius. Erst ohne einen
 				// solchen Punkt gilt wie bisher der erste Wegpunkt hinter der Sperre.
 				const float FreiRadius = TDBalance::Wert(TEXT("Gegner.FrontFreiRadius"), 12.f) * 100.f;
-				auto KlippeNah = [this, FreiRadius](const FVector& P)
-				{
-					if (FreiRadius <= 0.f)
-					{
-						return false;
-					}
-					// 8 waagerechte Strahlen in 1,5 m Hoehe: trifft einer im Umkreis eine Klippe, steht dort eine Wand oder ein Pfeiler.
-					// Begehbarer Felsboden (CliffFlat) unter dem Punkt zaehlt nicht (Nachtest: Front 3 auf Gras-S8 galt sonst als "ohne Freiraum").
-					FCollisionQueryParams Abfrage(TEXT("TDFrontFrei"), true);
-					const FVector Mitte = P + FVector(0.f, 0.f, 150.f);
-					for (int32 r = 0; r < 8; ++r)
-					{
-						FHitResult Hit;
-						const FVector Ende = Mitte + FRotator(0.f, 45.f * r, 0.f).Vector() * FreiRadius;
-						if (GetWorld()->LineTraceSingleByChannel(Hit, Mitte, Ende, ECC_WorldStatic, Abfrage) && Hit.GetActor()
-							&& Hit.GetActor()->GetClass()->GetName().Contains(TEXT("CliffActor")))
-						{
-							return true;
-						}
-					}
-					return false;
-				};
+				auto KlippeNah = [this, FreiRadius](const FVector& P) { return KlippeNahBei(P, FreiRadius); };
 				// 27.11. (Testfenster 5): ein Versuch, den Weg statt nur der Eckpunkte in 4-m-Schritten abzugehen, verlegte den Start im Plan
 				// Bohrung 122 m weit in ein Pfeilerfeld (25-mal festgefahren) - verworfen, es bleibt bei den Eckpunkten.
 				int32 Ziel = INDEX_NONE, ErsterHinter = INDEX_NONE;

@@ -86,6 +86,10 @@ struct FTDFront
 	/** 18.11. (feste Fronten je Kernplatz): Richtung 0-15 (je 22,5 Grad) und Abstand 0 nah / 1 mittel / 2 fern; -1 = unbekannt */
 	int32 Richtung = -1;
 	int32 Abstand = -1;
+	/** 27.11. (Frontwahl, Befund C aus Testfenster 5): Haengestellen der Klippenprobe am Weg (ohne schon gesperrte) und ob der
+	 *  Startpunkt an einer Klippe liegt - dort legt SperreKlippe keinen Sperrkasten an. Nur von SucheFronten gesetzt. */
+	int32 Haenge = 0;
+	bool bStartKlippe = false;
 };
 
 /** T3 Wellenvorschau: eine Gegnerart der geplanten Welle */
@@ -469,6 +473,17 @@ public:
 	 *  mit einer Gegner-Kapsel abfahren; Klippen mit steiler Flaeche, an denen sie haengt, vorab sperren. Liefert die Zahl der Sperren. */
 	int32 ProbeWegKlippen(const TArray<FVector>& Weg, int32 Front);
 private:
+	/** 27.11. (Testfenster 5, Plan Bohrung: 22 bis 50 Festgefahrene im zweiten Lauf, jeder hoechstens 10 m neben einer Haengestelle,
+	 *  die die Probe gefunden hatte; gesperrt wurde nicht, weil der Startpunkt der Front an der Klippenwand lag): die Frontwahl
+	 *  prueft ihre Kandidaten selbst. KlippenTreffer faehrt den Weg wie die Probe ab und meldet jede steile Klippenflaeche,
+	 *  ZaehleKlippenAmWeg zaehlt die Haengestellen ohne zu sperren (OutAmStart: Stellen, deren Sperrkasten den Startpunkt einschloesse),
+	 *  KlippeNahBei prueft den Freiraum um einen Punkt (8 Strahlen in 1,5 m Hoehe). Schalter Gegner.Frontwahl.Klippen. */
+	void KlippenTreffer(const TArray<FVector>& Weg, TFunctionRef<void(const FHitResult&)> Melde) const;
+	int32 ZaehleKlippenAmWeg(const TArray<FVector>& Weg, int32& OutAmStart) const;
+	bool KlippeNahBei(const FVector& P, float Radius) const;
+	/** Ergebnis je Weg (X = Haengestellen, Y > 0 = Klippe am Startpunkt); gilt, solange kein Sperrkasten dazukommt */
+	TMap<uint32, FIntPoint> mFrontwahlKlippen;
+	int32 mFrontwahlKlippenStand = -1;
 	void PruefeKlippenSperre(TWeakObjectPtr<AActor> Klippe, int32 Versuch);
 	TSet<TWeakObjectPtr<AActor>> mKlippenGeprueft;
 	int32 mKlippenGesperrt = 0;

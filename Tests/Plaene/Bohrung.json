@@ -47,6 +47,8 @@
     { "zeitraffer": 1 },
     { "pruefe": "LogEnthaelt", "suche": "Bohrung beendet (Leicht, Erfolg)", "min": 2, "text": "zweite Bohrung Leicht geschafft" },
     { "pruefe": "LogEnthaelt", "suche": "Bohrung: Erstlohn", "min": 1, "max": 1, "text": "kein zweiter Erstlohn" },
+    { "pruefe": "LogEnthaelt", "suche": "Frontwahl: ", "min": 2, "text": "Frontwahl prueft die Kandidaten mit der Klippenprobe (27.11.)", "_Hinweis": "27.11. (Testfenster 5, Befund C): im zweiten Lauf lag Front 1 (Osten) direkt an CliffPillar_02, 22 bis 50 Hogs fuhren sich fest" },
+    { "pruefe": "LogEnthaelt", "suche": "schliesst den Startpunkt von Front", "min": 0, "max": 0, "text": "keine Front mit Klippe am Startpunkt (bis 27.11.: 6 bis 34 abgelehnte Sperren je Lauf)" },
     { "befehl": "td bohrung mittel" },
     { "pruefe": "LogEnthaelt", "suche": "Bohrung gestartet: Mittel", "min": 1, "text": "Mittel nach dem Erfolg frei" },
     { "warte": 15 },
