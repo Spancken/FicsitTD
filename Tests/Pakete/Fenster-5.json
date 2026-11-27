@@ -1,0 +1,12 @@
+{
+  "Name": "Fenster-5",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, Testfenster 5, Einzelspieler-Teil): zuerst die Gegenprobe Kern-Fern-Aus (erwartet ROT), dann Kern-Fern, Laufbahn, Abschluss, Bestwerte, Startfenster. Danach Paket Release, die Koop-Plaene und ReleaseEn getrennt.",
+  "Plaene": [
+    "Kern-Fern-Aus",
+    "Kern-Fern",
+    "Laufbahn",
+    "Abschluss",
+    "Bestwerte",
+    "Startfenster"
+  ]
+}

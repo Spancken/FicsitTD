@@ -277,6 +277,8 @@ public:
 	int32 GetFreigabeWelle() const { return LaeuftWelle() ? mWelle : mWelle + 1; }
 	/** 0.9.6: Stufe des laufenden bzw. letzten Durchgangs (Neustart nach Sieg/Niederlage) */
 	int32 GetLaufStufe() const { return mStufe; }
+	/** Wellen dieses Laufs (Einsatz 50 oder gewaehlte Laenge; Endlos zaehlt weiter) */
+	int32 GetWellenGesamt() const { return mWellenGesamt; }
 	/** 0.9.6 P1: LP-Zuwachs der laufenden Welle ohne Stufe (Welle 1 = 1,0); der Spielerschaden waechst anteilig mit */
 	float GetWellenWachstum() const { return mWellenWachstum; }
 	float mWellenWachstum = 1.f;
@@ -475,6 +477,8 @@ private:
 	int32 mKlippenOffen = 0;
 	/** Mitten der Sperrkaesten (kein zweiter Kasten naeher als Gegner.KlippenProbe.SperrAbstand) */
 	TArray<FVector> mKlippenStellen;
+	/** 27.11. (Testfenster 5): Haengestellen, die in der laufenden Frontpruefung wegen der Hoechstzahl offen blieben (Sammelzeile) */
+	int32 mKlippenAbgelehnt = 0;
 	/** Welle, fuer die die Frontpruefung vor dem Start schon lief */
 	int32 mFrontCheckWelle = -1;
 	/** 23.11. (Wegvorschau vor dem Start): Sekunden seit Beginn der Bauphase und Welle, deren Fronten schon frueh geprueft sind.
@@ -484,6 +488,37 @@ private:
 	/** so lange wartet der Wellenstart schon auf den Netzumbau; wie oft gewartet wurde (Log) */
 	float mKlippenWarte = 0.f;
 	int32 mStartGewartet = 0;
+	/** 26.11. (Testfenster 4, Pionier-P2: nach elf Sperren lief der Weg an einem zwoelften Pfeiler vorbei, die Probe dafuer kam erst
+	 *  im Wellenstart - ein Hog hing fest, bevor das Netz die Sperre kannte): nach jedem bestaetigten Netzumbau in der Bauphase die
+	 *  Frontwege noch einmal proben, hoechstens Gegner.KlippenNachproben mal je Bauphase */
+	void KlippenNachprobe();
+	int32 mKlippenNachproben = 0;
+	/** die Frontpruefung fand fuer eine Front gar keinen Weg (Netz im Umbau); die fruehe Pruefung versucht es dann erneut, sobald
+	 *  die Aufbau-Uhr mFruehNochmalAb erreicht */
+	bool mFrontPruefungOhneNetz = false;
+	float mFruehNochmalAb = 0.f;
+	// --- 26.11. (Fund A, Testfenster 4): der Kern laedt seine Umgebung selbst, siehe TDKernLadung.cpp
+	/** Ladequelle am Kern an- und abmelden, Stand abfragen, Fronten nach dem Laden neu messen (nur Server, jedes Bild) */
+	void PflegeKernLadequelle(float DeltaTime);
+	/** sind alle Kacheln der Welt im Radius Kern.Ladequelle.Radius um den Kern (bzw. um Mitte) aktiv? Ohne Schalter immer ja */
+	bool KernWeltGeladen() const;
+	bool KernWeltGeladenBei(const FVector& Mitte) const;
+	/** Wellenstart halten, bis die Umgebung geladen und die Fronten darauf gemessen sind (hoechstens Kern.Ladequelle.WarteMax s) */
+	bool HalteStartFuerKernWelt(float DeltaTime);
+	TWeakObjectPtr<class UWorldPartitionStreamingSourceComponent> mLadequelle;
+	/** Sekunden bis geladen / seit geladen, Takt der Abfrage, letzter Stand, schon gemeldet */
+	float mLadeUhr = 0.f;
+	float mGeladenSeit = 0.f;
+	float mLadePruefUhr = 0.f;
+	bool mWeltGeladen = true;
+	bool mLadeGemeldet = true;
+	/** die Fronten wurden gemessen, als die Umgebung des Kerns nicht fertig geladen war - neu messen, sobald sie es ist */
+	bool mFrontenUnfertig = false;
+	/** so lange wartet der Wellenstart schon auf die Umgebung; Welle, fuer die das Warten aufgegeben wurde (Warnung im Log) */
+	float mLadeWarte = 0.f;
+	int32 mLadeAufgegebenWelle = -1;
+	/** Messzeile alle 10 s, solange kein Spieler im Laderadius des Kerns steht */
+	float mLadeMessUhr = 0.f;
 	/** 18.11. (P12-E2 R3: Welle 1 startete 12 s nach dem Einsatzstart mit 0 von 16 gepruefen Richtungen): Start halten, bis die
 	 *  Fronten geprueft sind (hoechstens Gegner.FrontenWarteMax s), dabei alle 2 s neu suchen */
 	float mFrontenWarte = 0.f;

@@ -38,6 +38,7 @@ namespace TDNetz
 		Netzinsel,      // Gegnerhirn: Teilweg von einer Netzinsel verworfen, alter Weg bleibt
 		FrontVerlegt,   // Wellensystem: Startpunkt einer Front hinter eine Klippe verlegt
 		Rundungsrest,   // Gegnerhirn: Gegner mit Rest unter Treffer.Rundungsrest LP getoetet
+		KlippeOffen,    // Wellensystem: Haengestelle am Frontweg blieb offen, Hoechstzahl der Sperren erreicht (27.11.)
 		Anzahl
 	};
 	FICSITTD_API void MeldeHilfe(EHilfe Art);

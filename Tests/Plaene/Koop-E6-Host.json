@@ -1,0 +1,123 @@
+{
+  "Name": "Koop-E6-Host",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E6): HOST im Zwei-Instanzen-Test (Starte-Koop.ps1 -OhneModPruefung -HostPlan Koop-E6-Host -ClientPlan Koop-E6-Client -SpracheClient en). Der Server meldet ein gewertetes Lauf-Ende an alle Rechner, jeder schreibt sein eigenes Profil (je Spielerzahl: 2) und zeigt sein Abschlussfenster in seiner Sprache. Danach der echte Weg: der Kern faellt. Beide Instanzen teilen sich auf einem Rechner das Testprofil - der Host meldet deshalb nichts in sein Profil, geprueft wird der Eintrag, den der Mitspieler schreibt.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Host: richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 0,
+      "text": "Host: dieser Rechner ist kein Mitspieler"
+    },
+    {
+      "balance": {
+        "Einsatz.Abschluss.Fenster": 2
+      }
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Zustand",
+      "feld": "Spieler",
+      "soll": 2,
+      "zeit": 240
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Spieler",
+      "soll": 2,
+      "text": "Host: zwei Spieler verbunden"
+    },
+    {
+      "_Hinweis": "der Mitspieler stellt zuerst sein Fenster an",
+      "warte": 25
+    },
+    {
+      "laufende": {
+        "modus": "Einsatz",
+        "platz": "Gras-S8",
+        "stufe": 1,
+        "welle": 31,
+        "gesamt": 50,
+        "kern": 0,
+        "sieg": false,
+        "gewertet": true
+      }
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Abschluss: Einsatz ENDE, Gras-S8 Stufe 1, 2 Spieler, Welle 31 von 50",
+      "min": 1,
+      "text": "Host: Abschluss mit zwei Spielern"
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Host: Abschlussfenster offen"
+    },
+    {
+      "foto": "KoopE6_10_Host_Abschluss"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 12
+    },
+    {
+      "_Hinweis": "das Profil des Mitspielers prueft sein eigener Plan (der Host haelt seine Kopie des Testprofils im Speicher)",
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 1,
+      "soll": 0,
+      "text": "Host: kein Eintrag fuer einen Spieler"
+    },
+    {
+      "_Hinweis": "echter Weg: der Kern faellt (Spielstand mit erweiterten Einstellungen: ohne Wertung)",
+      "kernfaellt": true
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Lauf-Ende an alle Rechner: Einsatz",
+      "min": 1,
+      "text": "Host: Lauf-Ende an alle Rechner gemeldet"
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Host: Abschlussfenster nach dem Fall des Kerns"
+    },
+    {
+      "foto": "KoopE6_11_Host_Abschluss_echt"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 20
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Host: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

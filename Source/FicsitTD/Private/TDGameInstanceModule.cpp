@@ -12,6 +12,7 @@
 const TCHAR* UTDGameInstanceModule::TowerDefenseId = TEXT("FicsitTD.TowerDefense");
 const TCHAR* UTDGameInstanceModule::ModusId = TEXT("FicsitTD.ModusInt");
 const TCHAR* UTDGameInstanceModule::StufeId = TEXT("FicsitTD.StufeInt");
+const TCHAR* UTDGameInstanceModule::AlleStufenId = TEXT("FicsitTD.AlleStufenInt");
 
 UTDGameInstanceModule::UTDGameInstanceModule()
 {
@@ -32,6 +33,13 @@ UTDGameInstanceModule::UTDGameInstanceModule()
 	{
 		mStufe = Stufe.Object;
 		SessionSettings.Add(Stufe.Object);
+	}
+	// 0.14 (E6, O1): Notausgang der Stufen-Sperre (Scripts/create_session_allestufen.py)
+	static ConstructorHelpers::FObjectFinder<USMLSessionSetting> AlleStufen(TEXT("/FicsitTD/SessionSettings/SessionSetting_AlleStufen.SessionSetting_AlleStufen"));
+	if (AlleStufen.Succeeded())
+	{
+		mAlleStufen = AlleStufen.Object;
+		SessionSettings.Add(AlleStufen.Object);
 	}
 }
 
@@ -149,6 +157,27 @@ void UTDGameInstanceModule::SetzeTexte()
 	else
 	{
 		UE_LOG(LogFicsitTD, Warning, TEXT("Stufe: Einstellung SessionSetting_Stufe nicht gefunden - Stufe folgt dem Startort"));
+	}
+	if (mAlleStufen)
+	{
+		mAlleStufen->DisplayName = FText::FromString(TDT(TEXT("Stufen-Sperre"), TEXT("Difficulty lock")));
+		mAlleStufen->ToolTip = FText::FromString(TDT(
+			TEXT("Hart wird nach einem Einsatz-Sieg auf Normal frei, Albtraum nach einem Sieg auf Hart. Die Siege stehen in deinem Profil "
+				"auf diesem Rechner. Ist das Profil verloren gegangen, gibt „Alle Stufen frei“ sie wieder frei."),
+			TEXT("Hard unlocks after winning an Operation on Normal, Nightmare after winning on Hard. Your wins are stored in your profile "
+				"on this computer. If the profile got lost, \"All difficulties unlocked\" opens them again.")));
+		if (UFGUserSetting_IntSelector* Wahl = Cast<UFGUserSetting_IntSelector>(mAlleStufen->ValueSelector))
+		{
+			for (FIntegerSelection& W : Wahl->IntegerSelectionValues)
+			{
+				W.Name = FText::FromString(W.Value == 1 ? TDT(TEXT("Alle Stufen frei"), TEXT("All difficulties unlocked"))
+					: TDT(TEXT("Gesperrt bis zum Sieg"), TEXT("Locked until you win")));
+			}
+		}
+	}
+	else
+	{
+		UE_LOG(LogFicsitTD, Warning, TEXT("Stufen-Sperre: Einstellung SessionSetting_AlleStufen nicht gefunden - kein Notausgang im Menue"));
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Spielmodus: Auswahl %s (%s) mit Texten in %s"), *mModus->StrId,
 		mModus->ValueSelector ? *mModus->ValueSelector->GetClass()->GetName() : TEXT("ohne Auswahl"), TDSprache::Englisch() ? TEXT("Englisch") : TEXT("Deutsch"));

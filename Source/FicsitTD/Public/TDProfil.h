@@ -37,6 +37,30 @@ struct FICSITTD_API FTDProfilAntwort
 	int32 Vorher = 0;
 	/** Bestwert "alle Orte" aus der Zeit vor 0.14 (nur Endlos, 0 = keiner) */
 	int32 AlleOrte = 0;
+	/** 0.14 (E6): hoechste freie Stufe vor diesem Ereignis (1 Normal, 2 Hart, 3 Albtraum) - fuer "Hart freigeschaltet" */
+	int32 FreiVorher = 1;
+	/** der Eintrag hatte vor diesem Ereignis schon einen Sieg */
+	bool bSiegVorher = false;
+	/** bester Kern-Rest eines Sieges vor diesem Ereignis (0 = kein Sieg) */
+	int32 SiegKernVorher = 0;
+};
+
+/** 0.14 (E6): ein Eintrag der Bestwerte, aufgeschluesselt fuer die Laufbahn */
+struct FICSITTD_API FTDProfilEintrag
+{
+	FString Modus;
+	FString Platz;
+	int32 Stufe = 0;
+	int32 Spieler = 1;
+	int32 Wert = 0;
+	/** hoechste geschaffte Welle (Einsatz: Wert / 1000, Endlos: Wert) */
+	int32 Welle = 0;
+	int32 Laeufe = 0;
+	/** je gewonnen (bleibt, auch wenn spaeter eine Niederlage mit mehr Wellen den Bestwert stellt) */
+	bool bSieg = false;
+	/** bester Kern-Rest eines Sieges in Prozent (0 = kein Sieg) */
+	int32 SiegKern = 0;
+	FString Mod;
 };
 
 /**
@@ -63,6 +87,15 @@ public:
 	int32 Bestwert(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler = 1);
 
 	static const TCHAR* AlleOrte() { return TEXT("*"); }
+	// --- 0.14 (E6): Laufbahn und Stufen-Sperre ---
+	/** alle Bestwerte, sortiert nach Modus, Spielerzahl, Platz, Stufe */
+	TArray<FTDProfilEintrag> Eintraege();
+	/** hoechste geschaffte Welle an diesem Kernplatz (0 = keine); Endlos faellt wie bisher auf "alle Orte" zurueck */
+	int32 BesteWelle(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler = 1);
+	/** ein gewonnener Einsatz auf dieser oder einer hoeheren Stufe, an irgendeinem Kernplatz, mit beliebiger Spielerzahl */
+	bool HatSieg(int32 AbStufe);
+	/** 1 Normal, 2 Hart (nach einem Sieg auf Normal), 3 Albtraum (nach einem Sieg auf Hart). Erkundung und Normal sind immer frei */
+	int32 HoechsteFreieStufe();
 
 	/** Unterordner des Plattformkontos, wie ihn das Spiel fuer die Spielstaende benutzt (Steam-ID, Epic-ID oder "common"); "lokal", wenn es keinen gibt */
 	FString Konto() const;

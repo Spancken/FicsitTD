@@ -1,0 +1,86 @@
+{
+  "Name": "Kern-Fern",
+  "_Hinweis": "26.11.2026 (Fund A aus Testfenster 4, Marius: 'Ja, A1 bauen'): Der Spieler steht 600 m vom Kern (schwebt), Welle 6 laeuft ohne ihn. Mit der Ladequelle am Kern bleibt die Umgebung geladen: gleiche Wege wie mit Spieler am Kern, kein Gegner faellt aus der Welt. Messzeilen 'Kern-Umgebung:' (Ladezeit, Speicher) und 'Leistung Welle 6' zeigen die Kosten. Gegenprobe: Kern-Fern-Aus.",
+  "Spielstand": "Autotest_Marius_W06",
+  "Quelle": "Marius_W06_Plateau.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kern-Umgebung: Ladequelle am Kern an",
+      "min": 1,
+      "text": "Ladequelle am Kern ist an"
+    },
+    {
+      "spielerNach": {
+        "abstand": 600,
+        "richtung": 200,
+        "hoehe": 80
+      }
+    },
+    {
+      "_Hinweis": "Kacheln um den Kern, die nur der Spieler hielt, werden jetzt entladen",
+      "warte": 40
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kern-Umgebung: kein Spieler im Laderadius",
+      "min": 1,
+      "text": "Messzeile: kein Spieler im Laderadius"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Umgebung NICHT geladen",
+      "min": 0,
+      "max": 0,
+      "text": "die Umgebung des Kerns bleibt geladen, obwohl der Spieler 600 m weg ist"
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "wellenlauf": 6,
+      "zeitraffer": 2,
+      "max": 300
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Kern hat Welle 6 ueberstanden"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "aus der Welt gefallen",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner aus der Welt gefallen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "festgefahren",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner festgefahren"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgeloest"
+    },
+    {
+      "spielerNach": "kern"
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

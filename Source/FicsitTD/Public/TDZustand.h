@@ -288,6 +288,10 @@ public:
 	/** ADA-Ansage ueber ihren Schluessel: Text und Stimme waehlt jeder Rechner in seiner Sprache (TDAda::Sprich) */
 	UFUNCTION(NetMulticast, Reliable)
 	void Multi_Ada(const FString& Key);
+	/** 0.14 (E6): Ende eines Laufs an alle Rechner. Jeder Rechner schreibt sein eigenes Profil (der Host hat es schon getan)
+	 *  und zeigt sein Abschlussfenster. Welle = geschaffte Wellen, KernProzent nur bei Sieg. */
+	UFUNCTION(NetMulticast, Reliable)
+	void Multi_LaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler, int32 Welle, int32 WellenGesamt, int32 KernProzent, bool bSieg, bool bGewertet);
 	/** Bereit-Abfrage (Marius 25.11.): so viele Spieler haben sich fuer die naechste Welle bereit gemeldet */
 	UPROPERTY(Replicated)
 	int32 mBereitZahl = 0;

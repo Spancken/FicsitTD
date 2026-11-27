@@ -16,6 +16,8 @@
 #include "TDForschung.h"
 #include "TDPionier.h"
 #include "TDProfil.h"
+#include "TDZustand.h"
+#include "Misc/ScopeExit.h"
 #include "TDLaufProtokoll.h"
 #include "FicsitTDModule.h"
 #include "TDBalance.h"
@@ -772,6 +774,7 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 		return;
 	}
 	const UTDWaveSubsystem* AbrechnungWaves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
+	PruefeBestwertUeberschritten(Welle);   // 0.14 (E6)
 	// 17.11. (Marius: Chatflut reduzieren - nur das Wichtigste + ADA, Details im Kern-Menue): Sammelzeile auch im Einsatz
 	const bool bSammelzeile = AbrechnungWaves && AbrechnungWaves->Sammelzeile();
 	int32 ZerstoertZahl = 0;
@@ -1132,24 +1135,22 @@ static void NimmCoupons(const UWorld* World, ATDDefenseCore* Kern, int32 Preis)
 {
 	UFGInventoryComponent* Inventar = SpielerInventar(World);
 	UClass* Coupon = UTDEinsatzSubsystem::CouponKlasse();
-	// 0.14 (E5): mit Mitspielern zahlt zuerst das Depot (gemeinsame Kasse), dann das eigene Inventar. Allein wie bisher:
-	// zuerst das Inventar, dann die am Kern wartenden.
-	int32 Rest = Preis;
-	if (Kern && TDNetz::DepotModus(World))
-	{
-		const int32 AusDepot = FMath::Min(Rest, Kern->mEinsatzPunkte);
-		Kern->mEinsatzPunkte -= AusDepot;
-		Rest -= AusDepot;
-		UE_LOG(LogFicsitTD, Log, TEXT("Depot: %s zahlt %d Coupons, davon %d aus dem Depot (%d bleiben am Kern)"), *TDNetz::Name(TDNetz::Akteur(World)), Preis, AusDepot, Kern->mEinsatzPunkte);
-	}
-	const int32 AusInventar = Inventar && Coupon ? FMath::Min(Rest, Inventar->GetNumItems(Coupon)) : 0;
+	// 0.14 (E5, Marius 26.11. abends): auch mit Mitspielern zahlt zuerst das eigene Inventar des Kaeufers (was er abgehoben
+	// hat), der Rest kommt aus dem Depot am Kern. Dieselbe Reihenfolge wie allein (dort: Inventar, dann die wartenden Coupons).
+	const int32 AusInventar = Inventar && Coupon ? FMath::Min(Preis, Inventar->GetNumItems(Coupon)) : 0;
 	if (AusInventar > 0)
 	{
 		Inventar->Remove(Coupon, AusInventar);
 	}
+	const int32 AusKern = Kern ? FMath::Min(Preis - AusInventar, Kern->mEinsatzPunkte) : 0;
 	if (Kern)
 	{
-		Kern->mEinsatzPunkte = FMath::Max(0, Kern->mEinsatzPunkte - (Rest - AusInventar));
+		Kern->mEinsatzPunkte -= AusKern;
+	}
+	if (Kern && TDNetz::DepotModus(World))
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Depot: %s zahlt %d Coupons, davon %d aus dem eigenen Inventar und %d aus dem Depot (%d bleiben am Kern)"),
+			*TDNetz::Name(TDNetz::Akteur(World)), Preis, AusInventar, AusKern, Kern->mEinsatzPunkte);
 	}
 }
 
@@ -2522,6 +2523,7 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 		// 0.84: Wellen je Einsatz verschieden (Option, Standard aus); einmal je Einsatz gewuerfelt und im Kern gespeichert
 		Kern->mLaufSaat = TDBalance::Wert(TEXT("Wellen.VariationJeEinsatz"), 0.f) > 0.f ? (FMath::Rand() | 1) : 0;
 		Kern->mLaufEingriffe = 0;   // 0.11: neuer Lauf, neue Wertung
+		Kern->mBestwertGemeldet = false;   // 0.14 (E6): neuer Lauf, die Bestwert-Meldung darf wieder kommen
 		Kern->mKernBonusStufen = 0;
 		Kern->mBonusOffen = 0;
 		Kern->mEndlosBonusOffen = false;
@@ -2937,9 +2939,10 @@ FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 
 // 0.14 (Fahrplan E2, Marius 25.11.2026): Bestwerte liegen im Profil des Spielers (UTDProfil, Saved/FicsitTD/<Konto>/Profil.json).
 // Spielerzahl fuer die Wertung: bis Koop steht immer 1 (eigene Wertung je Spielerzahl ist entschieden, das Feld gibt es schon).
-static int32 TDWertungSpieler()
+// 0.14 (E6): eigene Wertung je Spielerzahl - es zaehlen die beim Ende verbundenen Spieler.
+static int32 TDWertungSpieler(const UObject* Kontext)
 {
-	return 1;
+	return FMath::Max(1, TDNetz::SpielerZahl(Kontext));
 }
 
 int32 UTDEinsatzSubsystem::EndlosBestwert(const UObject* Kontext, const FString& Platz, int32 Stufe)
@@ -2949,13 +2952,22 @@ int32 UTDEinsatzSubsystem::EndlosBestwert(const UObject* Kontext, const FString&
 	{
 		return 0;
 	}
-	const int32 Hier = Profil->Bestwert(TEXT("Endlos"), Platz, Stufe, TDWertungSpieler());
-	return Hier > 0 ? Hier : Profil->Bestwert(TEXT("Endlos"), UTDProfil::AlleOrte(), Stufe, TDWertungSpieler());
+	const int32 Hier = Profil->Bestwert(TEXT("Endlos"), Platz, Stufe, TDWertungSpieler(Kontext));
+	return Hier > 0 ? Hier : Profil->Bestwert(TEXT("Endlos"), UTDProfil::AlleOrte(), Stufe, TDWertungSpieler(Kontext));
 }
 
 FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 {
 	TD_NUR_SERVER(FString())
+	// 0.14 (E6): jedes Ende geht an alle Rechner (Abschlussfenster, eigenes Profil der Mitspieler) - auch ohne Wertung
+	mLetzteAntwort = FTDProfilAntwort();
+	bool bGewertetE6 = false;
+	const FString PlatzE6 = mKern.IsValid() && !mKern->mLaufPlatz.IsEmpty() ? mKern->mLaufPlatz : FString(TEXT("Platz"));
+	ON_SCOPE_EXIT { SendeLaufEnde(TEXT("Endlos"), PlatzE6, FMath::Clamp(Stufe, 0, 3), ErreichteWelle, 0, false, bGewertetE6); };
+	if (mKern.IsValid())
+	{
+		TDAda::Sage(this, mKern.Get(), TEXT("EndlosEnde"));
+	}
 	// 16.11. (Nachpruefung E8): wie im Einsatz - Eingriffe und erweiterte Spieleinstellungen: ohne Wertung
 	const ATDDefenseCore* KernW = mKern.Get();
 	const AFGGameState* SpielW = GetWorld()->GetGameState<AFGGameState>();
@@ -2969,13 +2981,15 @@ FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 	E.Modus = TEXT("Endlos");
 	E.Platz = KernW && !KernW->mLaufPlatz.IsEmpty() ? KernW->mLaufPlatz : FString(TEXT("Platz"));
 	E.Stufe = FMath::Clamp(Stufe, 0, 3);
-	E.Spieler = TDWertungSpieler();
+	E.Spieler = TDWertungSpieler(this);
 	E.Wert = ErreichteWelle;
 	FTDProfilAntwort A;
 	if (UTDProfil* Profil = UTDProfil::Get(this))
 	{
 		A = Profil->Melde(E);
 	}
+	bGewertetE6 = true;
+	mLetzteAntwort = A;
 	UE_LOG(LogFicsitTD, Log, TEXT("Endlos: Lauf beendet, %d Wellen geschafft (%s Stufe %d, Bestwert vorher %d%s, alle Orte %d)"), ErreichteWelle, *E.Platz, Stufe, A.Vorher,
 		A.bNeuerBestwert ? TEXT(", neuer Bestwert") : TEXT(""), A.AlleOrte);
 	if (A.bNeuerBestwert && A.Vorher > 0)
@@ -2988,6 +3002,69 @@ FString UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 	}
 	return A.bNeuerBestwert ? TDF(TEXT("%d Wellen geschafft - erster Bestwert an diesem Kernplatz."), TEXT("%d waves done - first best at this core site."), ErreichteWelle)
 		: TDF(TEXT("%d Wellen geschafft, Bestwert an diesem Kernplatz %d."), TEXT("%d waves done, best at this core site %d."), ErreichteWelle, A.Vorher);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 0.14 (E6): Lauf-Ende an alle Rechner, Bestwert als Ziel
+
+void UTDEinsatzSubsystem::SendeLaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Welle, int32 KernProzent, bool bSieg, bool bGewertet)
+{
+	const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
+	const int32 Spieler = TDWertungSpieler(this);
+	const int32 Gesamt = Waves ? Waves->GetWellenGesamt() : 0;
+	UE_LOG(LogFicsitTD, Log, TEXT("Lauf-Ende an alle Rechner: %s %s Stufe %d, %d Spieler, Welle %d von %d, Kern %d %%, %s, %s"), *Modus, *Platz, Stufe, Spieler, Welle, Gesamt,
+		KernProzent, bSieg ? TEXT("Sieg") : TEXT("kein Sieg"), bGewertet ? TEXT("gewertet") : TEXT("ohne Wertung"));
+	if (ATDZustand* Zustand = ATDZustand::Get(this))
+	{
+		Zustand->Multi_LaufEnde(Modus, Platz, Stufe, Spieler, Welle, Gesamt, KernProzent, bSieg, bGewertet);
+	}
+	else
+	{
+		UE_LOG(LogFicsitTD, Warning, TEXT("Lauf-Ende: kein Zustandstraeger - Abschlussfenster und Profile der Mitspieler bleiben aus"));
+	}
+}
+
+FString UTDEinsatzSubsystem::BestwertHierText() const
+{
+	const UWorld* World = GetWorld();
+	const ATDDefenseCore* Kern = mKern.Get();
+	const UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	UTDProfil* Profil = UTDProfil::Get(this);
+	if (!Kern || !Waves || !Profil || !Waves->LaeuftKernVerteidigung() || Waves->IstBohrung())
+	{
+		return FString();
+	}
+	const bool bEndlos = Waves->IstEndlos();
+	const FString Platz = Kern->mLaufPlatz.IsEmpty() ? FString(TEXT("Platz")) : Kern->mLaufPlatz;
+	const int32 Best = Profil->BesteWelle(bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), Platz, FMath::Clamp(Waves->GetLaufStufe(), 0, 3), TDWertungSpieler(this));
+	return Best > 0 ? TDF(TEXT("Bestwert hier: Welle %d"), TEXT("Best here: wave %d"), Best) : FString();
+}
+
+void UTDEinsatzSubsystem::PruefeBestwertUeberschritten(int32 GeschaffteWelle)
+{
+	TD_NUR_SERVER()
+	ATDDefenseCore* Kern = mKern.Get();
+	const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
+	UTDProfil* Profil = UTDProfil::Get(this);
+	if (!Kern || !Waves || !Profil || Kern->mBestwertGemeldet || Waves->IstBohrung() || Kern->mLaufEingriffe > 0)
+	{
+		return;
+	}
+	if (const AFGGameState* Spiel = GetWorld()->GetGameState<AFGGameState>(); Spiel && TDKreativModusAn(Spiel))
+	{
+		return;   // Lauf ohne Wertung: kein Bestwert
+	}
+	const bool bEndlos = Waves->IstEndlos();
+	const FString Platz = Kern->mLaufPlatz.IsEmpty() ? FString(TEXT("Platz")) : Kern->mLaufPlatz;
+	const int32 Vorher = Profil->BesteWelle(bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), Platz, FMath::Clamp(Waves->GetLaufStufe(), 0, 3), TDWertungSpieler(this));
+	if (Vorher <= 0 || GeschaffteWelle <= Vorher)
+	{
+		return;
+	}
+	Kern->mBestwertGemeldet = true;
+	UE_LOG(LogFicsitTD, Log, TEXT("Bestwert ueberschritten: %s %s, Welle %d geschafft (bisher %d) - einmalige Meldung"), bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), *Platz, GeschaffteWelle, Vorher);
+	Melde(TD_ZWEI(TDF(TEXT("NEUER BESTWERT an diesem Kernplatz: Welle %d geschafft (bisher %d)."), TEXT("NEW BEST at this core site: wave %d cleared (before %d)."), GeschaffteWelle, Vorher)));
+	TDAda::Sage(this, Kern, TEXT("Bestwert"));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -3085,6 +3162,11 @@ FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	}
 	const int32 Erreicht = bSieg ? Welle : FMath::Max(0, Welle - 1);
 	const int32 Wertung = Erreicht * 1000 + (bSieg ? FMath::Clamp(FMath::RoundToInt(KernAnteil), 1, 100) : 0);
+	// 0.14 (E6): jedes Ende geht an alle Rechner (Abschlussfenster, eigenes Profil der Mitspieler) - auch ohne Wertung
+	mLetzteAntwort = FTDProfilAntwort();
+	bool bGewertetE6 = false;
+	ON_SCOPE_EXIT { SendeLaufEnde(TEXT("Einsatz"), Platz, Stufe, Erreicht, bSieg ? FMath::Clamp(FMath::RoundToInt(KernAnteil), 1, 100) : 0, bSieg, bGewertetE6); };
+	TDAda::Sage(this, Kern, bSieg ? TEXT("Sieg") : TEXT("Niederlage"));
 	// 16.11. (Nachpruefung E3, Marius): erweiterte Spieleinstellungen des Spiels machen den Lauf zum Lauf ohne Wertung
 	if (const AFGGameState* Spiel = GetWorld()->GetGameState<AFGGameState>())
 	{
@@ -3104,7 +3186,7 @@ FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	E.Modus = TEXT("Einsatz");
 	E.Platz = Platz;
 	E.Stufe = Stufe;
-	E.Spieler = TDWertungSpieler();
+	E.Spieler = TDWertungSpieler(this);
 	E.Wert = Wertung;
 	E.bSieg = bSieg;
 	FTDProfilAntwort A;
@@ -3112,6 +3194,8 @@ FString UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	{
 		A = Profil->Melde(E);
 	}
+	bGewertetE6 = true;
+	mLetzteAntwort = A;
 	const int32 Alt = A.Vorher;
 	// Sieg traegt den Kern-Rest (1..100) in den letzten drei Stellen, eine Niederlage 0
 	auto Text = [](int32 W) -> FString

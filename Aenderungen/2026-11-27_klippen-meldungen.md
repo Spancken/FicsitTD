@@ -1,0 +1,30 @@
+---
+titel: Klippensperre meldet offene Hängestellen und den Grund, wenn ein Startpunkt nicht verlegt wird
+typ: intern
+modi: alle
+sichtbar: nein
+doku: nicht-noetig
+simulation: nicht-noetig
+tests: Bohrung, Pionier-P2
+experiment:
+---
+
+**Was (nur Meldungen, kein geändertes Verhalten):**
+- Bleibt eine Hängestelle der Klippenprobe offen, weil `Gegner.KlippenSperrenMax` (24) erreicht ist, steht das in einer Sammelzeile je Frontprüfung („Frontprüfung Welle N: X Hängestellen an Klippen bleiben offen“). Bisher kam eine Zeile je Stelle, im Plan `Bohrung` 444 in einem Lauf.
+- Die Nachprobe meldet dann „keine weitere Sperre möglich, X Hängestellen bleiben offen“ statt „Frontwege ohne weitere Klippe“.
+- Neuer Zähler bei den Hilfen im Testbericht: „Klippe offen (Höchstzahl)“.
+- Die Zeile „… schließt den Startpunkt von Front N ein – nicht gesperrt“ nennt den Grund: kein Eckpunkt des Frontwegs hinter der Sperre und weiter als 150 m vom Kern, oder der Frontweg ist nicht gemerkt (nach dem Laden eines Spielstands sind es 0 Wegpunkte).
+
+**Warum:** Testfenster 5 (27.11.2026), Paket `Release`, Plan `Bohrung` rot: 50-mal „festgefahren, versetzt“ im zweiten Bohrungslauf am selben Kern. Die alten Meldungen zeigten weder, dass die Höchstzahl erreicht war, noch warum der Startpunkt an der Klippe stehen blieb.
+
+**Zwei Korrekturversuche, beide verworfen und zurückgenommen:**
+1. Startpunkt entlang des Frontwegs in 4-m-Schritten verlegen (statt nur auf Eckpunkte): Der Start von Front 1 (Osten) wanderte 122 m weit auf 155 m an den Kern, mitten in ein Feld aus Felspfeilern. 25-mal festgefahren statt 50-mal, meist an `StaticMeshActor/CliffPillar_01_Front`. Diese Pfeiler sieht die Klippenprobe nicht (sie prüft nur `FGCliffActor`).
+2. Sperrflächen je Lauf abräumen und Fronten nach dem Netzumbau neu messen (Annahme: die Sperren des ersten Laufs lenken den zweiten auf eine andere Front): Der zweite Lauf wählte trotzdem Osten, 48-mal festgefahren. Die Annahme war falsch.
+
+**Offener Befund (nicht behoben):** Am Testplatz der Bohrung (Kalkstein bei −61337/228043) führt der Weg aus Osten durch ein Pfeilerfeld, das das Navigationsnetz für begehbar hält. Die Frontwahl nimmt die Front mit dem längsten vollen Weg zuerst; schon wenige Meter Unterschied im Netz kippen die Reihenfolge (erster Lauf Westen 345 m vor Osten 325 m, zweiter Lauf Osten 315 m vor Westen 310 m). Kommt Osten zuerst, bleiben die Gegner am Start und unterwegs hängen. Der Zähler der Sperren läuft außerdem über die ganze Sitzung und über alle Kerne. Bis 0.13 fiel das im Test nicht auf, weil die Welt am Kern oft nicht geladen war. Marius hat am 27.11.2026 entschieden: zuerst erkennt die Klippenprobe auch Felspfeiler und die Höchstzahl gilt je Kern, danach meidet die Frontwahl Wege mit Hängestellen; jeder Schritt einzeln im Plan `Bohrung` geprüft (Testbericht `2026-11-27_Testfenster-5.md`, Wege C1 und C2). Noch nicht gebaut.
+
+**Stand:** gebaut am 27.11.2026 und im Log belegt: Sammelzeile, Nachprobe und Grund am Startpunkt stehen im Log der Pakete `Fenster-5c` und `Release` (Abschlusslauf: „Frontprüfung Welle 1: 59 Hängestellen an Klippen bleiben offen – Höchstzahl 24 Sperren erreicht“, „Klippen-Nachprobe 1 vor Welle 1: keine weitere Sperre möglich“), der Testbericht zeigt die Hilfe „Klippe offen (Höchstzahl) 488“. Der Plan `Bohrung` bleibt rot (22-mal festgefahren im zweiten Lauf), das ist der offene Befund.
+
+**Changelog EN:** –
+
+**Changelog DE:** –

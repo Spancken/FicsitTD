@@ -320,6 +320,7 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 	Antwort.Vorher = Bestwert(E.Modus, E.Platz, E.Stufe, E.Spieler);
 	Antwort.AlleOrte = Bestwert(E.Modus, AlleOrte(), E.Stufe, E.Spieler);
 	Antwort.bNeuerBestwert = E.Wert > Antwort.Vorher;
+	Antwort.FreiVorher = HoechsteFreieStufe();
 
 	TSharedPtr<FJsonObject> Eintrag;
 	const TSharedPtr<FJsonObject>* Vorhanden = nullptr;
@@ -335,6 +336,24 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 	double Laeufe = 0.0;
 	Eintrag->TryGetNumberField(TEXT("Laeufe"), Laeufe);
 	Eintrag->SetNumberField(TEXT("Laeufe"), FMath::RoundToInt(Laeufe) + 1);
+	// 0.14 (E6): der Sieg bleibt am Eintrag stehen. Bis E5 stand er nur im Feld "Sieg" des Bestwerts - eine spaetere Niederlage
+	// mit mehr Wellen (laengerer Einsatz) haette ihn ueberschrieben und die Stufe wieder gesperrt.
+	{
+		double Siege = 0.0, SiegKern = 0.0, AltWert = 0.0;
+		bool bAltSieg = false;
+		Eintrag->TryGetNumberField(TEXT("Siege"), Siege);
+		Eintrag->TryGetNumberField(TEXT("SiegKern"), SiegKern);
+		Eintrag->TryGetNumberField(TEXT("Wert"), AltWert);
+		Eintrag->TryGetBoolField(TEXT("Sieg"), bAltSieg);
+		const bool bAltWertSieg = E.Modus == TEXT("Einsatz") && FMath::RoundToInt(AltWert) % 1000 > 0;
+		Antwort.bSiegVorher = Siege > 0.0 || bAltSieg || bAltWertSieg;
+		Antwort.SiegKernVorher = FMath::RoundToInt(SiegKern > 0.0 ? SiegKern : (Antwort.bSiegVorher && E.Modus == TEXT("Einsatz") ? FMath::Fmod(AltWert, 1000.0) : 0.0));
+		if (E.bSieg)
+		{
+			Eintrag->SetNumberField(TEXT("Siege"), FMath::RoundToInt(Siege) + 1);
+			Eintrag->SetNumberField(TEXT("SiegKern"), FMath::Max(Antwort.SiegKernVorher, E.Modus == TEXT("Einsatz") ? E.Wert % 1000 : 0));
+		}
+	}
 	if (Antwort.bNeuerBestwert)
 	{
 		Eintrag->SetNumberField(TEXT("Wert"), E.Wert);
@@ -353,6 +372,82 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 		FMath::Max(E.Spieler, 1), E.Wert, Antwort.Vorher, Antwort.bNeuerBestwert ? TEXT(", neuer Bestwert") : TEXT(""),
 		Antwort.AlleOrte > 0 ? *FString::Printf(TEXT(", alle Orte %d"), Antwort.AlleOrte) : TEXT(""), *Datei(), Antwort.bGespeichert ? TEXT("") : TEXT(" NICHT GESPEICHERT"));
 	return Antwort;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 0.14 (E6): Laufbahn und Stufen-Sperre lesen dieselbe Tabelle
+
+TArray<FTDProfilEintrag> UTDProfil::Eintraege()
+{
+	TArray<FTDProfilEintrag> Liste;
+	for (const TPair<FString, TSharedPtr<FJsonValue>>& P : Bestwerte()->Values)
+	{
+		const TSharedPtr<FJsonObject>* Obj = nullptr;
+		TArray<FString> Teile;
+		P.Key.ParseIntoArray(Teile, TEXT("|"), false);
+		if (Teile.Num() != 4 || !P.Value.IsValid() || !P.Value->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+		{
+			continue;
+		}
+		FTDProfilEintrag E;
+		E.Modus = Teile[0];
+		E.Platz = Teile[1];
+		E.Stufe = FMath::Clamp(FCString::Atoi(*Teile[2]), 0, 3);
+		E.Spieler = FMath::Max(1, FCString::Atoi(*Teile[3]));
+		double Wert = 0.0, Laeufe = 0.0, Siege = 0.0, SiegKern = 0.0;
+		bool bSiegAlt = false;
+		(*Obj)->TryGetNumberField(TEXT("Wert"), Wert);
+		(*Obj)->TryGetNumberField(TEXT("Laeufe"), Laeufe);
+		(*Obj)->TryGetNumberField(TEXT("Siege"), Siege);
+		(*Obj)->TryGetNumberField(TEXT("SiegKern"), SiegKern);
+		(*Obj)->TryGetBoolField(TEXT("Sieg"), bSiegAlt);
+		(*Obj)->TryGetStringField(TEXT("Mod"), E.Mod);
+		E.Wert = FMath::RoundToInt(Wert);
+		E.Laeufe = FMath::RoundToInt(Laeufe);
+		const bool bEinsatz = E.Modus == TEXT("Einsatz");
+		E.Welle = bEinsatz ? E.Wert / 1000 : E.Wert;
+		// ein Einsatz-Bestwert mit Kern-Rest in den letzten drei Stellen ist ein Sieg - so zaehlen auch uebernommene Werte von vor 0.14
+		E.bSieg = Siege > 0.0 || bSiegAlt || (bEinsatz && E.Wert % 1000 > 0);
+		// Eintraege von vor E6 kennen "SiegKern" nicht: dort steht der Kern-Rest in den letzten drei Stellen des Bestwerts
+		E.SiegKern = SiegKern > 0.0 ? FMath::RoundToInt(SiegKern) : (E.bSieg && bEinsatz ? E.Wert % 1000 : 0);
+		Liste.Add(E);
+	}
+	Liste.Sort([](const FTDProfilEintrag& A, const FTDProfilEintrag& B)
+	{
+		if (A.Modus != B.Modus) { return A.Modus < B.Modus; }
+		if (A.Spieler != B.Spieler) { return A.Spieler < B.Spieler; }
+		if (A.Platz != B.Platz) { return A.Platz < B.Platz; }
+		return A.Stufe < B.Stufe;
+	});
+	return Liste;
+}
+
+int32 UTDProfil::BesteWelle(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler)
+{
+	const bool bEinsatz = Modus == TEXT("Einsatz");
+	int32 Wert = Bestwert(Modus, Platz, Stufe, Spieler);
+	if (Wert <= 0 && !bEinsatz)
+	{
+		Wert = Bestwert(Modus, AlleOrte(), Stufe, Spieler);
+	}
+	return bEinsatz ? Wert / 1000 : Wert;
+}
+
+bool UTDProfil::HatSieg(int32 AbStufe)
+{
+	for (const FTDProfilEintrag& E : Eintraege())
+	{
+		if (E.Modus == TEXT("Einsatz") && E.bSieg && E.Stufe >= AbStufe)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+int32 UTDProfil::HoechsteFreieStufe()
+{
+	return HatSieg(2) ? 3 : (HatSieg(1) ? 2 : 1);
 }
 
 FString UTDProfil::Zustand()

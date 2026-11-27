@@ -170,16 +170,23 @@
       "text": "Mitspieler: Kontingent Bolzenturm gekauft"
     },
     {
+      "warteBis": "Pruefung",
       "pruefe": "Spiegel",
       "feld": "EigeneCoupons",
-      "soll": 10,
-      "text": "Mitspieler: der Kauf zahlt aus dem Depot, nicht aus dem eigenen Inventar"
+      "soll": 2,
+      "zeit": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 2,
+      "text": "Mitspieler: der Kauf (8) zahlt zuerst aus dem eigenen Inventar - 2 von 10 bleiben"
     },
     {
       "pruefe": "Spiegel",
       "feld": "Depot",
-      "max": 49,
-      "text": "Mitspieler: Depot durch den Kauf kleiner"
+      "soll": 50,
+      "text": "Mitspieler: das Depot bleibt beim ersten Kauf unberuehrt"
     },
     {
       "warteBis": "Pruefung",
@@ -195,6 +202,55 @@
       "key": "Bolzenturm",
       "min": 5,
       "text": "Mitspieler: Kontingent Bolzenturm um eins gewachsen"
+    },
+    {
+      "_Hinweis": "zweiter Kauf (9): das Inventar reicht nicht, der Rest kommt aus dem Depot",
+      "fernruf": "KorbKaufen",
+      "key": "Bolzenturm",
+      "anzahl": 1
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "FernAntwort",
+      "aktion": "KorbKaufen",
+      "ok": true,
+      "text": "Mitspieler: zweites Kontingent Bolzenturm gekauft"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 0,
+      "zeit": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "EigeneCoupons",
+      "soll": 0,
+      "text": "Mitspieler: der zweite Kauf (9) nimmt die letzten 2 Coupons aus dem Inventar"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "soll": 43,
+      "text": "Mitspieler: den Rest (7) zahlt das Depot"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Spiegel",
+      "feld": "Kontingent",
+      "key": "Bolzenturm",
+      "min": 6,
+      "zeit": 30
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Kontingent",
+      "key": "Bolzenturm",
+      "min": 6,
+      "text": "Mitspieler: Kontingent Bolzenturm um zwei gewachsen"
     },
     {
       "fernruf": "DepotAbheben",
@@ -325,7 +381,7 @@
     {
       "pruefe": "Spiegel",
       "feld": "EigeneCoupons",
-      "soll": 10,
+      "soll": 0,
       "text": "Mitspieler: der Wellenlohn landet nicht im Inventar"
     },
     {

@@ -28,6 +28,8 @@
 #include "TDSicherheitsnetz.h"
 #include "TDBandUpgrade.h"
 #include "TDKernplatz.h"
+#include "SessionSettings/SessionSettingsManager.h"
+#include "TDGameInstanceModule.h"
 #include "TDFabrikPruefstand.h"
 #include "Creature/FGCreature.h"
 #include "FGHealthComponent.h"
@@ -1273,6 +1275,125 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		Ergebnis(TEXT("Kern-Menue"), FString::Printf(TEXT("Ansicht %d"), Ansicht), bOffen, bOffen ? TEXT("umgeschaltet") : TEXT("Kern-Menue nicht offen"));
 		return true;
 	}
+	const TSharedPtr<FJsonObject>* AbschlussDaten = nullptr;
+	if (S->TryGetObjectField(TEXT("abschluss"), AbschlussDaten) && AbschlussDaten && AbschlussDaten->IsValid())
+	{
+		// 0.14 (E6): Abschlussfenster mit festen Daten zeigen (fuer Fotos und die Pruefung der Medaillen), ohne einen Lauf zu beenden:
+		// {"abschluss": {"modus": "Einsatz", "platz": "Gras-S8", "stufe": 1, "welle": 50, "gesamt": 50, "kern": 95, "sieg": true,
+		//   "vorher": 23, "siegVorher": false, "siegKernVorher": 0, "neu": true, "freiVorher": 1, "freiJetzt": 2, "spieler": 1, "gewertet": true}}
+		const FJsonObject& J = **AbschlussDaten;
+		auto LiesZahl = [&J](const TCHAR* Feld, int32 Standard) { double W = Standard; J.TryGetNumberField(Feld, W); return static_cast<int32>(W); };
+		auto LiesJa = [&J](const TCHAR* Feld, bool bStandard) { bool b = bStandard; J.TryGetBoolField(Feld, b); return b; };
+		FTDLaufEndeDaten D;
+		D.Modus = TEXT("Einsatz");
+		J.TryGetStringField(TEXT("modus"), D.Modus);
+		D.Platz = TEXT("Gras-S8");
+		J.TryGetStringField(TEXT("platz"), D.Platz);
+		D.Stufe = LiesZahl(TEXT("stufe"), 1);
+		D.Spieler = LiesZahl(TEXT("spieler"), 1);
+		D.Welle = LiesZahl(TEXT("welle"), 0);
+		D.WellenGesamt = LiesZahl(TEXT("gesamt"), 50);
+		D.KernProzent = LiesZahl(TEXT("kern"), 0);
+		D.bSieg = LiesJa(TEXT("sieg"), false);
+		D.bGewertet = LiesJa(TEXT("gewertet"), true);
+		D.bNeuerBestwert = LiesJa(TEXT("neu"), false);
+		D.WelleVorher = LiesZahl(TEXT("vorher"), 0);
+		D.bSiegVorher = LiesJa(TEXT("siegVorher"), false);
+		D.SiegKernVorher = LiesZahl(TEXT("siegKernVorher"), 0);
+		D.FreiVorher = LiesZahl(TEXT("freiVorher"), 1);
+		D.FreiJetzt = LiesZahl(TEXT("freiJetzt"), D.FreiVorher);
+		UTDAbschlussFenster::Zeige(World, D);
+		const TArray<FString> Neu = UTDAbschlussFenster::NeueMedaillen(D);
+		bool bOk = true;
+		if (J.HasField(TEXT("medaillen")))
+		{
+			bOk = Neu.Num() == LiesZahl(TEXT("medaillen"), 0);
+		}
+		Ergebnis(TEXT("Abschluss"), D.bSieg ? TEXT("Sieg") : TEXT("Ende"), bOk, FString::Printf(TEXT("%d neue Medaillen: %s"), Neu.Num(), *FString::Join(Neu, TEXT(", "))));
+		return true;
+	}
+	const TSharedPtr<FJsonObject>* LaufEndeDaten = nullptr;
+	if (S->TryGetObjectField(TEXT("laufende"), LaufEndeDaten) && LaufEndeDaten && LaufEndeDaten->IsValid())
+	{
+		// 0.14 (E6): ein gewertetes Lauf-Ende an alle Rechner melden, ohne einen Lauf zu beenden (nur Server) - prueft, dass der
+		// Mitspieler das Ereignis in sein eigenes Profil schreibt und sein Abschlussfenster zeigt:
+		// {"laufende": {"modus": "Einsatz", "platz": "Gras-S8", "stufe": 1, "welle": 31, "gesamt": 50, "kern": 0, "sieg": false, "gewertet": true}}
+		const FJsonObject& J = **LaufEndeDaten;
+		auto LiesGanz = [&J](const TCHAR* Feld, int32 Standard) { double W = Standard; J.TryGetNumberField(Feld, W); return static_cast<int32>(W); };
+		FString Modus = TEXT("Einsatz"), Platz = TEXT("Gras-S8");
+		J.TryGetStringField(TEXT("modus"), Modus);
+		J.TryGetStringField(TEXT("platz"), Platz);
+		bool bSieg = false, bGewertet = true;
+		J.TryGetBoolField(TEXT("sieg"), bSieg);
+		J.TryGetBoolField(TEXT("gewertet"), bGewertet);
+		ATDZustand* Zustand = World->GetNetMode() != NM_Client ? ATDZustand::Get(World) : nullptr;
+		const int32 Spieler = FMath::Max(1, TDNetz::SpielerZahl(World));
+		if (Zustand)
+		{
+			Zustand->Multi_LaufEnde(Modus, Platz, LiesGanz(TEXT("stufe"), 1), Spieler, LiesGanz(TEXT("welle"), 0), LiesGanz(TEXT("gesamt"), 50), LiesGanz(TEXT("kern"), 0), bSieg, bGewertet);
+		}
+		Ergebnis(TEXT("Lauf-Ende"), TEXT("an alle"), Zustand != nullptr, Zustand ? FString::Printf(TEXT("%s %s, Welle %d, %d Spieler"), *Modus, *Platz, LiesGanz(TEXT("welle"), 0), Spieler)
+			: FString(TEXT("nur auf dem Server")));
+		return true;
+	}
+	const TSharedPtr<FJsonObject>* SitzungsWerte = nullptr;
+	if (S->TryGetObjectField(TEXT("sitzung"), SitzungsWerte) && SitzungsWerte && SitzungsWerte->IsValid())
+	{
+		// 0.14 (E6): Sitzungseinstellungen (Ganzzahl) setzen, z. B. {"sitzung": {"FicsitTD.AlleStufenInt": 1}}
+		USessionSettingsManager* Einstellungen = World->GetSubsystem<USessionSettingsManager>();
+		TArray<FString> Teile;
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& V : (*SitzungsWerte)->Values)
+		{
+			const int32 Wert = static_cast<int32>(V.Value->AsNumber());
+			if (Einstellungen)
+			{
+				Einstellungen->ForceSetOptionValue(V.Key, FVariant(Wert), Einstellungen);
+				Teile.Add(FString::Printf(TEXT("%s = %d (gelesen %d)"), *V.Key, Wert, Einstellungen->GetIntOptionValue(V.Key)));
+			}
+		}
+		Ergebnis(TEXT("Sitzung"), TEXT("Einstellung"), Einstellungen != nullptr, FString::Join(Teile, TEXT(", ")));
+		return true;
+	}
+	if (S->HasField(TEXT("spielerNach")))
+	{
+		// 0.14 (26.11., Fund A): den Spieler weit vom Kern wegsetzen - {"spielerNach": {"abstand": 500, "richtung": 90, "hoehe": 80}}
+		// (Meter, Grad, Hoehe ueber dem Kern). Er schwebt dort, weil das Gelaende am Ziel erst geladen wird. "kern" holt ihn zurueck.
+		APlayerController* PC = World->GetFirstPlayerController();
+		ACharacter* Figur = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
+		ATDDefenseCore* OrtsKern = nullptr;
+		for (TActorIterator<ATDDefenseCore> It(World); It && !OrtsKern; ++It)
+		{
+			OrtsKern = *It;
+		}
+		bool bOk = false;
+		FString Ist = TEXT("kein Spieler oder kein Kern");
+		if (Figur && OrtsKern && Figur->GetCharacterMovement())
+		{
+			const TSharedPtr<FJsonObject>* Ziel = nullptr;
+			const bool bWeg = S->TryGetObjectField(TEXT("spielerNach"), Ziel) && Ziel && Ziel->IsValid();
+			double Abstand = 15.0, Richtung = 0.0, Hoehe = 4.0;
+			if (bWeg)
+			{
+				Abstand = 500.0;
+				Hoehe = 80.0;
+				(*Ziel)->TryGetNumberField(TEXT("abstand"), Abstand);
+				(*Ziel)->TryGetNumberField(TEXT("richtung"), Richtung);
+				(*Ziel)->TryGetNumberField(TEXT("hoehe"), Hoehe);
+			}
+			const float Bogen = FMath::DegreesToRadians(static_cast<float>(Richtung));
+			const FVector Ort = OrtsKern->GetActorLocation() + FVector(FMath::Cos(Bogen), FMath::Sin(Bogen), 0.f) * static_cast<float>(Abstand) * 100.f
+				+ FVector(0.f, 0.f, static_cast<float>(Hoehe) * 100.f);
+			UCharacterMovementComponent* Bewegung = Figur->GetCharacterMovement();
+			Bewegung->StopMovementImmediately();
+			Bewegung->bCheatFlying = bWeg;
+			Bewegung->SetMovementMode(bWeg ? MOVE_Flying : MOVE_Falling);
+			bOk = Figur->TeleportTo(Ort, Figur->GetActorRotation(), false, true);
+			Ist = FString::Printf(TEXT("%s, %.0f m vom Kern, %s"), bOk ? TEXT("versetzt") : TEXT("Versetzen abgelehnt"),
+				FVector::Dist(Figur->GetActorLocation(), OrtsKern->GetActorLocation()) / 100.f, bWeg ? TEXT("schwebt") : TEXT("zu Fuss"));
+		}
+		Ergebnis(TEXT("Spieler"), TEXT("Ort"), bOk, Ist);
+		return true;
+	}
 	if (S->HasField(TEXT("spielertreffer")))
 	{
 		// 0.9.6 P0: Spielertreffer auf den ersten lebenden Wellengegner (Ausloeser = Spieler) - prueft die Zaehlung des Spielerschadens
@@ -2356,6 +2477,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				It->Waehle(-1);
 			}
 		}
+		UTDAbschlussFenster::SchliesseAlle(World);   // 0.14 (E6)
 		return true;
 	}
 	if (S->TryGetStringField(TEXT("foto"), Wort))
@@ -2446,6 +2568,63 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 			S->HasField(TEXT("spieler")) ? static_cast<int32>(S->GetNumberField(TEXT("spieler"))) : 1) : -1;
 		OutIst = FString::FromInt(Wert);
 		return Profil && (!S->HasField(TEXT("soll")) || Wert == static_cast<int32>(S->GetNumberField(TEXT("soll"))));
+	}
+	if (Name == TEXT("FreieStufe"))
+	{
+		// 0.14 (E6): hoechste freie Stufe (1 Normal, 2 Hart, 3 Albtraum) - "soll"
+		bool bNotausgang = false;
+		const int32 Frei = UTDKernplatz::FreieStufe(World, &bNotausgang);
+		OutIst = FString::Printf(TEXT("%d%s"), Frei, bNotausgang ? TEXT(" (Notausgang)") : TEXT(""));
+		return !S->HasField(TEXT("soll")) || Frei == static_cast<int32>(S->GetNumberField(TEXT("soll")));
+	}
+	if (Name == TEXT("GewaehlteStufe"))
+	{
+		// 0.14 (E6): Stufe eines Laufs nach der Deckelung - "ort" = Stufe des Startorts (0..3), "soll"
+		const int32 Ort = S->HasField(TEXT("ort")) ? static_cast<int32>(S->GetNumberField(TEXT("ort"))) : 0;
+		const int32 Wunsch = UTDKernplatz::GewuenschteStufe(World, Ort);
+		const int32 Stufe = UTDKernplatz::GewaehlteStufe(World, Ort);
+		OutIst = FString::Printf(TEXT("%d (gewuenscht %d, frei bis %d)"), Stufe, Wunsch, UTDKernplatz::FreieStufe(World));
+		return !S->HasField(TEXT("soll")) || Stufe == static_cast<int32>(S->GetNumberField(TEXT("soll")));
+	}
+	if (Name == TEXT("Medaillen"))
+	{
+		// 0.14 (E6): Eintrag der Laufbahn - "modus", "platz", "stufe", optional "spieler"; geprueft werden "welle" (genau),
+		// "sieg" (bool), "siegkern" (mindestens), "eintraege" (Zahl aller Eintraege im Profil)
+		UTDProfil* Profil = UTDProfil::Get(World);
+		const TArray<FTDProfilEintrag> Alle = Profil ? Profil->Eintraege() : TArray<FTDProfilEintrag>();
+		if (S->HasField(TEXT("eintraege")))
+		{
+			OutIst = FString::Printf(TEXT("%d Eintraege"), Alle.Num());
+			return Alle.Num() == static_cast<int32>(S->GetNumberField(TEXT("eintraege")));
+		}
+		const FString Modus = S->GetStringField(TEXT("modus"));
+		const FString Platz = S->GetStringField(TEXT("platz"));
+		const int32 Stufe = static_cast<int32>(S->GetNumberField(TEXT("stufe")));
+		const int32 Spieler = S->HasField(TEXT("spieler")) ? static_cast<int32>(S->GetNumberField(TEXT("spieler"))) : 1;
+		const FTDProfilEintrag* E = Alle.FindByPredicate([&](const FTDProfilEintrag& X) { return X.Modus == Modus && X.Platz == Platz && X.Stufe == Stufe && X.Spieler == Spieler; });
+		if (!E)
+		{
+			OutIst = TEXT("kein Eintrag");
+			return false;
+		}
+		OutIst = FString::Printf(TEXT("Welle %d, %s, Kern %d %%, %d Laeufe"), E->Welle, E->bSieg ? TEXT("Sieg") : TEXT("kein Sieg"), E->SiegKern, E->Laeufe);
+		return (!S->HasField(TEXT("welle")) || E->Welle == static_cast<int32>(S->GetNumberField(TEXT("welle"))))
+			&& (!S->HasField(TEXT("sieg")) || E->bSieg == S->GetBoolField(TEXT("sieg")))
+			&& (!S->HasField(TEXT("siegkern")) || E->SiegKern >= static_cast<int32>(S->GetNumberField(TEXT("siegkern"))));
+	}
+	if (Name == TEXT("Abschlussfenster"))
+	{
+		// 0.14 (E6): Zahl der offenen Abschlussfenster auf diesem Rechner - "soll" (Standard 1)
+		int32 Offen = 0;
+		for (TObjectIterator<UTDAbschlussFenster> It; It; ++It)
+		{
+			if (It->GetWorld() == World && It->IsInViewport())
+			{
+				++Offen;
+			}
+		}
+		OutIst = FString::Printf(TEXT("%d offen"), Offen);
+		return Offen == (S->HasField(TEXT("soll")) ? static_cast<int32>(S->GetNumberField(TEXT("soll"))) : 1);
 	}
 	if (Name == TEXT("ProfilPfad"))
 	{

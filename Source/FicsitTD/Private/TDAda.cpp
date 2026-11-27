@@ -117,6 +117,19 @@ namespace
 		{ TEXT("BossWieder"), TEXT(""),
 			TEXT("Bosswelle. FICSIT hat aufgehört, die Bosse zu zählen. Sie bitte nicht."),
 			TEXT("Boss wave. FICSIT has stopped counting the bosses. Please do not.") },
+		// 0.14 (E6): Ende eines Laufs und neuer Bestwert
+		{ TEXT("Sieg"), TEXT(""),
+			TEXT("Einsatz abgeschlossen. Der Abwehrkern steht, die Bedrohung nicht mehr. FICSIT verbucht das als erwartetes Ergebnis. Gut gemacht steht nicht im Protokoll, gilt aber."),
+			TEXT("Operation complete. The Defense Core stands, the threat does not. FICSIT records this as the expected result. Well done is not part of the protocol, but it applies.") },
+		{ TEXT("Niederlage"), TEXT(""),
+			TEXT("Der Abwehrkern ist gefallen. FICSIT wertet das als Lerngelegenheit. Der Bericht liegt bereit, Ihre Fabrik steht noch."),
+			TEXT("The Defense Core has fallen. FICSIT classifies this as a learning opportunity. The report is ready, your factory still stands.") },
+		{ TEXT("EndlosEnde"), TEXT(""),
+			TEXT("Der Abwehrkern ist gefallen. Endlos hieß nie für immer. Ihr Ergebnis ist notiert."),
+			TEXT("The Defense Core has fallen. Endless never meant forever. Your result has been noted.") },
+		{ TEXT("Bestwert"), TEXT(""),
+			TEXT("Neuer Bestwert an diesem Standort. FICSIT hat die Erwartungen an Sie entsprechend angehoben."),
+			TEXT("New best at this site. FICSIT has raised its expectations of you accordingly.") },
 	};
 
 	const FTDAdaSatz* Finde(const FString& Key)

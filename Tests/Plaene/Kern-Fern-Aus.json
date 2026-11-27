@@ -1,0 +1,82 @@
+{
+  "Name": "Kern-Fern-Aus",
+  "_Hinweis": "26.11.2026 GEGENPROBE zu Kern-Fern, nicht im Paket Release: dieselben Schritte mit Kern.Ladequelle = 0 (Verhalten bis 0.13). Erwartet wird ROT (Gegner fallen aus der Welt oder fahren sich fest) - dann belegt Kern-Fern die Ursache. Bleibt der Plan gruen, reicht 600 m in diesem Spielstand nicht, um die Umgebung zu entladen; dann sagt Kern-Fern nichts aus.",
+  "Spielstand": "Autotest_Marius_W06",
+  "Quelle": "Marius_W06_Plateau.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "_Hinweis": "Gegenprobe: ohne Ladequelle wie bis 0.13",
+      "balance": {
+        "Kern.Ladequelle": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kern-Umgebung: Ladequelle entfernt",
+      "min": 1,
+      "text": "Ladequelle ist fuer die Gegenprobe aus"
+    },
+    {
+      "spielerNach": {
+        "abstand": 600,
+        "richtung": 200,
+        "hoehe": 80
+      }
+    },
+    {
+      "_Hinweis": "Kacheln um den Kern, die nur der Spieler hielt, werden jetzt entladen",
+      "warte": 40
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "wellenlauf": 6,
+      "zeitraffer": 2,
+      "max": 300
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Kern hat Welle 6 ueberstanden"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "aus der Welt gefallen",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner aus der Welt gefallen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "festgefahren",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner festgefahren"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgeloest"
+    },
+    {
+      "spielerNach": "kern"
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

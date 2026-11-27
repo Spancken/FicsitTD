@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "FGConstructDisqualifier.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "TDProfil.h"
 #include "TDEinsatz.generated.h"
 
 class AFGHologram;
@@ -307,6 +308,17 @@ public:
 	/** Sieg oder Niederlage im Einsatz: Abschlussbericht und Bestwert je Kernplatz und Stufe ins Profil (UTDProfil, 0.14).
 	 *  Wertung = Welle * 1000 + Kern-Rest in Prozent; ein Lauf mit Eingriffen zaehlt nicht. Rueckgabe: Satz fuer die Ansage */
 	FString WerteEinsatzAus(bool bSieg, int32 Welle, float KernAnteil);
+	// --- 0.14 (E6): Bestwert als Ziel, Lauf-Ende an alle Rechner ---
+	/** "Bestwert hier: Welle N" aus dem Profil DIESES Rechners fuer den laufenden Einsatz oder Endlos-Lauf (leer ohne Bestwert) */
+	FString BestwertHierText() const;
+	/** Antwort des Profils auf das letzte Lauf-Ende (nur Server; Standardwerte bei einem Lauf ohne Wertung) */
+	const FTDProfilAntwort& LetzteProfilAntwort() const { return mLetzteAntwort; }
+	/** nach jeder geschafften Welle: genau einmal je Lauf melden, wenn der Bestwert an diesem Kernplatz ueberschritten ist */
+	void PruefeBestwertUeberschritten(int32 GeschaffteWelle);
+private:
+	void SendeLaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Welle, int32 KernProzent, bool bSieg, bool bGewertet);
+	FTDProfilAntwort mLetzteAntwort;
+public:
 private:
 	FString SpielerWirkung(const FTDSpielerPosten& P, int32 Menge);
 	/** 21.11. (C9, C14): Klingenlaeufer nur zeigen, wenn der Spieler keine besitzt (Ersatz); Nobelisken erst mit dem Zuender */

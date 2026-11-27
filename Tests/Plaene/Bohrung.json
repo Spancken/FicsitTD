@@ -61,6 +61,7 @@
     { "befehl": "td bohrung mittel" },
     { "pruefe": "LogEnthaelt", "suche": "Bohrung gestartet: Mittel", "min": 2, "text": "neuer Kern: Mittel bleibt frei (Fortschritt je Spielstand)" },
     { "befehl": "td bohrung abbrechen" },
+    { "pruefe": "Sicherheitsnetze", "text": "kein Sicherheitsnetz ausgeloest (26.11.: Spielerstart 495 m vom Testkern, Welt dort nicht geladen, 40 Gegner fielen aus der Welt)" },
     { "pruefe": "KeineWarnungen", "text": "keine Warnungen oder Fehler des Mods im Log" }
   ]
 }

@@ -1,0 +1,109 @@
+{
+  "Name": "Koop-E6-Client",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E6): MITSPIELER auf Englisch im Zwei-Instanzen-Test, Gegenstueck zu Koop-E6-Host. Er bekommt das Lauf-Ende des Servers, schreibt es in sein Profil (2 Spieler) und zeigt sein Abschlussfenster auf Englisch.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 15,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Mitspieler: Mod-Version"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 1,
+      "text": "Mitspieler: dieser Rechner ist ein Mitspieler"
+    },
+    {
+      "balance": {
+        "Einsatz.Abschluss.Fenster": 2
+      }
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Lauf-Ende beim Mitspieler: Einsatz Gras-S8 Stufe 1, Welle 31",
+      "min": 1,
+      "zeit": 240
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Lauf-Ende beim Mitspieler: Einsatz Gras-S8 Stufe 1, Welle 31, ins eigene Profil gemeldet",
+      "min": 1,
+      "text": "Mitspieler: Lauf-Ende ins eigene Profil gemeldet"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 2,
+      "soll": 31000,
+      "text": "Mitspieler: Bestwert zu zweit im Profil"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 2,
+      "welle": 31,
+      "sieg": false,
+      "text": "Mitspieler: Medaillen Welle 10, 20, 30"
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Mitspieler: Abschlussfenster offen"
+    },
+    {
+      "foto": "KoopE6_20_Client_Abschluss_en"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Mitspieler: Fenster wieder zu"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Abschluss: Einsatz ENDE, ",
+      "min": 1,
+      "zeit": 180
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "zeit": 120
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Mitspieler: Abschlussfenster nach dem Fall des Kerns"
+    },
+    {
+      "foto": "KoopE6_21_Client_Abschluss_echt_en"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Mitspieler: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

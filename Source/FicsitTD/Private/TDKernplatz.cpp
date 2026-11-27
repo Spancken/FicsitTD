@@ -1,4 +1,5 @@
 #include "TDKernplatz.h"
+#include "TDProfil.h"
 #include "TDSpielstand.h"
 #include "TDAutotest.h"
 #include "TDKernTerminal.h"
@@ -1791,6 +1792,13 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: Stufe %s gewaehlt (Startort waere %s)"), TDStufenNamen[Stufe], TDStufenNamen[FMath::Clamp(mStufe, 0, 3)]);
 	}
+	// 0.14 (E6, O2): gedeckelte Stufe ansagen (Startort oder Auswahl wollte mehr, als das Profil freigibt)
+	if (const int32 Wunsch = GewuenschteStufe(this, mStufe); Wunsch > Stufe)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Stufen-Sperre: %s gewuenscht, frei bis %s - der Lauf startet auf %s"), *TDStufeAnzeige(Wunsch), *TDStufeAnzeige(Stufe), *TDStufeAnzeige(Stufe));
+		Meldungen.Add(TDF(TEXT("Stufe %s ist noch gesperrt (frei nach einem Einsatz-Sieg auf der Stufe darunter): dieser Lauf läuft auf %s."),
+			TEXT("Difficulty %s is still locked (unlocks after winning an Operation on the difficulty below): this run uses %s."), *TDStufeAnzeige(Wunsch), *TDStufeAnzeige(Stufe)));
+	}
 	if (Stufe >= 2)
 	{
 		Meldungen.Add(TDF(TEXT("Stufe %s ist noch ungetestet: nur in der Simulation eingestellt, ein ganzer Lauf im Spiel steht aus. Rückmeldungen helfen!"),
@@ -1943,12 +1951,43 @@ bool UTDKernplatz::IstSpielersicht()
 	return GTDSpielersicht;
 }
 
-int32 UTDKernplatz::GewaehlteStufe(const UObject* WorldContext, int32 OrtStufe)
+int32 UTDKernplatz::GewuenschteStufe(const UObject* WorldContext, int32 OrtStufe)
 {
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 	const USessionSettingsManager* Einstellungen = World ? World->GetSubsystem<USessionSettingsManager>() : nullptr;
 	const int32 Wahl = Einstellungen ? Einstellungen->GetIntOptionValue(UTDGameInstanceModule::StufeId) : 0;
 	return Wahl >= 1 && Wahl <= 4 ? Wahl - 1 : FMath::Clamp(OrtStufe, 0, 3);
+}
+
+int32 UTDKernplatz::FreieStufe(const UObject* WorldContext, bool* bOutNotausgang)
+{
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	const USessionSettingsManager* Einstellungen = World ? World->GetSubsystem<USessionSettingsManager>() : nullptr;
+	const bool bNotausgang = Einstellungen && Einstellungen->GetIntOptionValue(UTDGameInstanceModule::AlleStufenId) == 1;
+	if (bOutNotausgang)
+	{
+		*bOutNotausgang = bNotausgang;
+	}
+	if (bNotausgang)
+	{
+		return 3;
+	}
+	UTDProfil* Profil = UTDProfil::Get(WorldContext);
+	// im Selbsttest (Testprofil, meist leer) ist die Sperre aus, damit Messplaene auf Hart und Albtraum weiterlaufen;
+	// Plaene, die die Sperre pruefen, schalten sie mit Selbsttest.StufenSperre = 1 ein
+	if (Profil && Profil->IstTestprofil() && TDBalance::Wert(TEXT("Selbsttest.StufenSperre"), 0.f) <= 0.f)
+	{
+		return 3;
+	}
+	return Profil ? Profil->HoechsteFreieStufe() : 3;   // ohne Profil (kein Spiel-Objekt) nichts sperren
+}
+
+int32 UTDKernplatz::GewaehlteStufe(const UObject* WorldContext, int32 OrtStufe)
+{
+	// 0.14 (E6, Marius 25./26.11.): Hart erst nach einem Einsatz-Sieg auf Normal, Albtraum nach einem Sieg auf Hart - fuer Einsatz
+	// und Endlos. Auswahl und Startort werden auf die hoechste freie Stufe gedeckelt (O2), im Koop zaehlt das Profil des Hosts (O3).
+	const int32 Wunsch = GewuenschteStufe(WorldContext, OrtStufe);
+	return FMath::Min(Wunsch, FreieStufe(WorldContext));
 }
 
 bool UTDKernplatz::ModAktiv(const UObject* WorldContext)

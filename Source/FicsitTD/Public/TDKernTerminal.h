@@ -188,6 +188,11 @@ private:
 	UFUNCTION()
 	void ReiterMelden();
 	void BaueMelden();
+	/** 0.14 (E6, Fahrplan Z8): Reiter Laufbahn - Raster Kernplatz x Stufe mit Medaillen je Spielerzahl, Endlos-Bestwerte,
+	 *  Erstloehne der Bohrung in diesem Spielstand. Liest das Profil DIESES Rechners. Ansicht 6. */
+	UFUNCTION()
+	void ReiterLaufbahn();
+	void BaueLaufbahn();
 	UFUNCTION()
 	void MeldeArtFehler();
 	UFUNCTION()
@@ -331,6 +336,10 @@ private:
 	TObjectPtr<UVerticalBox> mStatistikInhalt;
 	UPROPERTY()
 	TObjectPtr<UWidget> mMelden;
+	UPROPERTY()
+	TObjectPtr<UWidget> mLaufbahn;
+	UPROPERTY()
+	TObjectPtr<UVerticalBox> mLaufbahnInhalt;
 	UPROPERTY()
 	TObjectPtr<UVerticalBox> mMeldenInhalt;
 	UPROPERTY()
@@ -725,4 +734,55 @@ private:
 	float mSekunden = 0.f;
 	float mGesamt = 0.f;
 	float mTakt = 0.f;
+};
+
+/** 0.14 (E6): ein beendeter Lauf, wie ihn der Server an alle Rechner meldet, dazu die Antwort des Profils dieses Rechners */
+struct FICSITTD_API FTDLaufEndeDaten
+{
+	/** "Einsatz" oder "Endlos" */
+	FString Modus;
+	FString Platz;
+	int32 Stufe = 0;
+	int32 Spieler = 1;
+	/** geschaffte Wellen */
+	int32 Welle = 0;
+	int32 WellenGesamt = 0;
+	/** Kern-Rest bei Sieg */
+	int32 KernProzent = 0;
+	bool bSieg = false;
+	bool bGewertet = false;
+	bool bNeuerBestwert = false;
+	/** beste Welle an diesem Kernplatz vor diesem Lauf (0 = keine) */
+	int32 WelleVorher = 0;
+	bool bSiegVorher = false;
+	int32 SiegKernVorher = 0;
+	/** hoechste freie Stufe vor und nach dem Lauf (1 Normal, 2 Hart, 3 Albtraum) */
+	int32 FreiVorher = 1;
+	int32 FreiJetzt = 1;
+};
+
+/**
+ * 0.14 (E6, Marius 25.11.: "eigenes Abschlussfenster, fuer beide"): Fenster nach Sieg und Niederlage, nach dem Muster des
+ * Bonusfensters. Zeigt Kernplatz, Stufe, Wellen, Kern, Bestwert, Medaillen und eine neu freigeschaltete Stufe. Jeder Rechner
+ * zeigt sein eigenes (ATDZustand::Multi_LaufEnde). Balance Einsatz.Abschluss.Fenster: 0 nie, 1 im Spiel (nicht im Selbsttest),
+ * 2 auch im Selbsttest.
+ */
+UCLASS()
+class FICSITTD_API UTDAbschlussFenster : public UUserWidget
+{
+	GENERATED_BODY()
+public:
+	static void Zeige(UObject* Kontext, const FTDLaufEndeDaten& Daten);
+	/** Medaillen dieses Laufs, die es vorher an diesem Kernplatz nicht gab (Anzeigenamen in der Spielsprache) */
+	static TArray<FString> NeueMedaillen(const FTDLaufEndeDaten& Daten);
+	/** alle offenen Abschlussfenster dieser Welt schliessen (Selbsttest "schliesse"); gibt die Zahl zurueck */
+	static int32 SchliesseAlle(const UObject* Kontext);
+	UFUNCTION()
+	void Schliesse();
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+private:
+	FTDLaufEndeDaten mDaten;
 };

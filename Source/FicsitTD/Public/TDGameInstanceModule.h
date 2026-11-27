@@ -23,6 +23,8 @@ public:
 	static const TCHAR* ModusId;
 	/** 0.11 (Gegencheck Einsatz, Marius 16.11.): Auswahl "Stufe" - 0 nach Startort, 1..4 Erkundung..Albtraum */
 	static const TCHAR* StufeId;
+	/** 0.14 (E6, O1, Marius 26.11.): Notausgang der Stufen-Sperre - 0 gesperrt bis zum Sieg, 1 alle Stufen frei */
+	static const TCHAR* AlleStufenId;
 private:
 	/** Anzeigetexte der Auswahl in der Spielsprache (das Asset kennt nur einen Text) */
 	void SetzeTexte();
@@ -30,6 +32,8 @@ private:
 	TObjectPtr<USMLSessionSetting> mModus;
 	UPROPERTY()
 	TObjectPtr<USMLSessionSetting> mStufe;
+	UPROPERTY()
+	TObjectPtr<USMLSessionSetting> mAlleStufen;
 };
 
 /** Spielmodi der Auswahl "Spielmodus" (Wert der Sitzungseinstellung FicsitTD.ModusInt) */

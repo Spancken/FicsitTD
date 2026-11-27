@@ -102,6 +102,9 @@ public:
 	int32 mLaufEnde = 0;
 	UPROPERTY(SaveGame)
 	int32 mLaufEndWelle = 0;
+	/** 0.14 (E6): "Neuer Bestwert an diesem Kernplatz" wurde in diesem Lauf schon gemeldet (genau einmal, auch nach Neuladen) */
+	UPROPERTY(SaveGame)
+	bool mBestwertGemeldet = false;
 	/** 0.11 (Gegencheck Einsatz, Marius 16.11.: Bestwert je Kernplatz und Stufe): Kernplatz des Laufs ("" bei alten Staenden) */
 	UPROPERTY(SaveGame)
 	FString mLaufPlatz;

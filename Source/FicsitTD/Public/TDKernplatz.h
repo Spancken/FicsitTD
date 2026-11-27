@@ -57,6 +57,11 @@ public:
 	static bool IstSpielersicht();
 	/** 0.11 (Gegencheck Einsatz, Marius 16.11.): Stufe aus der Auswahl "Stufe"; 0 = nach Startort -> OrtStufe */
 	static int32 GewaehlteStufe(const UObject* WorldContext, int32 OrtStufe);
+	/** 0.14 (E6, O1 bis O3, Marius 26.11.): hoechste freie Stufe (1 Normal, 2 Hart, 3 Albtraum) aus dem Profil dieses Rechners -
+	 *  im Koop ist das der Host. Die Sitzungseinstellung "Alle Stufen frei" gibt 3 zurueck (bOutNotausgang = true). */
+	static int32 FreieStufe(const UObject* WorldContext, bool* bOutNotausgang = nullptr);
+	/** Stufe vor der Deckelung (Auswahl im Menue bzw. Startort) - fuer den Satz im Startfenster und im Chat */
+	static int32 GewuenschteStufe(const UObject* WorldContext, int32 OrtStufe);
 	/** 0.11: Spielmodus nachtraeglich auf "Einsatz" stellen (alte Staende ohne Modus 1); true, wenn gesetzt */
 	static bool SetzeModusEinsatz(const UObject* WorldContext);
 	/** 0.69.4 (Marius: Begruessung durch ADA): ADA-Nachricht "Einsatzbeginn" abspielen (Nachrichtensystem des Spiels, Untertitel) */

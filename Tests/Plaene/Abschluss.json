@@ -1,0 +1,259 @@
+{
+  "Name": "Abschluss",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E6, Ziel Z7): Abschlussfenster fuer Sieg, Niederlage und Endlos-Ende mit festen Daten (Fotos fuer Marius, Medaillen-Logik), dann der echte Weg: der Kern faellt, der Server meldet das Lauf-Ende an alle Rechner, das Fenster geht auf. Der Spielstand hat erweiterte Einstellungen, der echte Lauf ist deshalb ohne Wertung. Mit -Sprache en laeuft derselbe Plan auf Englisch.",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 8,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "_Hinweis": "im Selbsttest bleibt das Fenster sonst zu",
+      "balance": {
+        "Einsatz.Abschluss.Fenster": 2
+      }
+    },
+    {
+      "_Hinweis": "Sieg auf Normal nach einem Bestwert von Welle 23: Welle 30, 40, Sieg, Kern ueber 90 % neu, dazu Hart frei",
+      "abschluss": {
+        "modus": "Einsatz",
+        "platz": "Gras-S8",
+        "stufe": 1,
+        "welle": 50,
+        "gesamt": 50,
+        "kern": 95,
+        "sieg": true,
+        "neu": true,
+        "vorher": 23,
+        "freiVorher": 1,
+        "freiJetzt": 2,
+        "medaillen": 4
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Sieg auf Normal nach einem Bestwert von Welle 23: Welle 30, 40, Sieg, Kern ueber 90 % neu, dazu Hart frei: Fenster offen"
+    },
+    {
+      "foto": "Abschluss_1_Sieg"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Niederlage auf Hart in Welle 18: Medaille Welle 10 neu",
+      "abschluss": {
+        "modus": "Einsatz",
+        "platz": "Fels-S3",
+        "stufe": 2,
+        "welle": 17,
+        "gesamt": 50,
+        "kern": 0,
+        "sieg": false,
+        "neu": true,
+        "vorher": 8,
+        "freiVorher": 2,
+        "freiJetzt": 2,
+        "medaillen": 1
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Niederlage auf Hart in Welle 18: Medaille Welle 10 neu: Fenster offen"
+    },
+    {
+      "foto": "Abschluss_2_Niederlage"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Niederlage zu zweit ohne neue Medaille, alle Medaillen schon da",
+      "abschluss": {
+        "modus": "Einsatz",
+        "platz": "Gras-S8",
+        "stufe": 1,
+        "welle": 12,
+        "gesamt": 50,
+        "kern": 0,
+        "sieg": false,
+        "neu": false,
+        "vorher": 50,
+        "siegVorher": true,
+        "siegKernVorher": 95,
+        "freiVorher": 2,
+        "freiJetzt": 2,
+        "spieler": 2,
+        "medaillen": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Niederlage zu zweit ohne neue Medaille, alle Medaillen schon da: Fenster offen"
+    },
+    {
+      "foto": "Abschluss_3_Niederlage_ohne_Neues"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Endlos-Ende mit neuem Bestwert",
+      "abschluss": {
+        "modus": "Endlos",
+        "platz": "Gras-S8",
+        "stufe": 1,
+        "welle": 37,
+        "gesamt": 0,
+        "kern": 0,
+        "sieg": false,
+        "neu": true,
+        "vorher": 29,
+        "freiVorher": 1,
+        "freiJetzt": 1,
+        "medaillen": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Endlos-Ende mit neuem Bestwert: Fenster offen"
+    },
+    {
+      "foto": "Abschluss_4_Endlos"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Niederlage ohne Wertung",
+      "abschluss": {
+        "modus": "Einsatz",
+        "platz": "Gras-S8",
+        "stufe": 1,
+        "welle": 9,
+        "gesamt": 50,
+        "kern": 0,
+        "sieg": false,
+        "gewertet": false,
+        "medaillen": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Niederlage ohne Wertung: Fenster offen"
+    },
+    {
+      "foto": "Abschluss_5_ohne_Wertung"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "echter Weg: der Kern faellt in diesem Einsatz",
+      "kernfaellt": true
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Lauf-Ende an alle Rechner: Einsatz",
+      "min": 1,
+      "text": "der Server meldet das Lauf-Ende an alle Rechner"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Abschluss: Einsatz ENDE",
+      "min": 1,
+      "text": "das Abschlussfenster bekommt das Ende"
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "echter Weg: Fenster nach der Niederlage offen"
+    },
+    {
+      "foto": "Abschluss_6_echt_Niederlage"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

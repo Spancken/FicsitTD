@@ -10,6 +10,7 @@
 #include "TDEinsatz.h"
 #include "TDShop.h"
 #include "TDKernplatz.h"
+#include "TDProfil.h"
 #include "TDTurretBase.h"
 #include "TDWaveSubsystem.h"
 #include "TDBalance.h"
@@ -355,8 +356,8 @@ void UTDKernTerminal::BaueOberflaeche()
 	UHorizontalBox* KopfZeile = WidgetTree->ConstructWidget<UHorizontalBox>();
 	Kopf->AddChild(KopfZeile);
 	const FString ReiterNamen[] = { TDT(TEXT("Abwehrkern"), TEXT("Defense Core")), TDT(TEXT("Wellenvorschau"), TEXT("Wave Preview")), TDT(TEXT("Forschung"), TEXT("Research")),
-		TDT(TEXT("Pionier"), TEXT("Pioneer")), TDT(TEXT("Statistik"), TEXT("Statistics")) };
-	for (int32 i = 0; i < 5; ++i)
+		TDT(TEXT("Pionier"), TEXT("Pioneer")), TDT(TEXT("Statistik"), TEXT("Statistics")), TDT(TEXT("Laufbahn"), TEXT("Career")) };
+	for (int32 i = 0; i < 6; ++i)
 	{
 		UButton* Reiter = WidgetTree->ConstructWidget<UButton>();
 		UTextBlock* Titel = NeuerText(ReiterNamen[i], 18, TDUI::Hell);
@@ -366,6 +367,7 @@ void UTDKernTerminal::BaueOberflaeche()
 		if (i == 2) Reiter->OnClicked.AddDynamic(this, &UTDKernTerminal::ReiterForschung);
 		if (i == 3) Reiter->OnClicked.AddDynamic(this, &UTDKernTerminal::ReiterPionier);
 		if (i == 4) Reiter->OnClicked.AddDynamic(this, &UTDKernTerminal::ReiterStatistik);
+		if (i == 5) Reiter->OnClicked.AddDynamic(this, &UTDKernTerminal::ReiterLaufbahn);   // 0.14 (E6): Ansicht 6 (5 ist "Melden")
 		if (UHorizontalBoxSlot* S = KopfZeile->AddChildToHorizontalBox(Reiter))
 		{
 			S->SetPadding(FMargin(0.f, 0.f, 2.f, 0.f));
@@ -647,6 +649,7 @@ void UTDKernTerminal::BaueOberflaeche()
 	Reiterflaeche(mPionier, mPionierInhalt);
 	Reiterflaeche(mStatistik, mStatistikInhalt);
 	Reiterflaeche(mMelden, mMeldenInhalt);
+	Reiterflaeche(mLaufbahn, mLaufbahnInhalt);
 
 	UBorder* Meldefeld = NeuesFeld(TDUI::Feld, FMargin(14.f, 8.f));
 	mMeldung = NeuerText(TEXT(" "), 13, TDUI::Gut);
@@ -761,6 +764,11 @@ void UTDKernTerminal::Aktualisiere()
 	else
 	{
 		WelleText = TDT(TEXT("kein Lauf"), TEXT("no run"));
+	}
+	// 0.14 (E6, Fahrplan Z7): der Bestwert an diesem Kernplatz als Ziel neben dem Wellenstand
+	if (const FString Best = Einsatz->BestwertHierText(); !Best.IsEmpty())
+	{
+		WelleText += TEXT("  ·  ") + Best;
 	}
 	mWelle->SetText(FText::FromString(WelleText));
 	mKernLP->SetText(FText::FromString(K ? FString::Printf(TEXT("%.0f %%"), 100.f * K->GetTDHealth() / FMath::Max(K->GetTDMaxHealth(), 1.f)) : TEXT("-")));
@@ -1094,6 +1102,11 @@ void UTDKernTerminal::ReiterMelden()
 	ZeigeAnsicht(mAnsicht == 5 ? 0 : 5);
 }
 
+void UTDKernTerminal::ReiterLaufbahn()
+{
+	ZeigeAnsicht(6);
+}
+
 void UTDKernTerminal::MeldeArtFehler()
 {
 	mMeldeArt = 0;
@@ -1272,7 +1285,7 @@ void UTDKernTerminal::ZeigeAnsicht(int32 Ansicht)
 	// aktiver Reiter heller (wie im Spiel), die anderen in der Farbe der Kopfleiste
 	for (int32 i = 0; i < mReiter.Num(); ++i)
 	{
-		const bool bAktiv = i == Ansicht;
+		const bool bAktiv = i == 5 ? Ansicht == 6 : i == Ansicht;   // sechster Reiter = Laufbahn (Ansicht 6); Ansicht 5 "Melden" hat keinen Reiter
 		FButtonStyle Stil;
 		Stil.SetNormal(FSlateRoundedBoxBrush(bAktiv ? TDUI::Reiter : TDUI::Kopfleiste, 0.f));
 		Stil.SetHovered(FSlateRoundedBoxBrush(bAktiv ? TDUI::Reiter : TDUI::C(48, 48, 48), 0.f));
@@ -1306,8 +1319,12 @@ void UTDKernTerminal::ZeigeAnsicht(int32 Ansicht)
 	{
 		BaueMelden();
 	}
-	UWidget* Flaechen[6] = { mSpalten, mVorschau, mForschung, mPionier, mStatistik, mMelden };
-	for (int32 i = 0; i < 6; ++i)
+	else if (Ansicht == 6)
+	{
+		BaueLaufbahn();
+	}
+	UWidget* Flaechen[7] = { mSpalten, mVorschau, mForschung, mPionier, mStatistik, mMelden, mLaufbahn };
+	for (int32 i = 0; i < 7; ++i)
 	{
 		if (Flaechen[i])
 		{
@@ -3391,7 +3408,10 @@ void UTDHud::Aktualisiere()
 	const FString Erste = TDF(TEXT("%s  |  Kern %.0f %%  |  %d Coupons  |  %d Festplatten  |  Rang %d%s"), TEXT("%s  |  Core %.0f %%  |  %d Coupons  |  %d Hard Drives  |  Rank %d%s"), *Welle,
 		K ? 100.f * K->GetTDHealth() / FMath::Max(K->GetTDMaxHealth(), 1.f) : 0.f, Einsatz->Konto(), Einsatz->FPImInventar(),
 		Pionier ? Pionier->GetRang() : 1, *Punkte);
-	mText->SetText(FText::FromString(Zweite.IsEmpty() ? Erste : Erste + TEXT("\n") + Zweite));
+	// 0.14 (E6, Fahrplan Z7): "Bestwert hier: Welle N" in der Statuszeile, aus dem Profil dieses Rechners
+	const FString Best = Einsatz->BestwertHierText();
+	const FString ErsteZeile = Best.IsEmpty() ? FString(Erste) : Erste + TEXT("  ·  ") + Best;
+	mText->SetText(FText::FromString(Zweite.IsEmpty() ? ErsteZeile : ErsteZeile + TEXT("\n") + Zweite));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -4368,11 +4388,20 @@ void UTDStartfenster::Zeige()
 		mModusFelder[i]->SetBrush(bGewaehlt ? FSlateRoundedBoxBrush(TDUI::C(64, 46, 30), 4.f, TDUI::Akzent, 3.f) : FSlateRoundedBoxBrush(TDUI::Feld, 4.f, TDUI::C(70, 70, 70), 1.f));
 		mModusNamen[i]->SetColorAndOpacity(FSlateColor(bGewaehlt ? TDUI::Akzent : TDUI::Hell));
 	}
+	// 0.14 (E6): Stufen-Sperre - Knopf i: 0 "Nach Startort", 1..4 = Stufe 0..3. Gesperrtes bleibt sichtbar, grau, mit Grund darunter.
+	bool bNotausgang = false;
+	const int32 Frei = UTDKernplatz::FreieStufe(this, &bNotausgang);
+	if (mStufe >= 1 && mStufe - 1 > Frei)
+	{
+		mStufe = Frei + 1;   // eine frueher gewaehlte, jetzt gesperrte Stufe faellt auf die hoechste freie
+	}
 	for (int32 i = 0; i < mStufenFelder.Num(); ++i)
 	{
 		const bool bGewaehlt = i == mStufe;
-		mStufenFelder[i]->SetBrush(FSlateRoundedBoxBrush(bGewaehlt ? TDUI::Akzent : TDUI::Reiter, 3.f));
-		mStufenNamen[i]->SetColorAndOpacity(FSlateColor(bGewaehlt ? TDUI::DunkelText : TDUI::Hell));
+		const bool bGesperrt = i >= 1 && i - 1 > Frei;
+		mStufenFelder[i]->SetBrush(FSlateRoundedBoxBrush(bGewaehlt ? TDUI::Akzent : (bGesperrt ? TDUI::Feld : TDUI::Reiter), 3.f));
+		mStufenNamen[i]->SetColorAndOpacity(FSlateColor(bGewaehlt ? TDUI::DunkelText : (bGesperrt ? TDUI::Grau : TDUI::Hell)));
+		mStufenNamen[i]->SetText(FText::FromString(bGesperrt ? TDF(TEXT("%s – gesperrt"), TEXT("%s – locked"), *StartStufeName(i)) : StartStufeName(i)));
 	}
 	// Stufe nur fuer Einsatz und Endlos
 	const bool bStufe = mModus == ETDModus::Einsatz || mModus == ETDModus::Endlos;
@@ -4382,7 +4411,32 @@ void UTDStartfenster::Zeige()
 	}
 	if (mStufenText)
 	{
-		mStufenText->SetText(FText::FromString(AuswahlBeschreibung(UTDGameInstanceModule::StufeId, mStufe)));
+		FString Text = AuswahlBeschreibung(UTDGameInstanceModule::StufeId, mStufe);
+		// Geschafftes und Gesperrtes aus dem Profil dieses Rechners
+		FString Sperre;
+		if (bNotausgang)
+		{
+			Sperre = TDT(TEXT("Alle Stufen sind freigegeben (Sitzungseinstellung „Stufen-Sperre“)."), TEXT("All difficulties are unlocked (session setting \"Difficulty lock\")."));
+		}
+		else if (Frei >= 3)
+		{
+			Sperre = TDT(TEXT("Geschafft: Einsatz-Sieg auf Hart – alle Stufen sind frei."), TEXT("Done: Operation won on Hard – all difficulties are unlocked."));
+		}
+		else if (Frei == 2)
+		{
+			Sperre = TDT(TEXT("Geschafft: Einsatz-Sieg auf Normal – Hart ist frei. Albtraum wird frei nach einem Einsatz-Sieg auf Hart."),
+				TEXT("Done: Operation won on Normal – Hard is unlocked. Nightmare unlocks after winning an Operation on Hard."));
+		}
+		else
+		{
+			Sperre = TDT(TEXT("Hart wird frei nach einem Einsatz-Sieg auf Normal, Albtraum nach einem Sieg auf Hart."),
+				TEXT("Hard unlocks after winning an Operation on Normal, Nightmare after winning on Hard."));
+		}
+		if (mStufe == 0 && Frei < 3)
+		{
+			Sperre += TEXT(" ") + TDF(TEXT("„Nach Startort“ wählt höchstens %s."), TEXT("\"By start location\" picks %s at most."), *StartStufeName(Frei + 1));
+		}
+		mStufenText->SetText(FText::FromString(Text + TEXT("\n") + Sperre));
 	}
 }
 
@@ -4394,6 +4448,13 @@ void UTDStartfenster::Waehle(int32 Art, int32 Wert)
 	}
 	else if (Art == 1)
 	{
+		// 0.14 (E6): eine gesperrte Stufe laesst sich nicht waehlen; der Grund steht unter den Knoepfen
+		if (Wert >= 1 && Wert - 1 > UTDKernplatz::FreieStufe(this))
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Startfenster: Stufe %s ist gesperrt - Auswahl bleibt %s"), *StartStufeName(Wert), *StartStufeName(mStufe));
+			Zeige();
+			return;
+		}
 		mStufe = Wert;
 	}
 	else if (mKernplatz)
@@ -4740,4 +4801,516 @@ void UTDBonusFenster::Waehle(int32 Nr)
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Bonusfenster: %s"), Nr >= 0 ? *FString::Printf(TEXT("Bonus %d gewaehlt"), Nr) : TEXT("spaeter"));
 	RemoveFromParent();
+}
+
+// ===============================================================================================================
+// 0.14 (E6): Laufbahn (Reiter im Kern-Menue) und Abschlussfenster
+
+/** Name eines Kernplatzes fuer die Anzeige: die Kennung des Laufs; "*" sind die uebernommenen Bestwerte von vor 0.14 */
+static FString TDPlatzAnzeige(const FString& Platz)
+{
+	if (Platz == UTDProfil::AlleOrte())
+	{
+		return TDT(TEXT("alle Orte (vor 0.14)"), TEXT("all sites (before 0.14)"));
+	}
+	return Platz == TEXT("Platz") ? TDT(TEXT("eigener Platz"), TEXT("own site")) : Platz;
+}
+
+/** "1 Lauf" / "3 Laeufe" (Foto Testfenster 5: "1 Laeufe") */
+static FString TDLaeufeText(int32 Zahl)
+{
+	return Zahl == 1 ? TDT(TEXT("1 Lauf"), TEXT("1 run")) : TDF(TEXT("%d Läufe"), TEXT("%d runs"), Zahl);
+}
+
+static FString TDSpielerAnzeige(int32 Spieler)
+{
+	return Spieler <= 1 ? TDT(TEXT("allein"), TEXT("solo")) : TDF(TEXT("%d Spieler"), TEXT("%d players"), Spieler);
+}
+
+/** Plakette im Stil des Spiels: erreicht = orange mit weisser Schrift, offen = dunkel mit grauer Schrift */
+static UWidget* TDMedaille(UWidgetTree* Baum, const FString& Text, bool bErreicht)
+{
+	UBorder* Feld = Baum->ConstructWidget<UBorder>();
+	Feld->SetBrush(FSlateRoundedBoxBrush(bErreicht ? TDUI::Akzent : TDUI::C(58, 58, 58), 3.f));
+	Feld->SetPadding(FMargin(7.f, 2.f));
+	Feld->AddChild(TDUI::Text(Baum, Text, 12, bErreicht ? TDUI::Hell : TDUI::Grau, true));
+	return Feld;
+}
+
+/** die sechs Medaillen eines Einsatz-Eintrags in zwei Zeilen: Welle 10/20/30/40, darunter Sieg und Kern ueber 90 % */
+static UWidget* TDMedaillenFeld(UWidgetTree* Baum, int32 Welle, bool bSieg, int32 SiegKern)
+{
+	UVerticalBox* Feld = Baum->ConstructWidget<UVerticalBox>();
+	UHorizontalBox* Oben = Baum->ConstructWidget<UHorizontalBox>();
+	for (const int32 Marke : { 10, 20, 30, 40 })
+	{
+		if (UHorizontalBoxSlot* S = Oben->AddChildToHorizontalBox(TDMedaille(Baum, FString::FromInt(Marke), Welle >= Marke)))
+		{
+			S->SetPadding(FMargin(0.f, 0.f, 4.f, 0.f));
+		}
+	}
+	Feld->AddChildToVerticalBox(Oben);
+	UHorizontalBox* Unten = Baum->ConstructWidget<UHorizontalBox>();
+	if (UHorizontalBoxSlot* S = Unten->AddChildToHorizontalBox(TDMedaille(Baum, TDT(TEXT("SIEG"), TEXT("WON")), bSieg)))
+	{
+		S->SetPadding(FMargin(0.f, 0.f, 4.f, 0.f));
+	}
+	Unten->AddChildToHorizontalBox(TDMedaille(Baum, TDT(TEXT("KERN 90 %"), TEXT("CORE 90 %")), bSieg && SiegKern >= 90));
+	if (UVerticalBoxSlot* S = Feld->AddChildToVerticalBox(Unten))
+	{
+		S->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+	}
+	return Feld;
+}
+
+void UTDKernTerminal::BaueLaufbahn()
+{
+	if (!mLaufbahnInhalt)
+	{
+		return;
+	}
+	mLaufbahnInhalt->ClearChildren();
+	UTDProfil* Profil = UTDProfil::Get(this);
+	const TArray<FTDProfilEintrag> Alle = Profil ? Profil->Eintraege() : TArray<FTDProfilEintrag>();
+	auto Zeile = [this](UWidget* W, float Unten)
+	{
+		if (UVerticalBoxSlot* S = mLaufbahnInhalt->AddChildToVerticalBox(W))
+		{
+			S->SetPadding(FMargin(0.f, 0.f, 0.f, Unten));
+		}
+	};
+	auto Hinweis = [this](const FString& Text)
+	{
+		UTextBlock* T = NeuerText(Text, 14, TDUI::Grau);
+		T->SetAutoWrapText(true);
+		return T;
+	};
+
+	// --- Stufen: was ist frei, was fehlt
+	bool bNotausgang = false;
+	const int32 Frei = UTDKernplatz::FreieStufe(this, &bNotausgang);
+	Zeile(NeuerText(TDT(TEXT("Stufen"), TEXT("Difficulties")), 17, TDUI::Akzent, true), 4.f);
+	UHorizontalBox* StufenZeile = WidgetTree->ConstructWidget<UHorizontalBox>();
+	for (int32 Stufe = 0; Stufe <= 3; ++Stufe)
+	{
+		const bool bFrei = Stufe <= Frei;
+		if (UHorizontalBoxSlot* S = StufenZeile->AddChildToHorizontalBox(TDMedaille(WidgetTree,
+			bFrei ? StartStufeName(Stufe + 1) : TDF(TEXT("%s – gesperrt"), TEXT("%s – locked"), *StartStufeName(Stufe + 1)), bFrei)))
+		{
+			S->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+		}
+	}
+	Zeile(StufenZeile, 4.f);
+	Zeile(Hinweis(bNotausgang ? TDT(TEXT("Alle Stufen sind über die Sitzungseinstellung „Stufen-Sperre“ freigegeben."), TEXT("All difficulties are unlocked by the session setting \"Difficulty lock\"."))
+		: Frei >= 3 ? TDT(TEXT("Alle Stufen sind frei."), TEXT("All difficulties are unlocked."))
+		: Frei == 2 ? TDT(TEXT("Albtraum wird frei nach einem Einsatz-Sieg auf Hart."), TEXT("Nightmare unlocks after winning an Operation on Hard."))
+		: TDT(TEXT("Hart wird frei nach einem Einsatz-Sieg auf Normal, Albtraum nach einem Sieg auf Hart. Ein Sieg an irgendeinem Kernplatz gilt überall."),
+			TEXT("Hard unlocks after winning an Operation on Normal, Nightmare after winning on Hard. A win at any core site counts everywhere."))), 14.f);
+
+	// --- Einsatz: je Spielerzahl ein Raster Kernplatz x Stufe
+	TArray<int32> Zahlen;
+	for (const FTDProfilEintrag& E : Alle)
+	{
+		if (E.Modus == TEXT("Einsatz"))
+		{
+			Zahlen.AddUnique(E.Spieler);
+		}
+	}
+	Zahlen.Sort();
+	if (Zahlen.Num() == 0)
+	{
+		Zeile(NeuerText(TDT(TEXT("Einsatz"), TEXT("Operation")), 17, TDUI::Akzent, true), 4.f);
+		Zeile(Hinweis(TDT(TEXT("Noch kein gewerteter Einsatz. Medaillen gibt es je Kernplatz und Stufe für Welle 10, 20, 30 und 40, für den Sieg und für den Sieg mit Kern über 90 %."),
+			TEXT("No ranked Operation yet. Medals are awarded per core site and difficulty for wave 10, 20, 30 and 40, for the win and for winning with the Core above 90 %."))), 14.f);
+	}
+	for (const int32 Zahl : Zahlen)
+	{
+		Zeile(NeuerText(TDF(TEXT("Einsatz – %s"), TEXT("Operation – %s"), *TDSpielerAnzeige(Zahl)), 17, TDUI::Akzent, true), 6.f);
+		// Kopfzeile des Rasters
+		UHorizontalBox* Kopf = WidgetTree->ConstructWidget<UHorizontalBox>();
+		USizeBox* Ecke = WidgetTree->ConstructWidget<USizeBox>();
+		Ecke->SetWidthOverride(150.f);
+		Ecke->AddChild(NeuerText(TDT(TEXT("KERNPLATZ"), TEXT("CORE SITE")), 12, TDUI::Grau, true));
+		Kopf->AddChildToHorizontalBox(Ecke);
+		for (int32 Stufe = 0; Stufe <= 3; ++Stufe)
+		{
+			USizeBox* Spalte = WidgetTree->ConstructWidget<USizeBox>();
+			Spalte->SetWidthOverride(190.f);
+			Spalte->AddChild(NeuerText(StartStufeName(Stufe + 1).ToUpper(), 12, TDUI::Grau, true));
+			Kopf->AddChildToHorizontalBox(Spalte);
+		}
+		Zeile(Kopf, 4.f);
+		TArray<FString> Plaetze;
+		for (const FTDProfilEintrag& E : Alle)
+		{
+			if (E.Modus == TEXT("Einsatz") && E.Spieler == Zahl)
+			{
+				Plaetze.AddUnique(E.Platz);
+			}
+		}
+		int32 Nr = 0;
+		for (const FString& Platz : Plaetze)
+		{
+			UHorizontalBox* Reihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+			USizeBox* Name = WidgetTree->ConstructWidget<USizeBox>();
+			Name->SetWidthOverride(150.f);
+			Name->AddChild(NeuerText(TDPlatzAnzeige(Platz), 15, TDUI::Hell, true));
+			if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(Name))
+			{
+				S->SetVerticalAlignment(VAlign_Center);
+			}
+			for (int32 Stufe = 0; Stufe <= 3; ++Stufe)
+			{
+				const FTDProfilEintrag* Treffer = Alle.FindByPredicate([&](const FTDProfilEintrag& E)
+				{
+					return E.Modus == TEXT("Einsatz") && E.Spieler == Zahl && E.Platz == Platz && E.Stufe == Stufe;
+				});
+				USizeBox* Zelle = WidgetTree->ConstructWidget<USizeBox>();
+				Zelle->SetWidthOverride(190.f);
+				if (Treffer)
+				{
+					UVerticalBox* Inhalt = WidgetTree->ConstructWidget<UVerticalBox>();
+					Inhalt->AddChildToVerticalBox(TDMedaillenFeld(WidgetTree, Treffer->Welle, Treffer->bSieg, Treffer->SiegKern));
+					Inhalt->AddChildToVerticalBox(NeuerText(Treffer->bSieg
+						? TDF(TEXT("Welle %d · Kern %d %% · %s"), TEXT("Wave %d · Core %d %% · %s"), Treffer->Welle, Treffer->SiegKern, *TDLaeufeText(Treffer->Laeufe))
+						: TDF(TEXT("Welle %d · %s"), TEXT("Wave %d · %s"), Treffer->Welle, *TDLaeufeText(Treffer->Laeufe)), 12, TDUI::Grau));
+					Zelle->AddChild(Inhalt);
+				}
+				else
+				{
+					Zelle->AddChild(NeuerText(TEXT("–"), 14, TDUI::Grau));
+				}
+				Reihe->AddChildToHorizontalBox(Zelle);
+			}
+			UBorder* Band = WidgetTree->ConstructWidget<UBorder>();
+			Band->SetBrush(FSlateColorBrush(Nr++ % 2 == 0 ? TDUI::C(31, 31, 31) : TDUI::C(38, 38, 38)));
+			Band->SetPadding(FMargin(8.f, 6.f));
+			Band->AddChild(Reihe);
+			Zeile(Band, 0.f);
+		}
+		Zeile(NeuerText(FString(), 6, TDUI::Grau), 8.f);
+	}
+
+	// --- Endlos-Bestwerte
+	Zeile(NeuerText(TDT(TEXT("Endlos-Bestwerte"), TEXT("Endless bests")), 17, TDUI::Akzent, true), 4.f);
+	int32 EndlosZahl = 0;
+	for (const FTDProfilEintrag& E : Alle)
+	{
+		if (E.Modus != TEXT("Endlos") || E.Wert <= 0)
+		{
+			continue;
+		}
+		++EndlosZahl;
+		UHorizontalBox* Reihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+		USizeBox* Name = WidgetTree->ConstructWidget<USizeBox>();
+		Name->SetWidthOverride(340.f);
+		Name->AddChild(NeuerText(FString::Printf(TEXT("%s  ·  %s  ·  %s"), *TDPlatzAnzeige(E.Platz), *StartStufeName(E.Stufe + 1), *TDSpielerAnzeige(E.Spieler)), 14, TDUI::Hell));
+		Reihe->AddChildToHorizontalBox(Name);
+		Reihe->AddChildToHorizontalBox(TDMedaille(WidgetTree, TDF(TEXT("WELLE %d"), TEXT("WAVE %d"), E.Wert), true));
+		if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(NeuerText(E.Laeufe > 0 ? TDLaeufeText(E.Laeufe) : TDT(TEXT("übernommen"), TEXT("imported")), 12, TDUI::Grau)))
+		{
+			S->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+			S->SetVerticalAlignment(VAlign_Center);
+		}
+		Zeile(Reihe, 4.f);
+	}
+	if (EndlosZahl == 0)
+	{
+		Zeile(Hinweis(TDT(TEXT("Noch kein gewerteter Endlos-Lauf. Gezählt wird die höchste geschaffte Welle je Kernplatz und Stufe."),
+			TEXT("No ranked Endless run yet. The highest cleared wave per core site and difficulty counts."))), 4.f);
+	}
+	Zeile(NeuerText(FString(), 6, TDUI::Grau), 8.f);
+
+	// --- Bohrung: Erstloehne stehen im Spielstand (am Kern), nicht im Profil
+	Zeile(NeuerText(TDT(TEXT("Bohrung in diesem Spielstand"), TEXT("Drilling in this save")), 17, TDUI::Akzent, true), 4.f);
+	const ATDDefenseCore* Kern = TDUI::SucheKern(GetWorld(), mInteractObject);
+	static const TCHAR* BohrDe[] = { TEXT("Leicht"), TEXT("Mittel"), TEXT("Schwer") };
+	static const TCHAR* BohrEn[] = { TEXT("Easy"), TEXT("Medium"), TEXT("Hard") };
+	int32 BohrZahl = 0;
+	if (Kern)
+	{
+		for (const FString& Erfolg : Kern->mBohrErfolge)
+		{
+			FString Pfad, StufeText;
+			if (!Erfolg.Split(TEXT("|"), &Pfad, &StufeText))
+			{
+				continue;
+			}
+			const int32 BohrStufe = FMath::Clamp(FCString::Atoi(*StufeText), 0, 2);
+			UClass* Rohstoff = LoadClass<UFGItemDescriptor>(nullptr, *Pfad);
+			const FString Name = Rohstoff ? UFGItemDescriptor::GetItemName(Rohstoff).ToString() : Pfad;
+			UHorizontalBox* Reihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+			USizeBox* Feld = WidgetTree->ConstructWidget<USizeBox>();
+			Feld->SetWidthOverride(340.f);
+			Feld->AddChild(NeuerText(Name, 14, TDUI::Hell));
+			Reihe->AddChildToHorizontalBox(Feld);
+			Reihe->AddChildToHorizontalBox(TDMedaille(WidgetTree, FString(TDT(BohrDe[BohrStufe], BohrEn[BohrStufe])).ToUpper(), true));
+			Zeile(Reihe, 4.f);
+			++BohrZahl;
+		}
+	}
+	if (BohrZahl == 0)
+	{
+		Zeile(Hinweis(TDT(TEXT("Noch keine Bohrung geschafft. Der Erstlohn je Rohstoff und Stufe gilt für diesen Spielstand."),
+			TEXT("No drilling completed yet. The first reward per resource and level belongs to this save."))), 4.f);
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("Laufbahn: %d Eintraege im Profil, %d Spielerzahlen im Einsatz, %d Endlos-Bestwerte, %d Bohr-Erfolge, freie Stufe %d%s"),
+		Alle.Num(), Zahlen.Num(), EndlosZahl, BohrZahl, Frei, bNotausgang ? TEXT(" (Notausgang)") : TEXT(""));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+TArray<FString> UTDAbschlussFenster::NeueMedaillen(const FTDLaufEndeDaten& D)
+{
+	TArray<FString> Neu;
+	if (D.Modus != TEXT("Einsatz") || !D.bGewertet)
+	{
+		return Neu;
+	}
+	for (const int32 Marke : { 10, 20, 30, 40 })
+	{
+		if (D.Welle >= Marke && D.WelleVorher < Marke)
+		{
+			Neu.Add(TDF(TEXT("Welle %d"), TEXT("Wave %d"), Marke));
+		}
+	}
+	if (D.bSieg && !D.bSiegVorher)
+	{
+		Neu.Add(TDT(TEXT("Sieg"), TEXT("Win")));
+	}
+	if (D.bSieg && D.KernProzent >= 90 && D.SiegKernVorher < 90)
+	{
+		Neu.Add(TDT(TEXT("Sieg mit Kern über 90 %"), TEXT("Win with the Core above 90 %")));
+	}
+	return Neu;
+}
+
+void UTDAbschlussFenster::Zeige(UObject* Kontext, const FTDLaufEndeDaten& Daten)
+{
+	UWorld* World = Kontext ? Kontext->GetWorld() : nullptr;
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	const UTDProfil* Profil = UTDProfil::Get(Kontext);
+	const int32 Schalter = FMath::RoundToInt(TDBalance::Wert(TEXT("Einsatz.Abschluss.Fenster"), 1.f));
+	const bool bSelbsttest = Profil && Profil->IstTestprofil();
+	const TArray<FString> Medaillen = NeueMedaillen(Daten);
+	const bool bZeigen = PC && PC->IsLocalController() && Schalter >= 1 && (!bSelbsttest || Schalter >= 2);
+	UE_LOG(LogFicsitTD, Log, TEXT("Abschluss: %s %s, %s Stufe %d, %d Spieler, Welle %d von %d, Kern %d %%, %s, Bestwert %s (vorher Welle %d), neue Medaillen [%s], freie Stufe %d -> %d, Fenster %s"),
+		*Daten.Modus, Daten.bSieg ? TEXT("SIEG") : TEXT("ENDE"), *Daten.Platz, Daten.Stufe, Daten.Spieler, Daten.Welle, Daten.WellenGesamt, Daten.KernProzent,
+		Daten.bGewertet ? TEXT("gewertet") : TEXT("ohne Wertung"), Daten.bNeuerBestwert ? TEXT("NEU") : TEXT("unveraendert"), Daten.WelleVorher,
+		*FString::Join(Medaillen, TEXT(", ")), Daten.FreiVorher, Daten.FreiJetzt,
+		bZeigen ? TEXT("gezeigt") : (bSelbsttest && Schalter == 1 ? TEXT("nicht gezeigt (Selbsttest)") : TEXT("nicht gezeigt")));
+	if (!bZeigen)
+	{
+		return;
+	}
+	UTDAbschlussFenster* Fenster = CreateWidget<UTDAbschlussFenster>(PC, UTDAbschlussFenster::StaticClass());
+	if (!Fenster)
+	{
+		return;
+	}
+	Fenster->mDaten = Daten;
+	Fenster->AddToViewport(61);   // ueber dem Bonusfenster (60)
+}
+
+int32 UTDAbschlussFenster::SchliesseAlle(const UObject* Kontext)
+{
+	const UWorld* World = Kontext ? Kontext->GetWorld() : nullptr;
+	int32 Zahl = 0;
+	for (TObjectIterator<UTDAbschlussFenster> It; It; ++It)
+	{
+		if (It->GetWorld() == World && It->IsInViewport())
+		{
+			It->Schliesse();
+			++Zahl;
+		}
+	}
+	return Zahl;
+}
+
+void UTDAbschlussFenster::Schliesse()
+{
+	UE_LOG(LogFicsitTD, Log, TEXT("Abschlussfenster: geschlossen"));
+	RemoveFromParent();
+}
+
+TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
+{
+	if (WidgetTree && !WidgetTree->RootWidget)
+	{
+		const FTDLaufEndeDaten& D = mDaten;
+		const bool bEinsatz = D.Modus == TEXT("Einsatz");
+		UCanvasPanel* Flaeche = WidgetTree->ConstructWidget<UCanvasPanel>();
+		WidgetTree->RootWidget = Flaeche;
+		UBorder* Dunkel = WidgetTree->ConstructWidget<UBorder>();
+		Dunkel->SetBrush(FSlateColorBrush(TDUI::C(0, 0, 0, 140)));
+		if (UCanvasPanelSlot* S = Flaeche->AddChildToCanvas(Dunkel))
+		{
+			S->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+			S->SetOffsets(FMargin(0.f));
+		}
+		UBorder* Fenster = WidgetTree->ConstructWidget<UBorder>();
+		Fenster->SetBrush(FSlateRoundedBoxBrush(TDUI::Fenster, 6.f));
+		Fenster->SetPadding(FMargin(0.f));
+		if (UCanvasPanelSlot* S = Flaeche->AddChildToCanvas(Fenster))
+		{
+			S->SetAnchors(FAnchors(0.5f, 0.5f));
+			S->SetAlignment(FVector2D(0.5f, 0.5f));
+			S->SetAutoSize(true);
+		}
+		USizeBox* Breite = WidgetTree->ConstructWidget<USizeBox>();
+		Breite->SetWidthOverride(820.f);
+		Fenster->AddChild(Breite);
+		UVerticalBox* Spalte = WidgetTree->ConstructWidget<UVerticalBox>();
+		Breite->AddChild(Spalte);
+
+		// Kopf: beim Sieg orange wie der Tooltip-Kopf des Spiels, sonst die dunkle Kopfleiste
+		UBorder* Kopf = WidgetTree->ConstructWidget<UBorder>();
+		Kopf->SetBrush(FSlateRoundedBoxBrush(D.bSieg ? TDUI::Akzent : TDUI::Kopfleiste, 6.f));
+		Kopf->SetPadding(FMargin(20.f, 12.f));
+		UVerticalBox* KopfSpalte = WidgetTree->ConstructWidget<UVerticalBox>();
+		Kopf->AddChild(KopfSpalte);
+		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, D.bSieg ? TDT(TEXT("SIEG – Einsatz geschafft"), TEXT("VICTORY – Operation complete"))
+			: bEinsatz ? TDT(TEXT("NIEDERLAGE – der Abwehrkern ist gefallen"), TEXT("DEFEAT – the Defense Core has fallen"))
+			: TDT(TEXT("ENDE – der Abwehrkern ist gefallen"), TEXT("THE END – the Defense Core has fallen")), 24, D.bSieg ? TDUI::DunkelText : TDUI::Hell, true));
+		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, FString::Printf(TEXT("%s  ·  %s  ·  %s  ·  %s"),
+			bEinsatz ? *TDT(TEXT("Einsatz"), TEXT("Operation")) : *TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves")),
+			*TDPlatzAnzeige(D.Platz), *StartStufeName(D.Stufe + 1), *TDSpielerAnzeige(D.Spieler)), 14, D.bSieg ? TDUI::DunkelText : TDUI::Grau));
+		Spalte->AddChildToVerticalBox(Kopf);
+
+		UVerticalBox* Inhalt = WidgetTree->ConstructWidget<UVerticalBox>();
+		if (UVerticalBoxSlot* S = Spalte->AddChildToVerticalBox(Inhalt))
+		{
+			S->SetPadding(FMargin(20.f, 16.f, 20.f, 20.f));
+		}
+		// Wertzeile: Plakette in Versalien links, Wert rechts daneben (Zahl in Orange wie im Spiel)
+		auto Wert = [&](const FString& Titel, const FString& Text, const FLinearColor& Farbe)
+		{
+			UHorizontalBox* Reihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+			USizeBox* Links = WidgetTree->ConstructWidget<USizeBox>();
+			Links->SetWidthOverride(190.f);
+			Links->AddChild(TDUI::Text(WidgetTree, Titel, 12, TDUI::Grau, true));
+			if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(Links))
+			{
+				S->SetVerticalAlignment(VAlign_Center);
+			}
+			UTextBlock* T = TDUI::Text(WidgetTree, Text, 18, Farbe, true);
+			T->SetAutoWrapText(true);
+			if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(T))
+			{
+				S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			}
+			if (UVerticalBoxSlot* S = Inhalt->AddChildToVerticalBox(Reihe))
+			{
+				S->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+			}
+		};
+		Wert(TDT(TEXT("WELLEN"), TEXT("WAVES")), bEinsatz ? TDF(TEXT("%d von %d geschafft"), TEXT("%d of %d cleared"), D.Welle, D.WellenGesamt)
+			: TDF(TEXT("%d geschafft"), TEXT("%d cleared"), D.Welle), TDUI::Akzent);
+		Wert(TDT(TEXT("ABWEHRKERN"), TEXT("DEFENSE CORE")), D.bSieg ? TDF(TEXT("%d %% übrig"), TEXT("%d %% left"), D.KernProzent)
+			: TDF(TEXT("gefallen in Welle %d"), TEXT("fell in wave %d"), D.Welle + 1), D.bSieg ? TDUI::Akzent : TDUI::Hell);
+		FString Best;
+		if (!D.bGewertet)
+		{
+			Best = TDT(TEXT("ohne Wertung (Eingriffe oder erweiterte Spieleinstellungen)"), TEXT("not ranked (interventions or advanced game settings)"));
+		}
+		else if (D.bNeuerBestwert && D.WelleVorher > 0)
+		{
+			Best = TDF(TEXT("NEUER BESTWERT – bisher Welle %d"), TEXT("NEW BEST – before: wave %d"), D.WelleVorher);
+		}
+		else if (D.bNeuerBestwert)
+		{
+			Best = TDT(TEXT("erster Bestwert an diesem Kernplatz"), TEXT("first best at this core site"));
+		}
+		else
+		{
+			Best = TDF(TEXT("Bestwert bleibt Welle %d"), TEXT("best stays wave %d"), D.WelleVorher);
+		}
+		Wert(TDT(TEXT("BESTWERT HIER"), TEXT("BEST HERE")), Best, D.bGewertet && D.bNeuerBestwert ? TDUI::Akzent : TDUI::Hell);
+
+		if (bEinsatz && D.bGewertet)
+		{
+			// Medaillen an diesem Kernplatz nach diesem Lauf
+			UHorizontalBox* Reihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+			USizeBox* Links = WidgetTree->ConstructWidget<USizeBox>();
+			Links->SetWidthOverride(190.f);
+			Links->AddChild(TDUI::Text(WidgetTree, TDT(TEXT("MEDAILLEN"), TEXT("MEDALS")), 12, TDUI::Grau, true));
+			Reihe->AddChildToHorizontalBox(Links);
+			UVerticalBox* Rechts = WidgetTree->ConstructWidget<UVerticalBox>();
+			Rechts->AddChildToVerticalBox(TDMedaillenFeld(WidgetTree, FMath::Max(D.Welle, D.WelleVorher), D.bSieg || D.bSiegVorher,
+				FMath::Max(D.bSieg ? D.KernProzent : 0, D.SiegKernVorher)));
+			const TArray<FString> Neu = NeueMedaillen(D);
+			if (Neu.Num() > 0)
+			{
+				UTextBlock* T = TDUI::Text(WidgetTree, TDF(TEXT("Neu: %s"), TEXT("New: %s"), *FString::Join(Neu, TEXT(", "))), 14, TDUI::Akzent, true);
+				T->SetAutoWrapText(true);
+				if (UVerticalBoxSlot* S = Rechts->AddChildToVerticalBox(T))
+				{
+					S->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+				}
+			}
+			if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(Rechts))
+			{
+				S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			}
+			if (UVerticalBoxSlot* S = Inhalt->AddChildToVerticalBox(Reihe))
+			{
+				S->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+			}
+		}
+		if (D.FreiJetzt > D.FreiVorher)
+		{
+			Wert(TDT(TEXT("FREIGESCHALTET"), TEXT("UNLOCKED")), TDF(TEXT("Stufe %s ist jetzt frei"), TEXT("Difficulty %s is now unlocked"), *StartStufeName(D.FreiJetzt + 1)), TDUI::C(150, 215, 125));
+		}
+		UTextBlock* Hinweis = TDUI::Text(WidgetTree, D.bSieg
+			? TDT(TEXT("Im Kern-Menü (E am Kern): „Einsatz beenden“ gibt die Welt frei. Alles Geschaffte steht dort im Reiter Laufbahn."),
+				TEXT("In the Core Menu (E at the Core): \"End operation\" releases the world. Everything you achieved is in the Career tab."))
+			: TDT(TEXT("Im Kern-Menü (E am Kern) geht es weiter. Alles Geschaffte steht dort im Reiter Laufbahn, der Verlauf im Reiter Statistik."),
+				TEXT("Continue in the Core Menu (E at the Core). Everything you achieved is in the Career tab, the history in the Statistics tab.")), 14, TDUI::Grau);
+		Hinweis->SetAutoWrapText(true);
+		if (UVerticalBoxSlot* S = Inhalt->AddChildToVerticalBox(Hinweis))
+		{
+			S->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+		}
+		UButton* Zu = WidgetTree->ConstructWidget<UButton>();
+		Zu->SetStyle(TDUI::KnopfStil(true));
+		UBorder* ZuFeld = WidgetTree->ConstructWidget<UBorder>();
+		ZuFeld->SetBrush(FSlateNoResource());
+		ZuFeld->SetPadding(FMargin(26.f, 8.f));
+		ZuFeld->AddChild(TDUI::Text(WidgetTree, TDT(TEXT("Schließen"), TEXT("Close")), 16, TDUI::DunkelText, true));
+		Zu->AddChild(ZuFeld);
+		Zu->OnClicked.AddDynamic(this, &UTDAbschlussFenster::Schliesse);
+		if (UVerticalBoxSlot* S = Inhalt->AddChildToVerticalBox(Zu))
+		{
+			S->SetPadding(FMargin(0.f, 16.f, 0.f, 0.f));
+			S->SetHorizontalAlignment(HAlign_Right);
+		}
+	}
+	return Super::RebuildWidget();
+}
+
+void UTDAbschlussFenster::NativeConstruct()
+{
+	Super::NativeConstruct();
+	if (APlayerController* PC = GetOwningPlayer())
+	{
+		PC->SetShowMouseCursor(true);
+		FInputModeUIOnly Modus;
+		Modus.SetWidgetToFocus(TakeWidget());
+		Modus.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Modus);
+		PC->SetIgnoreLookInput(true);
+		PC->SetIgnoreMoveInput(true);
+	}
+}
+
+void UTDAbschlussFenster::NativeDestruct()
+{
+	if (APlayerController* PC = GetOwningPlayer())
+	{
+		PC->SetShowMouseCursor(false);
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->ResetIgnoreLookInput();
+		PC->ResetIgnoreMoveInput();
+	}
+	Super::NativeDestruct();
 }

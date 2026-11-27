@@ -33,7 +33,7 @@ namespace TDNetz
 	FString HilfenText()
 	{
 		static const TCHAR* Namen[] = { TEXT("Bewuchs geraeumt"), TEXT("Klippe gesperrt"), TEXT("Stau versetzt"), TEXT("Netzinsel"),
-			TEXT("Front verlegt"), TEXT("Rundungsrest"), };
+			TEXT("Front verlegt"), TEXT("Rundungsrest"), TEXT("Klippe offen (Hoechstzahl)"), };
 		static_assert(UE_ARRAY_COUNT(Namen) == static_cast<int32>(EHilfe::Anzahl), "Namen der Hilfen");
 		TArray<FString> Teile;
 		for (int32 i = 0; i < static_cast<int32>(EHilfe::Anzahl); ++i)

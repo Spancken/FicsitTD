@@ -11,6 +11,8 @@ def log(m):
 BASIS = r"E:\Modding\Audio\FicsitTD\VO"
 AT = unreal.AssetToolsHelpers.get_asset_tools()
 unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(["/FicsitTD"], True)
+# Umgebungsvariable TD_ADA_NUR = "Sieg,Niederlage": nur diese Schluessel (leer = alle, ersetzt vorhandene)
+NUR = [k.strip().lower() for k in os.environ.get("TD_ADA_NUR", "").split(",") if k.strip()]
 aufgaben = []
 for sprache in ("de", "en"):
     wurzel = os.path.join(BASIS, sprache)
@@ -18,6 +20,8 @@ for sprache in ("de", "en"):
         if not ordner.startswith("ada_"):
             continue
         key = ordner[len("ada_"):]
+        if NUR and key.lower() not in NUR:   # 0.14 (E6): nur neue Ansagen importieren, vorhandene Sounds bleiben unveraendert
+            continue
         wav = os.path.join(wurzel, ordner, f"TD_{ordner.capitalize()}_{sprache}.wav")   # Name wie in vo_filter.py
         if not os.path.exists(wav):
             log(f"FEHLT {wav}")

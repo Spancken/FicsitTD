@@ -154,16 +154,28 @@
     },
     {
       "pruefe": "LogEnthaelt",
-      "suche": "aus dem Depot (",
+      "suche": "davon 8 aus dem eigenen Inventar und 0 aus dem Depot",
       "min": 1,
-      "text": "Host: Kauf des Mitspielers zahlt aus dem Depot"
+      "text": "Host: erster Kauf des Mitspielers zahlt ganz aus seinem Inventar"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "davon 2 aus dem eigenen Inventar und 7 aus dem Depot",
+      "min": 1,
+      "text": "Host: zweiter Kauf zahlt erst das Inventar leer, den Rest aus dem Depot"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Depot",
+      "soll": 43,
+      "text": "Host: Depot nach Abheben (10) und Rest des zweiten Kaufs (7)"
     },
     {
       "pruefe": "Spiegel",
       "feld": "Kontingent",
       "key": "Bolzenturm",
-      "min": 5,
-      "text": "Host: Kontingent Bolzenturm um eins gewachsen (Kauf des Mitspielers)"
+      "min": 6,
+      "text": "Host: Kontingent Bolzenturm um zwei gewachsen (Kaeufe des Mitspielers)"
     },
     {
       "warteBis": "Pruefung",

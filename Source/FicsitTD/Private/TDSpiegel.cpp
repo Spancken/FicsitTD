@@ -1,4 +1,5 @@
 #include "TDZustand.h"
+#include "TDProfil.h"
 #include "FicsitTDModule.h"
 #include "TDNetz.h"
 #include "TDDefenseCore.h"
@@ -530,4 +531,53 @@ void ATDZustand::VerteileBeimMitspieler()
 		mLetzteTurmZahl = Tuerme;
 		UE_LOG(LogFicsitTD, Log, TEXT("Zustand (Mitspieler): %d von %d Tuermen uebernommen (Stufe, Lebenspunkte, Zielwahl, Ziel)"), Tuerme, mTuerme.Num());
 	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 0.14 (E6): Lauf-Ende auf jedem Rechner - eigenes Profil, eigenes Abschlussfenster
+
+void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler, int32 Welle, int32 WellenGesamt, int32 KernProzent, bool bSieg, bool bGewertet)
+{
+	const bool bEinsatz = Modus == TEXT("Einsatz");
+	FTDLaufEndeDaten D;
+	D.Modus = Modus;
+	D.Platz = Platz;
+	D.Stufe = Stufe;
+	D.Spieler = FMath::Max(1, Spieler);
+	D.Welle = Welle;
+	D.WellenGesamt = WellenGesamt;
+	D.KernProzent = KernProzent;
+	D.bSieg = bSieg;
+	D.bGewertet = bGewertet;
+	UTDProfil* Profil = UTDProfil::Get(this);
+	FTDProfilAntwort A;
+	if (GetNetMode() == NM_Client)
+	{
+		// Mitspieler: das Ereignis des Servers ins eigene Profil (Marius 25.11.: Profil je Konto, jeder Rechner schreibt seines)
+		if (bGewertet && Profil)
+		{
+			FTDProfilEreignis E;
+			E.Modus = Modus;
+			E.Platz = Platz;
+			E.Stufe = Stufe;
+			E.Spieler = D.Spieler;
+			E.Wert = bEinsatz ? Welle * 1000 + (bSieg ? FMath::Clamp(KernProzent, 1, 100) : 0) : Welle;
+			E.bSieg = bSieg;
+			A = Profil->Melde(E);
+			UE_LOG(LogFicsitTD, Log, TEXT("Lauf-Ende beim Mitspieler: %s %s Stufe %d, Welle %d, ins eigene Profil gemeldet (%s, vorher %d)"),
+				*Modus, *Platz, Stufe, Welle, A.bNeuerBestwert ? TEXT("neuer Bestwert") : TEXT("kein neuer Bestwert"), A.Vorher);
+		}
+	}
+	else if (const UTDEinsatzSubsystem* Einsatz = GetWorld() ? GetWorld()->GetSubsystem<UTDEinsatzSubsystem>() : nullptr)
+	{
+		A = Einsatz->LetzteProfilAntwort();   // der Host hat sein Profil in WerteEinsatzAus/WerteEndlosAus schon geschrieben
+	}
+	const int32 Vorher = A.Vorher > 0 ? A.Vorher : (bEinsatz ? 0 : A.AlleOrte);
+	D.bNeuerBestwert = A.bNeuerBestwert;
+	D.WelleVorher = bEinsatz ? Vorher / 1000 : Vorher;
+	D.bSiegVorher = A.bSiegVorher;
+	D.SiegKernVorher = A.SiegKernVorher;
+	D.FreiVorher = A.FreiVorher;
+	D.FreiJetzt = Profil && bGewertet ? Profil->HoechsteFreieStufe() : A.FreiVorher;
+	UTDAbschlussFenster::Zeige(this, D);
 }

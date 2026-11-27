@@ -1,0 +1,288 @@
+{
+  "Name": "Laufbahn",
+  "_Hinweis": "26.11.2026 (Fahrplan 0.14, E6, Ziel Z8): Stufen-Sperre mit leerem Profil, mit Siegen, mit uebernommenem altem Bestwert und mit dem Notausgang (Sitzungseinstellung); bleibender Sieg trotz spaeterer Niederlage mit mehr Wellen; Medaillen je Kernplatz, Stufe und Spielerzahl; Reiter Laufbahn im Kern-Menue leer und gefuellt (Fotos fuer Marius). Alles im Testprofil.",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 8,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "_Hinweis": "im Selbsttest ist die Sperre sonst aus, damit Messplaene auf Hart und Albtraum weiterlaufen",
+      "balance": {
+        "Selbsttest.StufenSperre": 1
+      }
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 1,
+      "text": "leeres Profil: nur Erkundung und Normal sind frei"
+    },
+    {
+      "pruefe": "GewaehlteStufe",
+      "ort": 0,
+      "soll": 0,
+      "text": "Grasfelder (Erkundung) bleibt Erkundung"
+    },
+    {
+      "pruefe": "GewaehlteStufe",
+      "ort": 2,
+      "soll": 1,
+      "text": "Nordwald schlaegt Hart vor - gedeckelt auf Normal"
+    },
+    {
+      "pruefe": "GewaehlteStufe",
+      "ort": 3,
+      "soll": 1,
+      "text": "Duenen schlagen Albtraum vor - gedeckelt auf Normal"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "kernansicht": 6
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Laufbahn_1_leer"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Laufbahn: 0 Eintraege im Profil",
+      "min": 1,
+      "text": "Reiter Laufbahn mit leerem Profil gebaut"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 23000,
+      "_Hinweis": "Niederlage in Welle 24: 23 Wellen geschafft"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "welle": 23,
+      "sieg": false,
+      "text": "Niederlage: Welle 23, kein Sieg"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 1,
+      "text": "eine Niederlage schaltet nichts frei"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 50095,
+      "sieg": true,
+      "_Hinweis": "Sieg auf Normal mit Kern 95 %"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "welle": 50,
+      "sieg": true,
+      "siegkern": 90,
+      "text": "Sieg auf Normal: Welle 50, Sieg, Kern ueber 90 %"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 2,
+      "text": "nach dem Sieg auf Normal ist Hart frei"
+    },
+    {
+      "pruefe": "GewaehlteStufe",
+      "ort": 2,
+      "soll": 2,
+      "text": "Nordwald laeuft jetzt auf Hart"
+    },
+    {
+      "pruefe": "GewaehlteStufe",
+      "ort": 3,
+      "soll": 2,
+      "text": "Duenen bleiben auf Hart gedeckelt"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Fels-S3",
+      "stufe": 2,
+      "wert": 30080,
+      "sieg": true,
+      "_Hinweis": "Sieg auf Hart an einem anderen Kernplatz, kurzer Einsatz (30 Wellen)"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 3,
+      "text": "ein Sieg auf Hart an irgendeinem Kernplatz gibt Albtraum frei"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Fels-S3",
+      "stufe": 2,
+      "wert": 45000,
+      "_Hinweis": "spaetere Niederlage mit mehr Wellen (langer Einsatz, gefallen in Welle 46) stellt den Bestwert"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Fels-S3",
+      "stufe": 2,
+      "soll": 45000,
+      "text": "die Niederlage mit mehr Wellen ist der Bestwert"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Einsatz",
+      "platz": "Fels-S3",
+      "stufe": 2,
+      "welle": 45,
+      "sieg": true,
+      "siegkern": 80,
+      "text": "der Sieg bleibt am Eintrag stehen (Welle 45, Sieg, Kern 80 %)"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 3,
+      "text": "Albtraum bleibt frei, obwohl der Bestwert jetzt eine Niederlage ist"
+    },
+    {
+      "pruefe": "GewaehlteStufe",
+      "ort": 3,
+      "soll": 3,
+      "text": "Duenen laufen auf Albtraum"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 20000,
+      "spieler": 2,
+      "_Hinweis": "eigene Wertung zu zweit"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "spieler": 2,
+      "welle": 20,
+      "sieg": false,
+      "text": "zu zweit: eigener Eintrag, Welle 20"
+    },
+    {
+      "profil": "melde",
+      "modus": "Endlos",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 37
+    },
+    {
+      "pruefe": "Medaillen",
+      "eintraege": 4,
+      "text": "vier Eintraege im Profil (Einsatz allein an zwei Plaetzen, Einsatz zu zweit, Endlos)"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "kernansicht": 6
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Laufbahn_2_gefuellt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Laufbahn: 4 Eintraege im Profil, 2 Spielerzahlen im Einsatz, 1 Endlos-Bestwerte",
+      "min": 1,
+      "text": "Reiter Laufbahn gefuellt gebaut"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "_Hinweis": "alter Bestwert aus 0.13: ein Sieg (Kern-Rest in den letzten drei Stellen) zaehlt mit",
+      "profil": "alt",
+      "werte": {
+        "Einsatz.Gras-S8.Stufe1": 50088,
+        "Endlos.Stufe1": 14
+      }
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 2,
+      "text": "uebernommener alter Sieg auf Normal gibt Hart frei"
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 1,
+      "text": "wieder leer: gesperrt"
+    },
+    {
+      "_Hinweis": "O1: Notausgang",
+      "sitzung": {
+        "FicsitTD.AlleStufenInt": 1
+      }
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 3,
+      "text": "Sitzungseinstellung Alle Stufen frei gibt alles frei"
+    },
+    {
+      "pruefe": "GewaehlteStufe",
+      "ort": 3,
+      "soll": 3,
+      "text": "mit Notausgang laufen die Duenen auf Albtraum"
+    },
+    {
+      "sitzung": {
+        "FicsitTD.AlleStufenInt": 0
+      }
+    },
+    {
+      "pruefe": "FreieStufe",
+      "soll": 1,
+      "text": "Notausgang wieder aus: gesperrt"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

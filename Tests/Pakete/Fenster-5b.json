@@ -1,0 +1,14 @@
+{
+  "Name": "Fenster-5b",
+  "_Hinweis": "27.11.2026 (Testfenster 5, Nachtest der Klippen-Korrektur): Bohrung (50-mal festgefahren am Startpunkt von Front 1), Sperren091 dreimal (Plattform-Netz Fels-S8 beim ersten Besuch), die Plaene mit dem Stand W06 (Startpunkt an CliffPillar_02_Top blieb unverlegt) und Front-Gras-S8 (Freiraum am verlegten Start).",
+  "Plaene": [
+    "Sperren091",
+    "Bohrung",
+    "Pionier-P2",
+    "Waehrung",
+    "Sperren091",
+    "Front-Gras-S8",
+    "BautenP2",
+    "Sperren091"
+  ]
+}

@@ -1018,6 +1018,14 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 	const FTDStufe& S = GetStufe(mStufe);
 	FNavLocation MitteNav;
 	const bool bMitteNav = Nav && Nav->ProjectPointToNavigation(Mitte, MitteNav, FVector(1200.f, 1200.f, 1000.f));
+	// 26.11. (Fund A, Testfenster 4: Spieler 495 m vom Kern, Klippen und Weltobjekte dort nicht geladen - andere Fronten, kuerzere
+	// Wege, Gegner fielen durch Luecken): merken, wenn auf einer unfertigen Umgebung gemessen wird. PflegeKernLadequelle misst neu,
+	// sobald alles geladen ist; der Wellenstart wartet darauf.
+	mFrontenUnfertig = !KernWeltGeladenBei(Mitte);
+	if (mFrontenUnfertig)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Kern-Umgebung: Fronten auf nicht fertig geladener Umgebung gemessen - werden neu gemessen, sobald sie geladen ist"));
+	}
 
 	// je Richtung der beste gepruefte Punkt (kleinster Umweg), sonst ein Ersatzpunkt mit Boden ohne Wasser
 	TArray<FTDFront> Gueltig, Ersatz;
@@ -1230,7 +1238,9 @@ TArray<FTDFront> UTDWaveSubsystem::PruefeFrontenAn(const FVector& Mitte, int32 S
 	const int32 AlteGueltig = mGueltigeRichtungen;
 	const int32 AlteStufe = mStufe;
 	mStufe = FMath::Clamp(Stufe, 0, 3);
+	const bool bUnfertigAlt = mFrontenUnfertig;   // Probemessung fuer eine andere Stufe: der Merker gehoert den echten Fronten
 	SucheFronten(Mitte);
+	mFrontenUnfertig = bUnfertigAlt;
 	TArray<FTDFront> Ergebnis = mFronten;
 	OutGueltig = mGueltigeRichtungen;
 	mFronten = AlteFronten;
@@ -2703,6 +2713,8 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 		return;
 	}
 	const FVector Mitte = Kern->GetActorLocation();
+	mFrontPruefungOhneNetz = false;
+	mKlippenAbgelehnt = 0;
 	// 18.11. (P12-E2 R3): ungepruefte Fronten zuerst neu suchen - sonst sperrt die Klippenprobe unten Klippen am Ersatzweg, und die
 	// spaetere Neuwahl sieht andere Weglaengen als ein Lauf, dessen Netz rechtzeitig fertig war (andere Fronten, Norden 118 m statt Nordwesten 343 m)
 	if (mFronten.Num() == 0 || mGueltigeRichtungen == 0)
@@ -2742,6 +2754,7 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 			{
 				UE_LOG(LogFicsitTD, Log, TEXT("Frontpruefung Welle %d: Front %d ohne Weg, Netz nicht bereit (Umbau %d, %d Auftraege) - Fronten bleiben"),
 					Nummer, i + 1, bNetzImBau ? 1 : 0, Auftraege);
+				mFrontPruefungOhneNetz = true;   // die fruehe Pruefung in der Bauphase versucht es erneut
 				continue;
 			}
 			// 0.13 K1: sperrt ein Bau des Spielers (oder eine TD-Mauer) den Weg, bleiben die Fronten - die Neuwahl faende sonst 0 gueltige
@@ -2763,6 +2776,11 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 			MarkiereFronten();
 			break;
 		}
+	}
+	if (mKlippenAbgelehnt > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Frontpruefung Welle %d: %d Haengestellen an Klippen bleiben offen - Hoechstzahl %d Sperren erreicht (Gegner.KlippenSperrenMax)"),
+			Nummer, mKlippenAbgelehnt, mKlippenGesperrt);
 	}
 }
 
@@ -3294,6 +3312,8 @@ void UTDWaveSubsystem::MeldeMetrik(float Anteil)
 
 void UTDWaveSubsystem::LaufTick(float DeltaTime)
 {
+	// 26.11. (Fund A): Ladequelle am Kern, solange die Kern-Verteidigung laeuft - auch das Abmelden nach dem Ende
+	PflegeKernLadequelle(DeltaTime);
 	if (mLauf == ETDLauf::Aus)
 	{
 		return;
@@ -3354,6 +3374,8 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 		{
 			mVorgeladenFuer = mWelle + 1;
 			mAufbauUhr = 0.f;
+			mFruehNochmalAb = 0.f;
+			mKlippenNachproben = 0;
 			// 0.13 N1: Maschinen und Tuerme als Sperrflaeche ins Gegnernetz (auch nach dem Laden, die Kaesten werden nicht gespeichert)
 			VerbindeBauSperren();
 			SperreBautenUm(mKern->GetActorLocation());
@@ -3460,11 +3482,22 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 				return;
 			}
 		}
-		if (bFrueh && mFrontenStabil && mFrontCheckFruehWelle != mWelle + 1 && !bVorStart)
+		if (bFrueh && mFrontenStabil && mFrontCheckFruehWelle != mWelle + 1 && !bVorStart && mAufbauUhr >= mFruehNochmalAb)
 		{
-			mFrontCheckFruehWelle = mWelle + 1;
 			UE_LOG(LogFicsitTD, Log, TEXT("Frontpruefung fuer Welle %d in der Bauphase (nach %.0f s)"), mWelle + 1, mAufbauUhr);
 			PruefeFrontenVorWelle(mWelle + 1);
+			// 26.11. (Testfenster 4, Pionier-P2: 5 s nach dem Laden war das Netz im Umbau, die Pruefung fand keinen Weg und kam in
+			// dieser Bauphase nicht wieder - Klippenprobe und Sperren liefen erst beim Wellenstart): ohne Netz alle FruehNach s neu
+			// versuchen, hoechstens Gegner.FrontPruefungAufbauMax s lang
+			if (mFrontPruefungOhneNetz && mAufbauUhr < TDBalance::Wert(TEXT("Gegner.FrontPruefungAufbauMax"), 120.f))
+			{
+				mFruehNochmalAb = mAufbauUhr + FruehNach;
+				UE_LOG(LogFicsitTD, Log, TEXT("Frontpruefung fuer Welle %d: Netz noch im Umbau, naechster Versuch in %.0f s"), mWelle + 1, FruehNach);
+			}
+			else
+			{
+				mFrontCheckFruehWelle = mWelle + 1;
+			}
 			MarkiereFronten();
 		}
 		if ((mFrontenStabil || mBohrung) && mFrontCheckWelle != mWelle + 1 && bVorStart)
@@ -3491,6 +3524,11 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 					PruefeVersorgung();
 				}
 			}
+		}
+		// 26.11. (Fund A): erst starten, wenn die Umgebung des Kerns geladen ist und die Fronten darauf gemessen sind
+		if (mCountdown <= 0.f && HalteStartFuerKernWelt(DeltaTime))
+		{
+			return;
 		}
 		// 18.11.: ohne gepruefte Fronten nicht starten - alle 2 s neu suchen, hoechstens Gegner.FrontenWarteMax s (Standard 30)
 		if (mCountdown <= 0.f && mGueltigeRichtungen == 0 && !mBohrung && mFrontenWarte < TDBalance::Wert(TEXT("Gegner.FrontenWarteMax"), 30.f))
@@ -4110,7 +4148,12 @@ bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
 	}
 	if (mKlippenGesperrt >= (int32)TDBalance::Wert(TEXT("Gegner.KlippenSperrenMax"), 12.f))
 	{
-		UE_LOG(LogFicsitTD, Log, TEXT("Klippensperre: %s bei %s nicht gesperrt - Hoechstzahl %d erreicht"), *Modell, *Mitte.ToCompactString(), mKlippenGesperrt);
+		// 27.11. (Plan Bohrung: 444 Zeilen in einem Lauf): die erste Stelle je Frontpruefung mit Ort, der Rest in der Sammelzeile
+		if (mKlippenAbgelehnt++ == 0)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Klippensperre: %s bei %s nicht gesperrt - Hoechstzahl %d erreicht"), *Modell, *Mitte.ToCompactString(), mKlippenGesperrt);
+		}
+		TDNetz::MeldeHilfe(TDNetz::EHilfe::KlippeOffen);
 		return false;
 	}
 	// Kern und Kernplatz nie aussperren
@@ -4129,6 +4172,7 @@ bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
 			// 16.11. (Fenster B2, B16: dieselbe Kapsel hing 224-mal am Startpunkt von Front 2, CliffPillar_07): bei einer Probenstelle
 			// den Startpunkt entlang des Frontwegs hinter die Klippe verlegen, dann sperren - statt die Stelle jede Welle stehen zu lassen
 			bool bVerlegt = false;
+			FString VerlegeGrund = FString::Printf(TEXT("Verlegen aus oder Frontweg nicht gemerkt, %d Wegpunkte"), mFronten[i].Punkte.Num());
 			const TArray<FVector>& Weg = mFronten[i].Punkte;
 			if (Stelle && Weg.Num() >= 2 && TDBalance::Ganz(TEXT("Gegner.FrontVerlegen"), 1) > 0)
 			{
@@ -4170,6 +4214,8 @@ bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
 					}
 					return false;
 				};
+				// 27.11. (Testfenster 5): ein Versuch, den Weg statt nur der Eckpunkte in 4-m-Schritten abzugehen, verlegte den Start im Plan
+				// Bohrung 122 m weit in ein Pfeilerfeld (25-mal festgefahren) - verworfen, es bleibt bei den Eckpunkten.
 				int32 Ziel = INDEX_NONE, ErsterHinter = INDEX_NONE;
 				for (int32 k = Naechster; k < Weg.Num() - 1 && Ziel == INDEX_NONE; ++k)
 				{
@@ -4196,10 +4242,15 @@ bool UTDWaveSubsystem::SperreKlippe(AActor* Klippe, const FVector* Stelle)
 					}
 					bVerlegt = true;
 				}
+				else
+				{
+					VerlegeGrund = FString::Printf(TEXT("kein Eckpunkt des Frontwegs hinter der Sperre und weiter als %.0f m vom Kern, %d Wegpunkte"),
+						FrontMin / 100.f, Weg.Num());
+				}
 			}
 			if (!bVerlegt)
 			{
-				UE_LOG(LogFicsitTD, Log, TEXT("Klippensperre: %s bei %s schliesst den Startpunkt von Front %d ein - nicht gesperrt"), *Modell, *Mitte.ToCompactString(), i + 1);
+				UE_LOG(LogFicsitTD, Log, TEXT("Klippensperre: %s bei %s schliesst den Startpunkt von Front %d ein - nicht gesperrt (%s)"), *Modell, *Mitte.ToCompactString(), i + 1, *VerlegeGrund);
 				return false;
 			}
 		}
@@ -4313,6 +4364,7 @@ void UTDWaveSubsystem::PruefeKlippenSperre(TWeakObjectPtr<AActor> Klippe, int32 
 						*((Auf.Location - It->GetActorLocation()) / 100.f).ToCompactString()) : TEXT("ja"));
 			}
 		}
+		KlippenNachprobe();
 		return;
 	}
 	TArray<UNavModifierComponent*> Mods;
@@ -4332,9 +4384,52 @@ void UTDWaveSubsystem::PruefeKlippenSperre(TWeakObjectPtr<AActor> Klippe, int32 
 			It->Destroy();
 		}
 	}
-	--mKlippenGesperrt;
+	mKlippenGesperrt = FMath::Max(0, mKlippenGesperrt - 1);
 	++mKlippenZurueck;
 	UE_LOG(LogFicsitTD, Log, TEXT("Klippensperre zurueckgenommen (%d.): ohne die Klippe fehlt ein Frontweg - %s"), mKlippenZurueck, *FString::Join(Teile, TEXT(", ")));
+}
+
+void UTDWaveSubsystem::KlippenNachprobe()
+{
+	// Erst wenn der Umbau fuer alle Sperren bestaetigt ist, und nur in der Bauphase: in der Welle planen die Gegner selbst neu.
+	// Nicht nach einer zurueckgenommenen Sperre (die Probe faende dieselbe Klippe wieder).
+	if (mKlippenOffen > 0 || mLauf != ETDLauf::Aufbau || !mKern.IsValid())
+	{
+		return;
+	}
+	const int32 Hoechstens = (int32)TDBalance::Wert(TEXT("Gegner.KlippenNachproben"), 3.f);
+	if (mKlippenNachproben >= Hoechstens)
+	{
+		if (Hoechstens > 0)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Klippen-Nachprobe vor Welle %d: Hoechstzahl %d erreicht, keine weitere Probe"), mWelle + 1, Hoechstens);
+		}
+		return;
+	}
+	++mKlippenNachproben;
+	const int32 Vorher = mKlippenGesperrt;
+	PruefeFrontenVorWelle(mWelle + 1);
+	const int32 Neu = mKlippenGesperrt - Vorher;
+	if (Neu > 0)
+	{
+		// der Wellenstart haelt weiter (mKlippenOffen > 0); die Wartezeit dafuer beginnt neu, bleibt aber als "gewartet" erkennbar
+		if (mKlippenWarte > 0.f)
+		{
+			mKlippenWarte = 0.01f;
+		}
+		UE_LOG(LogFicsitTD, Log, TEXT("Klippen-Nachprobe %d vor Welle %d: der Weg nach dem Netzumbau fuehrt an %d weiteren Klippe(n) vorbei - gesperrt, der Wellenstart wartet auf den Umbau"),
+			mKlippenNachproben, mWelle + 1, Neu);
+		MarkiereFronten();
+	}
+	else if (mKlippenAbgelehnt > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Klippen-Nachprobe %d vor Welle %d: keine weitere Sperre moeglich, %d Haengestellen bleiben offen (Hoechstzahl)"),
+			mKlippenNachproben, mWelle + 1, mKlippenAbgelehnt);
+	}
+	else
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Klippen-Nachprobe %d vor Welle %d: Frontwege ohne weitere Klippe"), mKlippenNachproben, mWelle + 1);
+	}
 }
 
 void UTDWaveSubsystem::MarkiereFronten()
