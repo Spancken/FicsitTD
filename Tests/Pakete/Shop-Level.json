@@ -1,0 +1,5 @@
+{
+  "Name": "Shop-Level",
+  "_Hinweis": "30.11.2026 (Live-Test-Blocker): Warenkorb zeigt die Staffel und gemessener Ausgleich nach dem Kauf (Plan Shop), Turmlevel bei zehn schnellen Klicks (Plan Turmlevel-Klicks).",
+  "Plaene": ["Shop", "Turmlevel-Klicks"]
+}

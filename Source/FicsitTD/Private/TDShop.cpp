@@ -252,6 +252,11 @@ struct FTDShopKauf
 	int32 SpielSumme = 0;
 	/** 23.11. (Gegencheck 0.13 F8): Coupons, die der Hook vor dem Kauf geliehen hat (Mindestpreis der Festplattenabgabe ohne Coupons) */
 	int32 Vorschuss = 0;
+	/** 30.11. (Live-Test, Marius: "die Coupons werden korrekt abgezogen, aber die Ansicht ist falsch"): Coupons vor dem Kauf (ohne
+	 *  Vorschuss) und Kosten der Spiel-Artikel im selben Korb. Nach dem Kauf wird auf "vorher - Soll" ausgeglichen, gemessen statt
+	 *  angenommen - seit der Warenkorb die Staffel zeigt (Hook auf GetCostOfSchematics), zieht das Spiel womoeglich selbst schon mehr ab. */
+	int32 CouponsVor = 0;
+	int32 FremdKosten = 0;
 	bool bAktiv = false;
 };
 static FTDShopKauf GTDShopKauf;
@@ -308,13 +313,16 @@ static bool TDShopVorKauf(AFGBuildableResourceSinkShop* Self, UFGInventoryCompon
 		const int32 S = Einsatz->PreisFuer(P.Key, P.Value);
 		GTDShopKauf.Soll.Add(P.Key, S);
 		Soll += S;
-		// das Spiel rechnet Stueck x Preis im CDO (Frage 4)
+		// ohne Hook rechnet das Spiel Stueck x Preis im CDO (Frage 4)
 		Spiel += P.Value * FMath::Max(0, TDShop::LiesPreis(TDShop::Posten(P.Key)));
 	}
 	const AFGResourceSinkSubsystem* Sink = AFGResourceSinkSubsystem::Get(Self->GetWorld());
 	const int32 Coupons = Sink && Inventar && Sink->GetCouponClass() ? Inventar->GetNumItems(Sink->GetCouponClass()) : 0;
-	// Spiel-Artikel im selben Korb (ausserhalb des Einsatzes) bezahlt das Spiel; hier zaehlt nur der Teil des Mods
-	if (Coupons < Soll + FMath::Max(0, (Sink ? Sink->GetCostOfSchematics(Liste) : 0) - Spiel))
+	// Spiel-Artikel im selben Korb (ausserhalb des Einsatzes) bezahlt das Spiel; der Hook auf GetCostOfSchematics laesst sie unveraendert
+	FTDShopListe Fremde = Liste;
+	Fremde.RemoveAll([](const TSubclassOf<UFGSchematic>& S) { return !TDShopSchluessel(S).IsEmpty(); });
+	const int32 FremdKosten = Sink && Fremde.Num() ? Sink->GetCostOfSchematics(Fremde) : 0;
+	if (Coupons < Soll + FremdKosten)
 	{
 		TDShopMelde(Self, TDF(TEXT("Zu wenig FICSIT-Coupons: %d nötig (der Preis steigt mit jedem Stück), %d im Inventar."),
 			TEXT("Not enough FICSIT Coupons: %d needed (the price rises with every piece), %d in your inventory."), Soll, Coupons));
@@ -323,10 +331,13 @@ static bool TDShopVorKauf(AFGBuildableResourceSinkShop* Self, UFGInventoryCompon
 	GTDShopKauf.Stueck = Stueck;
 	GTDShopKauf.SollSumme = Soll;
 	GTDShopKauf.SpielSumme = Spiel;
+	GTDShopKauf.CouponsVor = Coupons;
+	GTDShopKauf.FremdKosten = FremdKosten;
 	GTDShopKauf.bAktiv = true;
 	// 23.11. (Gegencheck 0.13 F8): Posten mit Preis 0 (Festplatte abgeben) zeigen im Shop mindestens 1 Coupon, den das Spiel vor dem
-	// Hook verlangt. Fehlt er, leiht der Hook ihn vor; TDShopNachKauf rechnet ihn gegen die Erstattung (oder nimmt ihn bei Abbruch zurueck)
-	const int32 SpielKosten = Sink ? Sink->GetCostOfSchematics(Liste) : Spiel;
+	// Hook verlangt. Fehlt er, leiht der Hook ihn vor; der Ausgleich nach dem Kauf nimmt ihn mit (oder bei Abbruch zurueck).
+	// Hoechstens die Rohkosten ohne Staffel (Stueck x CDO-Preis), egal ob das Spiel den Hook auf GetCostOfSchematics sieht
+	const int32 SpielKosten = Spiel + FremdKosten;
 	if (Soll < Spiel && Coupons < SpielKosten && Inventar && Sink && Sink->GetCouponClass())
 	{
 		GTDShopKauf.Vorschuss = Inventar->AddStack(FInventoryStack(SpielKosten - Coupons, Sink->GetCouponClass()), true);
@@ -353,19 +364,23 @@ static void TDShopNachKauf(bool bErgebnis, AFGBuildableResourceSinkShop* Self, U
 	}
 	UTDEinsatzSubsystem* Einsatz = TDShopEinsatz(Self);
 	const AFGResourceSinkSubsystem* Sink = AFGResourceSinkSubsystem::Get(Self->GetWorld());
-	// Staffel: das Spiel nahm Stueck x aktuellen Preis, die Differenz zur Staffel-Summe nachziehen
-	const int32 Differenz = Kauf.SollSumme - Kauf.SpielSumme;
-	if (Differenz > 0 && Inventar && Sink && Sink->GetCouponClass())
+	// 30.11.: gemessen ausgleichen. Am Ende hat der Spieler "vorher - Staffel-Summe - Spiel-Artikel". Das deckt ab: das Spiel nahm
+	// Stueck x aktuellen Preis (ohne Hook), schon die Staffel (mit Hook auf GetCostOfSchematics), den Mindestpreis 1 der
+	// Festplattenabgabe (A6 E7, Erstattung) und einen Vorschuss (F8).
+	const TSubclassOf<UFGItemDescriptor> Coupon = Sink ? Sink->GetCouponClass() : nullptr;
+	const int32 Nachher = Inventar && Coupon ? Inventar->GetNumItems(Coupon) : 0;
+	const int32 Genommen = Kauf.CouponsVor + Kauf.Vorschuss - Nachher;
+	const int32 Ziel = Kauf.CouponsVor - Kauf.SollSumme - Kauf.FremdKosten;
+	const int32 Differenz = Nachher - Ziel;   // > 0: noch abziehen, < 0: zurueckgeben
+	if (Differenz > 0 && Inventar && Coupon)
 	{
-		Inventar->Remove(Sink->GetCouponClass(), Differenz);
+		Inventar->Remove(Coupon, FMath::Min(Differenz, Nachher));
 	}
-	// A6 E7: Posten mit Preis 0 (Festplatte abgeben) zeigen im Shop mindestens 1 Coupon (SetzePreis) - den bekommt der Spieler zurueck
-	// 23.11. (F8): ein Vorschuss vor dem Kauf ist schon im Inventar - nur den Rest erstatten
-	const int32 Erstattung = -Differenz - Kauf.Vorschuss;
-	if (Differenz < 0 && Erstattung > 0 && Inventar && Sink && Sink->GetCouponClass())
+	else if (Differenz < 0 && Inventar && Coupon)
 	{
-		Inventar->AddStack(FInventoryStack(Erstattung, Sink->GetCouponClass()), true);
+		Inventar->AddStack(FInventoryStack(-Differenz, Coupon), true);
 	}
+	const int32 Ende = Inventar && Coupon ? Inventar->GetNumItems(Coupon) : 0;
 	for (const TPair<FString, int32>& P : Kauf.Stueck)
 	{
 		const FString Text = Einsatz ? Einsatz->WirkeKauf(P.Key, P.Value, Kauf.Soll.FindRef(P.Key)) : FString();
@@ -374,8 +389,37 @@ static void TDShopNachKauf(bool bErgebnis, AFGBuildableResourceSinkShop* Self, U
 			TDShopMelde(Self, Text);
 		}
 	}
-	UE_LOG(LogFicsitTD, Log, TEXT("Shop: Kauf %d Posten, Spiel %d + Staffel %d = %d Coupons"), Kauf.Stueck.Num(), Kauf.SpielSumme, Differenz, Kauf.SollSumme);
+	// "Spiel X + Staffel Y = Z": X = was das Spiel selbst nahm (gemessen, ohne Spiel-Artikel), Y = Ausgleich, Z = Staffel-Summe
+	UE_LOG(LogFicsitTD, Log, TEXT("Shop: Kauf %d Posten, Spiel %d + Staffel %d = %d Coupons (Coupons %d -> %d, %s)"), Kauf.Stueck.Num(),
+		Genommen - Kauf.FremdKosten, Kauf.SollSumme - (Genommen - Kauf.FremdKosten), Kauf.SollSumme, Kauf.CouponsVor, Ende,
+		Ende == Ziel ? TEXT("stimmt") : TEXT("ABWEICHUNG"));
 	TDShop::SetzePreise(Self);
+}
+
+/** 30.11. (Live-Test, Marius): Aufschlag der Staffel auf "Stueck x aktueller Preis" fuer die Posten des Mods in einer Liste.
+ *  Der Warenkorb des Shops zeigte n x aktuellen Preis; abgezogen wurde (nach dem Kauf) die Staffel-Summe. */
+static int32 TDShopStaffelAufschlag(const AFGResourceSinkSubsystem* Self, const FTDShopListe& Liste)
+{
+	const UTDEinsatzSubsystem* Einsatz = TDShopEinsatz(Self);
+	if (!Einsatz)
+	{
+		return 0;
+	}
+	int32 Aufschlag = 0;
+	for (const TPair<FString, int32>& P : TDShopZaehle(Liste))
+	{
+		if (P.Value > 1)
+		{
+			Aufschlag += Einsatz->PreisFuer(P.Key, P.Value) - P.Value * FMath::Max(0, TDShop::LiesPreis(TDShop::Posten(P.Key)));
+		}
+	}
+	static int32 Gemeldet = 0;
+	if (Aufschlag != 0 && Gemeldet < 5)
+	{
+		++Gemeldet;
+		UE_LOG(LogFicsitTD, Log, TEXT("Shop: Warenkorb mit %d Posten zeigt die Staffel (%+d Coupons)"), Liste.Num(), Aufschlag);
+	}
+	return Aufschlag;
 }
 
 void TDShop::RichteSperreEin()
@@ -387,7 +431,7 @@ void TDShop::RichteSperreEin()
 		return;
 	}
 	bEingerichtet = true;
-	UE_LOG(LogFicsitTD, Log, TEXT("Shop: Sperre der Spiel-Artikel im Einsatz eingerichtet (vier Hooks)"));
+	UE_LOG(LogFicsitTD, Log, TEXT("Shop: Sperre der Spiel-Artikel im Einsatz eingerichtet (fuenf Hooks, mit Staffel im Warenkorb)"));
 	SUBSCRIBE_METHOD_AFTER(AFGSchematicManager::GetVisibleSchematicCategoryData,
 		[](AFGSchematicManager* Self, ESchematicType Typ, TArray<FSchematicCategoryData>& Daten)
 	{
@@ -410,6 +454,13 @@ void TDShop::RichteSperreEin()
 		[](const bool& bErgebnis, AFGBuildableResourceSinkShop* Self, UFGInventoryComponent* Inventar, FTDShopListe Liste)
 	{
 		TDShopNachKauf(bErgebnis, Self, Inventar);
+	});
+	// 30.11. (Live-Test): Warenkorb und "genug Coupons?" rechnen die Staffel mit, nicht n x aktuellen Preis
+	SUBSCRIBE_METHOD(AFGResourceSinkSubsystem::GetCostOfSchematics,
+		[](auto& Scope, const AFGResourceSinkSubsystem* Self, FTDShopListe Liste)
+	{
+		const int32 Roh = Scope(Self, Liste);
+		Scope.Override(Roh + TDShopStaffelAufschlag(Self, Liste));
 	});
 #endif
 }

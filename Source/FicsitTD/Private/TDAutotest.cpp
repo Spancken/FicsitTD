@@ -101,6 +101,7 @@
 #include "Buildables/FGBuildableWall.h"
 #include "Buildables/FGBuildableResourceSinkShop.h"
 #include "TDShop.h"
+#include "FGResourceSinkSubsystem.h"
 #include "TDFlieger.h"
 
 /** erster Turm eines Typs (Anzeigename, z. B. Gewehrturm) */
@@ -3378,6 +3379,56 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		const int32 Max = S->HasField(TEXT("max")) ? int32(S->GetNumberField(TEXT("max"))) : MAX_int32;
 		OutIst = FString::Printf(TEXT("%d Zeilen%s"), N, Erste.IsEmpty() ? TEXT("") : *(TEXT(": ") + Erste.Left(160)));
 		return N >= Min && N <= Max;
+	}
+	if (Name == TEXT("LevelKlicks"))
+	{
+		// 30.11. (Live-Test, Marius: "schnelles Klicken wertet auf, obwohl das naechste Level noch nicht freigeschaltet ist"): "klicks" Mal
+		// im selben Bild den Level-Knopf des Turmfensters (derselbe Weg: Fernruf Server_TurmLevel). Bestanden, wenn der Turm danach
+		// hoechstens auf dem erforschten Hoechstlevel steht und - mit "soll" - genau dort.
+		const FString Typ = S->GetStringField(TEXT("turm"));
+		const int32 Klicks = S->HasField(TEXT("klicks")) ? int32(S->GetNumberField(TEXT("klicks"))) : 10;
+		ATDTurretBase* Turm = TDTestTurm(World, Typ);
+		UTDFernruf* Ruf = UTDFernruf::Fuer(World->GetFirstPlayerController());
+		if (!Turm || !Ruf)
+		{
+			OutIst = Turm ? TEXT("kein Fernruf") : FString::Printf(TEXT("kein %s gebaut"), *Typ);
+			return false;
+		}
+		const int32 Vorher = Turm->GetLevel();
+		const int32 Max = Turm->LevelMax();
+		for (int32 i = 0; i < Klicks; ++i)
+		{
+			Ruf->Server_TurmLevel(Turm);
+		}
+		const int32 Nachher = Turm->GetLevel();
+		const int32 Soll = S->HasField(TEXT("soll")) ? int32(S->GetNumberField(TEXT("soll"))) : -1;
+		OutIst = FString::Printf(TEXT("%s: %d Klicks, Level %d -> %d, erforscht bis %d, Sperre jetzt \"%s\""), *Typ, Klicks, Vorher, Nachher, Max,
+			*Turm->LevelSperre());
+		return Nachher <= FMath::Max(Max, Vorher) && (Soll < 0 || Nachher == Soll);
+	}
+	if (Name == TEXT("ShopKorb"))
+	{
+		// 30.11. (Live-Test, Marius: der Warenkorb zeigt n x aktuellen Preis, abgezogen wird die Staffel): was das Spiel fuer "anzahl" Stueck
+		// eines Postens im Warenkorb rechnet (GetCostOfSchematics, auch fuer "genug Coupons?") gegen die Staffel-Summe des Mods
+		const FString Key = S->GetStringField(TEXT("posten"));
+		const int32 Anzahl = S->HasField(TEXT("anzahl")) ? int32(S->GetNumberField(TEXT("anzahl"))) : 2;
+		const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		const AFGResourceSinkSubsystem* Sink = AFGResourceSinkSubsystem::Get(World);
+		UClass* Posten = TDShop::Posten(Key);
+		if (!Einsatz || !Sink || !Posten)
+		{
+			OutIst = TEXT("kein Einsatz, Sink oder Posten");
+			return false;
+		}
+		TArray<TSubclassOf<UFGSchematic>> Korb;
+		for (int32 i = 0; i < Anzahl; ++i)
+		{
+			Korb.Add(Posten);
+		}
+		const int32 Zeigt = Sink->GetCostOfSchematics(Korb);
+		const int32 Soll = Einsatz->PreisFuer(Key, Anzahl);
+		OutIst = FString::Printf(TEXT("%d x %s: Warenkorb %d, Staffel %d, ohne Staffel %d"), Anzahl, *Key, Zeigt, Soll, Anzahl * TDShop::LiesPreis(Posten));
+		return Zeigt == Soll;
 	}
 	if (Name == TEXT("KnoepfeImBild"))
 	{

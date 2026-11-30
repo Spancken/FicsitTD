@@ -1,6 +1,6 @@
 {
   "Name": "Shop",
-  "_Hinweis": "0.12 E4 (Marius 14./21.11.): Kontingente, Ausruestung und Festplatten im AWESOME-Shop. Vor dem Shop verkauft der Kern, danach nur noch der Shop. Preisstaffel auch bei mehreren Stueck in einem Kauf (Bolzenturm Grund 4 laut Balance-Tabelle (Spielregeln, C8), Aufschlag 0,3: 4, 5, 6, 8, 9). Festplatte nur im Shop. Nicht Erforschtes lehnt der Shop ab. Artikel des Spiels ausgeblendet (Foto).",
+  "_Hinweis": "0.12 E4 (Marius 14./21.11.): Kontingente, Ausruestung und Festplatten im AWESOME-Shop. Vor dem Shop verkauft der Kern, danach nur noch der Shop. Preisstaffel auch bei mehreren Stueck in einem Kauf (Bolzenturm Grund 4 laut Balance-Tabelle (Spielregeln, C8), Aufschlag 0,3: 4, 5, 6, 8, 9). Festplatte nur im Shop. Nicht Erforschtes lehnt der Shop ab. Artikel des Spiels ausgeblendet (Foto). 30.11. (Live-Test, Marius): der Warenkorb zeigt die Staffel (Hook auf GetCostOfSchematics, Pruefung ShopKorb), der Ausgleich nach dem Kauf ist gemessen (Zeile \"stimmt\").",
   "NeuesSpiel": {
     "Startort": "Grass Fields",
     "Modus": 1
@@ -66,15 +66,34 @@
       "sucheEn": "Bought: Bolt Turret +1 for 5 Coupons"
     },
     {
+      "pruefe": "ShopKorb",
+      "posten": "Bolzenturm",
+      "anzahl": 2,
+      "text": "Warenkorb mit 2 Bolzentuermen zeigt die Staffel (6 + 8 = 14), nicht 2 x 6"
+    },
+    {
       "shopkauf": "Bolzenturm",
       "anzahl": 2,
       "text": "zwei Bolzentuerme in einem Kauf"
     },
     {
       "pruefe": "LogEnthaelt",
-      "suche": "Spiel 12 + Staffel 2 = 14 Coupons",
+      "suche": "Staffel",
       "min": 1,
-      "text": "Staffel bei mehreren Stueck: 6 + 8 = 14, das Spiel nahm 2 x 6"
+      "text": "Staffel bei mehreren Stueck: zusammen 6 + 8 = 14 Coupons (die Zeile zeigt, was das Spiel selbst nahm)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "= 14 Coupons (Coupons",
+      "min": 1,
+      "text": "zwei Bolzentuerme kosten zusammen 14 Coupons"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": ", ABWEICHUNG)",
+      "min": 0,
+      "max": 0,
+      "text": "nach jedem Shop-Kauf stimmt der Coupon-Stand mit der Staffel"
     },
     {
       "shopkauf": "Festplatte",
