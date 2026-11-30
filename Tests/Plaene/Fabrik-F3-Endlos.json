@@ -1,6 +1,6 @@
 {
   "Name": "Fabrik-F3-Endlos",
-  "_Hinweis": "Fabrik-Pruefstand F3 (16.11.): Endlos-Wellen Normal mit echter Bolzenlinie (6 Tuerme L2, Band Mk2), Wellen auf Zeit, keine geschenkte Munition. Frage: wie weit kommt eine Fabrik-Linie unter Zeitdruck? Strom noch frei.",
+  "_Hinweis": "Fabrik-Pruefstand F3 (16.11.): Endlos-Wellen Normal auf Zeit mit echter Bolzenlinie, keine geschenkte Munition. 30.11.2026 (Marius: 'Tuerme aufruesten wie Spieler'): bis 30.11. 6 Tuerme L2 an 15 Bolzen/min ohne Forschung, Ziel W40 - der Kern fiel in W15 bei 0 % Munitionsnot. Jetzt wie die Modellstrategie Strat-MonoBolzen: 12 Tuerme L2 an zwei vollen Ketten (120 Bolzen/min, Band Mk2, abwechselnd versorgt), Forschung zu denselben Wellen, ab W12 Stufe 3. Ziel W20: die Strategie kam mit geschenkter Munition bis W22 (25.11., Einsatz). Alle Tuerme ab W1. Strom frei.",
   "NeuesSpiel": {
     "Startort": "Grass Fields",
     "Modus": 2,
@@ -27,9 +27,11 @@
     },
     {
       "fabrik": "Bolzen",
-      "tuerme": 6,
+      "tuerme": 12,
       "level": 2,
-      "band": 2
+      "band": 2,
+      "ketten": 2,
+      "ausbau": 4
     },
     {
       "befehl": "td einsatz frei aus"
@@ -41,9 +43,85 @@
       "foto": "Fabrik_F3"
     },
     {
-      "wellenlauf": 40,
+      "wellenlauf": 2,
       "zeitraffer": 4,
-      "max": 900,
+      "max": 500,
+      "aufZeit": true
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "erforsche": "Durchschlagbolzen"
+    },
+    {
+      "wellenlauf": 4,
+      "zeitraffer": 4,
+      "max": 500,
+      "aufZeit": true
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "erforsche": "KernPanzer"
+    },
+    {
+      "wellenlauf": 8,
+      "zeitraffer": 4,
+      "max": 500,
+      "aufZeit": true
+    },
+    {
+      "erforsche": "BandMk2"
+    },
+    {
+      "erforsche": "KernNotrep"
+    },
+    {
+      "erforsche": "KernSchild"
+    },
+    {
+      "erforsche": "Munitionspuffer"
+    },
+    {
+      "wellenlauf": 12,
+      "zeitraffer": 4,
+      "max": 500,
+      "aufZeit": true
+    },
+    {
+      "erforsche": "Giesserei"
+    },
+    {
+      "erforsche": "Quarz"
+    },
+    {
+      "erforsche": "Schwefel"
+    },
+    {
+      "erforsche": "Streubolzen"
+    },
+    {
+      "erforsche": "Turmfertigung2"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 3
+    },
+    {
+      "wellenlauf": 16,
+      "zeitraffer": 4,
+      "max": 500,
+      "aufZeit": true
+    },
+    {
+      "erforsche": "Raffinerie"
+    },
+    {
+      "wellenlauf": 20,
+      "zeitraffer": 4,
+      "max": 500,
       "aufZeit": true
     },
     {
@@ -51,6 +129,19 @@
     },
     {
       "fabrikbericht": true
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": ", 0 Bandfehler",
+      "min": 1,
+      "text": "Linie ohne Bandfehler gebaut"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "gesperrt: ",
+      "min": 0,
+      "max": 0,
+      "text": "keine Bausperre fuer den Pruefstand (Ring instabiler Boden)"
     },
     {
       "pruefe": "KeineWarnungen",

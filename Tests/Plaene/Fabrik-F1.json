@@ -1,6 +1,6 @@
 {
   "Name": "Fabrik-F1",
-  "_Hinweis": "Fabrik-Pruefstand F1 (Konzept-Fabrik-Pruefstand-2026-11-16.md, Marius 16.11.: kompletter autonomer Testlauf). Echte Bolzenlinie: Miner Mk1 auf dem naechsten Eisenknoten, Schmelzofen, Konstrukteur Stangen, Konstrukteur Armierungsbolzen, Splitter-Kette, Band Mk1, 4 Bolzentuerme L2 - Munition nur ueber das Band, keine 'versorgung'. Strom noch frei (B5 folgt). Stufe Normal ueber die Auswahl. Frage: reichen 15 Bolzen/min fuer 4 Tuerme bis W10?",
+  "_Hinweis": "Fabrik-Pruefstand F1 (Konzept-Fabrik-Pruefstand-2026-11-16.md). Echte Bolzenlinie, Munition nur ueber Baender. 30.11.2026 (Marius: 'Tuerme aufruesten wie Spieler'): bis 30.11. 4 Tuerme L2 an 15 Bolzen/min ohne Forschung - der Kern fiel in W7/W8 bei 0 % Munitionsnot (Feuerkraft fehlte, nicht Versorgung). Jetzt wie die Modellstrategie Strat-MonoBolzen (mit geschenkter Munition 25.11. bis W22): 9 Tuerme L2 (Strategie: 10 ab W9; 9 = gleichmaessiger 3x3-Baum), voller Knoten 60 Bolzen/min, Forschung zu denselben Wellen. Vereinfachung: alle Tuerme stehen ab W1 (der Pruefstand kann eine Linie nicht erweitern), das belastet die Versorgung frueher als beim Spieler. Strom frei.",
   "NeuesSpiel": {
     "Startort": "Grass Fields",
     "Modus": 1,
@@ -27,9 +27,10 @@
     },
     {
       "fabrik": "Bolzen",
-      "tuerme": 4,
+      "tuerme": 9,
       "level": 2,
-      "band": 1
+      "band": 1,
+      "ausbau": 4
     },
     {
       "befehl": "td einsatz frei aus"
@@ -47,6 +48,45 @@
       "zeitraffer": 2
     },
     {
+      "wellenlauf": 1
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "wellenlauf": 2
+    },
+    {
+      "erforsche": "Durchschlagbolzen"
+    },
+    {
+      "wellenlauf": 3
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "wellenlauf": 4
+    },
+    {
+      "erforsche": "KernPanzer"
+    },
+    {
+      "wellenlauf": 8
+    },
+    {
+      "erforsche": "BandMk2"
+    },
+    {
+      "erforsche": "KernNotrep"
+    },
+    {
+      "erforsche": "KernSchild"
+    },
+    {
+      "erforsche": "Munitionspuffer"
+    },
+    {
       "wellenlauf": 10
     },
     {
@@ -60,6 +100,19 @@
       "suche": "Bandfehler",
       "min": 1,
       "text": "Linie gebaut (Bericht im Log)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": ", 0 Bandfehler",
+      "min": 1,
+      "text": "Linie ohne Bandfehler gebaut"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "gesperrt: ",
+      "min": 0,
+      "max": 0,
+      "text": "keine Bausperre fuer den Pruefstand (Ring instabiler Boden)"
     },
     {
       "pruefe": "KeineWarnungen",

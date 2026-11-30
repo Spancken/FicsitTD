@@ -1,0 +1,72 @@
+{
+  "Name": "Fabrik-Ring",
+  "_Hinweis": "30.11.2026 (Fund: Pruefstand im Ring instabiler Boden): Anfang von Fabrik-S2 - Bolzenfabrik (2 Ketten, Ausbau 4, 8 Tuerme), Biomasse, Netz. Seit 0.13 sperrt der Ring Fabrikgebaeude unter 60 m am Kern; der Pruefstand baut jetzt ausserhalb (TDPruefRing). Nur Bauprobe: die Wellen von Fabrik-S2 waren nie gruen (Strom/Feuerkraft, eigenes Thema).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1,
+    "Stufe": 2
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 20,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/ResourceSinkCoupon/Desc_ResourceSinkCoupon.Desc_ResourceSinkCoupon_C",
+      "anzahl": 4000
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C",
+      "anzahl": 800
+    },
+    {
+      "kosten": "echt"
+    },
+    {
+      "fabrik": "Bolzen",
+      "tuerme": 8,
+      "level": 2,
+      "band": 1,
+      "ketten": 2,
+      "ausbau": 4
+    },
+    {
+      "strom": "Biomasse",
+      "anzahl": 4
+    },
+    {
+      "netz": true
+    },
+    {
+      "warte": 120
+    },
+    {
+      "fabrikbericht": true
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": ", 0 Bandfehler",
+      "min": 1,
+      "text": "Linie ohne Bandfehler gebaut"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "gesperrt: ",
+      "min": 0,
+      "max": 0,
+      "text": "keine Bausperre fuer den Pruefstand (Ring instabiler Boden)"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

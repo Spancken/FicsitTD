@@ -114,6 +114,20 @@ namespace
 	}
 }
 
+/** 30.11.2026 (Fund: Fabrik-S2 baute Konstruktor und Lager nicht mehr, "gesperrt (Boden)"): Seit 0.13 (K2) sperrt der Ring
+ *  "instabiler Boden" Fabrikgebaeude naeher als Einsatz.Ring.Radius am Kern. Der Pruefstand stammt von davor und setzte Maschinen
+ *  ab 33 m, das Lager bei 36 m, die Brenner bei 46 m. Wie ein Spieler baut er jetzt ausserhalb: kleinster Abstand des Mittelpunkts
+ *  = Ring + 7 m (halbe Maschinenbreite). Logistik (Baender, Splitter, Masten) und die Tuerme duerfen in den Ring. 0 ohne Ring. */
+static float TDPruefRing(UWorld* World)
+{
+	const UTDEinsatzSubsystem* E = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+	if (!E || !E->IstAktiv() || TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) <= 0.f)
+	{
+		return 0.f;
+	}
+	return TDBalance::Wert(TEXT("Einsatz.Ring.Radius"), 60.f) * 100.f + 700.f;
+}
+
 bool TDFabrik::BaueLinie(UWorld* World, ATDDefenseCore* Kern, const FString& Linie, int32 Tuerme, int32 Level, int32 BandMk,
 	TArray<TWeakObjectPtr<AFGBuildable>>& OutBauten, TArray<FString>& OutBericht, int32 Ketten, int32 Ausbau)
 {
@@ -229,10 +243,13 @@ bool TDFabrik::BaueLinie(UWorld* World, ATDDefenseCore* Kern, const FString& Lin
 		AActor* VorherK = MinerBau;
 		if (Voll == 1)
 		{
-			const float Abstand = FMath::Min(Bester - 2500.f, 3000.f + 1400.f * UE_ARRAY_COUNT(Kette));
+			// 30.11.: innerste Stufe ausserhalb des Rings; reicht der Weg zum Knoten nicht, weicht die Kette 25 m zur Seite aus
+			const float Ring = TDPruefRing(World);
+			const float Abstand = FMath::Max(FMath::Min(Bester - 2500.f, 3000.f + 1400.f * UE_ARRAY_COUNT(Kette)), Ring + 1400.f * (UE_ARRAY_COUNT(Kette) - 1));
+			const FVector Ausweichen = Abstand > Bester - 1200.f ? QuerK * 2500.f : FVector::ZeroVector;
 			for (int32 i = 0; i < UE_ARRAY_COUNT(Kette); ++i)
 			{
-				const FVector Ort = Boden(World, KernOrt + R * (Abstand - 1400.f * i) + Seite);
+				const FVector Ort = Boden(World, KernOrt + R * (Abstand - 1400.f * i) + Seite + Ausweichen);
 				UClass* Klasse = LoadClass<AFGBuildable>(nullptr, Kette[i].Maschine);
 				UClass* Rezept = LoadClass<UFGRecipe>(nullptr, Kette[i].Rezept);
 				AFGBuildable* M = Setze(World, Klasse, FTransform(DrehK + FRotator(0.f, 180.f, 0.f), Ort), [](AFGBuildable*) {});
@@ -254,10 +271,16 @@ bool TDFabrik::BaueLinie(UWorld* World, ATDDefenseCore* Kern, const FString& Lin
 		{
 			UClass* VerbKlasse = LoadClass<AFGBuildable>(nullptr, TEXT("/Game/FactoryGame/Buildable/Factory/CA_Merger/Build_ConveyorAttachmentMerger.Build_ConveyorAttachmentMerger_C"));
 			// Stufen vom Miner nach innen je 13 m, Bolzen-Konstrukteure nicht naeher als 33 m am Kern (Tuerme 20 m, Verteilbaum 26 m)
-			const float DBolzen = FMath::Max(3300.f, Bester - 3900.f);
+			// 30.11.: Bolzen-Konstrukteure ausserhalb des Rings (TDPruefRing); liegt der Knoten dafuer zu nah, 25 m zur Seite
+			const float DBolzen = FMath::Max(FMath::Max(3300.f, TDPruefRing(World)), Bester - 3900.f);
 			const float DStangen = DBolzen + 1300.f;
 			const float DSchmelze = DStangen + 1300.f;
-			auto Platz = [&](float D, float Quer) { return Boden(World, KernOrt + R * D + Seite + QuerK * Quer); };
+			const FVector Ausweichen = DSchmelze > Bester - 1200.f ? QuerK * 2500.f : FVector::ZeroVector;
+			if (!Ausweichen.IsZero())
+			{
+				OutBericht.Add(FString::Printf(TEXT("Kette %d: Knoten liegt nah am Ring, Maschinen 25 m seitlich"), c + 1));
+			}
+			auto Platz = [&](float D, float Quer) { return Boden(World, KernOrt + R * D + Seite + Ausweichen + QuerK * Quer); };
 			auto Maschine = [&](int32 Stufe, const FVector& Ort) -> AFGBuildable*
 			{
 				UClass* Klasse = LoadClass<AFGBuildable>(nullptr, Kette[Stufe].Maschine);
@@ -431,6 +454,34 @@ bool TDFabrik::BaueLinie(UWorld* World, ATDDefenseCore* Kern, const FString& Lin
 	// in zwei, die naechsten zwei geben je 50 % an zwei Tuerme). Exakt gleich fuer 2^a * 3^b Tuerme, sonst annaehernd.
 	int32 Verteiler = 0;
 	bool bGleich = true;
+	// 30.11. (Fund Pruefstand: Turmgruppe 2 bekam keine Bolzen): seit die Ketten ausserhalb des Rings stehen, ist das Band vom
+	// Kettenende zur Wurzel der Turmgruppe laenger als 45 m - dort kamen die Teile nicht an (13 Bolzen auf dem Zulauf, dahinter 0).
+	// Wie beim Kohleband (und wie ein Spieler mit Bandstuetzen): alle 45 m ein Verbinder als Zwischenstueck.
+	UClass* ZwischenKlasse = LoadClass<AFGBuildable>(nullptr, TEXT("/Game/FactoryGame/Buildable/Factory/CA_Merger/Build_ConveyorAttachmentMerger.Build_ConveyorAttachmentMerger_C"));
+	int32 Zwischenstuecke = 0;
+	auto VerbindeWeit = [&](AActor* Von, AActor* Nach, int32 AusIndex) -> bool
+	{
+		const FVector Start = Von->GetActorLocation();
+		const FVector Ziel = Nach->GetActorLocation();
+		const int32 Stuecke = ZwischenKlasse ? FMath::Max(0, FMath::CeilToInt(FVector::Dist2D(Start, Ziel) / 4500.f) - 1) : 0;
+		AActor* Zufluss = Von;
+		int32 Index = AusIndex;
+		for (int32 i = 1; i <= Stuecke; ++i)
+		{
+			const FVector Ort = Boden(World, FMath::Lerp(Start, Ziel, float(i) / (Stuecke + 1))) + FVector(0.f, 0.f, 100.f);
+			AFGBuildable* Z = Setze(World, ZwischenKlasse, FTransform((Ziel - Start).GetSafeNormal2D().Rotation(), Ort), [](AFGBuildable*) {});
+			if (!Z)
+			{
+				break;
+			}
+			OutBauten.Add(Z);
+			++Zwischenstuecke;
+			Verbinde(Zufluss, Z, Index);
+			Zufluss = Z;
+			Index = 0;
+		}
+		return Verbinde(Zufluss, Nach, Index);
+	};
 	TFunction<void(AActor*, const TArray<AActor*>&, int32)> Verteile;
 	Verteile = [&](AActor* Zufluss, const TArray<AActor*>& Gruppe, int32 Tiefe)
 	{
@@ -465,7 +516,7 @@ bool TDFabrik::BaueLinie(UWorld* World, ATDDefenseCore* Kern, const FString& Lin
 		}
 		OutBauten.Add(S);
 		++Verteiler;
-		Verbinde(Zufluss, S, 0);
+		VerbindeWeit(Zufluss, S, 0);
 		int32 Start = 0;
 		for (int32 t = 0; t < Teile; ++t)
 		{
@@ -481,16 +532,16 @@ bool TDFabrik::BaueLinie(UWorld* World, ATDDefenseCore* Kern, const FString& Lin
 	};
 	if (bGruppen)
 	{
-		int32 Start = 0;
+		// 30.11. (Fund Pruefstand: die Haelfte auf der Frontseite hungerte, die andere war voll): die Tuerme stehen im Kreis ab der
+		// ersten Front. Zusammenhaengende Gruppen gaben einer Kette die ganze Frontseite (mehr als ihre 60 Bolzen/min), der anderen
+		// die ruhige Rueckseite. Wie ein guter Spieler jetzt abwechselnd: Kette 1 versorgt Turm 1, 3, 5, ..., Kette 2 Turm 2, 4, 6, ...
 		for (int32 g = 0; g < Enden.Num(); ++g)
 		{
-			const int32 Groesse = TurmListe.Num() / Enden.Num() + (g < TurmListe.Num() % Enden.Num() ? 1 : 0);
 			TArray<AActor*> Gruppe;
-			for (int32 k = 0; k < Groesse; ++k)
+			for (int32 k = g; k < TurmListe.Num(); k += Enden.Num())
 			{
-				Gruppe.Add(TurmListe[Start + k]);
+				Gruppe.Add(TurmListe[k]);
 			}
-			Start += Groesse;
 			if (Gruppe.Num() > 0)
 			{
 				Verteile(Enden[g], Gruppe, 1);   // ab Ebene 1: Wurzel in Richtung der eigenen Gruppe, nicht alle am selben Platz
@@ -501,7 +552,7 @@ bool TDFabrik::BaueLinie(UWorld* World, ATDDefenseCore* Kern, const FString& Lin
 	{
 		Verteile(Vorher, TurmListe, 0);
 	}
-	OutBericht.Add(FString::Printf(TEXT("Verteilung: %d Splitter im Baum, %s"), Verteiler,
+	OutBericht.Add(FString::Printf(TEXT("Verteilung: %d Splitter im Baum, %d Zwischenstuecke, %s"), Verteiler, Zwischenstuecke,
 		bGleich ? TEXT("gleichmaessig") : TEXT("annaehernd gleichmaessig (Turmzahl nicht 2^a*3^b)")));
 	OutBericht.Add(FString::Printf(TEXT("Linie Bolzen: %d Ketten (je Miner + %d Maschinen), %d Tuerme, %d Baender Mk%d, %d Bandfehler"),
 		Enden.Num(), UE_ARRAY_COUNT(Kette), TurmListe.Num(), Baender, BandMk, BandFehler));
@@ -611,13 +662,15 @@ TArray<FString> TDFabrik::Bericht(const TArray<TWeakObjectPtr<AFGBuildable>>& Ba
 	for (const TWeakObjectPtr<AFGBuildable>& W : Bauten)
 	{
 		AFGBuildable* B = W.Get();
-		if (!B || !(B->IsA<AFGBuildableStorage>() || B->IsA<AFGBuildableGeneratorFuel>() || B->GetClass()->GetName().Contains(TEXT("Splitter"))))
+		if (!B || !(B->IsA<AFGBuildableStorage>() || B->IsA<AFGBuildableGeneratorFuel>() || B->GetClass()->GetName().Contains(TEXT("Splitter"))
+			|| B->GetClass()->GetName().Contains(TEXT("Merger"))))   // 30.11.: Verbinder der Ketten mit (Fund Pruefstand: Turmgruppe 2 leer)
 		{
 			if (AFGBuildableConveyorBase* Band = Cast<AFGBuildableConveyorBase>(B))
 			{
 				const AActor* Von = Band->GetConnection0() && Band->GetConnection0()->GetConnection() ? Band->GetConnection0()->GetConnection()->GetOwner() : nullptr;
 				const AActor* Nach = Band->GetConnection1() && Band->GetConnection1()->GetConnection() ? Band->GetConnection1()->GetConnection()->GetOwner() : nullptr;
-				if ((Von && (Von->IsA<AFGBuildableStorage>() || Von->GetClass()->GetName().Contains(TEXT("Splitter")))) || (Nach && Nach->IsA<AFGBuildableGeneratorFuel>()))
+				if ((Von && (Von->IsA<AFGBuildableStorage>() || Von->GetClass()->GetName().Contains(TEXT("Splitter")) || Von->GetClass()->GetName().Contains(TEXT("Merger"))))
+					|| (Nach && (Nach->IsA<AFGBuildableGeneratorFuel>() || Nach->GetClass()->GetName().Contains(TEXT("Merger")))))
 				{
 					TArray<FConveyorBeltItem*> Teile;
 					Band->GetConveyorBeltItems(Teile);
@@ -1300,7 +1353,9 @@ bool TDFabrik::BaueStrom(UWorld* World, ATDDefenseCore* Kern, const FString& Art
 		return false;
 	}
 	// Lager mit der Biomasse aus dem Inventar (Marius: Lager mit Band)
-	const FVector LagerOrt = Boden(World, KernOrt + Richtung * 3600.f);
+	// 30.11.: Lager und Brenner ausserhalb des Rings (TDPruefRing), Verteilbaum und Brenner wandern mit
+	const float RingVersatz = FMath::Max(0.f, TDPruefRing(World) - 3600.f);
+	const FVector LagerOrt = Boden(World, KernOrt + Richtung * (3600.f + RingVersatz));
 	AFGBuildable* LagerBau = Setze(World, LagerKlasse, FTransform(Dreh, LagerOrt), [](AFGBuildable*) {});
 	if (!LagerBau)
 	{
@@ -1327,7 +1382,7 @@ bool TDFabrik::BaueStrom(UWorld* World, ATDDefenseCore* Kern, const FString& Art
 	TArray<AActor*> BrennerListe;
 	for (int32 k = 0; k < FMath::Max(1, Anzahl); ++k)
 	{
-		const FVector Ort = Boden(World, KernOrt + Richtung * 4600.f + Quer * ((k - (Anzahl - 1) * 0.5f) * 900.f));
+		const FVector Ort = Boden(World, KernOrt + Richtung * (4600.f + RingVersatz) + Quer * ((k - (Anzahl - 1) * 0.5f) * 900.f));
 		AFGBuildable* B = Setze(World, BrennerKlasse, FTransform(Dreh, Ort), [](AFGBuildable*) {});
 		if (!B)
 		{
@@ -1370,7 +1425,7 @@ bool TDFabrik::BaueStrom(UWorld* World, ATDDefenseCore* Kern, const FString& Art
 		{
 			QuerMitte += FVector::DotProduct(G->GetActorLocation() - KernOrt, Quer) / Gruppe.Num();
 		}
-		const FVector Ort = Boden(World, KernOrt + Richtung * (3900.f + 250.f * Tiefe) + Quer * QuerMitte) + FVector(0.f, 0.f, 100.f);
+		const FVector Ort = Boden(World, KernOrt + Richtung * (3900.f + RingVersatz + 250.f * Tiefe) + Quer * QuerMitte) + FVector(0.f, 0.f, 100.f);
 		AFGBuildable* S = Setze(World, SplitterKlasse, FTransform(Dreh, Ort), [](AFGBuildable*) {});
 		if (!S)
 		{
