@@ -13,8 +13,10 @@
  */
 struct FICSITTD_API FTDProfilEreignis
 {
-	/** "LaufEnde" (0.14). Weitere Arten kommen mit der Dienstakte. */
+	/** "LaufEnde" (0.14) oder "Dienstakte" (E7, Schluessel = Eintrag des Katalogs, TDDienstakte.h) */
 	FString Art = TEXT("LaufEnde");
+	/** nur bei "Dienstakte": Schluessel des Eintrags */
+	FString Schluessel;
 	/** "Einsatz" oder "Endlos" */
 	FString Modus;
 	/** Kernplatz des Laufs (ATDDefenseCore::mLaufPlatz), z. B. "Gras-S8" */
@@ -92,6 +94,10 @@ public:
 	TArray<FTDProfilEintrag> Eintraege();
 	/** hoechste geschaffte Welle an diesem Kernplatz (0 = keine); Endlos faellt wie bisher auf "alle Orte" zurueck */
 	int32 BesteWelle(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler = 1);
+	/** 0.14 (E7): erreichte Eintraege der Dienstakte (Schluessel), in der Reihenfolge des Erreichens */
+	TArray<FString> Akte();
+	/** Datum, an dem ein Eintrag erreicht wurde (leer = nicht erreicht) */
+	FString AkteDatum(const FString& Schluessel);
 	/** ein gewonnener Einsatz auf dieser oder einer hoeheren Stufe, an irgendeinem Kernplatz, mit beliebiger Spielerzahl */
 	bool HatSieg(int32 AbStufe);
 	/** 1 Normal, 2 Hart (nach einem Sieg auf Normal), 3 Albtraum (nach einem Sieg auf Hart). Erkundung und Normal sind immer frei */

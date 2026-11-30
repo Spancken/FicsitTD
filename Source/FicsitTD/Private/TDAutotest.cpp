@@ -101,6 +101,8 @@
 #include "Buildables/FGBuildableWall.h"
 #include "Buildables/FGBuildableResourceSinkShop.h"
 #include "TDShop.h"
+#include "TDDienstakte.h"
+#include "TDWellenStatistik.h"
 #include "FGPowerInfoComponent.h"
 #include "Buildables/FGBuildableGeneratorFuel.h"
 #include "FGResourceSinkSubsystem.h"
@@ -1266,6 +1268,111 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		mLadenImPlan = true;
 		LadeSpielstand(World, Wort);
 		return false;   // weiter geht es nach dem Laden (Phase Laedt setzt den naechsten Schritt)
+	}
+	if (S->TryGetStringField(TEXT("dienstakte"), Wort))
+	{
+		// 0.14 (E7): "regeln" = PruefeWelle mit erfundener Statistik ("welle", "endlos", "schaden" je Turmart je Welle, "bossKern" [Start, Ende]),
+		// "lauf" = PruefeLauf ("modus", "stufe", "sieg", "schaden", "biome"), "melde" = Eintraege ueber den echten Weg an alle Rechner
+		// ("schluessel"). "erwartet"/"nicht": Schluessel, die im Ergebnis stehen bzw. fehlen muessen.
+		TArray<FString> Ergebnisse;
+		auto Liste = [&S](const TCHAR* Feld)
+		{
+			TArray<FString> Aus;
+			const TArray<TSharedPtr<FJsonValue>>* Werte = nullptr;
+			if (S->TryGetArrayField(Feld, Werte))
+			{
+				for (const TSharedPtr<FJsonValue>& V : *Werte)
+				{
+					Aus.Add(V->AsString());
+				}
+			}
+			return Aus;
+		};
+		auto Statistik = [&S](int32 Wellen)
+		{
+			TArray<FTDWellenStat> Aus;
+			const TSharedPtr<FJsonObject>* Schaden = nullptr;
+			S->TryGetObjectField(TEXT("schaden"), Schaden);
+			const TArray<TSharedPtr<FJsonValue>>* Boss = nullptr;
+			const bool bBoss = S->TryGetArrayField(TEXT("bossKern"), Boss) && Boss->Num() == 2;
+			for (int32 W = 1; W <= Wellen; ++W)
+			{
+				FTDWellenStat Stat;
+				Stat.Welle = W;
+				Stat.KernStart = 100.f;
+				Stat.KernEnde = 100.f;
+				if (bBoss && W % 10 == 0)
+				{
+					Stat.KernStart = float((*Boss)[0]->AsNumber());
+					Stat.KernEnde = float((*Boss)[1]->AsNumber());
+				}
+				if (Schaden && Schaden->IsValid())
+				{
+					for (const TPair<FString, TSharedPtr<FJsonValue>>& P : (*Schaden)->Values)
+					{
+						FTDTurmStat T;
+						T.Art = P.Key;
+						T.Schaden = float(P.Value->AsNumber());
+						Stat.Tuerme.Add(T);
+					}
+				}
+				Aus.Add(Stat);
+			}
+			return Aus;
+		};
+		FString Ist;
+		if (Wort == TEXT("regeln"))
+		{
+			const int32 Welle = S->HasField(TEXT("welle")) ? int32(S->GetNumberField(TEXT("welle"))) : 1;
+			const bool bEndlos = S->HasField(TEXT("endlos")) && S->GetBoolField(TEXT("endlos"));
+			Ergebnisse = TDDienstakte::PruefeWelle(Statistik(Welle), Welle, bEndlos);
+		}
+		else if (Wort == TEXT("lauf"))
+		{
+			TSet<FString> Biome;
+			for (const FString& Biom : Liste(TEXT("biome")))
+			{
+				Biome.Add(Biom);
+			}
+			Ergebnisse = TDDienstakte::PruefeLauf(Statistik(50), S->HasField(TEXT("modus")) ? S->GetStringField(TEXT("modus")) : FString(TEXT("Einsatz")),
+				S->HasField(TEXT("stufe")) ? int32(S->GetNumberField(TEXT("stufe"))) : 1, !S->HasField(TEXT("sieg")) || S->GetBoolField(TEXT("sieg")), Biome);
+		}
+		else if (Wort == TEXT("melde"))
+		{
+			const TArray<FString> Schluessel = Liste(TEXT("schluessel"));
+			if (ATDZustand* AkteZustand = ATDZustand::Get(World))
+			{
+				AkteZustand->Multi_Dienstakte(Schluessel, 1);
+				Ist = TEXT("an alle Rechner gemeldet; ");
+			}
+			else
+			{
+				Ergebnisse = TDDienstakte::Empfange(World, Schluessel, 1);
+				Ist = TEXT("ohne Zustand, nur hier; ");
+			}
+			if (UTDProfil* AkteProfil = UTDProfil::Get(World))
+			{
+				Ergebnisse = AkteProfil->Akte();
+				Ist += FString::Printf(TEXT("Profil %d Eintraege, %d Punkte, %s; "), Ergebnisse.Num(), TDDienstakte::Punkte(Ergebnisse),
+					*TDDienstakte::GradName(TDDienstakte::Grad(TDDienstakte::Punkte(Ergebnisse))));
+			}
+		}
+		bool bOk = !Wort.IsEmpty();
+		TArray<FString> Fehlt, Zuviel;
+		for (const FString& K : Liste(TEXT("erwartet")))
+		{
+			if (!Ergebnisse.Contains(K)) { Fehlt.Add(K); }
+		}
+		for (const FString& K : Liste(TEXT("nicht")))
+		{
+			if (Ergebnisse.Contains(K)) { Zuviel.Add(K); }
+		}
+		bOk = bOk && Fehlt.Num() == 0 && Zuviel.Num() == 0;
+		Ist += FString::Printf(TEXT("ergibt [%s]%s%s"), *FString::Join(Ergebnisse, TEXT(", ")),
+			Fehlt.Num() ? *(TEXT(", FEHLT ") + FString::Join(Fehlt, TEXT(", "))) : TEXT(""),
+			Zuviel.Num() ? *(TEXT(", ZU VIEL ") + FString::Join(Zuviel, TEXT(", "))) : TEXT(""));
+		Ergebnis(TEXT("Dienstakte"), S->HasField(TEXT("text")) ? S->GetStringField(TEXT("text")) : Wort, bOk, Ist);
+		return true;
 	}
 	if (S->HasField(TEXT("turmsteuerung")))
 	{

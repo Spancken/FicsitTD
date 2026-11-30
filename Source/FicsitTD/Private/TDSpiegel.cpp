@@ -1,5 +1,6 @@
 #include "TDZustand.h"
 #include "TDProfil.h"
+#include "TDDienstakte.h"
 #include "FicsitTDModule.h"
 #include "TDNetz.h"
 #include "TDDefenseCore.h"
@@ -580,6 +581,12 @@ void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FStri
 	D.FreiVorher = A.FreiVorher;
 	D.FreiJetzt = Profil && bGewertet ? Profil->HoechsteFreieStufe() : A.FreiVorher;
 	UTDAbschlussFenster::Zeige(this, D);
+}
+
+void ATDZustand::Multi_Dienstakte_Implementation(const TArray<FString>& Schluessel, int32 Spieler)
+{
+	// 0.14 (E7): auf jedem Rechner, auch beim Host - jeder schreibt sein eigenes Profil (Marius 25.11.)
+	TDDienstakte::Empfange(this, Schluessel, Spieler);
 }
 
 void ATDZustand::Multi_BohrEnde_Implementation(const FString& Rohstoff, int32 Stufe, bool bErfolg, int32 Welle, int32 WellenGesamt, int32 KernProzent, int32 Erz, int32 Festplatten, int32 Talentpunkte, int32 XP, int32 Spieler)

@@ -296,6 +296,10 @@ public:
 	 *  zeigt sein Abschlussfenster und merkt sich einen Erfolg in seinem eigenen Profil. Rohstoff = Klassenpfad. */
 	UFUNCTION(NetMulticast, Reliable)
 	void Multi_BohrEnde(const FString& Rohstoff, int32 Stufe, bool bErfolg, int32 Welle, int32 WellenGesamt, int32 KernProzent, int32 Erz, int32 Festplatten, int32 Talentpunkte, int32 XP, int32 Spieler);
+	/** 0.14 (E7): neue Eintraege der Dienstakte an alle Rechner. Jeder schreibt sie in sein eigenes Profil und blendet ein,
+	 *  was dort neu ist (TDDienstakte::Empfange). Spieler = Zahl der Verbundenen beim Ereignis. */
+	UFUNCTION(NetMulticast, Reliable)
+	void Multi_Dienstakte(const TArray<FString>& Schluessel, int32 Spieler);
 	/** Bereit-Abfrage (Marius 25.11.): so viele Spieler haben sich fuer die naechste Welle bereit gemeldet */
 	UPROPERTY(Replicated)
 	int32 mBereitZahl = 0;

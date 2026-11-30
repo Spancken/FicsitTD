@@ -16,6 +16,7 @@
 #include "TDForschung.h"
 #include "TDPionier.h"
 #include "TDProfil.h"
+#include "TDDienstakte.h"
 #include "TDZustand.h"
 #include "Misc/ScopeExit.h"
 #include "TDLaufProtokoll.h"
@@ -909,6 +910,11 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 	if (UTDWellenStatistik* Statistik = UTDWellenStatistik::Get(this))
 	{
 		Statistik->WellenEnde(Welle, Punkte, FP, KernAnteil);
+		// 0.14 (E7): Dienstakte nach der Welle (die Statistik dieser Welle steht jetzt am Kern). Gewertet wie der Bestwert:
+		// keine Eingriffe, kein Kreativ, keine Bohrung.
+		const AFGGameState* SpielAkte = GetWorld()->GetGameState<AFGGameState>();
+		const bool bGewertetAkte = Kern->mLaufEingriffe == 0 && !(SpielAkte && TDKreativModusAn(SpielAkte)) && !(AbrechnungWaves && AbrechnungWaves->IstBohrung());
+		TDDienstakte::NachWelle(this, Kern, Welle, AbrechnungWaves && AbrechnungWaves->IstEndlos(), bGewertetAkte);
 	}
 }
 
@@ -1521,6 +1527,16 @@ void UTDEinsatzSubsystem::ZeigeHud()
 	if (mHud)
 	{
 		mHud->AddToViewport(-10);
+		// 0.14 (E7): ADA begruesst nach dem Laden einmal mit dem Dienstgrad (jeder Rechner aus seinem eigenen Profil)
+		FTimerHandle Gruss;
+		TWeakObjectPtr<UTDEinsatzSubsystem> WeakGruss = this;
+		GetWorld()->GetTimerManager().SetTimer(Gruss, FTimerDelegate::CreateLambda([WeakGruss]()
+		{
+			if (UTDEinsatzSubsystem* S = WeakGruss.Get())
+			{
+				TDDienstakte::Begruesse(S);
+			}
+		}), 10.f, false);
 	}
 }
 
@@ -1551,6 +1567,16 @@ void UTDEinsatzSubsystem::SetzeHudFuerMitspieler(bool bAn)
 			{
 				mHud->AddToViewport(-10);
 				UE_LOG(LogFicsitTD, Log, TEXT("HUD (Mitspieler): Statuszeile eingeblendet"));
+				// 0.14 (E7): ADA begruesst nach dem Laden einmal mit dem Dienstgrad (jeder Rechner aus seinem eigenen Profil)
+				FTimerHandle Gruss;
+				TWeakObjectPtr<UTDEinsatzSubsystem> WeakGruss = this;
+				GetWorld()->GetTimerManager().SetTimer(Gruss, FTimerDelegate::CreateLambda([WeakGruss]()
+				{
+					if (UTDEinsatzSubsystem* S = WeakGruss.Get())
+					{
+						TDDienstakte::Begruesse(S);
+					}
+				}), 10.f, false);
 			}
 		}
 	}
@@ -3047,6 +3073,8 @@ void UTDEinsatzSubsystem::SendeLaufEnde(const FString& Modus, const FString& Pla
 	{
 		UE_LOG(LogFicsitTD, Warning, TEXT("Lauf-Ende: kein Zustandstraeger - Abschlussfenster und Profile der Mitspieler bleiben aus"));
 	}
+	// 0.14 (E7): Dienstakte am Laufende (Sieg, Sieg je Stufe, Vielfalt, alle Biome) - nach dem Bestwert, der schon im Profil steht
+	TDDienstakte::NachLauf(this, mKern.Get(), Modus, Stufe, bSieg, bGewertet);
 }
 
 FString UTDEinsatzSubsystem::BestwertHierText() const

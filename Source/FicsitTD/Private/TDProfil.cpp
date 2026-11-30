@@ -305,6 +305,37 @@ int32 UTDProfil::Bestwert(const FString& Modus, const FString& Platz, int32 Stuf
 FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 {
 	FTDProfilAntwort Antwort;
+	if (E.Art == TEXT("Dienstakte"))
+	{
+		// 0.14 (E7): ein Eintrag der Dienstakte, je Konto genau einmal (Marius 30.11.: nicht rueckwirkend, nur neue Laeufe).
+		// bNeuerBestwert = der Eintrag ist neu; ein zweites Melden (Neuladen, zweiter Lauf) aendert nichts.
+		if (E.Schluessel.IsEmpty())
+		{
+			return Antwort;
+		}
+		StelleSicherGeladen();
+		const TSharedPtr<FJsonObject>* AkteObj = nullptr;
+		if (!mDaten->TryGetObjectField(TEXT("Dienstakte"), AkteObj) || !AkteObj || !AkteObj->IsValid())
+		{
+			mDaten->SetObjectField(TEXT("Dienstakte"), MakeShared<FJsonObject>());
+			mDaten->TryGetObjectField(TEXT("Dienstakte"), AkteObj);
+		}
+		if ((*AkteObj)->HasField(E.Schluessel))
+		{
+			return Antwort;
+		}
+		TSharedPtr<FJsonObject> Neu = MakeShared<FJsonObject>();
+		Neu->SetStringField(TEXT("Datum"), TDProfilJetzt());
+		Neu->SetNumberField(TEXT("Spieler"), FMath::Max(1, E.Spieler));
+		Neu->SetStringField(TEXT("Mod"), TDProfilModVersion());
+		Neu->SetNumberField(TEXT("Nr"), (*AkteObj)->Values.Num() + 1);
+		(*AkteObj)->SetObjectField(E.Schluessel, Neu);
+		Antwort.bNeuerBestwert = true;
+		Antwort.bGespeichert = Speichere();
+		UE_LOG(LogFicsitTD, Log, TEXT("Profil: Dienstakte %s neu (%d Spieler) -> %s%s"), *E.Schluessel, FMath::Max(1, E.Spieler), *Datei(),
+			Antwort.bGespeichert ? TEXT("") : TEXT(" NICHT GESPEICHERT"));
+		return Antwort;
+	}
 	if (E.Art != TEXT("LaufEnde"))
 	{
 		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: unbekannte Ereignisart %s - nicht verarbeitet"), *E.Art);
@@ -374,6 +405,50 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 		FMath::Max(E.Spieler, 1), E.Wert, Antwort.Vorher, Antwort.bNeuerBestwert ? TEXT(", neuer Bestwert") : TEXT(""),
 		Antwort.AlleOrte > 0 ? *FString::Printf(TEXT(", alle Orte %d"), Antwort.AlleOrte) : TEXT(""), *Datei(), Antwort.bGespeichert ? TEXT("") : TEXT(" NICHT GESPEICHERT"));
 	return Antwort;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 0.14 (E7): Dienstakte
+
+TArray<FString> UTDProfil::Akte()
+{
+	StelleSicherGeladen();
+	TArray<TPair<int32, FString>> Liste;
+	const TSharedPtr<FJsonObject>* AkteObj = nullptr;
+	if (mDaten.IsValid() && mDaten->TryGetObjectField(TEXT("Dienstakte"), AkteObj) && AkteObj && AkteObj->IsValid())
+	{
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& P : (*AkteObj)->Values)
+		{
+			const TSharedPtr<FJsonObject>* Obj = nullptr;
+			double Nr = 0.0;
+			if (P.Value.IsValid() && P.Value->TryGetObject(Obj) && Obj && Obj->IsValid())
+			{
+				(*Obj)->TryGetNumberField(TEXT("Nr"), Nr);
+			}
+			Liste.Add(TPair<int32, FString>(FMath::RoundToInt(Nr), P.Key));
+		}
+	}
+	Liste.Sort([](const TPair<int32, FString>& A, const TPair<int32, FString>& B) { return A.Key < B.Key; });
+	TArray<FString> Aus;
+	for (const TPair<int32, FString>& P : Liste)
+	{
+		Aus.Add(P.Value);
+	}
+	return Aus;
+}
+
+FString UTDProfil::AkteDatum(const FString& Schluessel)
+{
+	StelleSicherGeladen();
+	const TSharedPtr<FJsonObject>* AkteObj = nullptr;
+	const TSharedPtr<FJsonObject>* Obj = nullptr;
+	FString Datum;
+	if (mDaten.IsValid() && mDaten->TryGetObjectField(TEXT("Dienstakte"), AkteObj) && AkteObj && AkteObj->IsValid()
+		&& (*AkteObj)->TryGetObjectField(Schluessel, Obj) && Obj && Obj->IsValid())
+	{
+		(*Obj)->TryGetStringField(TEXT("Datum"), Datum);
+	}
+	return Datum;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

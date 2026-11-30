@@ -11,6 +11,7 @@
 #include "TDShop.h"
 #include "TDKernplatz.h"
 #include "TDProfil.h"
+#include "TDDienstakte.h"
 #include "TDTurretBase.h"
 #include "TDWaveSubsystem.h"
 #include "TDBalance.h"
@@ -5004,6 +5005,59 @@ static UWidget* TDMedaillenFeld(UWidgetTree* Baum, int32 Welle, bool bSieg, int3
 	return Feld;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// 0.14 (E7): Karte der Dienstakte (UTDAktenKarte, Logik in TDDienstakte.cpp)
+
+TSharedRef<SWidget> UTDAktenKarte::RebuildWidget()
+{
+	if (WidgetTree && !WidgetTree->RootWidget)
+	{
+		UCanvasPanel* Flaeche = WidgetTree->ConstructWidget<UCanvasPanel>();
+		WidgetTree->RootWidget = Flaeche;
+		UBorder* Rand = WidgetTree->ConstructWidget<UBorder>();
+		Rand->SetBrush(FSlateRoundedBoxBrush(TDUI::Akzent, 5.f));
+		Rand->SetPadding(FMargin(4.f, 0.f, 0.f, 0.f));   // orange Leiste links
+		if (UCanvasPanelSlot* S = Flaeche->AddChildToCanvas(Rand))
+		{
+			S->SetAnchors(FAnchors(0.5f, 0.f));
+			S->SetAlignment(FVector2D(0.5f, 0.f));
+			S->SetPosition(FVector2D(0.f, 180.f));   // unter dem Boss-Balken (70 + 96)
+			S->SetAutoSize(true);
+		}
+		UBorder* Koerper = WidgetTree->ConstructWidget<UBorder>();
+		Koerper->SetBrush(FSlateRoundedBoxBrush(TDUI::C(30, 30, 30, 235), 4.f));
+		Koerper->SetPadding(FMargin(18.f, 10.f, 22.f, 12.f));
+		Rand->AddChild(Koerper);
+		USizeBox* Breite = WidgetTree->ConstructWidget<USizeBox>();
+		Breite->SetMinDesiredWidth(420.f);
+		Breite->SetMaxDesiredWidth(620.f);
+		Koerper->AddChild(Breite);
+		UVerticalBox* Spalte = WidgetTree->ConstructWidget<UVerticalBox>();
+		Breite->AddChild(Spalte);
+		Spalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, TDT(TEXT("DIENSTAKTE"), TEXT("SERVICE RECORD")), 11, TDUI::Grau, true));
+		mTitel = TDUI::Text(WidgetTree, FString(), 20, TDUI::Akzent, true);
+		Spalte->AddChildToVerticalBox(mTitel);
+		mText = TDUI::Text(WidgetTree, FString(), 14, TDUI::Hell);
+		mText->SetAutoWrapText(true);
+		if (UVerticalBoxSlot* S = Spalte->AddChildToVerticalBox(mText))
+		{
+			S->SetPadding(FMargin(0.f, 2.f, 0.f, 4.f));
+		}
+		mFuss = TDUI::Text(WidgetTree, FString(), 12, TDUI::Grau, true);
+		Spalte->AddChildToVerticalBox(mFuss);
+		SetVisibility(ESlateVisibility::HitTestInvisible);
+		// Fuelle lief vor dem Aufbau (ohne Textfelder): jetzt die Texte setzen
+		const FTDAktenEintrag* E = TDDienstakte::Finde(mSchluessel);
+		mTitel->SetText(FText::FromString(E ? E->Name() : mSchluessel));
+		mText->SetText(FText::FromString(E ? E->Bedingung() : FString()));
+		const FString Grad = TDDienstakte::GradName(TDDienstakte::Grad(mPunkte));
+		mFuss->SetText(FText::FromString(mAufstieg
+			? TDF(TEXT("+%d Punkte · NEUER DIENSTGRAD: %s"), TEXT("+%d points · NEW RANK: %s"), E ? E->Punkte : 0, *Grad.ToUpper())
+			: TDF(TEXT("+%d Punkte · %d gesamt · %s"), TEXT("+%d points · %d total · %s"), E ? E->Punkte : 0, mPunkte, *Grad)));
+	}
+	return Super::RebuildWidget();
+}
+
 void UTDKernTerminal::BaueLaufbahn()
 {
 	if (!mLaufbahnInhalt)
@@ -5026,6 +5080,59 @@ void UTDKernTerminal::BaueLaufbahn()
 		T->SetAutoWrapText(true);
 		return T;
 	};
+
+	// --- 0.14 (E7, Marius 30.11.: im Reiter Laufbahn, nicht rueckwirkend): Dienstakte - Dienstgrad, Punkte, Eintraege je Gruppe
+	{
+		const TArray<FString> Akte = Profil ? Profil->Akte() : TArray<FString>();
+		const int32 AktePunkte = TDDienstakte::Punkte(Akte);
+		const int32 Grad = TDDienstakte::Grad(AktePunkte);
+		const bool bHoechster = Grad + 1 >= TDDienstakte::GradZahl();
+		const int32 Ab = TDDienstakte::GradAb(Grad);
+		const int32 Bis = bHoechster ? Ab : TDDienstakte::GradAb(Grad + 1);
+		Zeile(NeuerText(TDF(TEXT("Dienstakte – %s"), TEXT("Service record – %s"), *TDDienstakte::GradName(Grad)), 17, TDUI::Akzent, true), 4.f);
+		USizeBox* BalkenGroesse = WidgetTree->ConstructWidget<USizeBox>();
+		BalkenGroesse->SetWidthOverride(420.f);
+		BalkenGroesse->SetHeightOverride(8.f);
+		UProgressBar* Balken = WidgetTree->ConstructWidget<UProgressBar>();
+		Balken->SetPercent(bHoechster ? 1.f : float(AktePunkte - Ab) / float(FMath::Max(1, Bis - Ab)));
+		Balken->SetFillColorAndOpacity(TDUI::Akzent);
+		BalkenGroesse->AddChild(Balken);
+		if (UVerticalBoxSlot* S = mLaufbahnInhalt->AddChildToVerticalBox(BalkenGroesse))
+		{
+			S->SetPadding(FMargin(0.f, 0.f, 0.f, 3.f));
+			S->SetHorizontalAlignment(HAlign_Left);
+		}
+		Zeile(Hinweis(bHoechster
+			? TDF(TEXT("%d Punkte – höchster Dienstgrad."), TEXT("%d points – highest rank."), AktePunkte)
+			: TDF(TEXT("%d Punkte, noch %d bis %s."), TEXT("%d points, %d more to %s."), AktePunkte, Bis - AktePunkte, *TDDienstakte::GradName(Grad + 1))), 8.f);
+		TArray<FString> Gruppen;
+		for (const FTDAktenEintrag& E : TDDienstakte::Katalog())
+		{
+			Gruppen.AddUnique(E.Gruppe);
+		}
+		for (const FString& Gruppe : Gruppen)
+		{
+			Zeile(NeuerText(TDDienstakte::GruppenName(Gruppe).ToUpper(), 12, TDUI::Grau, true), 3.f);
+			UWrapBox* Kasten = WidgetTree->ConstructWidget<UWrapBox>();
+			Kasten->SetInnerSlotPadding(FVector2D(6.f, 6.f));
+			for (const FTDAktenEintrag& E : TDDienstakte::Katalog())
+			{
+				if (E.Gruppe != Gruppe)
+				{
+					continue;
+				}
+				const bool bErreicht = Akte.Contains(E.Schluessel);
+				UWidget* Marke = TDMedaille(WidgetTree, E.Name(), bErreicht);
+				const FString Datum = bErreicht && Profil ? Profil->AkteDatum(E.Schluessel) : FString();
+				Marke->SetToolTipText(FText::FromString(FString::Printf(TEXT("%s (+%d)%s"), *E.Bedingung(), E.Punkte,
+					Datum.IsEmpty() ? TEXT("") : *(TEXT("\n") + TDF(TEXT("Erreicht: %s"), TEXT("Achieved: %s"), *Datum.Left(10))))));
+				Kasten->AddChildToWrapBox(Marke);
+			}
+			Zeile(Kasten, 8.f);
+		}
+		Zeile(Hinweis(TDT(TEXT("Die Dienstakte gilt für alle Spielstände dieses Kontos und ändert keinen Spielwert. Läufe mit Eingriffen zählen nicht. Bedingung: Maus über einen Eintrag."),
+			TEXT("The service record covers all saves of this account and changes no game values. Runs with interventions do not count. Condition: hover over an entry."))), 14.f);
+	}
 
 	// --- Stufen: was ist frei, was fehlt
 	bool bNotausgang = false;

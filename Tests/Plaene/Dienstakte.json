@@ -1,0 +1,266 @@
+{
+  "Name": "Dienstakte",
+  "_Hinweis": "30.11.2026 (Fahrplan 0.14, E7, Ziel Z9, Konzept Notizen/Konzept-Dienstakte-E7-2026-11-30.md): Regeln mit erfundener Wellenstatistik (Fortschritt, Meisterschaft I bis III bei 60 %, Bosswelle ohne Kernschaden, Sieg je Stufe, Vielfalt, alle Biome), Melden über den Zustandsträger ins Testprofil, kein Eintrag doppelt, Aufstieg, Karte, Reiter Laufbahn, ADA-Begrüßung. Alles im Testprofil.",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 6,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "warte": 12,
+      "_text": "ADA-Begrüßung kommt 10 s nach der Statuszeile"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Dienstakte: ADA begruesst",
+      "min": 1,
+      "text": "ADA begrüßt nach dem Laden mit dem Dienstgrad"
+    },
+    {
+      "dienstakte": "regeln",
+      "welle": 1,
+      "erwartet": [
+        "Fortschritt.ErsteWelle"
+      ],
+      "nicht": [
+        "Fortschritt.ErsterBoss",
+        "Fortschritt.Endlos50"
+      ],
+      "text": "Welle 1 im Einsatz: Erste Abwehr, sonst nichts"
+    },
+    {
+      "dienstakte": "regeln",
+      "welle": 20,
+      "schaden": {
+        "Bolzenturm": 70,
+        "Gewehrturm": 30
+      },
+      "erwartet": [
+        "Fortschritt.ErsterBoss",
+        "Meister.Bolzenturm.1"
+      ],
+      "nicht": [
+        "Meister.Bolzenturm.2",
+        "Meister.Gewehrturm.1"
+      ],
+      "text": "Welle 20 mit 70 % Bolzen: Bolzenmeister I, nicht II, kein Gewehrmeister (30 %)"
+    },
+    {
+      "dienstakte": "regeln",
+      "welle": 35,
+      "schaden": {
+        "Bolzenturm": 55,
+        "Gewehrturm": 45
+      },
+      "nicht": [
+        "Meister.Bolzenturm.1",
+        "Meister.Bolzenturm.2",
+        "Meister.Gewehrturm.1"
+      ],
+      "text": "unter 60 % keine Meisterschaft"
+    },
+    {
+      "dienstakte": "regeln",
+      "welle": 50,
+      "endlos": true,
+      "schaden": {
+        "Teslaspule": 100
+      },
+      "erwartet": [
+        "Fortschritt.Endlos50",
+        "Meister.Teslaspule.1",
+        "Meister.Teslaspule.2",
+        "Meister.Teslaspule.3"
+      ],
+      "nicht": [
+        "Fortschritt.ErsteWelle"
+      ],
+      "text": "Endlos Welle 50 nur Tesla: Fünfzig ohne Ende und Teslameister I bis III"
+    },
+    {
+      "dienstakte": "regeln",
+      "welle": 10,
+      "bossKern": [
+        100,
+        100
+      ],
+      "erwartet": [
+        "Herausforderung.BossOhneSchaden"
+      ],
+      "text": "Bosswelle ohne Kernschaden: Unberührt"
+    },
+    {
+      "dienstakte": "regeln",
+      "welle": 10,
+      "bossKern": [
+        100,
+        92
+      ],
+      "nicht": [
+        "Herausforderung.BossOhneSchaden"
+      ],
+      "text": "Bosswelle mit Kernschaden: nicht Unberührt"
+    },
+    {
+      "dienstakte": "lauf",
+      "modus": "Einsatz",
+      "stufe": 3,
+      "sieg": true,
+      "schaden": {
+        "Bolzenturm": 25,
+        "Gewehrturm": 25,
+        "Nobelisk-Werfer": 25,
+        "Flammenwerfer": 25
+      },
+      "biome": [
+        "Gras",
+        "Fels",
+        "Wald",
+        "Duene"
+      ],
+      "erwartet": [
+        "Fortschritt.Sieg",
+        "Fortschritt.SiegHart",
+        "Fortschritt.SiegAlbtraum",
+        "Vielfalt.Linien",
+        "Sammeln.AlleBiome"
+      ],
+      "text": "Sieg auf Albtraum, vier Linien zu 25 %, alle Biome: alles aus dem Laufende"
+    },
+    {
+      "dienstakte": "lauf",
+      "modus": "Einsatz",
+      "stufe": 1,
+      "sieg": true,
+      "schaden": {
+        "Bolzenturm": 100
+      },
+      "biome": [
+        "Gras"
+      ],
+      "erwartet": [
+        "Fortschritt.Sieg"
+      ],
+      "nicht": [
+        "Fortschritt.SiegHart",
+        "Vielfalt.Linien",
+        "Sammeln.AlleBiome"
+      ],
+      "text": "Sieg auf Normal mit einer Linie in einem Biom: nur Einsatz erfüllt"
+    },
+    {
+      "dienstakte": "lauf",
+      "modus": "Endlos",
+      "stufe": 1,
+      "sieg": false,
+      "nicht": [
+        "Fortschritt.Sieg"
+      ],
+      "text": "Endlos-Ende zählt am Laufende nichts"
+    },
+    {
+      "dienstakte": "melde",
+      "schluessel": [
+        "Fortschritt.ErsteWelle",
+        "Fortschritt.ErsterBoss"
+      ],
+      "erwartet": [
+        "Fortschritt.ErsteWelle",
+        "Fortschritt.ErsterBoss"
+      ],
+      "text": "zwei Einträge über den echten Weg ins Profil"
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "foto": "Dienstakte_Karte"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Dienstakte: 2 neu",
+      "min": 1,
+      "text": "zwei neue Einträge, Karte und Chat"
+    },
+    {
+      "warte": 12,
+      "_text": "beide Karten laufen ab"
+    },
+    {
+      "dienstakte": "melde",
+      "schluessel": [
+        "Fortschritt.ErsteWelle",
+        "Fortschritt.ErsterBoss"
+      ],
+      "text": "dieselben Einträge noch einmal (Neuladen, zweiter Lauf)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Dienstakte: 2 neu",
+      "min": 1,
+      "max": 1,
+      "text": "kein Eintrag doppelt"
+    },
+    {
+      "dienstakte": "melde",
+      "schluessel": [
+        "Fortschritt.Sieg"
+      ],
+      "erwartet": [
+        "Fortschritt.Sieg"
+      ],
+      "text": "Einsatz erfüllt: 5 Punkte"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Dienstgrad Pionier (Aufstieg)",
+      "min": 1,
+      "text": "mit 5 Punkten Aufstieg zum Pionier"
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "foto": "Dienstakte_Aufstieg"
+    },
+    {
+      "warte": 6
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "kernansicht": 6
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Laufbahn_Dienstakte"
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "min": 1,
+      "text": "Kern-Menü mit Dienstakte: alle Knöpfe im Bild"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}
