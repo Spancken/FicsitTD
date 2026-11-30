@@ -1,0 +1,10 @@
+{
+  "Name": "Koop",
+  "_Hinweis": "30.11.2026 (Fahrplan 0.14, E9/G2): Koop-Regression mit zwei Instanzen auf diesem Rechner, Tests\\Teste-Koop.ps1 -Paket Koop. Paare aus den Testfenstern 3 bis 6: E4 (Fenster, Tuerme, Bauregeln, Wegvorschau), E4-Boss (Bosswelle, Bonusfenster), E5 (Spielregeln, Depot, Talente, Mitspieler Englisch), E6 (Abschlussfenster, Laufbahn, Mitspieler Englisch). Zwei echte Rechner bleiben G4 (Marius).",
+  "Paare": [
+    { "Host": "Koop-E4-Host", "Client": "Koop-E4-Client", "MaxMinuten": 25 },
+    { "Host": "Koop-E4-Boss-Host", "Client": "Koop-E4-Boss-Client", "SpracheClient": "en", "MaxMinuten": 30 },
+    { "Host": "Koop-E5-Host", "Client": "Koop-E5-Client", "SpracheClient": "en", "MaxMinuten": 30 },
+    { "Host": "Koop-E6-Host", "Client": "Koop-E6-Client", "SpracheClient": "en", "MaxMinuten": 30 }
+  ]
+}

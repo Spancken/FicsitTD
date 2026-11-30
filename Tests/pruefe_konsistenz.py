@@ -126,6 +126,12 @@ def pruefe_versionen():
     v = up.get("SemVersion")
     if up.get("VersionName") != v:
         fehler.append(f"uplugin: VersionName {up.get('VersionName')} != SemVersion {v}")
+    # 30.11.2026 (Fahrplan 0.14, E9): Koop nur mit passender Version. Der Host prueft den Mitspieler gegen RemoteVersionRange;
+    # die Spanne muss die eigene Version enthalten und auf deren Haupt- und Nebenversion festgelegt sein (^X.Y.0 oder ~X.Y.Z).
+    spanne = up.get("RemoteVersionRange", "")
+    xy = ".".join(v.split(".")[:2])
+    if not re.fullmatch(r"[\^~]" + re.escape(xy) + r"\.\d+", spanne):
+        fehler.append(f"uplugin: RemoteVersionRange '{spanne}' passt nicht zu {v} (erwartet ^{xy}.0 - Koop nur mit derselben Version {xy})")
     html = open(os.path.join(MOD, "docs", "index.html"), encoding="utf-8").read()
     m = re.search(r'class="ver"[^>]*>v([0-9][^ <]*)', html)
     if not m or m.group(1) != v:
