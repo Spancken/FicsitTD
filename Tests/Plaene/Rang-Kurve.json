@@ -1,0 +1,40 @@
+{
+  "Name": "Rang-Kurve",
+  "_Hinweis": "30.11.2026 (Fahrplan 0.14, E8, Marius: Rang 16 etwa mit Welle 50, Auswahl \"Mitte: Schritt 50\"): Schwelle fuer Rang 16 = 6075 XP (5 x 15 + 50 x 120); der T2-Spielstand zeigt seine XP und den neu berechneten Rang.",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 4,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "RangSchwelle16",
+      "min": 6075,
+      "max": 6075,
+      "text": "Rang 16 ab 6075 XP (Schritt 50)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "XP",
+      "min": 0,
+      "text": "XP und Rang des Spielstands (Info)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Rang",
+      "min": 2,
+      "max": 9,
+      "text": "Rang nach neuer Kurve deutlich unter 16 (T2 steht bei Welle 11)"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

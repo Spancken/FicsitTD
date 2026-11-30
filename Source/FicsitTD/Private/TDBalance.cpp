@@ -356,7 +356,7 @@ namespace TDBalanceIntern
 		// 0.58 Pionier-Rang: XP je Welle (Grund + je Welle, Kern voll, Boss x2), je eigenem Abschuss; Rang-Schwelle Grund + Schritt x Rang
 		{ TEXT("Pionier.XPWelle"), 20.f }, { TEXT("Pionier.XPJeWelle"), 3.f }, { TEXT("Pionier.XPKernVoll"), 10.f },
 		{ TEXT("Pionier.XPAbschuss"), 3.f }, { TEXT("Pionier.XPAbschussElite"), 10.f }, { TEXT("Pionier.XPAbschussBoss"), 50.f },
-		{ TEXT("Pionier.XPGrund"), 5.f }, { TEXT("Pionier.XPSchritt"), 20.f }, { TEXT("Pionier.MaxRang"), 16.f }, { TEXT("Pionier.NeuVerteilenPreis"), 20.f },
+		{ TEXT("Pionier.XPGrund"), 5.f }, { TEXT("Pionier.XPSchritt"), 50.f }, { TEXT("Pionier.MaxRang"), 16.f }, { TEXT("Pionier.NeuVerteilenPreis"), 20.f },
 		// 0.9.7 P2 (Analyse-Spieler-und-Pionier 3.2): Zielmarkierung (Dauer s, Turmschaden-Faktor, Licht), Jaeger (Spielerschaden an Elite/Boss, sichere Beute), Assist-XP
 		{ TEXT("Pionier.Markierung.An"), 1.f }, { TEXT("Pionier.Markierung.Dauer"), 6.f }, { TEXT("Pionier.Markierung.Bonus"), 1.15f }, { TEXT("Pionier.Markierung.Licht"), 1.f },
 		{ TEXT("Pionier.Jaeger.Faktor"), 1.5f }, { TEXT("Pionier.Jaeger.SichereBeute"), 1.f }, { TEXT("Pionier.XPAssist"), 1.f },

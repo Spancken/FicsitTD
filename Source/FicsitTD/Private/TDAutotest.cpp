@@ -3409,6 +3409,9 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		else if (Feld == TEXT("LadenZeilen")) { Wert = Einsatz->LadenZeilen().Num(); }
 		else if (Feld == TEXT("Konto")) { Wert = Einsatz->Konto(); }
 		else if (Feld == TEXT("Rang")) { Wert = Pionier ? Pionier->GetRang() : -1; }
+		// 30.11. (E8): XP des Laufs und Schwelle fuer Rang 16 (Rang-Kurve, Pionier.XPSchritt)
+		else if (Feld == TEXT("XP")) { Wert = Pionier ? Pionier->GetXP() : -1; Text = FString::Printf(TEXT("%d XP, Rang %d"), Wert, Pionier ? Pionier->GetRang() : -1); }
+		else if (Feld == TEXT("RangSchwelle16")) { Wert = UTDPionier::XPFuerRang(16); }
 		// 0.14 (E5): Depot am Kern (Coupons / Festplatten), eigene Coupons und Festplatten im Inventar, Talente dieses Spielers
 		// ("zweig" 0..3), freie Talentpunkte, Bereit-Meldungen, eigene Bereit-Meldung, Spielerzahl
 		else if (Feld == TEXT("Depot")) { Wert = Kern ? Kern->mEinsatzPunkte : -1; Text = FString::Printf(TEXT("Depot %d Coupons, %d Festplatten; eigenes Inventar %d Coupons, %d Festplatten"), Kern ? Kern->mEinsatzPunkte : -1, Kern ? Kern->mFPOffen : -1, Einsatz->Konto() - (Kern ? Kern->mEinsatzPunkte : 0), Einsatz->FPImInventar()); }

@@ -150,9 +150,12 @@ int32 UTDPionier::MaxRang()
 
 int32 UTDPionier::XPFuerRang(int32 Rang)
 {
-	// Schwelle je Rang: Pionier.XPGrund + Pionier.XPSchritt x Rang (0.9.8: 5 + 20 r -> Rang 2 bei 25 XP, also nach Welle 1)
+	// Schwelle je Rang: Pionier.XPGrund + Pionier.XPSchritt x Rang (0.9.8: 5 + 20 r -> Rang 2 bei 25 XP, also nach Welle 1).
+	// 0.14 (E8, Marius 25.11. "Kurve strecken, Rang 16 etwa mit Welle 50", 30.11. Auswahl "Mitte: Schritt 50"): mit 20 kam Rang 16
+	// schon bei Welle 30 (nur Wellen-XP). Mit 50: Rang 16 ab 6075 XP - wer nur baut, hat bei Welle 50 Rang 15, wer mitkaempft
+	// (+25 % XP) Rang 16 um Welle 45. Der Rang wirkt nur auf LP und Lauftempo des Spielers (RangBoni), nicht auf Tuerme.
 	const int32 Grund = TDBalance::Ganz(TEXT("Pionier.XPGrund"), 5);
-	const int32 Schritt = TDBalance::Ganz(TEXT("Pionier.XPSchritt"), 20);
+	const int32 Schritt = TDBalance::Ganz(TEXT("Pionier.XPSchritt"), 50);
 	int32 Summe = 0;
 	for (int32 r = 1; r < Rang; ++r)
 	{
