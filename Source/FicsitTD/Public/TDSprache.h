@@ -18,6 +18,10 @@ namespace TDSprache
 {
 	/** true, wenn die Spielsprache nicht Deutsch ist (dann Englisch) */
 	FICSITTD_API bool Englisch();
+	/** 30.11. (Live-Test, Marius: "Beschreibungen einheitlich, Assembler und Fabrikator"): Gebaeude des Spiels in einem deutschen Text
+	 *  so nennen wie das deutsche Spiel (Fabrikator, Manufaktor, Mixer, Umfuellanlage, Kohlegenerator, ...). Die Asset-Texte und die
+	 *  Schluessel bleiben unveraendert (die englische Tabelle haengt an ihnen); ersetzt wird nur die deutsche Anzeige. */
+	FICSITTD_API FString SpielNamen(const FString& De);
 	/** Englische Fassung eines deutschen Asset-Textes aus der Tabelle; nullptr, wenn keine da ist */
 	FICSITTD_API const TCHAR* Nachschlagen(const FString& Deutsch);
 	/** Alle Assets unter /FicsitTD laden und ihre Text-Felder bei englischer Spielsprache ersetzen; liefert die Zahl ersetzter Felder */

@@ -152,7 +152,7 @@ namespace
 		}
 		if (GTDDeutschKorrektur)
 		{
-			const FString K = KorrigiereUmlaute(S);
+			const FString K = TDSprache::SpielNamen(KorrigiereUmlaute(S));
 			if (K.Equals(S, ESearchCase::CaseSensitive))
 			{
 				return 0;
@@ -264,6 +264,66 @@ bool TDSprache::EnglischHier()
 	return !FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName().Equals(TEXT("de"), ESearchCase::IgnoreCase);
 }
 
+FString TDSprache::SpielNamen(const FString& De)
+{
+	// Namen aus CommunityResources/Docs/de.json (30.11.2026, Spiel 1.2.5.1). Zuerst Wendungen mit anderem Artikel, dann ganze Woerter.
+	static const TCHAR* const Wendungen[][2] = {
+		{ TEXT("Fabrikator (Assembler)"), TEXT("Fabrikator") },
+		{ TEXT("braucht das Kohlekraftwerk"), TEXT("braucht den Kohlegenerator") },
+		{ TEXT("brauchen das Kohlekraftwerk"), TEXT("brauchen den Kohlegenerator") },
+		{ TEXT("ein Treibstoffkraftwerk einplanen"), TEXT("einen Treibstoffgenerator einplanen") },
+	};
+	static TMap<FString, FString> Woerter;
+	if (Woerter.Num() == 0)
+	{
+		const TCHAR* const Paare[][2] = {
+			{ TEXT("Assembler"), TEXT("Fabrikator") }, { TEXT("Assemblers"), TEXT("Fabrikators") }, { TEXT("Assemblern"), TEXT("Fabrikatoren") },
+			{ TEXT("Fertiger"), TEXT("Manufaktor") }, { TEXT("Fertigers"), TEXT("Manufaktors") }, { TEXT("Fertigern"), TEXT("Manufaktoren") },
+			{ TEXT("Mischer"), TEXT("Mixer") }, { TEXT("Mischers"), TEXT("Mixers") }, { TEXT("Mischern"), TEXT("Mixern") },
+			{ TEXT("Abfüller"), TEXT("Umfüllanlage") }, { TEXT("Abfueller"), TEXT("Umfüllanlage") },
+			{ TEXT("Kohlekraftwerk"), TEXT("Kohlegenerator") }, { TEXT("Kohlekraftwerks"), TEXT("Kohlegenerators") },
+			{ TEXT("Kohlekraftwerke"), TEXT("Kohlegeneratoren") }, { TEXT("Kohlekraftwerken"), TEXT("Kohlegeneratoren") },
+			{ TEXT("Treibstoffkraftwerk"), TEXT("Treibstoffgenerator") }, { TEXT("Treibstoffkraftwerks"), TEXT("Treibstoffgenerators") },
+			{ TEXT("Treibstoffkraftwerke"), TEXT("Treibstoffgeneratoren") }, { TEXT("Treibstoffkraftwerken"), TEXT("Treibstoffgeneratoren") },
+			{ TEXT("Flüssigkeitspuffer"), TEXT("Flüssigkeitsspeicher") }, { TEXT("Akku"), TEXT("Energiespeicher") }, { TEXT("Akkus"), TEXT("Energiespeicher") },
+			{ TEXT("Wasserpumpe"), TEXT("Wasserextraktor") }, { TEXT("Wasserpumpen"), TEXT("Wasserextraktoren") },
+			{ TEXT("Förderanlage"), TEXT("Quellenextraktor") }, { TEXT("Förderanlagen"), TEXT("Quellenextraktoren") },
+		};
+		for (const auto& P : Paare)
+		{
+			Woerter.Add(P[0], P[1]);
+		}
+	}
+	FString S = De;
+	for (const auto& W : Wendungen)
+	{
+		S.ReplaceInline(W[0], W[1], ESearchCase::CaseSensitive);
+	}
+	FString Aus;
+	Aus.Reserve(S.Len() + 16);
+	int32 i = 0;
+	while (i < S.Len())
+	{
+		if (!FChar::IsAlpha(S[i]))
+		{
+			Aus.AppendChar(S[i++]);
+			continue;
+		}
+		int32 j = i;
+		while (j < S.Len() && FChar::IsAlpha(S[j]))
+		{
+			++j;
+		}
+		const FString Wort = S.Mid(i, j - i);
+		// nur ganze Woerter, nicht in Pfaden oder Klassennamen (Research_TD_Assembler, Desc_..._C)
+		const bool bTeilVonName = (i > 0 && (S[i - 1] == TCHAR('_') || S[i - 1] == TCHAR('/'))) || (j < S.Len() && S[j] == TCHAR('_'));
+		const FString* Neu = bTeilVonName ? nullptr : Woerter.Find(Wort);
+		Aus += Neu ? *Neu : Wort;
+		i = j;
+	}
+	return Aus;
+}
+
 const TCHAR* TDSprache::Nachschlagen(const FString& Deutsch)
 {
 	if (Deutsch.IsEmpty())
@@ -298,7 +358,8 @@ int32 TDSprache::UebersetzeAssets()
 			}
 		}
 		GTDDeutschKorrektur = false;
-		UE_LOG(LogFicsitTD, Log, TEXT("Sprache: Deutsch, %d Asset-Texte auf Umlaute korrigiert"), Korrigiert);
+		UE_LOG(LogFicsitTD, Log, TEXT("Sprache: Deutsch, %d Asset-Texte auf Umlaute und Gebaeudenamen des Spiels korrigiert (Assembler -> %s)"), Korrigiert,
+			*SpielNamen(TEXT("Assembler")));
 		return Korrigiert;
 	}
 	// alle Mod-Assets laden, damit auch erst spaeter benutzte Klassen (Gegenstaende, Gebaeude) ersetzt sind

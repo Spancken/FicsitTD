@@ -347,6 +347,8 @@ private:
 	TWeakObjectPtr<ATDDefenseCore> mKern;
 	/** 21.11. (C15): zweite HUD-Zeile, gesetzt in AktualisiereToDo */
 	FString mHudZeile;
+	/** 30.11. (Live-Test): zuletzt in der Statuszeile gemeldete Teile Baumaterial am Kern (nur fuer die Logzeile bei Aenderung) */
+	int32 mMaterialAmKernGemeldet = 0;
 	/** 0.12 E5: Aufgabe MAM einmal je Sitzung im Chat */
 	bool mMamGemeldet = false;
 	/** 0.13: Aufgabe HUB schon gemeldet (je Spielsitzung; die Stimme sagt TDAda nur einmal je Kern) */

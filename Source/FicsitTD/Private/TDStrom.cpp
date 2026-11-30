@@ -12,6 +12,7 @@
 #include "Buildables/FGBuildableGeneratorFuel.h"
 #include "Resources/FGItemDescriptor.h"
 #include "FGInventoryComponent.h"
+#include "FGPowerInfoComponent.h"
 
 namespace
 {
@@ -93,6 +94,25 @@ int32 FTDStrom::Pflege(UWorld* World)
 			UE_LOG(LogFicsitTD, Log, TEXT("Strom: %s mit %s: %.0f -> %.0f MW (Grund %.0f MW)"), *K->GetClass()->GetName(),
 				Brennstoff ? *Brennstoff->GetName() : TEXT("-"), G->mPowerProduction, Soll, Grund);
 			G->mPowerProduction = Soll;
+			// 30.11. (Live-Test, Marius: "Kraftwerk mit neuer Kohle zeigt 100 MW, im Netz kommt erst nach Ab- und Anstecken der Leitung
+			// mehr an"): das Fenster liest mPowerProduction, das Netz die Kapazitaet der Strom-Komponente. Die setzt das Spiel nur beim
+			// Start der Produktion (neu anstecken). Darum hier dieselbe Kapazitaet nachziehen, die das Kraftwerk gerade nutzt.
+			if (UFGPowerInfoComponent* Info = K->GetPowerInfo())
+			{
+				const float Neu = K->GetPowerProductionCapacity();
+				const float Dynamisch = Info->GetDynamicProductionCapacity();
+				const float Basis = Info->GetBaseProduction();
+				if (Dynamisch > 0.f)
+				{
+					Info->SetDynamicProductionCapacity(Neu);
+				}
+				else if (Basis > 0.f)
+				{
+					Info->SetBaseProduction(Neu);
+				}
+				UE_LOG(LogFicsitTD, Log, TEXT("Strom: Netz-Kapazitaet %s %.0f -> %.0f MW (%s)"), *K->GetName(), Dynamisch > 0.f ? Dynamisch : Basis, Neu,
+					Dynamisch > 0.f ? TEXT("dynamisch") : Basis > 0.f ? TEXT("fest") : TEXT("Kraftwerk laeuft nicht, setzt sie beim Start"));
+			}
 			++Geaendert;
 		}
 	}

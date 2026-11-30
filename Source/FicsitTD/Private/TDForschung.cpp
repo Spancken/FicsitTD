@@ -132,7 +132,7 @@ namespace TDForschung
 	{
 		if (!TDSprache::Englisch())
 		{
-			return De;
+			return TDSprache::SpielNamen(De);   // 30.11.: Gebaeudenamen wie im deutschen Spiel
 		}
 		if (De == TEXT("Industrie")) return TEXT("Industry");
 		if (De == TEXT("Energie")) return TEXT("Power");

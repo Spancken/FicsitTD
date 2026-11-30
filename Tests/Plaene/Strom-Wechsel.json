@@ -1,0 +1,115 @@
+{
+  "Name": "Strom-Wechsel",
+  "_Hinweis": "30.11.2026 (Live-Test zu zweit, Marius: Kraftwerk mit neuer Kohle zeigt 100 MW, im Netz kommt erst nach Ab- und Anstecken der Leitung mehr an). Ursache: TDStrom setzte nur mPowerProduction (Fenster), nicht die Kapazität der Strom-Komponente (Netz); das Spiel setzt sie nur beim Start der Produktion. Aufbau wie Plan Energie (Kohlekraftwerk auf der Plattform, Kohle eingelegt), der Start der Produktion wird nachgestellt (StromNetz starte), dann ändert sich die Leistung im laufenden Betrieb (Strom.Kohle.Faktor, derselbe Weg wie ein Brennstoffwechsel). Fenster und Netz müssen jedes Mal gleich sein. Der echte Wechsel am Netz mit Verbrauchern bleibt für G4. Ein Aufbau wie Fabrik-S2 scheiterte am instabilen Boden um den Kern (Prüfstand-Fund 30.11.).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 10,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "pruefe": "BaumFrei",
+      "baum": "Energie",
+      "erwartet": true,
+      "text": "Baum Energie im Einsatz sichtbar"
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C",
+      "anzahl": 80
+    },
+    {
+      "pruefe": "ForschungZustand",
+      "knoten": "Kohlekraft",
+      "soll": "ZuFrueh",
+      "text": "Kohlekraftwerk vor Welle 3 noch nicht erforschbar"
+    },
+    {
+      "befehl": "td kern springe 3"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "ForschungZustand",
+      "knoten": "Kohlekraft",
+      "soll": "Moeglich",
+      "text": "Kohlekraftwerk ab Welle 3 (jetzt im Baum Energie)"
+    },
+    {
+      "erforsche": "Kohlekraft",
+      "echt": true
+    },
+    {
+      "baue": "Kohlekraftwerk",
+      "anzahl": 1,
+      "klasse": "/Game/FactoryGame/Buildable/Factory/GeneratorCoal/Build_GeneratorCoal.Build_GeneratorCoal_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_GeneratorCoal.Recipe_GeneratorCoal_C"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "kraftwerk": "/Game/FactoryGame/Resource/RawResources/Coal/Desc_Coal.Desc_Coal_C",
+      "menge": 20,
+      "soll": 75,
+      "text": "Kohlekraftwerk mit Kohle 75 MW"
+    },
+    {
+      "pruefe": "StromNetz",
+      "typ": "GeneratorCoal",
+      "soll": 75,
+      "starte": true,
+      "text": "Kohlekraftwerk läuft an (Start wie im Spiel): Fenster und Netz 75 MW"
+    },
+    {
+      "balance": {
+        "Strom.Kohle.Faktor": 1.3333
+      }
+    },
+    {
+      "warte": 6,
+      "_text": "Strom.Takt 2 s"
+    },
+    {
+      "pruefe": "StromNetz",
+      "typ": "GeneratorCoal",
+      "soll": 100,
+      "text": "Leistung im laufenden Betrieb auf 100 MW: auch das Netz rechnet mit 100 MW (ohne Umstecken)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Strom: Netz-Kapazitaet",
+      "min": 1,
+      "text": "Netz-Kapazität nachgezogen (Logzeile)"
+    },
+    {
+      "balance": {
+        "Strom.Kohle.Faktor": 1
+      }
+    },
+    {
+      "warte": 6
+    },
+    {
+      "pruefe": "StromNetz",
+      "typ": "GeneratorCoal",
+      "soll": 75,
+      "text": "zurück auf 75 MW, Netz folgt"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

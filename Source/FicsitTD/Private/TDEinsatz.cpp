@@ -297,8 +297,12 @@ static FString TDAnzeige(const FString& Key)
 		// 0.9.6 (Gesamtreview 12.11.: Kern-Menue zeigte "Oelschlick", "Giesserei"): Schluessel ohne Umlaute bekommen ihren Spielnamen
 		static const TMap<FString, FString> De = {
 			{ TEXT("Giesserei"), TEXT("Gießerei") }, { TEXT("Oelschlick"), TEXT("Ölschlick-Feld") }, { TEXT("Stoerfeld"), TEXT("Störfeld") },
-			{ TEXT("Singularitaet"), TEXT("Singularitätswerfer") }, { TEXT("Oelpumpe"), TEXT("Ölpumpe") }, { TEXT("Abfueller"), TEXT("Abfüller") },
-			{ TEXT("Foerderanlage"), TEXT("Förderanlage") }, { TEXT("Fluessigkeitspuffer"), TEXT("Flüssigkeitspuffer") },
+			{ TEXT("Singularitaet"), TEXT("Singularitätswerfer") }, { TEXT("Oelpumpe"), TEXT("Ölpumpe") }, { TEXT("Abfueller"), TEXT("Umfüllanlage") },
+			{ TEXT("Foerderanlage"), TEXT("Quellenextraktor") }, { TEXT("Fluessigkeitspuffer"), TEXT("Flüssigkeitsspeicher") },
+			// 30.11. (Live-Test, Marius: Namen wie im deutschen Spiel, CommunityResources/Docs/de.json)
+			{ TEXT("Assembler"), TEXT("Fabrikator") }, { TEXT("Fertiger"), TEXT("Manufaktor") }, { TEXT("Mischer"), TEXT("Mixer") },
+			{ TEXT("Kohlekraftwerk"), TEXT("Kohlegenerator") }, { TEXT("Treibstoffkraftwerk"), TEXT("Treibstoffgenerator") },
+			{ TEXT("Akku"), TEXT("Energiespeicher") }, { TEXT("Lager"), TEXT("Lagercontainer") }, { TEXT("Verbinder"), TEXT("Förderband-Fusionator") },
 			{ TEXT("Flammenturm"), TEXT("Flammenwerfer") }, { TEXT("Splitter"), TEXT("Förderbandsplitter") }, { TEXT("Wasserpumpe"), TEXT("Wasserextraktor") },
 			{ TEXT("Festplattenabgabe"), TEXT("Festplatte abgeben") },
 		};
@@ -315,7 +319,7 @@ static FString TDAnzeige(const FString& Key)
 		{ TEXT("Himmelsturm"), TEXT("Sky Tower") }, { TEXT("Stoerfeld"), TEXT("Jammer Projector") }, { TEXT("Singularitaet"), TEXT("Singularity Launcher") },
 		{ TEXT("Gewehrturm"), TEXT("Rifle Turret") }, { TEXT("Flammenturm"), TEXT("Flamethrower") }, { TEXT("Flammenwerfer"), TEXT("Flamethrower") },
 		{ TEXT("Fertiger"), TEXT("Manufacturer") }, { TEXT("Mischer"), TEXT("Blender") }, { TEXT("Abfueller"), TEXT("Packager") },
-		{ TEXT("Foerderanlage"), TEXT("Resource Well") }, { TEXT("Fluessigkeitspuffer"), TEXT("Fluid Buffer") },
+		{ TEXT("Foerderanlage"), TEXT("Resource Well Extractor") }, { TEXT("Fluessigkeitspuffer"), TEXT("Fluid Buffer") },
 		{ TEXT("Teslaspule"), TEXT("Tesla Coil") }, { TEXT("Nobelisk-Werfer"), TEXT("Nobelisk Launcher") }, { TEXT("Reparaturstation"), TEXT("Repair Station") }, { TEXT("Drohnenplatz"), TEXT("Drone Pad") },
 		{ TEXT("Lockfeuer"), TEXT("Lure Fire") }, { TEXT("Oelschlick"), TEXT("Oil Slick Field") }, { TEXT("Wasserpumpe"), TEXT("Water Extractor") }, { TEXT("Akku"), TEXT("Power Storage") },
 		{ TEXT("Oelpumpe"), TEXT("Oil Extractor") }, { TEXT("Kohlekraftwerk"), TEXT("Coal-Powered Generator") },
@@ -2158,6 +2162,27 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			: bShopAufgabe ? TDT(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos) - dort kaufst du ab jetzt"), TEXT("TASK: Build the AWESOME Shop (free) - buy there from now on"))
 			: bMamAufgabe ? TDT(TEXT("AUFGABE: Baue das MAM (kostenlos) - dort setzt du Festplatten ein"), TEXT("TASK: Build the MAM (free) - spend Hard Drives there"))
 			: Block[3];
+		// 30.11. (Live-Test, Marius: "gekauftes Material landet bei vollem Inventar unbemerkt im Kern, man kann nicht weiterbauen"): solange
+		// Baumaterial am Kern liegt, steht es vorn in der zweiten Statuszeile. Die Chatzeile beim Kauf ging im Shop-Fenster unter.
+		int32 MaterialAmKern = 0;
+		if (const ATDDefenseCore* KernMaterial = mKern.Get())
+		{
+			for (const TPair<FString, int32>& P : KernMaterial->mMaterialOffen)
+			{
+				MaterialAmKern += FMath::Max(0, P.Value);
+			}
+		}
+		if (MaterialAmKern > 0)
+		{
+			const FString Hinweis = TDF(TEXT("BAUMATERIAL AM KERN: %d Teile (Inventar war voll) - E am Kern holt sie"),
+				TEXT("BUILDING MATERIALS AT THE CORE: %d items (inventory was full) - press E at the Core to collect them"), MaterialAmKern);
+			mHudZeile = mHudZeile.IsEmpty() ? Hinweis : Hinweis + TEXT("  ·  ") + mHudZeile;
+		}
+		if (MaterialAmKern != mMaterialAmKernGemeldet)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Statuszeile zeigt %d Teile Baumaterial am Kern"), MaterialAmKern);
+		}
+		mMaterialAmKernGemeldet = MaterialAmKern;
 	}
 	else
 	{

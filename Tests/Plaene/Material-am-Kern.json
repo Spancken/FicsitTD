@@ -1,0 +1,97 @@
+{
+  "Name": "Material-am-Kern",
+  "_Hinweis": "30.11.2026 (Live-Test zu zweit, Marius: gekauftes Material landet bei vollem Inventar unbemerkt im Kern, man kann nicht weiterbauen): Inventar mit Kalkstein füllen, im Shop einen Bolzenturm kaufen (Material passt nicht mehr). Die zweite Statuszeile zeigt das Baumaterial am Kern, bis das Kern-Menü es abholt. 30.11. nach Lauf 1: das Startkit hat angebrochene Platten- und Stangenstapel, die gekauften 10 Stück passten hinein - erst diese Stapel voll machen.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 8,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/ResourceSinkCoupon/Desc_ResourceSinkCoupon.Desc_ResourceSinkCoupon_C",
+      "anzahl": 100
+    },
+    {
+      "baue": "Shop",
+      "klasse": "/Game/FactoryGame/Buildable/Factory/ResourceSinkShop/Build_ResourceSinkShop.Build_ResourceSinkShop_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_ResourceSinkShop.Recipe_ResourceSinkShop_C"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C",
+      "anzahl": 30000,
+      "_text": "angebrochene Plattenstapel aus dem Startkit voll machen"
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/IronRod/Desc_IronRod.Desc_IronRod_C",
+      "anzahl": 30000,
+      "_text": "angebrochene Stangenstapel aus dem Startkit voll machen"
+    },
+    {
+      "shopkauf": "Bolzenturm",
+      "text": "Bolzenturm im Shop, das Material passt nicht mehr ins Inventar"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Teile warten am Kern, Inventar voll",
+      "min": 1,
+      "text": "Chatzeile beim Kauf nennt das wartende Material"
+    },
+    {
+      "warte": 6,
+      "_text": "Statuszeile wird regelmäßig neu gesetzt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Einsatz: Statuszeile zeigt 20 Teile Baumaterial am Kern",
+      "min": 1,
+      "text": "Statuszeile zeigt 10 Eisenplatten und 10 Eisenstangen am Kern"
+    },
+    {
+      "foto": "Statuszeile_Material"
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/IronPlate/Desc_IronPlate.Desc_IronPlate_C",
+      "anzahl": -30000
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/IronRod/Desc_IronRod.Desc_IronRod_C",
+      "anzahl": -30000
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 6
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Einsatz: Statuszeile zeigt 0 Teile Baumaterial am Kern",
+      "min": 1,
+      "text": "nach dem Abholen am Kern ist der Hinweis weg"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

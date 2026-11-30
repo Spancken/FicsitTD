@@ -101,6 +101,8 @@
 #include "Buildables/FGBuildableWall.h"
 #include "Buildables/FGBuildableResourceSinkShop.h"
 #include "TDShop.h"
+#include "FGPowerInfoComponent.h"
+#include "Buildables/FGBuildableGeneratorFuel.h"
 #include "FGResourceSinkSubsystem.h"
 #include "TDFlieger.h"
 
@@ -3379,6 +3381,42 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		const int32 Max = S->HasField(TEXT("max")) ? int32(S->GetNumberField(TEXT("max"))) : MAX_int32;
 		OutIst = FString::Printf(TEXT("%d Zeilen%s"), N, Erste.IsEmpty() ? TEXT("") : *(TEXT(": ") + Erste.Left(160)));
 		return N >= Min && N <= Max;
+	}
+	if (Name == TEXT("StromNetz"))
+	{
+		// 30.11. (Live-Test, Marius: "Kraftwerk mit neuer Kohle zeigt 100 MW, im Netz kommt erst nach Ab- und Anstecken der Leitung mehr
+		// an"): fuer jedes laufende Brennstoff-Kraftwerk (optional "typ", Teil des Klassennamens) die Leistung im Fenster
+		// (GetPowerProductionCapacity) gegen die Kapazitaet, mit der das Netz rechnet (Strom-Komponente); "soll" = erwartete MW.
+		const FString Typ = S->HasField(TEXT("typ")) ? S->GetStringField(TEXT("typ")) : FString();
+		const float Soll = S->HasField(TEXT("soll")) ? float(S->GetNumberField(TEXT("soll"))) : -1.f;
+		const int32 Min = S->HasField(TEXT("min")) ? int32(S->GetNumberField(TEXT("min"))) : 1;
+		int32 Laufen = 0, Falsch = 0;
+		TArray<FString> Teile;
+		for (TActorIterator<AFGBuildableGeneratorFuel> It(World); It; ++It)
+		{
+			UFGPowerInfoComponent* Info = It->GetPowerInfo();
+			if (!Info || (!Typ.IsEmpty() && !It->GetClass()->GetName().Contains(Typ)))
+			{
+				continue;
+			}
+			// "starte": wie das Spiel beim Start der Stromproduktion die Kapazitaet setzen (Kraftwerk ohne Netz im Pruefstand)
+			if (S->HasField(TEXT("starte")) && S->GetBoolField(TEXT("starte")) && It->GetCurrentFuelClass())
+			{
+				Info->SetDynamicProductionCapacity(It->GetPowerProductionCapacity());
+			}
+			const float Netz = FMath::Max(Info->GetDynamicProductionCapacity(), Info->GetBaseProduction());
+			if (Netz <= 0.f)
+			{
+				continue;   // laeuft nicht (kein Brennstoff, kein Netz)
+			}
+			++Laufen;
+			const float Fenster = It->GetPowerProductionCapacity();
+			const bool bOk = FMath::Abs(Netz - Fenster) <= 0.5f && (Soll < 0.f || FMath::Abs(Fenster - Soll) <= 1.f);
+			Falsch += bOk ? 0 : 1;
+			Teile.Add(FString::Printf(TEXT("%s Fenster %.0f, Netz %.0f%s"), *It->GetName(), Fenster, Netz, bOk ? TEXT("") : TEXT(" FALSCH")));
+		}
+		OutIst = FString::Printf(TEXT("%d laufen, %d falsch: %s"), Laufen, Falsch, Teile.Num() ? *FString::Join(Teile, TEXT("; ")) : TEXT("-"));
+		return Falsch == 0 && Laufen >= Min;
 	}
 	if (Name == TEXT("LevelKlicks"))
 	{
