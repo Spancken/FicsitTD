@@ -380,6 +380,16 @@ const FTDKernZugang& UTDWaveSubsystem::PruefeKernZugang(bool bErzwingen)
 	}
 	const FTDKernZugang Alt = mKernZugang;
 	mKernZugang = PruefeKernZugangVon(Kern, Starts, Starts.Num() == 0);
+	// 29.11. (GitHub #2, 0.13.0: "Core sealed off", Welle 19 startete nie, Spiel stand alle 5 s): die Sperre kam von einer Front ohne
+	// gepruften Weg (gespeichert mit Weg 0). Deren Teilweg endet nicht wegen eines Baus; ein Bau dort ist keine Abriegelung. Der Start
+	// haelt dann wie bei Gelaende hoechstens KernZugang.WarteOhneBau s, die Frontpruefung bestimmt die Fronten neu.
+	if (mKernZugang.bBau && mKernZugang.Front > 0 && mFronten.IsValidIndex(mKernZugang.Front - 1) && mFronten[mKernZugang.Front - 1].Weg <= 0.f)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("KernZugang: Front %d hat keinen geprueften Weg - %s gilt nicht als Abriegelung"), mKernZugang.Front, *mKernZugang.Sperre);
+		mKernZugang.bBau = false;
+		mKernZugang.Sperre.Reset();
+		mKernZugang.SperreKlasse = TEXT("Front ohne geprueften Weg");
+	}
 	if (mKernZugang.Zustand != Alt.Zustand || mKernZugang.Sperre != Alt.Sperre || mZugangWarte <= 0.f)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("KernZugang: Zustand %s, %d Wegsuchen, %.2f ms, Front %d, Suchgrenze bisher %d, Sperre %s (%s)%s"), KernZugangName(mKernZugang.Zustand),

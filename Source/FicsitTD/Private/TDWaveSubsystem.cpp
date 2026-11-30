@@ -1260,6 +1260,14 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 	{
 		mFronten.Reset();
 		int32 Geprueft = 0;
+		// 29.11. (GitHub #2, 0.13.0: Fels-S8 auf Erkundung, Welle 19 startete nicht): die Tabelle ist auf Normal vermessen. Auf Erkundung
+		// liegen die Kandidaten 50 m weiter draussen; fuer Suedosten gab es auf keinem Abstand einen vollen Weg, die Front kam ungeprueft in
+		// den Lauf, und die Zugangspruefung hielt spaeter einen Bau am Ende ihres Teilwegs fuer eine Abriegelung. Jetzt: hat ein Eintrag auf
+		// dieser Stufe keinen vollen Weg und ist das Netz fertig, nimmt die Front die naechste Richtung mit vollem Weg, die nicht neben einer
+		// anderen festen Front liegt. Ist das Netz nicht fertig, bleibt es wie bisher (ungeprueft, die Neusuche kommt). Gegner.FesteFrontenErsatz 0 = aus.
+		const bool bNetzFertig = bMitteNav && !mFrontenUnfertig && Nav && !Nav->IsNavigationBuildInProgress()
+			&& TDBalance::Wert(TEXT("Gegner.FesteFrontenErsatz"), 1.f) > 0.f;
+		auto Abstand16 = [](int32 A, int32 B) { const int32 D = ((A - B) % 16 + 16) % 16; return FMath::Min(D, 16 - D); };
 		for (int32 i = 0; i < 4; ++i)
 		{
 			// 24.11. (Gras-S8 Front 1: Kandidaten messen ohne neuen Build): Test.FrontR<n>/Test.FrontD<n> >= 0 ersetzen die Tabelle
@@ -1286,8 +1294,58 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 					break;
 				}
 			}
-			mFronten.Add(Kand[r][Wahl]);
-			Geprueft += Kand[r][Wahl].Weg > 0.f ? 1 : 0;
+			int32 rWahl = r;
+			if (Kand[r][Wahl].Weg <= 0.f && bNetzFertig)
+			{
+				int32 ErsatzR = INDEX_NONE, ErsatzK = INDEX_NONE;
+				for (int32 Schritt = 1; Schritt <= 8 && ErsatzR == INDEX_NONE; ++Schritt)
+				{
+					for (const int32 Seite : { 1, -1 })
+					{
+						const int32 rr = ((r + Seite * Schritt) % 16 + 16) % 16;
+						bool bBelegt = false;
+						for (int32 j = 0; j < 4; ++j)
+						{
+							bBelegt |= j != i && Fest->R[j] >= 0 && Abstand16(rr, Fest->R[j]) <= 1;
+						}
+						for (const FTDFront& F : mFronten)
+						{
+							bBelegt |= F.Richtung >= 0 && Abstand16(rr, F.Richtung) <= 1;
+						}
+						if (bBelegt)
+						{
+							continue;
+						}
+						for (const int32 Versatz : { 0, -1, 1, -2, 2 })
+						{
+							const int32 kk = k + Versatz;
+							if (kk >= 0 && kk <= 2 && Kand[rr][kk].Weg > 0.f)
+							{
+								ErsatzR = rr;
+								ErsatzK = kk;
+								break;
+							}
+						}
+						if (ErsatzR != INDEX_NONE)
+						{
+							break;
+						}
+					}
+				}
+				if (ErsatzR != INDEX_NONE)
+				{
+					UE_LOG(LogFicsitTD, Log, TEXT("Fronten fest: Front %d r=%d hat auf Stufe %s keinen vollen Weg - ersetzt durch r=%d d=%d (%s, Weg %.0f m)"),
+						i + 1, r, S.Name, ErsatzR, ErsatzK, *Himmelsrichtung(Kand[ErsatzR][ErsatzK].Winkel), Kand[ErsatzR][ErsatzK].Weg / 100.f);
+					rWahl = ErsatzR;
+					Wahl = ErsatzK;
+				}
+				else
+				{
+					UE_LOG(LogFicsitTD, Log, TEXT("Fronten fest: Front %d r=%d hat auf Stufe %s keinen vollen Weg und keine freie Ersatzrichtung - bleibt ungeprueft"), i + 1, r, S.Name);
+				}
+			}
+			mFronten.Add(Kand[rWahl][Wahl]);
+			Geprueft += Kand[rWahl][Wahl].Weg > 0.f ? 1 : 0;
 		}
 		UE_LOG(LogFicsitTD, Log, TEXT("Fronten fest fuer Kernplatz %s: %d von %d mit vollem Weg"), *FestKern->mLaufPlatz, Geprueft, mFronten.Num());
 		// Fehlt einer festen Front noch der Weg, ist das Netz nicht fertig: wie "0 von 16" behandeln (Nachpruefung, Neusuche vor
@@ -1407,10 +1465,11 @@ TArray<TArray<FVector>> UTDWaveSubsystem::BerechneWege(ATDDefenseCore* Kern, FSt
 		Bericht = TDT(TEXT("Kein Navigationsnetz am Kern - keine Wegvorschau möglich."), TEXT("No navigation mesh at the Core - no path preview possible."));
 		return Wege;
 	}
-	// aktive Fronten und die naechste, die dazukommt
+	// 29.11. (Live-Test Marius: "nur Wege in der Vorschau, die auch angekuendigt sind"): nur die Fronten der naechsten Welle. Bis dahin
+	// zeigte die Vorschau auch die Front, die erst spaeter dazukommt ("kommt spaeter"). Eine neue Front wird in der Bauphase davor angesagt.
 	const int32 Welle = FMath::Max(1, mLauf == ETDLauf::Aufbau ? mWelle + 1 : mWelle);
 	const int32 Aktiv = AktiveFrontenFuer(Welle);
-	const int32 Anzahl = FMath::Min(mFronten.Num(), Aktiv + 1);
+	const int32 Anzahl = FMath::Min(mFronten.Num(), Aktiv);
 	TArray<FString> Teile;
 	for (int32 i = 0; i < Anzahl; ++i)
 	{
@@ -1422,10 +1481,15 @@ TArray<TArray<FVector>> UTDWaveSubsystem::BerechneWege(ATDDefenseCore* Kern, FSt
 			continue;
 		}
 		F.Punkte = Pfad->PathPoints;
-		F.Weg = Pfad->GetPathLength();
+		// 29.11. (GitHub #2): Weg > 0 heisst "geprueft, voller Weg" (Frontwahl, Zugangspruefung, Spielstand). Ein Teilweg der Vorschau
+		// machte eine ungepruefte Front sonst zur geprueften - nur ein voller Weg setzt die Laenge.
+		if (PfadAmZiel(Pfad, MitteNav.Location))
+		{
+			F.Weg = Pfad->GetPathLength();
+		}
 		Wege.Add(F.Punkte);
-		Teile.Add(FString::Printf(TEXT("%s %.0f m%s%s"), *Himmelsrichtung(F.Winkel), F.Weg / 100.f, !PfadAmZiel(Pfad, MitteNav.Location) ? *TDT(TEXT(" (TEILWEISE)"), TEXT(" (PARTIAL)")) : TEXT(""),
-			i >= Aktiv ? *TDT(TEXT(" (kommt später)"), TEXT(" (comes later)")) : TEXT("")));
+		Teile.Add(FString::Printf(TEXT("%s %.0f m%s"), *Himmelsrichtung(F.Winkel), Pfad->GetPathLength() / 100.f,
+			!PfadAmZiel(Pfad, MitteNav.Location) ? *TDT(TEXT(" (TEILWEISE)"), TEXT(" (PARTIAL)")) : TEXT("")));
 	}
 	Bericht = TDF(TEXT("Wege: %s"), TEXT("Paths: %s"), *FString::Join(Teile, TEXT("; ")));
 	return Wege;
@@ -2855,7 +2919,9 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 			}
 			// 0.13 K1: sperrt ein Bau des Spielers (oder eine TD-Mauer) den Weg, bleiben die Fronten - die Neuwahl faende sonst 0 gueltige
 			// Richtungen und die Welle startete nach Gegner.FrontenWarteMax mit ungeprueften Fronten. Den Start haelt HalteStartFuerKernZugang.
-			if (TDBalance::Wert(TEXT("KernZugang.Aktiv"), 1.f) > 0.f)
+			// 29.11. (GitHub #2): nur eine Front mit gepruefem Weg kann ein Bau versperren. Eine ungepruefte Front (Weg 0) endet ohnehin
+			// irgendwo vor dem Kern; ein Bau dort ist Zufall. Sonst blieben die Fronten, und der Wellenstart wartete fuer immer.
+			if (TDBalance::Wert(TEXT("KernZugang.Aktiv"), 1.f) > 0.f && mFronten[i].Weg > 0.f)
 			{
 				const FTDKernZugang Z = PruefeZugangEinzeln(mKern.Get(), mFronten[i].Ort, i + 1);
 				if (Z.bBau)

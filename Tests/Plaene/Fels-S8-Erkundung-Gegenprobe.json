@@ -1,0 +1,78 @@
+{
+  "Name": "Fels-S8-Erkundung-Gegenprobe",
+  "_Hinweis": "30.11.2026 (GitHub #2): Gegenprobe zu Fels-S8-Erkundung. Mit Gegner.FesteFrontenErsatz=0 verhaelt sich die Frontwahl wie 0.13.0: eine feste Front ohne vollen Weg bleibt ungeprueft. Erwartet: nach 'td kern fronten neu' weniger als 4 von 4 mit vollem Weg und keine Ersatzzeile. Am Ende wird der Schalter zurueckgesetzt.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert",
+    "Stufe": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 8,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz: Netz nach",
+      "min": 1,
+      "zeit": 240
+    },
+    {
+      "warte": 25,
+      "_Hinweis": "Kern-Ladequelle misst die Fronten nach dem Laden neu"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz: Stufe Erkundung",
+      "min": 0,
+      "text": "Stufe Erkundung gewaehlt (die Zeile zeigt es)"
+    },
+    {
+      "balance": {
+        "Gegner.FesteFrontenErsatz": 0
+      }
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "keinen vollen Weg - ersetzt durch",
+      "min": 0,
+      "text": "Ersatzzeilen vor der Gegenprobe (Zaehlstand, nur Info)"
+    },
+    {
+      "befehl": "td kern fronten neu"
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fronten fest fuer Kernplatz Fels-S8: ",
+      "min": 1,
+      "text": "Frontwahl auf Fels-S8 gelaufen (die erste Zeile zeigt den Stand nach dem Laden)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fels-S8: 4 von 4 mit vollem Weg",
+      "min": 0,
+      "text": "Zaehlstand '4 von 4' (nur Info, Auswertung ueber das Log: die letzte Frontwahl muss weniger als 4 haben)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "bleibt ungeprueft",
+      "min": 0,
+      "text": "Front ohne vollen Weg bleibt ungeprueft (nur Info)"
+    },
+    {
+      "ueberblick": true
+    },
+    {
+      "balance": {
+        "Gegner.FesteFrontenErsatz": 1
+      }
+    }
+  ]
+}

@@ -66,6 +66,11 @@
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/SWindow.h"
+#include "Components/Button.h"
+#include "Components/ScrollBox.h"
+#include "Components/WidgetSwitcher.h"
+#include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetTree.h"
 #include "FGSchematic.h"
 #include "FGResearchManager.h"
 #include "FGLightweightBuildableSubsystem.h"
@@ -1258,6 +1263,21 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		mLadenImPlan = true;
 		LadeSpielstand(World, Wort);
 		return false;   // weiter geht es nach dem Laden (Phase Laedt setzt den naechsten Schritt)
+	}
+	if (S->HasField(TEXT("turmsteuerung")))
+	{
+		// 30.11. (A4): Turmsteuerung im offenen Turmfenster auf- oder zuklappen wie ein Klick auf ihre Kopfleiste
+		bool bOffen = false;
+		for (TObjectIterator<UTDTurmInfo> It; It; ++It)
+		{
+			if (It->GetWorld() == World && It->IsInViewport())
+			{
+				It->KaufeUpgrade(30);
+				bOffen = true;
+			}
+		}
+		Ergebnis(TEXT("Turmfenster"), TEXT("Turmsteuerung klappen"), bOffen, bOffen ? TEXT("geklappt") : TEXT("kein Turmfenster offen"));
+		return true;
 	}
 	if (S->HasField(TEXT("kernansicht")))
 	{
@@ -3358,6 +3378,93 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		const int32 Max = S->HasField(TEXT("max")) ? int32(S->GetNumberField(TEXT("max"))) : MAX_int32;
 		OutIst = FString::Printf(TEXT("%d Zeilen%s"), N, Erste.IsEmpty() ? TEXT("") : *(TEXT(": ") + Erste.Left(160)));
 		return N >= Min && N <= Max;
+	}
+	if (Name == TEXT("KnoepfeImBild"))
+	{
+		// 30.11. (GitHub #1, Live-Test A4, Marius: "die Oberflaechen gegen gaengige Aufloesungen pruefen"): jeder zu sehende Knopf in den
+		// Fenstern des Mods (Widget-Klassen UTD...) liegt ganz im Spielbild. Knoepfe in einer Rollliste oder einem beschnittenen Feld zaehlen
+		// ueber diese Liste bzw. dieses Feld (sie sind durch Rollen erreichbar). "min" = so viele Knoepfe mindestens (Standard 1).
+		TSharedPtr<SWindow> Spielfenster = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWindow() : nullptr;
+		if (!Spielfenster.IsValid())
+		{
+			OutIst = TEXT("kein Spielfenster");
+			return false;
+		}
+		const FVector2D BildVon = Spielfenster->GetPositionInScreen();
+		const FVector2D BildBis = BildVon + Spielfenster->GetSizeInScreen();
+		TSet<const UWidget*> Gesehen;
+		TArray<FString> Draussen;
+		TSet<FString> Fenster;
+		for (TObjectIterator<UButton> It; It; ++It)
+		{
+			const UButton* Knopf = *It;
+			if (Knopf->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Knopf->GetWorld() != World || !Knopf->GetCachedWidget().IsValid())
+			{
+				continue;
+			}
+			// den Baum hinauf: alle Eltern sichtbar, in Umschaltern das aktive Kind, Besitzer ist ein Fenster des Mods
+			const UUserWidget* ModFenster = nullptr;
+			const UWidget* Pruefling = Knopf;
+			bool bSichtbar = true;
+			const UWidget* W = Knopf;
+			for (int32 Tiefe = 0; W && Tiefe < 80; ++Tiefe)
+			{
+				if (!W->IsVisible())
+				{
+					bSichtbar = false;
+					break;
+				}
+				const UUserWidget* Benutzer = Cast<UUserWidget>(W);
+				if (Benutzer && !ModFenster && Benutzer->GetClass()->GetName().StartsWith(TEXT("TD")))
+				{
+					ModFenster = Benutzer;
+				}
+				if (Pruefling == Knopf && W != Knopf && (Cast<UScrollBox>(W) || W->GetClipping() == EWidgetClipping::ClipToBounds))
+				{
+					Pruefling = W;
+				}
+				UPanelWidget* Eltern = W->GetParent();
+				if (const UWidgetSwitcher* Umschalter = Cast<UWidgetSwitcher>(Eltern))
+				{
+					if (Umschalter->GetActiveWidget() != W)
+					{
+						bSichtbar = false;
+						break;
+					}
+				}
+				if (Eltern)
+				{
+					W = Eltern;
+					continue;
+				}
+				const UWidgetTree* Baum = Cast<UWidgetTree>(W->GetOuter());
+				W = Baum ? Cast<UWidget>(Baum->GetOuter()) : nullptr;
+			}
+			if (!bSichtbar || !ModFenster || Gesehen.Contains(Pruefling))
+			{
+				continue;
+			}
+			const FGeometry& G = Pruefling->GetCachedGeometry();
+			const FVector2D Von = G.GetAbsolutePosition();
+			const FVector2D Bis = Von + G.GetAbsoluteSize();
+			if (G.GetAbsoluteSize().X < 1.f || G.GetAbsoluteSize().Y < 1.f)
+			{
+				continue;   // noch nicht gezeichnet oder zusammengeklappt
+			}
+			Gesehen.Add(Pruefling);
+			Fenster.Add(ModFenster->GetClass()->GetName());
+			if (Von.X < BildVon.X - 1.f || Von.Y < BildVon.Y - 1.f || Bis.X > BildBis.X + 1.f || Bis.Y > BildBis.Y + 1.f)
+			{
+				Draussen.Add(FString::Printf(TEXT("%s/%s bei %.0f,%.0f bis %.0f,%.0f"), *ModFenster->GetClass()->GetName(), *Pruefling->GetName(),
+					Von.X - BildVon.X, Von.Y - BildVon.Y, Bis.X - BildVon.X, Bis.Y - BildVon.Y));
+			}
+		}
+		const int32 Min = S->HasField(TEXT("min")) ? int32(S->GetNumberField(TEXT("min"))) : 1;
+		OutIst = FString::Printf(TEXT("Bild %.0f x %.0f, %d Knoepfe in %s, ausserhalb %d%s"), BildBis.X - BildVon.X, BildBis.Y - BildVon.Y, Gesehen.Num(),
+			Fenster.Num() ? *FString::Join(Fenster.Array(), TEXT(", ")) : TEXT("keinem Mod-Fenster"), Draussen.Num(),
+			Draussen.Num() ? *(TEXT(": ") + FString::Join(TArray<FString>(Draussen.GetData(), FMath::Min(6, Draussen.Num())), TEXT(" | "))) : TEXT(""));
+		UE_LOG(LogFicsitTD, Log, TEXT("Autotest: Knoepfe im Bild: %s"), *OutIst);
+		return Draussen.Num() == 0 && Gesehen.Num() >= Min;
 	}
 	if (Name == TEXT("KeineWarnungen"))
 	{

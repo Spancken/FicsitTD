@@ -1,0 +1,194 @@
+{
+  "Name": "Fenster-im-Bild",
+  "_Hinweis": "30.11.2026 (GitHub #1, Live-Test A4, Marius: Oberflächen gegen gängige Auflösungen prüfen): öffnet Kern-Menü (alle Reiter), Turmfenster (zu und offen), Abschlussfenster und Startfenster und prüft, dass jeder Knopf ganz im Bild liegt. Läuft mit Teste-Mod.ps1 -Fenster 1920x1080 (16:9, steht auch für WQHD und 4K, das Spiel skaliert nach der Höhe), 1920x1200 (16:10), 3440x1440 (21:9) und ohne -Fenster (Marius 32:9). Das Startfenster kommt zuletzt, weil es nur durch eine Wahl schließt. Das Bonusfenster fehlt (kein Befehl zum Öffnen).",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 8,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "kernansicht": 0
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü, Reiter Laden: alle Knöpfe im Bild"
+    },
+    {
+      "foto": "Kern_0_Laden"
+    },
+    {
+      "kernansicht": 1
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü, Reiter Wellenvorschau: alle Knöpfe im Bild"
+    },
+    {
+      "kernansicht": 2
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü, Reiter Forschung: alle Knöpfe im Bild"
+    },
+    {
+      "foto": "Kern_2_Forschung"
+    },
+    {
+      "kernansicht": 3
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü, Reiter Pionier: alle Knöpfe im Bild"
+    },
+    {
+      "kernansicht": 4
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü, Reiter Statistik: alle Knöpfe im Bild"
+    },
+    {
+      "kernansicht": 5
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü, Reiter Melden: alle Knöpfe im Bild"
+    },
+    {
+      "kernansicht": 6
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü, Reiter Laufbahn: alle Knöpfe im Bild"
+    },
+    {
+      "foto": "Kern_6_Laufbahn"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "oeffne": "Gewehrturm"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Turmfenster im ersten Zustand: alle Knöpfe im Bild"
+    },
+    {
+      "foto": "Turm_1"
+    },
+    {
+      "turmsteuerung": true
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Turmfenster nach dem Klappen: alle Knöpfe im Bild"
+    },
+    {
+      "foto": "Turm_2"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "balance": {
+        "Einsatz.Abschluss.Fenster": 2
+      }
+    },
+    {
+      "abschluss": {
+        "modus": "Einsatz",
+        "platz": "Gras-S8",
+        "stufe": 1,
+        "welle": 50,
+        "gesamt": 50,
+        "kern": 95,
+        "sieg": true,
+        "neu": true,
+        "vorher": 23,
+        "freiVorher": 1,
+        "freiJetzt": 2,
+        "medaillen": 4
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Abschlussfenster: alle Knöpfe im Bild"
+    },
+    {
+      "foto": "Abschluss"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "befehl": "td startfenster"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "min": 8,
+      "text": "Startfenster: alle Modus- und Stufenknöpfe im Bild"
+    },
+    {
+      "foto": "Startfenster"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

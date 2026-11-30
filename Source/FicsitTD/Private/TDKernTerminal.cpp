@@ -35,6 +35,8 @@
 #include "Components/Image.h"
 #include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
+#include "Components/ScaleBox.h"
+#include "Components/ScaleBoxSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -170,6 +172,26 @@ namespace TDUI
 		}
 		const TSharedPtr<const FCompositeFont>& F = Fonts[bFett ? 1 : 0];
 		return F.IsValid() ? FSlateFontInfo(F, Groesse, TEXT("Regular")) : FCoreStyle::GetDefaultFontStyle(bFett ? "Bold" : "Regular", Groesse);
+	}
+
+	/** 30.11. (GitHub #1, Live-Test A4): Fenster fester Breite mittig auf die Flaeche setzen. Passt es nicht auf den Bildschirm (kleine
+	 *  Aufloesung, grosse Oberflaechenskalierung), verkleinert die ScaleBox es, statt es ueber den Rand ragen zu lassen - nie vergroessern.
+	 *  Bis dahin war es mittig verankert und ragte links und rechts hinaus, die aeusseren Karten waren mit der Maus nicht erreichbar. */
+	static void Mittig(UWidgetTree* Baum, UCanvasPanel* Flaeche, UWidget* Inhalt)
+	{
+		UScaleBox* Passt = Baum->ConstructWidget<UScaleBox>();
+		Passt->SetStretch(EStretch::ScaleToFit);
+		Passt->SetStretchDirection(EStretchDirection::DownOnly);
+		if (UCanvasPanelSlot* S = Flaeche->AddChildToCanvas(Passt))
+		{
+			S->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+			S->SetOffsets(FMargin(24.f));
+		}
+		if (UScaleBoxSlot* S = Cast<UScaleBoxSlot>(Passt->AddChild(Inhalt)))
+		{
+			S->SetHorizontalAlignment(HAlign_Center);
+			S->SetVerticalAlignment(VAlign_Center);
+		}
 	}
 
 	/** UI-Textur des Spiels unter /Game/FactoryGame/Interface/UI/Assets/Shared (Skill satisfactory-design, Abschnitt 1) */
@@ -2697,6 +2719,11 @@ void UTDUpgradeKnopf::Geklickt()
 
 void UTDTurmInfo::KaufeUpgrade(int32 Art)
 {
+	if (Art == 30)
+	{
+		SchalteSeite();   // 30.11. A4: Klappknopf der Turmsteuerung, nur Oberflaeche
+		return;
+	}
 	ATDTurretBase* Turm = mTurm.Get();
 	UTDFernruf* Ruf = Fernruf();
 	if (!Turm || !Ruf)
@@ -3039,16 +3066,64 @@ TSharedRef<SWidget> UTDTurmInfo::RebuildWidget()
 		// Zielwahl (Marius 03.11.2026) in den beiden fuer Tuerme gesperrten Feldern unten: links Reihenfolge, rechts Vorzug
 		UPanelWidget* Inhalt = nullptr;
 		// 0.78.5: Seitenfeld wie ein Spielfenster - dunkle Kopfleiste mit Titel, darunter der Fensterkoerper
+		// 30.11. (A4): Schatten unter der Turmsteuerung, sichtbar nur, wenn sie ueber dem Maschinenfenster liegt (schmaler Bildschirm)
+		mSeiteSchatten = WidgetTree->ConstructWidget<UBorder>();
+		mSeiteSchatten->SetBrush(FSlateRoundedBoxBrush(TDUI::C(0, 0, 0, 120), 6.f));
+		mSeiteSchatten->SetVisibility(ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* S = Cast<UCanvasPanel>(Flaeche)->AddChildToCanvas(mSeiteSchatten))
+		{
+			S->SetAnchors(FAnchors(0.f, 0.f));
+			S->SetPosition(FVector2D(-5000.f, -5000.f));
+			S->SetSize(FVector2D(200.f, 150.f));
+		}
 		mSeite = WidgetTree->ConstructWidget<UBorder>();
 		mSeite->SetBrush(FSlateRoundedBoxBrush(TDUI::Fenster, 2.f, TDUI::Kopfleiste, 2.f));
 		mSeite->SetPadding(FMargin(0.f));
+		mSeite->SetClipping(EWidgetClipping::ClipToBounds);
 		{
 			UVerticalBox* Aufbau = WidgetTree->ConstructWidget<UVerticalBox>();
 			mSeite->AddChild(Aufbau);
 			UBorder* Kopf = WidgetTree->ConstructWidget<UBorder>();
 			Kopf->SetBrush(FSlateRoundedBoxBrush(TDUI::Kopfleiste, 0.f));
-			Kopf->SetPadding(FMargin(14.f, 8.f));
-			Kopf->AddChild(TDUI::Text(WidgetTree, TDT(TEXT("Turmsteuerung"), TEXT("Turret Control")), 18, TDUI::Hell));
+			Kopf->SetPadding(FMargin(0.f));
+			// 30.11. (A4): die ganze Kopfleiste klappt die Turmsteuerung auf und zu, rechts "–" (offen) oder "+" (zu) wie die
+			// Abschnittskoepfe der Rezeptauswahl
+			UButton* Klapp = WidgetTree->ConstructWidget<UButton>();
+			FButtonStyle Stil;
+			Stil.SetNormal(FSlateNoResource());
+			Stil.SetHovered(FSlateRoundedBoxBrush(TDUI::C(255, 255, 255, 18), 0.f));
+			Stil.SetPressed(FSlateRoundedBoxBrush(TDUI::C(255, 255, 255, 36), 0.f));
+			Stil.SetNormalPadding(FMargin(14.f, 8.f));
+			Stil.SetPressedPadding(FMargin(14.f, 9.f, 14.f, 7.f));
+			Klapp->SetStyle(Stil);
+			UHorizontalBox* KopfZeile = WidgetTree->ConstructWidget<UHorizontalBox>();
+			Klapp->AddChild(KopfZeile);
+			if (UButtonSlot* S = Cast<UButtonSlot>(KopfZeile->Slot))
+			{
+				S->SetHorizontalAlignment(HAlign_Fill);   // Titel links, Zeichen rechts - auch aufgeklappt (Foto 30.11.: sonst mittig)
+				S->SetVerticalAlignment(VAlign_Center);
+			}
+			if (UHorizontalBoxSlot* S = KopfZeile->AddChildToHorizontalBox(TDUI::Text(WidgetTree, TDT(TEXT("Turmsteuerung"), TEXT("Turret Control")), 18, TDUI::Hell)))
+			{
+				S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+				S->SetVerticalAlignment(VAlign_Center);
+			}
+			mSeiteZeichen = TDUI::Text(WidgetTree, TEXT("–"), 20, TDUI::Hell, true);
+			if (UHorizontalBoxSlot* S = KopfZeile->AddChildToHorizontalBox(mSeiteZeichen))
+			{
+				S->SetVerticalAlignment(VAlign_Center);
+				S->SetPadding(FMargin(12.f, 0.f, 0.f, 0.f));
+			}
+			Kopf->AddChild(Klapp);
+			if (UBorderSlot* S = Cast<UBorderSlot>(Klapp->Slot))
+			{
+				S->SetHorizontalAlignment(HAlign_Fill);
+			}
+			mSeiteObjekt = NewObject<UTDUpgradeKnopf>(this);
+			mSeiteObjekt->Art = 30;
+			mSeiteObjekt->Info = this;
+			Klapp->OnClicked.AddDynamic(mSeiteObjekt, &UTDUpgradeKnopf::Geklickt);
+			mSeiteKopf = Kopf;
 			Aufbau->AddChildToVerticalBox(Kopf);
 			if (UCanvasPanelSlot* S = Cast<UCanvasPanel>(Flaeche)->AddChildToCanvas(mSeite))
 			{
@@ -3114,13 +3189,11 @@ void UTDTurmInfo::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		if (bVerdeckt != mVerdeckt)
 		{
 			mVerdeckt = bVerdeckt;
-			for (UWidget* P : { static_cast<UWidget*>(mPanel), static_cast<UWidget*>(mModusPanel), static_cast<UWidget*>(mFamilienPanel) })
+			if (mPanel)
 			{
-				if (P)
-				{
-					P->SetVisibility(bVerdeckt ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
-				}
+				mPanel->SetVisibility(bVerdeckt ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
 			}
+			ZeigeSeite();   // Zielwahl und Bevorzugt: zusaetzlich nur bei aufgeklappter Turmsteuerung
 		}
 	}
 	mTakt -= InDeltaTime;
@@ -3170,6 +3243,38 @@ bool UTDTurmInfo::RezeptAuswahlOffen()
 	return bOffen;
 }
 
+/** 30.11. (A4): Klappzustand der Turmsteuerung, den der Spieler gewaehlt hat (-1 = noch nicht, 0 = zu, 1 = offen) - gilt fuer alle
+ *  Turmfenster bis zum Spielende, damit nicht jedes Fenster neu aufgeklappt werden muss */
+static int32 GTDTurmSeiteWahl = -1;
+
+void UTDTurmInfo::SchalteSeite()
+{
+	mSeiteOffen = !mSeiteOffen;
+	GTDTurmSeiteWahl = mSeiteOffen ? 1 : 0;
+	UE_LOG(LogFicsitTD, Log, TEXT("Turm-Info: Turmsteuerung %s"), mSeiteOffen ? TEXT("aufgeklappt") : TEXT("zugeklappt"));
+	ZeigeSeite();
+}
+
+void UTDTurmInfo::ZeigeSeite()
+{
+	const ESlateVisibility Felder = mSeiteOffen && !mVerdeckt ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+	for (UWidget* P : { static_cast<UWidget*>(mModusPanel), static_cast<UWidget*>(mFamilienPanel) })
+	{
+		if (P)
+		{
+			P->SetVisibility(Felder);
+		}
+	}
+	if (mSeiteZeichen)
+	{
+		mSeiteZeichen->SetText(FText::FromString(mSeiteOffen ? TEXT("–") : TEXT("+")));
+	}
+	if (mSeiteSchatten)
+	{
+		mSeiteSchatten->SetVisibility(mSeiteEng ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+}
+
 void UTDTurmInfo::Platziere(const FGeometry& Eigene)
 {
 	UCanvasPanelSlot* PanelSlot = mPanel ? Cast<UCanvasPanelSlot>(mPanel->Slot) : nullptr;
@@ -3195,9 +3300,55 @@ void UTDTurmInfo::Platziere(const FGeometry& Eigene)
 	const FVector2D Bis = Eigene.AbsoluteToLocal(Bezug.LocalToAbsolute(Groesse * TDTurmInfo::FeldBis));
 	PanelSlot->SetPosition(Von);
 	PanelSlot->SetSize(Bis - Von);
-	SetzeFeld(mSeite, Eigene, Bezug, TDTurmInfo::SeiteVon, TDTurmInfo::SeiteBis);
-	SetzeFeld(mModusPanel, Eigene, Bezug, TDTurmInfo::LinksVon, TDTurmInfo::LinksBis);
-	SetzeFeld(mFamilienPanel, Eigene, Bezug, TDTurmInfo::RechtsVon, TDTurmInfo::RechtsBis);
+	// 30.11. (Live-Test A4): Die Turmsteuerung liegt links neben dem Maschinenfenster. Auf 16:9 ist dort kein Platz (Fenster rund 1276 von
+	// 1920 Punkten, die Steuerung braucht rund 0,4 Fensterbreiten) - sie lief aus dem Bild. Jetzt ruecken alle Felder an den Rand (8 Punkte)
+	// und liegen aufgeklappt ueber dem Maschinenfenster, mit Schatten. Zugeklappt bleibt nur die Kopfleiste, so breit wie der freie Platz.
+	auto Ort = [&](const FVector2D& Anteil) { return Eigene.AbsoluteToLocal(Bezug.LocalToAbsolute(Groesse * Anteil)); };
+	auto Rechteck = [](UWidget* P, const FVector2D& A, const FVector2D& E)
+	{
+		if (UCanvasPanelSlot* S = P ? Cast<UCanvasPanelSlot>(P->Slot) : nullptr)
+		{
+			S->SetPosition(A);
+			S->SetSize(E - A);
+		}
+	};
+	const float Rand = 8.f;
+	const FVector2D SA = Ort(TDTurmInfo::SeiteVon);
+	const FVector2D SE = Ort(TDTurmInfo::SeiteBis);
+	const bool bEng = SA.X < Rand && Bezug.GetLocalSize() != Eigene.GetLocalSize();   // ohne Maschinenfenster (noch nicht gefunden) nichts entscheiden
+	if (Bezug.GetLocalSize() != Eigene.GetLocalSize() && (!mSeiteGeprueft || bEng != mSeiteEng))
+	{
+		mSeiteGeprueft = true;
+		mSeiteEng = bEng;
+		// Was der Spieler einmal gewaehlt hat, gilt fuer alle Turmfenster dieser Sitzung; sonst auf schmalen Bildschirmen zu
+		mSeiteOffen = GTDTurmSeiteWahl >= 0 ? GTDTurmSeiteWahl > 0 : !bEng;
+		UE_LOG(LogFicsitTD, Log, TEXT("Turm-Info: Turmsteuerung %s (links frei %.0f, gebraucht %.0f), %s"), bEng ? TEXT("rueckt an den Rand") : TEXT("neben dem Fenster"),
+			Ort(FVector2D::ZeroVector).X, SE.X - SA.X, mSeiteOffen ? TEXT("aufgeklappt") : TEXT("zugeklappt"));
+		ZeigeSeite();
+	}
+	// am Rand zusaetzlich unter die Wellenleiste des Mods (oben links, bis etwa 60 Punkte; Foto 30.11.: die Kopfleiste verdeckte sie)
+	const FVector2D Schub(bEng ? Rand - SA.X : 0.f, bEng ? FMath::Max(0.f, 66.f - SA.Y) : 0.f);
+	if (mSeiteOffen)
+	{
+		Rechteck(mSeite, SA + Schub, SE + Schub);
+	}
+	else
+	{
+		const float KopfHoehe = mSeiteKopf && mSeiteKopf->GetDesiredSize().Y > 10.f ? mSeiteKopf->GetDesiredSize().Y : 40.f;
+		const float Frei = Ort(FVector2D::ZeroVector).X - Ort(FVector2D(-0.012f, 0.f)).X;   // Luecke zum Fenster wie bisher
+		const float Breite = bEng ? FMath::Clamp(Ort(FVector2D::ZeroVector).X - Frei - Rand, 220.f, SE.X - SA.X) : SE.X - SA.X;
+		const FVector2D A = SA + Schub;
+		Rechteck(mSeite, A, FVector2D(A.X + Breite, A.Y + KopfHoehe));
+	}
+	if (mSeiteSchatten && mSeite)
+	{
+		if (UCanvasPanelSlot* S = Cast<UCanvasPanelSlot>(mSeite->Slot))
+		{
+			Rechteck(mSeiteSchatten, S->GetPosition() + FVector2D(5.f, 6.f), S->GetPosition() + S->GetSize() + FVector2D(5.f, 6.f));
+		}
+	}
+	Rechteck(mModusPanel, Ort(TDTurmInfo::LinksVon) + Schub, Ort(TDTurmInfo::LinksBis) + Schub);
+	Rechteck(mFamilienPanel, Ort(TDTurmInfo::RechtsVon) + Schub, Ort(TDTurmInfo::RechtsBis) + Schub);
 	if (!mGemeldet && Groesse.X > 100.f)
 	{
 		mGemeldet = true;
@@ -4234,12 +4385,7 @@ TSharedRef<SWidget> UTDStartfenster::RebuildWidget()
 		UBorder* Fenster = WidgetTree->ConstructWidget<UBorder>();
 		Fenster->SetBrush(FSlateRoundedBoxBrush(TDUI::Fenster, 6.f));
 		Fenster->SetPadding(FMargin(0.f));
-		if (UCanvasPanelSlot* S = Flaeche->AddChildToCanvas(Fenster))
-		{
-			S->SetAnchors(FAnchors(0.5f, 0.5f));
-			S->SetAlignment(FVector2D(0.5f, 0.5f));
-			S->SetAutoSize(true);
-		}
+		TDUI::Mittig(WidgetTree, Flaeche, Fenster);   // 30.11. GitHub #1: verkleinert, wenn es nicht auf den Bildschirm passt
 		USizeBox* Breite = WidgetTree->ConstructWidget<USizeBox>();
 		Breite->SetWidthOverride(1180.f);
 		Fenster->AddChild(Breite);
@@ -4640,12 +4786,7 @@ TSharedRef<SWidget> UTDBonusFenster::RebuildWidget()
 		UBorder* Fenster = WidgetTree->ConstructWidget<UBorder>();
 		Fenster->SetBrush(FSlateRoundedBoxBrush(TDUI::Fenster, 6.f));
 		Fenster->SetPadding(FMargin(0.f));
-		if (UCanvasPanelSlot* S = Flaeche->AddChildToCanvas(Fenster))
-		{
-			S->SetAnchors(FAnchors(0.5f, 0.5f));
-			S->SetAlignment(FVector2D(0.5f, 0.5f));
-			S->SetAutoSize(true);
-		}
+		TDUI::Mittig(WidgetTree, Flaeche, Fenster);   // 30.11. GitHub #1: verkleinert, wenn es nicht auf den Bildschirm passt
 		USizeBox* Breite = WidgetTree->ConstructWidget<USizeBox>();
 		Breite->SetWidthOverride(980.f);
 		Fenster->AddChild(Breite);
@@ -5196,12 +5337,7 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 		UBorder* Fenster = WidgetTree->ConstructWidget<UBorder>();
 		Fenster->SetBrush(FSlateRoundedBoxBrush(TDUI::Fenster, 6.f));
 		Fenster->SetPadding(FMargin(0.f));
-		if (UCanvasPanelSlot* S = Flaeche->AddChildToCanvas(Fenster))
-		{
-			S->SetAnchors(FAnchors(0.5f, 0.5f));
-			S->SetAlignment(FVector2D(0.5f, 0.5f));
-			S->SetAutoSize(true);
-		}
+		TDUI::Mittig(WidgetTree, Flaeche, Fenster);   // 30.11. GitHub #1: verkleinert, wenn es nicht auf den Bildschirm passt
 		USizeBox* Breite = WidgetTree->ConstructWidget<USizeBox>();
 		Breite->SetWidthOverride(820.f);
 		Fenster->AddChild(Breite);

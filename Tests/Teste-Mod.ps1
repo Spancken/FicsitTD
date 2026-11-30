@@ -19,7 +19,8 @@ param(
     [string] $Berichte = "D:\OneDrive\Claude\Claude Modding\Satisfactory\Testberichte",
     [string] $Steam = "C:\Program Files (x86)\Steam\steam.exe",
     [string] $Sprache = "",  # 0.85: "en" oder "de" erzwingt die Sprache der Mod-Texte (-TDSprache=...)
-    [string] $Kultur = ""    # 0.10.2: "en" stellt auch die Spieloberflaeche um (-culture=en), fuer Screenshots
+    [string] $Kultur = "",   # 0.10.2: "en" stellt auch die Spieloberflaeche um (-culture=en), fuer Screenshots
+    [string] $Fenster = ""   # 30.11. (GitHub #1): z. B. "1280x720" startet im Fenster mit dieser Aufloesung (-windowed -ResX -ResY), Fenster-Einpassung pruefen
 )
 $ErrorActionPreference = "Stop"
 $hier = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -70,6 +71,14 @@ if (-not $laeuft) {
     $startArgs = @()
     if ($Sprache) { $startArgs += "-TDSprache=$Sprache" }
     if ($Kultur) { $startArgs += "-culture=$Kultur" }
+    # 30.11.: Fensterstart kann die Bildschirmeinstellung des Spielers ueberschreiben - GameUserSettings.ini sichern, nach dem Lauf zurueck
+    $iniPfad = Join-Path $env:LOCALAPPDATA "FactoryGame\Saved\Config\Windows\GameUserSettings.ini"
+    $iniSicherung = $null
+    if ($Fenster -match '^(\d+)x(\d+)$') {
+        $startArgs += "-windowed", "-ResX=$($Matches[1])", "-ResY=$($Matches[2])"
+        if (Test-Path $iniPfad) { $iniSicherung = [IO.File]::ReadAllBytes($iniPfad) }
+        Write-Host "== Fensterstart $Fenster (GameUserSettings.ini gesichert)"
+    }
     & $Steam -applaunch 526870 @startArgs
     while (-not $laeuft -and ((Get-Date) - $start).TotalMinutes -lt 3) { Start-Sleep 5; $laeuft = Get-Process $spielProzess -ErrorAction SilentlyContinue | Select-Object -First 1 }
     if (-not $laeuft) { Remove-Item (Join-Path $td "Autotest.json") -ErrorAction SilentlyContinue; throw "Spiel ist nach 3 min nicht gestartet." }
@@ -102,6 +111,12 @@ if ((Get-Process -Id $laeuft.Id -ErrorAction SilentlyContinue) -and -not $auftra
     Stop-Process -Id $laeuft.Id -Force
 }
 Remove-Item (Join-Path $td "Autotest.json") -ErrorAction SilentlyContinue
+if ($iniSicherung) {
+    $warteEnde = Get-Date
+    while ((Get-Process $spielProzess -ErrorAction SilentlyContinue) -and ((Get-Date) - $warteEnde).TotalSeconds -lt 60) { Start-Sleep 2 }
+    [IO.File]::WriteAllBytes($iniPfad, $iniSicherung)
+    Write-Host "== GameUserSettings.ini wiederhergestellt (Bildschirmeinstellung wie vor dem Fensterstart)"
+}
 
 # Sammelbericht
 New-Item -ItemType Directory -Force $Berichte | Out-Null

@@ -1,0 +1,63 @@
+{
+  "Name": "Turmfenster-Eng",
+  "_Hinweis": "30.11.2026 (Live-Test A4, Marius: Turmsteuerung auf- und zuklappbar, darf ueberlagern, muss ordentlich aussehen): mit Teste-Mod.ps1 -Fenster 1920x1080 starten. Auf 16:9 ist links neben dem Maschinenfenster kein Platz, die Turmsteuerung rueckt an den Rand und startet zugeklappt. Klick auf die Kopfleiste klappt sie auf. Fotos zu und offen.",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 6,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "oeffne": "Gewehrturm"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "01_Turmsteuerung_zu"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Turm-Info: Turmsteuerung rueckt an den Rand",
+      "min": 1,
+      "text": "auf 16:9 rueckt die Turmsteuerung an den Bildschirmrand"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "zugeklappt",
+      "min": 1,
+      "text": "auf 16:9 startet sie zugeklappt"
+    },
+    {
+      "klick": [0.06, 0.08],
+      "_text": "Kopfleiste der Turmsteuerung (Lage aus dem Foto 30.11.: 8 Punkte vom Rand, unter der Wellenleiste ab 66 Punkten)"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "02_Turmsteuerung_offen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Turm-Info: Turmsteuerung aufgeklappt",
+      "min": 1,
+      "text": "Klick auf die Kopfleiste klappt sie auf"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "Name": "Fenster",
+  "_Hinweis": "30.11.2026 (GitHub #1, Live-Test A4): mit Teste-Mod.ps1 -Paket Fenster -Fenster 1920x1080 (und 1920x1200, 3440x1440, ohne -Fenster fuer 32:9). Turmfenster-Eng klickt echt auf die Kopfleiste und gilt nur fuer 16:9.",
+  "Plaene": ["Turmfenster-Eng", "Fenster-im-Bild"]
+}

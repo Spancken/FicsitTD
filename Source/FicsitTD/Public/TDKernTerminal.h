@@ -450,6 +450,21 @@ private:
 	/** 0.78.5: Seitenfeld links neben dem Maschinenfenster (Kopfleiste und Koerper wie ein Spielfenster) */
 	UPROPERTY()
 	TObjectPtr<UBorder> mSeite;
+	/** 30.11. (Live-Test A4, Marius: "Fenster zum Auf- und Zuklappen, damit es passt; sie koennen sich ueberlagern, muss aber ordentlich
+	 *  aussehen"): Kopfleiste der Turmsteuerung als Klappknopf (UTDUpgradeKnopf Art 30), Zeichen "–"/"+", Schatten beim Ueberlagern */
+	UPROPERTY()
+	TObjectPtr<UWidget> mSeiteKopf;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mSeiteZeichen;
+	UPROPERTY()
+	TObjectPtr<UTDUpgradeKnopf> mSeiteObjekt;
+	UPROPERTY()
+	TObjectPtr<UBorder> mSeiteSchatten;
+	bool mSeiteOffen = true;
+	bool mSeiteEng = false;
+	bool mSeiteGeprueft = false;
+	void SchalteSeite();
+	void ZeigeSeite();
 	UPROPERTY()
 	TObjectPtr<UBorder> mFamilienPanel;
 	UPROPERTY()
