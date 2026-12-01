@@ -1750,6 +1750,15 @@ void UTDWaveSubsystem::SpeichereLauf() const
 		Kern->mLaufWelle = mWelle;
 		Kern->mLaufWellenGesamt = mWellenGesamt;
 		Kern->mLaufCountdown = mCountdown;
+		// 01.12. L15 (Gegencheck 0.14, Marius: Plan bauen, dann beheben): ein gehaltener Start (Countdown 0, Lauf noch Aufbau) sah im
+		// Spielstand aus wie eine laufende Welle (Countdown <= 0) - nach dem Laden kam die vorige Welle noch einmal. Im Aufbau deshalb
+		// mindestens 1 s speichern: Laden setzt dann denselben Wellenstart mit 30 s Countdown fort. Schalter fuer die Gegenprobe.
+		// Betrifft Laeufe mit ablaufendem Countdown (Endlos, Kern-Verteidigung): der 10-s-Takt speichert beim Nulldurchgang, danach haelt
+		// der Start. Im Einsatz setzt "Welle starten" den Countdown ohne Speichern auf 0 (Lauf 01.12.: Gegenprobe im Einsatz ohne Fehler).
+		if (mLauf == ETDLauf::Aufbau && mCountdown <= 0.f && TDBalance::Wert(TEXT("Lauf.HaltSpeichertAufbau"), 1.f) > 0.5f)
+		{
+			Kern->mLaufCountdown = 1.f;
+		}
 		Kern->mLaufZwischen = mZwischenCountdown;
 		Kern->mLaufStufe = mStufe;
 		Kern->mLaufManuell = mManuell;
@@ -3762,6 +3771,12 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 				PruefeVersorgung();
 			}
 			SpeichereLauf();
+			// 01.12. L15: der Stand zum Wellenstart steht fuer "Welle laeuft" (Countdown <= 0, Laden wiederholt sie) - die Untergrenze 1 s
+			// aus SpeichereLauf gilt nur fuer einen gehaltenen Start, nicht hier
+			if (ATDDefenseCore* K = mKern.Get())
+			{
+				K->mLaufCountdown = mCountdown;
+			}
 			// 16.11. (Nachpruefung N3, Marius): im Endlos-Modus keine Spielstaende je Welle - sonst liesse sich jede Welle
 			// (auch nach Kernverlust) ueber das Lademenue wiederholen, und es entstanden Hunderte Staende
 			// 17.11. (P16/A10): auch die Bohrung ohne Staende je Welle (Abbrechen ist straffrei); Name je Sitzung
@@ -4775,6 +4790,16 @@ int32 UTDWaveSubsystem::GeschosseGesamt = 0;
 
 void UTDWaveSubsystem::Tick(float DeltaTime)
 {
+	// 01.12. L21 (Gegencheck 0.14): beim Mitspieler die Leistungsanzeige der Kraftwerke aus der Kapazitaet vom Server
+	if (TDNetz::IstClient(this))
+	{
+		mStromUhr -= DeltaTime;
+		if (mStromUhr <= 0.f)
+		{
+			mStromUhr = TDBalance::Wert(TEXT("Strom.Takt"), 2.f);
+			FTDStrom::PflegeAnzeige(GetWorld());
+		}
+	}
 	TD_NUR_SERVER()
 	// 23.11. (Marius, Stromzweig): Kraftwerke je Brennstoff (TDStrom.cpp), alle Strom.Takt s
 	mStromUhr -= DeltaTime;

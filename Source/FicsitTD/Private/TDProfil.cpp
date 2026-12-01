@@ -208,11 +208,23 @@ void UTDProfil::UebernimmAlt()
 	// Der Endlos-Wert galt fuer alle Orte (Code gegen die Entscheidung vom 15.11.); er wird als Platz "*" uebernommen
 	// (Marius 25.11.: "der alte Wert wird als 'alle Orte' uebernommen"). Die alte Datei bleibt liegen.
 	const FString Alt = FPaths::Combine(Wurzel(), TEXT("Bestwerte.json"));
+	// 01.12. L9 (Gegencheck 0.14, Marius: "nur erstes Konto"): die alte Datei galt fuer den ganzen Rechner. Sie geht nur an das erste
+	// Konto, das 0.14 startet; die Marke daneben nennt es. Weitere Konten fangen leer an (sonst erbte ein zweites Konto Siege und "Hart").
+	const FString Marke = FPaths::Combine(Wurzel(), TEXT("Bestwerte.uebernommen.txt"));
+	FString Erstes;
+	if (FFileHelper::LoadFileToString(Erstes, *Marke) && !Erstes.TrimStartAndEnd().IsEmpty() && Erstes.TrimStartAndEnd() != mKonto)
+	{
+		mDaten->SetBoolField(TEXT("AltUebernommen"), true);
+		UE_LOG(LogFicsitTD, Log, TEXT("Profil: alte Bestwerte.json gehoert schon einem anderen Konto dieses Rechners - dieses Konto beginnt leer"));
+		Speichere();
+		return;
+	}
 	FString Text;
 	TSharedPtr<FJsonObject> Obj;
 	int32 Uebernommen = 0;
 	if (FFileHelper::LoadFileToString(Text, *Alt) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Obj) && Obj.IsValid())
 	{
+		FFileHelper::SaveStringToFile(mKonto, *Marke, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 		const FString Datum = IFileManager::Get().GetTimeStamp(*Alt).ToString(TEXT("%Y-%m-%dT%H:%M:%S"));
 		const TSharedPtr<FJsonObject> Ziel = Bestwerte();
 		for (const TPair<FString, TSharedPtr<FJsonValue>>& P : Obj->Values)
@@ -572,10 +584,11 @@ bool UTDProfil::TestLeere()
 		Dateien.Delete(*FPaths::Combine(Ordner, Name), false, true, true);
 	}
 	Dateien.Delete(*FPaths::Combine(Wurzel(), TEXT("Bestwerte.json")), false, true, true);
+	Dateien.Delete(*FPaths::Combine(Wurzel(), TEXT("Bestwerte.uebernommen.txt")), false, true, true);   // 01.12. L9
 	return true;
 }
 
-bool UTDProfil::TestSchreibeAlt(const TMap<FString, int32>& Werte)
+bool UTDProfil::TestSchreibeAlt(const TMap<FString, int32>& Werte, bool bFremdeMarke)
 {
 	if (!TestLeere())
 	{
@@ -591,6 +604,11 @@ bool UTDProfil::TestSchreibeAlt(const TMap<FString, int32>& Werte)
 	IFileManager::Get().MakeDirectory(*Wurzel(), true);
 	// wie bis 0.13 geschrieben: UTF-8 mit BOM
 	const bool bOk = FFileHelper::SaveStringToFile(Text, *FPaths::Combine(Wurzel(), TEXT("Bestwerte.json")), FFileHelper::EEncodingOptions::ForceUTF8);
+	if (bFremdeMarke)
+	{
+		// 01.12. L9: so, als haette ein anderes Konto dieses Rechners die alte Datei schon uebernommen
+		FFileHelper::SaveStringToFile(FString(TEXT("Fremdes-Konto-Test")), *FPaths::Combine(Wurzel(), TEXT("Bestwerte.uebernommen.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	}
 	StelleSicherGeladen();
 	return bOk;
 }

@@ -1,0 +1,12 @@
+{
+  "Name": "FelsS8Messung",
+  "_Hinweis": "01.12.2026 (Befund D, zweiter Lauf): vier Neustarts auf Fels-S8. Lauf 1 zeigte streng abwechselnd Fehlstart und Erfolg; in den Fehlstarts kennt das Netz die ganze Plattform nicht (Wege enden 17 m vor dem Kern auf dem Gelaende darunter). Messzeile 'Kernplatz Bauteile im Netz' jetzt mit den Komponenten des Lightweight-Subsystems und den Eintragsbedingungen der Engine, auch beim Start. Dazu L15 Halt-Laden und Gegenprobe im Endlos.",
+  "Plaene": [
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Halt-Laden",
+    "Halt-Laden-Gegenprobe"
+  ]
+}

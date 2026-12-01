@@ -113,6 +113,14 @@ if ($OhneSpiel) {
     if ($Stufe -ne "Schnell") {
         Schritt "G2 Regression Release (DE)" { Testlauf @{ Paket = "Release" } }
         Schritt "G2 Regression ReleaseEn (EN)" { Testlauf @{ Paket = "ReleaseEn"; Sprache = "en" } }
+        # 01.12.2026 (Gegencheck 0.14 U13, Marius): Koop-Regression mit zwei Instanzen gehoert zu G2
+        Schritt "G2 Regression Koop (zwei Instanzen)" {
+            $zeilen = & (Join-Path $Mod "Tests\Teste-Koop.ps1") -Paket Koop *>&1 | ForEach-Object { "$_" }
+            $code = $LASTEXITCODE
+            $bericht = ($zeilen | Select-String "== Bericht: (.*)" | Select-Object -Last 1)
+            $ergebnis = ($zeilen | Select-String "\*\*Ergebnis: (.*?)\*\*" | Select-Object -Last 1)
+            [pscustomobject]@{ Ok = ($code -eq 0); Ist = "$(if ($ergebnis) { $ergebnis.Matches[0].Groups[1].Value }) $(if ($bericht) { '(' + (Split-Path $bericht.Matches[0].Groups[1].Value -Leaf) + ')' })" }
+        }
     }
     if ($Stufe -eq "Release") {
         Schritt "G3 Langlauf ReleaseLang" { Testlauf @{ Paket = "ReleaseLang" } }

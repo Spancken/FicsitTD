@@ -89,30 +89,79 @@ int32 FTDStrom::Pflege(UWorld* World)
 			continue;   // zwischen zwei Brennstoff-Einheiten: Wert behalten (sonst springt die Leistung und das Log laeuft voll)
 		}
 		const float Soll = bAktiv ? Grund * Faktor(Brennstoff, nullptr) : Grund;
-		if (!FMath::IsNearlyEqual(G->mPowerProduction, Soll, 0.01f))
+		const bool bLeistungNeu = !FMath::IsNearlyEqual(G->mPowerProduction, Soll, 0.01f);
+		if (bLeistungNeu)
 		{
 			UE_LOG(LogFicsitTD, Log, TEXT("Strom: %s mit %s: %.0f -> %.0f MW (Grund %.0f MW)"), *K->GetClass()->GetName(),
 				Brennstoff ? *Brennstoff->GetName() : TEXT("-"), G->mPowerProduction, Soll, Grund);
 			G->mPowerProduction = Soll;
-			// 30.11. (Live-Test, Marius: "Kraftwerk mit neuer Kohle zeigt 100 MW, im Netz kommt erst nach Ab- und Anstecken der Leitung
-			// mehr an"): das Fenster liest mPowerProduction, das Netz die Kapazitaet der Strom-Komponente. Die setzt das Spiel nur beim
-			// Start der Produktion (neu anstecken). Darum hier dieselbe Kapazitaet nachziehen, die das Kraftwerk gerade nutzt.
-			if (UFGPowerInfoComponent* Info = K->GetPowerInfo())
+			++Geaendert;
+		}
+		// 30.11. (Live-Test, Marius: "Kraftwerk mit neuer Kohle zeigt 100 MW, im Netz kommt erst nach Ab- und Anstecken der Leitung
+		// mehr an"): das Fenster liest mPowerProduction, das Netz die Kapazitaet der Strom-Komponente. Die setzt das Spiel nur beim
+		// Start der Produktion (neu anstecken). Darum hier dieselbe Kapazitaet nachziehen, die das Kraftwerk gerade nutzt.
+		// 01.12. L21 (Gegencheck 0.14): nicht nur bei geaenderter Leistung - mPowerProduction steht nicht im Spielstand (nach dem Laden
+		// wieder die Grundleistung), die Kapazitaet schon. Ein Stand mit erhoehter Kapazitaet, geladen im Modus Aus, blieb so zu hoch.
+		if (UFGPowerInfoComponent* Info = K->GetPowerInfo())
+		{
+			const float Neu = K->GetPowerProductionCapacity();
+			const float Dynamisch = Info->GetDynamicProductionCapacity();
+			const float Basis = Info->GetBaseProduction();
+			const float Ist = Dynamisch > 0.f ? Dynamisch : Basis;
+			if (Ist > 0.f && !FMath::IsNearlyEqual(Ist, Neu, 0.5f))
 			{
-				const float Neu = K->GetPowerProductionCapacity();
-				const float Dynamisch = Info->GetDynamicProductionCapacity();
-				const float Basis = Info->GetBaseProduction();
 				if (Dynamisch > 0.f)
 				{
 					Info->SetDynamicProductionCapacity(Neu);
 				}
-				else if (Basis > 0.f)
+				else
 				{
 					Info->SetBaseProduction(Neu);
 				}
-				UE_LOG(LogFicsitTD, Log, TEXT("Strom: Netz-Kapazitaet %s %.0f -> %.0f MW (%s)"), *K->GetName(), Dynamisch > 0.f ? Dynamisch : Basis, Neu,
-					Dynamisch > 0.f ? TEXT("dynamisch") : Basis > 0.f ? TEXT("fest") : TEXT("Kraftwerk laeuft nicht, setzt sie beim Start"));
+				UE_LOG(LogFicsitTD, Log, TEXT("Strom: Netz-Kapazitaet %s %.0f -> %.0f MW (%s%s)"), *K->GetName(), Ist, Neu,
+					Dynamisch > 0.f ? TEXT("dynamisch") : TEXT("fest"), bLeistungNeu ? TEXT("") : TEXT(", abgeglichen nach dem Laden"));
+				Geaendert += bLeistungNeu ? 0 : 1;
 			}
+		}
+	}
+	return Geaendert;
+}
+
+int32 FTDStrom::PflegeAnzeige(UWorld* World)
+{
+	// 01.12. L21 (Gegencheck 0.14): mPowerProduction wird nicht repliziert - das Maschinenfenster beim Mitspieler zeigte die
+	// Grundleistung. Die Kapazitaet der Strom-Komponente kommt vom Server; daraus die Leistung zurueckrechnen (Uebertakten bleibt drin).
+	AFGBuildableSubsystem* Bauten = World ? AFGBuildableSubsystem::Get(World) : nullptr;
+	if (!Bauten)
+	{
+		return 0;
+	}
+	TArray<AFGBuildableGeneratorFuel*> Kraftwerke;
+	Bauten->GetTypedBuildable<AFGBuildableGeneratorFuel>(Kraftwerke);
+	int32 Geaendert = 0;
+	for (AFGBuildableGeneratorFuel* K : Kraftwerke)
+	{
+		UFGPowerInfoComponent* Info = K ? K->GetPowerInfo() : nullptr;
+		if (!Info)
+		{
+			continue;
+		}
+		const float Kapazitaet = Info->GetDynamicProductionCapacity() > 0.f ? Info->GetDynamicProductionCapacity() : Info->GetBaseProduction();
+		if (Kapazitaet <= 0.f)
+		{
+			continue;   // laeuft nicht: Anzeige behalten
+		}
+		AFGBuildableGenerator* G = K;
+		const AFGBuildableGenerator* Vorlage = K->GetClass()->GetDefaultObject<AFGBuildableGenerator>();
+		const float Grund = Vorlage ? Vorlage->mPowerProduction : G->mPowerProduction;
+		const float Vorher = G->mPowerProduction;
+		G->mPowerProduction = Grund;
+		const float BeiGrund = K->GetPowerProductionCapacity();
+		const float Soll = BeiGrund > 0.f ? Grund * Kapazitaet / BeiGrund : Vorher;
+		G->mPowerProduction = Soll;
+		if (!FMath::IsNearlyEqual(Vorher, Soll, 0.5f))
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Strom (Mitspieler): Anzeige %s %.0f -> %.0f MW (Netz-Kapazitaet %.0f MW vom Server)"), *K->GetName(), Vorher, Soll, Kapazitaet);
 			++Geaendert;
 		}
 	}

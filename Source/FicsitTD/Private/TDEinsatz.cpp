@@ -2143,6 +2143,22 @@ void UTDEinsatzSubsystem::FreigabeMam()
 void UTDEinsatzSubsystem::AktualisiereToDo()
 {
 	TD_NUR_SERVER()
+	// 01.12. L7 (Gegencheck 0.14, Marius: "sofort zum Host"): geht der letzte Mitspieler, endet das Depot. Was am Kern liegt, geht
+	// gleich ins Inventar des Hosts - vorher erst beim naechsten Lohn, und bis dahin sah der AWESOME-Shop die Coupons nicht.
+	const bool bDepotJetzt = TDNetz::DepotModus(this);
+	if (mDepotVorher && !bDepotJetzt && mKern.IsValid())
+	{
+		const int32 FPGegeben = GibOffeneFP();
+		const int32 CouponsGegeben = GibOffeneCoupons();
+		UE_LOG(LogFicsitTD, Log, TEXT("Depot: kein Mitspieler mehr - %d Coupons und %d Festplatten an den Host, %d Coupons und %d Festplatten warten am Kern (Inventar voll)"),
+			CouponsGegeben, FPGegeben, mKern->mEinsatzPunkte, mKern->mFPOffen);
+		if (CouponsGegeben > 0 || FPGegeben > 0)
+		{
+			Melde(TD_ZWEI(TDF(TEXT("Kein Mitspieler mehr: Das Depot am Kern geht an dich (%d Coupons, %d Festplatten)."),
+				TEXT("No co-op partner left: the depot at the Core goes to you (%d Coupons, %d Hard Drives)."), CouponsGegeben, FPGegeben)));
+		}
+	}
+	mDepotVorher = bDepotJetzt;
 	FreigabeShop();
 	FreigabeMam();
 	// neu freigeschaltete Logistik-Rezepte (z. B. Band Mk2 aus dem MAM) ebenfalls kostenlos machen

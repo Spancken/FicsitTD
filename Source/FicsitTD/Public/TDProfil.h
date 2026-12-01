@@ -117,7 +117,7 @@ public:
 	/** Profil, Sicherung und alte Bestwerte im Testordner loeschen */
 	bool TestLeere();
 	/** alte Bestwerte.json (Format bis 0.13) in den Testordner schreiben und das Profil neu aufbauen */
-	bool TestSchreibeAlt(const TMap<FString, int32>& Werte);
+	bool TestSchreibeAlt(const TMap<FString, int32>& Werte, bool bFremdeMarke = false);   // 01.12. L9: Marke eines anderen Kontos
 	/** Profil.json unlesbar machen und neu laden (erwartet: die Sicherung wird geladen) */
 	bool TestBeschaedige();
 

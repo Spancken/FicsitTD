@@ -357,6 +357,8 @@ private:
 	/** In dieser Welle zerstoert: Kontingent-Schluessel -> Anzahl */
 	TMap<FString, int32> mZerstoert;
 	FTimerHandle mToDoTimer;
+	/** 01.12. L7 (Marius: Depot sofort zum Host): war beim letzten Takt das Depot aktiv (Mitspieler da)? */
+	bool mDepotVorher = false;
 
 	TWeakObjectPtr<ATDDefenseCore> mKern;
 	/** 21.11. (C15): zweite HUD-Zeile, gesetzt in AktualisiereToDo */

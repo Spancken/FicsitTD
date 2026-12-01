@@ -57,6 +57,8 @@
 #include "PhysicsEngine/BodySetup.h"
 #include "FGFoliageRemovalSubsystem.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "AbstractInstanceManager.h"
+#include "NavigationOctree.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonWriter.h"
@@ -1731,6 +1733,123 @@ void UTDKernplatz::BaueJetzt()
 	GetWorld()->GetTimerManager().SetTimer(mTimer, this, &UTDKernplatz::WarteNetzFuerEinsatz, 2.f, true, 2.f);
 }
 
+/**
+ * 01.12. (Befund D, Marius: vor 0.14 beheben): Die Rampen und Ecken der Plattform sind Lightweight-Instanzen in gemeinsamen
+ * Kollisionskomponenten (ULightweightCollisionComponent, eine je Modell, kartenweit). Das Netz sammelt ihre Geometrie nur, wenn die
+ * Komponente im Navigations-Octree steht UND ihre dort eingetragenen Grenzen die Plattform abdecken. Messung 27.11.: in 2 von 6
+ * Starts enden alle Wege am Boden unter der Plattform, Neu-Erzeugen des Gebiets (AddDirtyArea) aendert nichts - passt zu einer
+ * Komponente, deren Octree-Eintrag fehlt oder veraltete Grenzen hat (die Engine cacht die Navigationsgrenzen der Instanzen).
+ * Misst je Komponente im Gebiet: Instanzen dort, im Octree ja/nein, im Gebiet gefunden ja/nein. Mit bKorrigieren (Balance
+ * Kernplatz.NetzBauteileAuffrischen) werden die Grenzen neu berechnet und die Komponente neu eingetragen.
+ */
+static FString TDBauteileImNetz(UWorld* World, const FBox& Gebiet, bool bKorrigieren, int32& OutFehlend)
+{
+	OutFehlend = 0;
+	UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+	if (!Nav || !World)
+	{
+		return TEXT("kein Netz");
+	}
+	TArray<FNavigationOctreeElement> ImGebiet;
+	FNavigationOctreeFilter Filter;
+	Filter.bIncludeGeometry = true;
+	Nav->FindElementsInNavOctree(Gebiet, Filter, ImGebiet);
+	TArray<FString> Teile;
+	// Lauf 01.12. (zweiter Lauf): ueber die Komponentenlisten von Lightweight-Subsystem und Instanz-Manager fand sich nichts im Gebiet
+	// (3 Komponenten in der ganzen Welt). Darum wie die Spielbau-Messung: senkrechte Strahlen auf Plattform, Rampenring und Ecken, je
+	// getroffene Komponente die Eintragsbedingungen der Engine (UpdateComponentInNavOctree) und der Octree-Eintrag.
+	const FVector Mitte = Gebiet.GetCenter();
+	TArray<FVector2D> Proben;
+	for (const float X : { -2800.f, -1200.f, 1200.f, 2800.f })
+	{
+		for (const float Y : { -2800.f, 0.f, 2800.f })
+		{
+			Proben.Add(FVector2D(X, Y));
+			Proben.Add(FVector2D(Y, X));
+		}
+	}
+	TMap<UPrimitiveComponent*, int32> Treffer;
+	TMap<UPrimitiveComponent*, float> TrefferHoehe;
+	int32 OhneTreffer = 0;
+	for (const FVector2D& O : Proben)
+	{
+		FHitResult Hit;
+		FCollisionQueryParams Frage(TEXT("TDBauteileNetz"), true);
+		const FVector Von(Mitte.X + O.X, Mitte.Y + O.Y, Mitte.Z + 1500.f);
+		const FVector Bis(Mitte.X + O.X, Mitte.Y + O.Y, Mitte.Z - 2500.f);
+		if (World->LineTraceSingleByChannel(Hit, Von, Bis, ECC_Visibility, Frage) && Hit.GetComponent())
+		{
+			Treffer.FindOrAdd(Hit.GetComponent())++;
+			TrefferHoehe.FindOrAdd(Hit.GetComponent()) = (Hit.ImpactPoint.Z - Mitte.Z) / 100.f;
+		}
+		else
+		{
+			++OhneTreffer;
+		}
+	}
+	for (const TPair<UPrimitiveComponent*, int32>& Paar : Treffer)
+	{
+		UPrimitiveComponent* C = Paar.Key;
+		const AActor* Eigner = C->GetOwner();
+		const FNavigationElementHandle Griff(C);
+		const bool bImOctree = Nav->GetNavOctreeIdForElement(Griff) != nullptr;
+		bool bGefunden = false;
+		for (const FNavigationOctreeElement& E : ImGebiet)
+		{
+			if (E.GetSourceElement()->GetHandle() == Griff)
+			{
+				bGefunden = true;
+				break;
+			}
+		}
+		const bool bRelevant = C->IsNavigationRelevant();
+		const bool bGelaende = Eigner && !Eigner->IsA<AFGBuildable>() && !Cast<UInstancedStaticMeshComponent>(C) && C->GetClass()->GetName().Contains(TEXT("Landscape"));
+		if (!bGelaende && (!bImOctree || !bGefunden))
+		{
+			++OutFehlend;
+		}
+		UInstancedStaticMeshComponent* Ism = Cast<UInstancedStaticMeshComponent>(C);
+		TArray<FTransform> Hier;
+		if (Ism)
+		{
+			for (int32 i = 0; i < Ism->GetInstanceCount(); ++i)
+			{
+				FTransform T;
+				if (Ism->GetInstanceTransform(i, T, true) && Gebiet.IsInside(T.GetLocation()))
+				{
+					Hier.Add(T);
+				}
+			}
+		}
+		const UStaticMeshComponent* Sm = Cast<UStaticMeshComponent>(C);
+		const UStaticMesh* Modell = Sm ? Sm->GetStaticMesh() : nullptr;
+		Teile.Add(FString::Printf(TEXT("%s/%s (%s) %dx getroffen bei %+.1f m, %s, Besitzer %s (fertig %s, wirksam %s), Relevanz gecacht %s / jetzt %s, kann wirken %s, angemeldet %s, im Octree %s, im Gebiet %s"),
+			*C->GetClass()->GetName(), *C->GetName(), Modell ? *Modell->GetName() : TEXT("-"), Paar.Value, TrefferHoehe.FindRef(C),
+			Ism ? *FString::Printf(TEXT("%d/%d Instanzen im Gebiet"), Hier.Num(), Ism->GetInstanceCount()) : TEXT("keine Instanzen"),
+			Eigner ? *Eigner->GetClass()->GetName() : TEXT("-"),
+			Eigner && Eigner->HasActorRegisteredAllComponents() ? TEXT("ja") : TEXT("NEIN"),
+			Eigner && Eigner->IsComponentRelevantForNavigation(C) ? TEXT("ja") : TEXT("NEIN"),
+			C->bNavigationRelevant ? TEXT("ja") : TEXT("NEIN"), bRelevant ? TEXT("ja") : TEXT("NEIN"),
+			C->CanEverAffectNavigation() ? TEXT("ja") : TEXT("NEIN"), C->IsRegistered() ? TEXT("ja") : TEXT("NEIN"),
+			bImOctree ? TEXT("ja") : TEXT("NEIN"), bGefunden ? TEXT("ja") : TEXT("NEIN")));
+		if (bKorrigieren && bRelevant && !bGelaende)
+		{
+			// Grenzen neu berechnen (die Engine verwirft dabei den Cache) und das Gebiet der Instanzen schmutzig machen; fehlt der
+			// Eintrag ganz, die Komponente neu anmelden
+			if (Ism && Hier.Num() > 0)
+			{
+				Ism->PartialNavigationUpdates(Hier, true);
+			}
+			if (!bImOctree)
+			{
+				FNavigationSystem::UpdateComponentData(*C);
+			}
+		}
+	}
+	Teile.Add(FString::Printf(TEXT("%d von %d Strahlen ohne Treffer, %d Eintraege im Octree-Gebiet"), OhneTreffer, Proben.Num(), ImGebiet.Num()));
+	return FString::Join(Teile, TEXT("; "));
+}
+
 void UTDKernplatz::WarteNetzFuerEinsatz()
 {
 	ATDDefenseCore* Kern = mNeuerKern.Get();
@@ -1780,9 +1899,16 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 			if (!mNetzAufgefrischt || mEinsatzWarten % Takt == 0)
 			{
 				mNetzAufgefrischt = true;
+				// 01.12. (Befund D): erst die Bauteile der Plattform im Octree messen und (Schalter) neu eintragen, dann das Gebiet neu erzeugen
+				const FBox Gebiet = FBox::BuildAABB(Kern->GetActorLocation(), FVector(6000.f, 6000.f, 3000.f));
+				const bool bKorrigieren = TDBalance::Wert(TEXT("Kernplatz.NetzBauteileAuffrischen"), 1.f) > 0.5f;
+				int32 Fehlend = 0;
+				const FString Bauteile = TDBauteileImNetz(GetWorld(), Gebiet, bKorrigieren, Fehlend);
+				UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz Bauteile im Netz nach %d s: %d ohne passenden Octree-Eintrag%s | %s"), mEinsatzWarten * 2, Fehlend,
+					bKorrigieren ? TEXT(", neu eingetragen") : TEXT(" (Korrektur aus)"), *Bauteile);
 				if (UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld()))
 				{
-					Nav->AddDirtyArea(FBox::BuildAABB(Kern->GetActorLocation(), FVector(6000.f, 6000.f, 3000.f)), ENavigationDirtyFlag::All);
+					Nav->AddDirtyArea(Gebiet, ENavigationDirtyFlag::All);
 				}
 				UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: kein voller Weg aus 100 m zum Kern - Netz um die Plattform wird neu erzeugt (nach %d s)"), mEinsatzWarten * 2);
 			}
@@ -1796,6 +1922,12 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 	{
 		Melde(TD_ZWEI(TDT(TEXT("Einsatz nicht gestartet: Kern fehlt."), TEXT("Operation not started: Core missing."))));
 		return;
+	}
+	{
+		// 01.12. (Befund D): dieselbe Messung beim Start, ohne Korrektur - Vergleich verbundener und nicht verbundener Starts
+		int32 Fehlend = 0;
+		const FString Bauteile = TDBauteileImNetz(GetWorld(), FBox::BuildAABB(Kern->GetActorLocation(), FVector(6000.f, 6000.f, 3000.f)), false, Fehlend);
+		UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz Bauteile im Netz beim Start: %d ohne passenden Octree-Eintrag | %s"), Fehlend, *Bauteile);
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: Netz nach %d s an %d/16 Punkten, starte Einsatz"), mEinsatzWarten * 2, Auf);
 	if (UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>())

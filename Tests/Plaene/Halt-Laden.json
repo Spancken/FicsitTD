@@ -1,0 +1,97 @@
+{
+  "Name": "Halt-Laden",
+  "_Hinweis": "01.12.2026 (Gegencheck 0.14 L15, Marius: Plan bauen, dann beheben): Endlos, Welle 3 vorgezogen, Ring um den Kern, Countdown laeuft ab, der Start haelt; speichern und laden. Erwartet: es geht mit Welle 3 weiter (Lauf.HaltSpeichertAufbau=1). Gegenprobe Halt-Laden-Gegenprobe. Erster Lauf 01.12. im Einsatz: dort setzt 'Welle starten' den Countdown ohne Speichern auf 0, der Fehler tritt nicht auf (Gegenprobe ohne Fehler). Deshalb Endlos mit ablaufendem Countdown. Der Zeitraffer wird auf etwa x3 gedeckelt (Lauf 01.12.), der Countdown nach dem Sprung dauert mehrere Minuten - Wartefenster 480 s. Keine Pruefung KeineWarnungen: der gehaltene Start und die Frontpruefung warnen hier mit Absicht.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 2
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 18,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "balance": {
+        "Lauf.HaltSpeichertAufbau": 1
+      },
+      "_Hinweis": "1 = Korrektur L15, 0 = alter Stand (Gegenprobe)"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "warte": 20
+    },
+    {
+      "befehl": "td kern springe 3",
+      "text": "naechste Welle ist 3 (bei Welle 1 sieht man den Fehler nicht)"
+    },
+    {
+      "warte": 5
+    },
+    {
+      "spielbau": "Wand",
+      "ring": 20,
+      "netzneu": true,
+      "text": "geschlossener Ring aus Spielwaenden 20 m auf der Plattform (per Code, im Endlos ist Abriegeln nicht baubar)"
+    },
+    {
+      "warte": 12
+    },
+    {
+      "netzunterbau": true,
+      "text": "Netz unter den Waenden"
+    },
+    {
+      "zeitraffer": 8,
+      "_Hinweis": "Countdown laeuft von selbst ab - der 10-s-Takt speichert beim Nulldurchgang, danach haelt der Start"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "WartetAufKernZugang",
+      "soll": true,
+      "zeit": 480
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "pruefe": "WartetAufKernZugang",
+      "soll": true,
+      "text": "Start von Welle 3 wird gehalten"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Wellenstart 3 haelt",
+      "min": 1,
+      "text": "Halt nach abgelaufenem Countdown (Logzeile)"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "speichere": "Autotest_HaltLaden"
+    },
+    {
+      "lade": "Autotest_HaltLaden"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kern-Verteidigung fortgesetzt: Welle 3/",
+      "min": 1,
+      "text": "nach dem Laden geht es mit Welle 3 weiter"
+    },
+    {
+      "entferne": "spielbau",
+      "netzneu": true
+    }
+  ]
+}

@@ -1,15 +1,15 @@
 # FICSIT Tower Defense – Playtest Guide / Anleitung für Tester (Alpha)
 
-> **Stand: live 0.11.1** (Patch 21.11.2026, `Changelog-0.11.1.md`), **Entwicklung 0.13** (23.11.2026; 0.12 erscheint nicht einzeln, ihr Inhalt kommt mit 0.13). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
+> **Stand: live 0.13.0** (25.11.2026, `Changelog-0.13.md`), **Entwicklung 0.14** (01.12.2026: Koop mit Host, Laufbahn, Dienstakte). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
 
 *English first, Deutsch weiter unten.*
 
 ## English
 
-**Thank you for testing!** This is an early alpha. Expect rough edges.
+**Thank you for testing!** This is still an early version. Expect rough edges.
 
 ### Requirements
-- Satisfactory 1.2 (Steam or Epic), **single-player only**.
+- Satisfactory 1.2 (Steam or Epic), single-player or **co-op with a host** (every player needs FicsitTD 0.14).
 - Satisfactory Mod Manager (SMM): https://smm.ficsit.app
 - About 1–2 hours for a first session (waves 1–15). A full operation of 50 waves takes several hours. There is no countdown: each wave starts when you press the button.
 
@@ -33,7 +33,14 @@
 - Existing saves: `/td modus abwehr` in the chat switches to Free play with defense.
 - **Also new in 0.11:** one ammo item lasts for several shots (basic 4, advanced 3, special 2); the turret window shows consumption per minute. Power Storage in the shop (Coal Power research), Miner Mk.2/Mk.3 and belts up to Mk.5 in the MAM. Turrets and defenses cannot be dismantled near the Core during a wave. Wave saves carry the session name.
 
-### Coming in 0.13 (development build only, not on ficsit.app yet; includes the planned 0.12)
+### New in 0.14
+- **Co-op with a host:** play an operation together. Everyone needs FicsitTD 0.14; the host's PC runs the game logic. Wave rewards stay in a **depot at the Core**; everyone withdraws what they want to spend, purchases pay from your own inventory first, then from the depot. When the last partner leaves, the depot goes straight to the host. "Start wave" marks you ready; the wave starts when everyone is ready (the host can start right away). Gear with a limit (e.g. Rebar Gun, Jetpack) can be bought once per player. Talents are per player, the rank is shared.
+- **Career:** a window after every win, loss and Endless run (waves, Core health, your best wave here, medals). New **Career** tab in the Core Menu with medals per core site and difficulty over all your saves. Hard unlocks after a win on Normal, Nightmare after a win on Hard. Best waves from 0.13 are taken over once (by the first account that starts 0.14 on this PC).
+- **Service record:** 24 entries (first boss, wins, mastery per turret line, variety, challenges) and a service rank from Candidate to FICSIT Director. Display only, no game values. Old saves only count what happens after loading.
+- **Fixes:** turret controls fold in on 16:9 screens, building names as in the game, saves made while a wave start was held continue with the same wave, generator output stays right after loading.
+- Questions: Did you play co-op? Was the depot clear, and did the ready check work for you? Did the Career tab and the service record motivate you to play another site or difficulty?
+
+### New in 0.13
 - **AWESOME Shop:** after wave 1 ADA asks you to build the game's AWESOME Shop (free, one per operation). From then on quotas, gear, core repairs and Hard Drives are bought there in six sections (Turrets, Defense, Production, Power, Logistics, Pioneer and Core); the Core stops selling. Base game shop items are hidden during an operation.
 - **Getting started (order since 0.13):** first ADA asks for the HUB, after wave 1 for the shop, after wave 2 for the MAM. The second line of the status bar shows the current task (replaces the mod's To-do block).
 - **Boss waves:** a window with the phase report and three bonus cards; two Talent Points per boss wave, including wave 50 (10 in an operation).
@@ -68,7 +75,7 @@
 
 ### Known issues
 Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section "Known issues"). The most important:
-- Single-player only, no dedicated server.
+- No dedicated server. Co-op has so far been tested with two game instances on one PC, not yet on two PCs.
 - Balance is not final (tough spots around waves 10–16, the Core's remaining health varies a lot).
 - Enemies sometimes get stuck on rock pillars; they are moved automatically after a while.
 - Coupons stay in your inventory after an operation ends.
@@ -77,10 +84,10 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 
 ## Deutsch
 
-**Danke fürs Testen!** Das ist eine frühe Alpha, es wird noch hakeln.
+**Danke fürs Testen!** Das ist noch eine frühe Version, es wird noch hakeln.
 
 ### Voraussetzungen
-- Satisfactory 1.2 (Steam oder Epic), **nur Einzelspieler**.
+- Satisfactory 1.2 (Steam oder Epic), allein oder **im Koop mit Host** (alle Spieler brauchen FicsitTD 0.14).
 - Satisfactory Mod Manager (SMM): https://smm.ficsit.app
 - Etwa 1–2 Stunden für die erste Runde (Wellen 1–15). Ein ganzer Einsatz mit 50 Wellen dauert mehrere Stunden. Es gibt keinen Countdown: Jede Welle startet erst auf Knopfdruck.
 
@@ -104,7 +111,14 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 - Bestehende Spielstände: `/td modus abwehr` im Chat stellt auf Freies Spiel mit Abwehr um.
 - **Außerdem neu in 0.11:** Ein Stück Munition reicht für mehrere Schuss (Grund 4, Stufe 2 drei, Spezial 2); das Turmfenster zeigt den Verbrauch pro Minute. Akku im Laden (Forschung Kohlekraft), Miner Mk2/Mk3 und Bänder bis Mk5 im MAM. Türme und Abwehrbauten lassen sich während der Welle am Kern nicht abreißen. Wellen-Spielstände tragen den Namen des Spiels.
 
-### Kommt mit 0.13 (nur Entwicklungsstand, noch nicht auf ficsit.app; enthält das geplante 0.12)
+### Neu in 0.14
+- **Koop mit Host:** einen Einsatz zusammen spielen. Alle brauchen FicsitTD 0.14; die Spiellogik läuft beim Host. Der Wellenlohn bleibt in einem **Depot am Kern**; jeder hebt ab, was er ausgeben will, Käufe zahlen zuerst aus dem eigenen Inventar, dann aus dem Depot. Geht der letzte Mitspieler, bekommt der Host das Depot sofort. „Welle starten“ meldet bereit; die Welle startet, wenn alle bereit sind (der Host kann sofort starten). Ausrüstung mit Höchstzahl (z. B. Armierpistole, Jetpack) kann jeder Spieler einmal kaufen. Talente gelten je Spieler, der Rang ist gemeinsam.
+- **Laufbahn:** ein Fenster nach jedem Sieg, jeder Niederlage und jedem Endlos-Lauf (Wellen, Kern-Rest, Bestwert hier, Medaillen). Neuer Reiter **Laufbahn** im Kern-Menü mit Medaillen je Kernplatz und Stufe über alle Spielstände. Hart wird nach einem Sieg auf Normal frei, Albtraum nach einem Sieg auf Hart. Bestwerte aus 0.13 werden einmal übernommen (vom ersten Konto, das 0.14 auf diesem Rechner startet).
+- **Dienstakte:** 24 Einträge (erster Boss, Siege, Meisterschaft je Turmlinie, Vielfalt, Herausforderungen) und ein Dienstgrad vom Anwärter bis zum FICSIT-Direktor. Nur Anzeige, keine Spielwerte. Alte Spielstände zählen nur, was nach dem Laden geschieht.
+- **Fehlerbehebungen:** Die Turmsteuerung klappt auf 16:9-Bildschirmen ein, Gebäudenamen wie im Spiel, Spielstände aus einem gehaltenen Wellenstart machen mit derselben Welle weiter, die Kraftwerksleistung stimmt nach dem Laden.
+- Fragen: Habt ihr im Koop gespielt? War das Depot klar, und hat die Bereit-Abfrage funktioniert? Haben Laufbahn und Dienstakte dich gereizt, einen anderen Kernplatz oder eine andere Stufe zu spielen?
+
+### Neu in 0.13
 - **AWESOME-Shop:** Nach Welle 1 bittet ADA dich, den AWESOME-Shop des Spiels zu bauen (kostenlos, einer je Einsatz). Ab dann kaufst du Kontingente, Ausrüstung, Kernreparatur und Festplatten dort in sechs Bereichen (Türme, Verteidigung, Produktion, Strom, Logistik, Pionier und Kern); der Kern verkauft nicht mehr. Artikel des Grundspiels sind im Einsatz ausgeblendet.
 - **Einstieg (Reihenfolge seit 0.13):** Zuerst bittet ADA um die HUB, nach Welle 1 um den Shop, nach Welle 2 um das MAM. Die zweite Zeile der Statusleiste zeigt die aktuelle Aufgabe (statt des Blocks in der To-do-Liste).
 - **Bosswellen:** ein Fenster mit Phasenbericht und drei Bonus-Karten; zwei Talentpunkte je Bosswelle, auch für Welle 50 (10 im Einsatz).
@@ -139,7 +153,7 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 
 ### Bekannte Probleme
 Vollständige Liste im Handbuch: https://spancken.github.io/FicsitTD/#issues (Abschnitt „Bekannte Fehler“). Die wichtigsten:
-- Nur Einzelspieler, kein dedizierter Server.
+- Kein dedizierter Server. Koop ist bisher mit zwei Spielinstanzen auf einem Rechner getestet, noch nicht auf zwei Rechnern.
 - Balance nicht fertig (enge Stellen um Welle 10–16, Kern-LP am Ende schwanken stark).
 - Gegner bleiben selten an Felspfeilern hängen und werden nach einer Weile automatisch versetzt.
 - Coupons bleiben nach dem Einsatz im Inventar.

@@ -195,6 +195,71 @@ static FString TDTalentKey(const APlayerController* Spieler, const TCHAR* Zweig)
 	return TDNetz::Kennung(Spieler) + TEXT("|") + Zweig;
 }
 
+/** 01.12. L6 (Gegencheck 0.14, Marius: vor 0.14 absichern): Zweitschluessel unter dem Spielernamen. Aendert sich die Kennung
+ *  (z. B. erst spaeter gesetzt oder ein anderer Rechner), findet der Spieler seinen Satz ueber den Namen wieder. */
+static FString TDTalentNameKey(const APlayerController* Spieler, const TCHAR* Zweig)
+{
+	FString Name = TEXT("Name:") + TDNetz::Name(Spieler);
+	Name.ReplaceInline(TEXT("|"), TEXT("_"));
+	return Name + TEXT("|") + Zweig;
+}
+
+/** Der Name taugt nur als Rueckfall, wenn kein anderer anwesender Spieler (andere Kennung) gleich heisst - sonst bekaeme der eine
+ *  den Satz des anderen */
+static bool TDNameEindeutig(const APlayerController* Spieler)
+{
+	const UWorld* World = Spieler ? Spieler->GetWorld() : nullptr;
+	if (!World)
+	{
+		return false;
+	}
+	const FString Name = TDNetz::Name(Spieler);
+	const FString Kennung = TDNetz::Kennung(Spieler);
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APlayerController* Anderer = It->Get();
+		if (Anderer && Anderer != Spieler && TDNetz::Name(Anderer) == Name && TDNetz::Kennung(Anderer) != Kennung)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/** Wert eines Mitspieler-Zweigs: zuerst unter der Kennung, sonst unter dem Namen (Satz einer frueheren Kennung) */
+static int32 TDTalentMit(const ATDDefenseCore* K, const APlayerController* Spieler, const TCHAR* Zweig)
+{
+	if (const int32* Wert = K->mTalenteMit.Find(TDTalentKey(Spieler, Zweig)))
+	{
+		return *Wert;
+	}
+	return TDNameEindeutig(Spieler) ? K->mTalenteMit.FindRef(TDTalentNameKey(Spieler, Zweig)) : 0;
+}
+
+/** Hat der Spieler unter seiner Kennung noch nichts, aber unter seinem Namen einen Satz: diesen unter die Kennung umhaengen */
+static void TDHaengeTalenteUm(ATDDefenseCore* K, const APlayerController* Spieler)
+{
+	bool bUnterKennung = false;
+	bool bUnterName = false;
+	for (const TCHAR* Zweig : TDPionierWerte::Keys)
+	{
+		bUnterKennung |= K->mTalenteMit.Contains(TDTalentKey(Spieler, Zweig));
+		bUnterName |= K->mTalenteMit.Contains(TDTalentNameKey(Spieler, Zweig));
+	}
+	if (bUnterKennung || !bUnterName || !TDNameEindeutig(Spieler))
+	{
+		return;
+	}
+	for (const TCHAR* Zweig : TDPionierWerte::Keys)
+	{
+		if (const int32* Wert = K->mTalenteMit.Find(TDTalentNameKey(Spieler, Zweig)))
+		{
+			K->mTalenteMit.FindOrAdd(TDTalentKey(Spieler, Zweig)) = *Wert;
+		}
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Talente von %s ueber den Namen gefunden und unter die neue Kennung umgehaengt"), *TDNetz::Name(Spieler));
+}
+
 /** der Spieler, fuer den gerade gelernt, gelesen oder zurueckgesetzt wird (nullptr = Host-Satz) */
 static const APlayerController* TDTalentSpieler(const UObject* Kontext)
 {
@@ -210,7 +275,9 @@ static void TDSchreibeStufe(const UObject* Kontext, ATDDefenseCore* K, const TCH
 	}
 	else
 	{
+		TDHaengeTalenteUm(K, Spieler);   // 01.12. L6
 		K->mTalenteMit.FindOrAdd(TDTalentKey(Spieler, Zweig)) = Wert;
+		K->mTalenteMit.FindOrAdd(TDTalentNameKey(Spieler, Zweig)) = Wert;
 	}
 }
 
@@ -225,6 +292,7 @@ static void TDLoescheTalente(const UObject* Kontext, ATDDefenseCore* K)
 	for (const TCHAR* Zweig : TDPionierWerte::Keys)
 	{
 		K->mTalenteMit.Remove(TDTalentKey(Spieler, Zweig));
+		K->mTalenteMit.Remove(TDTalentNameKey(Spieler, Zweig));   // 01.12. L6
 	}
 }
 
@@ -235,7 +303,7 @@ int32 UTDPionier::GetStufeVon(const APlayerController* Spieler, int32 Zweig) con
 	{
 		return 0;
 	}
-	const int32 Wert = TDHostSatz(this, Spieler) ? K->mTalente.FindRef(TDPionierWerte::Keys[Zweig]) : K->mTalenteMit.FindRef(TDTalentKey(Spieler, TDPionierWerte::Keys[Zweig]));
+	const int32 Wert = TDHostSatz(this, Spieler) ? K->mTalente.FindRef(TDPionierWerte::Keys[Zweig]) : TDTalentMit(K, Spieler, TDPionierWerte::Keys[Zweig]);   // 01.12. L6: Rueckfall Name
 	return FMath::Clamp(Wert, 0, MaxStufe);
 }
 

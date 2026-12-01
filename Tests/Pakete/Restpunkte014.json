@@ -1,0 +1,18 @@
+{
+  "Name": "Restpunkte014",
+  "_Hinweis": "01.12.2026: Nachweis der Restpunkte aus dem Gegencheck 0.14 (Marius 01.12.: alles vor 0.14). Befund D: sechs Neustarts auf Fels-S8 mit Messzeile 'Kernplatz Bauteile im Netz' und Korrektur, dazu Fels-S8-Erkundung. L15: Halt-Laden und Gegenprobe (gruen = alter Fehler nachgestellt). L21: Strom-Wechsel mit Laden. L9: Bestwerte mit fremdem Konto. Danach Koop (L6/L7 in Koop-E5) und Release.",
+  "Plaene": [
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Erkundung",
+    "Halt-Laden",
+    "Halt-Laden-Gegenprobe",
+    "Strom-Wechsel",
+    "Bestwerte",
+    "Laufbahn"
+  ]
+}

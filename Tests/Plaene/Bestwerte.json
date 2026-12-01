@@ -206,6 +206,31 @@
       "stufe": 1,
       "soll": 0,
       "text": "Testprofil geleert"
+    },
+    {
+      "_Hinweis": "01.12. Gegencheck 0.14 L9, Marius: alte Bestwerte.json nur ins erste Konto. Die Marke eines anderen Kontos liegt daneben - dieses Konto beginnt leer.",
+      "profil": "alt",
+      "fremdesKonto": true,
+      "werte": {
+        "Einsatz.Gras-S8.Stufe1": 7000
+      }
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "gehoert schon einem anderen Konto dieses Rechners",
+      "min": 1,
+      "text": "alte Datei eines anderen Kontos wird nicht übernommen"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "soll": 0,
+      "text": "zweites Konto erbt keinen Bestwert"
+    },
+    {
+      "profil": "leeren"
     }
   ]
 }

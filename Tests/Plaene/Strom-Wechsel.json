@@ -94,6 +94,28 @@
       "text": "Netz-Kapazität nachgezogen (Logzeile)"
     },
     {
+      "_Hinweis": "01.12. Gegencheck 0.14 L21: mPowerProduction steht nicht im Spielstand, die Netz-Kapazität schon. Stand mit 100 MW (Testfaktor 1,33) speichern und laden: Testwerte der Balance verfallen beim Laden, es gilt wieder Faktor 1 (wie ein Stand, geladen im Modus Aus). Fenster und Netz müssen auf 75 MW zurück, vorher blieb das Netz auf 100.",
+      "speichere": "Autotest_StromLaden"
+    },
+    {
+      "lade": "Autotest_StromLaden"
+    },
+    {
+      "warte": 20
+    },
+    {
+      "pruefe": "StromNetz",
+      "typ": "GeneratorCoal",
+      "soll": 75,
+      "text": "nach dem Laden mit Faktor 1: Fenster und Netz 75 MW"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "abgeglichen nach dem Laden",
+      "min": 1,
+      "text": "Netz-Kapazität nach dem Laden abgeglichen (Logzeile)"
+    },
+    {
       "balance": {
         "Strom.Kohle.Faktor": 1
       }

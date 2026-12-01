@@ -1662,7 +1662,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 					Werte.Add(V.Key, static_cast<int32>(V.Value->AsNumber()));
 				}
 			}
-			bOk = Profil->TestSchreibeAlt(Werte);
+			bOk = Profil->TestSchreibeAlt(Werte, S->HasField(TEXT("fremdesKonto")) && S->GetBoolField(TEXT("fremdesKonto")));   // 01.12. L9
 			Ist = Profil->Zustand();
 		}
 		else if (Wort == TEXT("kaputt"))
