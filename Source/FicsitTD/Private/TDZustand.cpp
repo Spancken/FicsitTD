@@ -8,6 +8,7 @@
 #include "TDFernruf.h"
 #include "TDGameInstanceModule.h"
 #include "TDPionier.h"
+#include "TDKernplatz.h"
 #include "TDSprache.h"
 #include "TDWaveSubsystem.h"
 #include "SessionSettings/SessionSettingsManager.h"
@@ -57,9 +58,11 @@ void ATDZustand::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(ATDZustand, mDepotCoupons);
 	DOREPLIFETIME(ATDZustand, mDepotFestplatten);
 	DOREPLIFETIME(ATDZustand, mSpieler);
+	DOREPLIFETIME(ATDZustand, mFreieStufe);
 	DOREPLIFETIME(ATDZustand, mKontingente);
 	DOREPLIFETIME(ATDZustand, mWellenText);
 	DOREPLIFETIME(ATDZustand, mHudZeile);
+	DOREPLIFETIME(ATDZustand, mHudZeileEn);
 	// 0.14 (E4): Kern
 	DOREPLIFETIME(ATDZustand, mKernOrt);
 	DOREPLIFETIME(ATDZustand, mKernStartkit);
@@ -73,6 +76,7 @@ void ATDZustand::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(ATDZustand, mPionierBonusPunkte);
 	DOREPLIFETIME(ATDZustand, mLaufPlatz);
 	DOREPLIFETIME(ATDZustand, mGekauft);
+	DOREPLIFETIME(ATDZustand, mGekauftJeSpieler);
 	DOREPLIFETIME(ATDZustand, mTalente);
 	DOREPLIFETIME(ATDZustand, mBohrErfolge);
 	DOREPLIFETIME(ATDZustand, mStatistik);
@@ -216,13 +220,28 @@ void ATDZustand::PflegeSpieler()
 	// Server: wer gegangen ist, zaehlt nicht mehr; ausserhalb der Bauphase gibt es keine Bereit-Meldungen
 	if (mBereitSpieler.Num() > 0)
 	{
+		const int32 VorherBereit = mBereitSpieler.Num();
 		mBereitSpieler.RemoveAll([](const TWeakObjectPtr<APlayerController>& P) { return !P.IsValid(); });
 		if (mLauf != 1)
 		{
 			LeereBereit();
 		}
 		mBereitZahl = mBereitSpieler.Num();
+		// 30.11. (Gegencheck 0.14 L5): ging ein Spieler, der nicht bereit war, sind womoeglich jetzt alle bereit - neu pruefen
+		const int32 AlleJetzt = World->GetNumPlayerControllers();
+		if (mLauf == 1 && mBereitZahl > 0 && mBereitZahl >= AlleJetzt && (VorherBereit != mBereitZahl || mSpielerVorher != AlleJetzt))
+		{
+			UTDWaveSubsystem* WavesBereit = World->GetSubsystem<UTDWaveSubsystem>();
+			const bool bGestartet = WavesBereit && WavesBereit->NaechsteWelleJetzt();
+			LeereBereit();
+			UE_LOG(LogFicsitTD, Log, TEXT("Bereit: nach dem Weggang eines Spielers alle %d bereit - Welle %s"), AlleJetzt, bGestartet ? TEXT("gestartet") : TEXT("lief schon"));
+			if (const UTDEinsatzSubsystem* EinsatzBereit = World->GetSubsystem<UTDEinsatzSubsystem>(); EinsatzBereit && bGestartet)
+			{
+				EinsatzBereit->Melde(TD_ZWEI(TDF(TEXT("Alle %d Spieler sind bereit – die Welle startet."), TEXT("All %d players are ready – the wave starts."), AlleJetzt)));
+			}
+		}
 	}
+	mSpielerVorher = World->GetNumPlayerControllers();
 	const UTDPionier* Pionier = UTDPionier::Get(this);
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
@@ -309,6 +328,7 @@ void ATDZustand::Sammle()
 	mDepotCoupons = Kern ? Kern->mEinsatzPunkte : 0;
 	mDepotFestplatten = Kern ? Kern->mFPOffen : 0;
 	mSpieler = TDNetz::SpielerZahl(this);
+	mFreieStufe = UTDKernplatz::FreieStufe(this);
 	if (const UTDPionier* Pionier = UTDPionier::Get(this))
 	{
 		mRang = Pionier->GetRang();
@@ -330,7 +350,8 @@ void ATDZustand::Sammle()
 		Lauf.Split(TEXT(", from "), &Lauf, nullptr);
 	}
 	mWellenText = Waves->LaeuftWelle() ? Lauf : bLaeuft ? Waves->GetBereitText() : FString();
-	mHudZeile = Einsatz->GetHudZeile();
+	mHudZeile = Einsatz->GetHudZeileDe();
+	mHudZeileEn = Einsatz->GetHudZeileEn();
 	// 0.14 (E4): alles, was Fenster, Leisten, Bauregeln und Tuerme des Mitspielers brauchen (TDSpiegel.cpp).
 	// Unveraenderte Werte kosten im Netz nichts - Unreal sendet nur, was sich geaendert hat.
 	// Nur mit verbundenem Mitspieler: im Einzelspieler liest niemand diese Felder, die Sammlung kostet dort keine Rechenzeit.
@@ -451,7 +472,8 @@ FString ATDZustand::HudText() const
 	const FString Welle = mLauf == 0 || mWellenText.IsEmpty() ? TDT(TEXT("Kein Lauf"), TEXT("No run")) : mWellenText;
 	const FString Erste = TDF(TEXT("%s  |  Kern %.0f %%  |  Rang %d  |  %d Spieler"), TEXT("%s  |  Core %.0f %%  |  Rank %d  |  %d players"), *Welle,
 		mKernMaxLP > 0.f ? 100.f * mKernLP / mKernMaxLP : 0.f, mRang, mSpieler);
-	return mHudZeile.IsEmpty() ? Erste : Erste + TEXT("\n") + mHudZeile;
+	const FString& Zweite = TDSprache::EnglischHier() ? mHudZeileEn : mHudZeile;
+	return Zweite.IsEmpty() ? Erste : Erste + TEXT("\n") + Zweite;
 }
 
 FString ATDZustand::Zeile() const

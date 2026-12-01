@@ -10,6 +10,7 @@
 #include "TDPionier.h"
 #include "TDKernTerminal.h"
 #include "TDShop.h"
+#include "TDSprache.h"
 #include "TDTurretBase.h"
 #include "TDWaveSubsystem.h"
 #include "Creature/FGCreature.h"
@@ -18,6 +19,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 
 // 0.14 (Fahrplan E4, 26.11.2026): "Spiegel" - der Zustand des Servers landet beim Mitspieler in denselben Objekten, aus denen der
 // Host liest (Wellen-Subsystem, Einsatz-Subsystem, Abwehrkern, Tuerme). Kern-Menue, Turmfenster, HUD, Wellenleiste, Boss-Balken,
@@ -346,7 +349,7 @@ void UTDEinsatzSubsystem::UebernimmNetz(const ATDZustand& Z)
 	mKern = Z.mKern;
 	mAktiv = Z.mEinsatzAktiv;
 	mFrei = Z.mFrei;
-	mHudZeile = Z.mHudZeile;
+	mHudZeile = TDSprache::EnglischHier() ? Z.mHudZeileEn : Z.mHudZeile;   // 30.11. (L20): Fassung dieses Rechners
 	// Belegte Kontingente zaehlt der Server: entfernte Gebaeude sind beim Mitspieler nicht immer geladen
 	mBelegt.Reset();
 	for (const FTDNetzKontingent& K : Z.mKontingente)
@@ -412,6 +415,21 @@ void ATDDefenseCore::UebernimmNetz(const ATDZustand& Z)
 	{
 		mKontingentGekauft.Add(P.Key, P.Wert);
 	}
+	// 30.11. (Gegencheck 0.14 L3): eigener Stand der Ausruestung je Spieler (UTDEinsatzSubsystem::GekauftVon liest "Eigen|<Posten>")
+	mGekauftMit.Reset();
+	{
+		const UWorld* W = GetWorld();
+		const APlayerController* Ich = W ? W->GetFirstPlayerController() : nullptr;
+		const int32 MeineId = Ich && Ich->PlayerState ? Ich->PlayerState->GetPlayerId() : INDEX_NONE;
+		for (const FTDNetzPaar& P : Z.mGekauftJeSpieler)
+		{
+			FString Id, Posten;
+			if (MeineId != INDEX_NONE && P.Key.Split(TEXT("|"), &Id, &Posten) && FCString::Atoi(*Id) == MeineId)
+			{
+				mGekauftMit.Add(TEXT("Eigen|") + Posten, P.Wert);
+			}
+		}
+	}
 	// 0.14 (E5, Marius 25.11.: "Talente je Spieler"): hier steht der eigene Satz dieses Mitspielers. Der Server schickt ihn
 	// ueber den Fernruf nur an ihn (UTDFernruf::EigeneTalente); Z.mTalente ist der Satz des Hosts und gilt hier nicht.
 	mTalente.Reset();
@@ -469,6 +487,33 @@ void ATDZustand::SammleKern(const ATDDefenseCore* Kern)
 	Talente.Sort([](const FTDNetzPaar& A, const FTDNetzPaar& B) { return A.Key < B.Key; });
 	mGekauft = MoveTemp(Gekauft);
 	mTalente = MoveTemp(Talente);
+	// 30.11. (Gegencheck 0.14 L3): Ausruestung je Spieler fuer jeden verbundenen Spieler
+	TArray<FTDNetzPaar> JeSpieler;
+	if (Kern && GetWorld())
+	{
+		const TArray<FString> Posten = UTDEinsatzSubsystem::PostenJeSpieler();
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		{
+			const APlayerController* PC = It->Get();
+			if (!PC || !PC->PlayerState)
+			{
+				continue;
+			}
+			for (const FString& Key : Posten)
+			{
+				const int32 N = UTDEinsatzSubsystem::GekauftVon(Kern, PC, Key);
+				if (N > 0)
+				{
+					FTDNetzPaar P;
+					P.Key = FString::Printf(TEXT("%d|%s"), PC->PlayerState->GetPlayerId(), *Key);
+					P.Wert = N;
+					JeSpieler.Add(P);
+				}
+			}
+		}
+	}
+	JeSpieler.Sort([](const FTDNetzPaar& A, const FTDNetzPaar& B) { return A.Key < B.Key; });
+	mGekauftJeSpieler = MoveTemp(JeSpieler);
 	mBohrErfolge = Kern ? Kern->mBohrErfolge : TArray<FString>();
 	// Statistik: immer zuweisen - Unreal sendet nur bei einer Aenderung, und eine wiederholte Welle ersetzt ihren Eintrag
 	// (gleiche Zahl, gleiche Wellennummer; Befund Testfenster 3: der Mitspieler sah die alte Welle 10)

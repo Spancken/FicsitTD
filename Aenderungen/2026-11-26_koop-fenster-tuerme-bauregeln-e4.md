@@ -1,6 +1,6 @@
 ---
 titel: Koop – Fenster, Türme und Bauregeln beim Mitspieler
-typ: geaendert
+typ: neu
 modi: alle
 sichtbar: ja
 doku: ja
@@ -42,6 +42,6 @@ experiment:
 - Einzelspieler: Paket `Release` 31 von 31, `E3-Einzel-Knopf` 28 von 28.
 - **Nicht belegt:** Fenster von Hand am Mitspieler, Leuchtspur und Turmdrehung als Bild, Elite beim Mitspieler (Wellen 10 und 11 haben keine), Shop-Preise und MAM-Karten, rotes Hologramm durch die Wegprüfung, Ringsignale im Baumodus als Bild, Server-Prüfung eines fremden Hologramms, Trennen und Zurückkommen, Speichern und Laden mit Mitspieler, zwei echte Rechner.
 
-**Changelog EN:** –
+**Changelog EN:** New: co-op players see waves, fronts, the path preview, turret levels and targets, building rules and the boss bar just like the host.
 
-**Changelog DE:** –
+**Changelog DE:** Neu: Mitspieler sehen Wellen, Fronten, Wegvorschau, Turmlevel und Ziele, Bauregeln und den Boss-Balken genau wie der Host.

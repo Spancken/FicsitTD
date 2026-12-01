@@ -34,8 +34,8 @@
       "text": "auf 16:9 startet sie zugeklappt"
     },
     {
-      "klick": [0.06, 0.08],
-      "_text": "Kopfleiste der Turmsteuerung (Lage aus dem Foto 30.11.: 8 Punkte vom Rand, unter der Wellenleiste ab 66 Punkten)"
+      "klick": [0.08, 0.108],
+      "_text": "Mitte der Kopfleiste der Turmsteuerung (Foto 30.11. bei 1920x1080: Leiste y 90-145 Pixel; 0.08 traf nur die Oberkante)"
     },
     {
       "warte": 2

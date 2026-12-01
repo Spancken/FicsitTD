@@ -887,6 +887,20 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			Shop = *It;
 		}
 		APlayerController* PC = World->GetFirstPlayerController();
+		// 30.11. (Gegencheck 0.14 F1/F2/L1): "spieler" N = Kauf mit dem Inventar des N-ten Spielers (2 = Mitspieler, wie der Shop
+		// es auf dem Server fuer ihn aufruft)
+		if (S->HasField(TEXT("spieler")))
+		{
+			int32 Nr = 0;
+			const int32 Soll = static_cast<int32>(S->GetNumberField(TEXT("spieler")));
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				if (++Nr == Soll)
+				{
+					PC = It->Get();
+				}
+			}
+		}
 		AFGCharacterPlayer* Figur = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
 		UFGInventoryComponent* Inventar = Figur ? Figur->GetInventory() : nullptr;
 		UClass* Posten = TDShop::Posten(Wort);
@@ -1017,6 +1031,21 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		{
 			FVector Ort = Kern->GetActorLocation() + FVector(Raster[FMath::Min(Platz, Plaetze - 1)].X * 100.f, Raster[FMath::Min(Platz, Plaetze - 1)].Y * 100.f, 0.f);
 			FRotator Dreh = FRotator::ZeroRotator;
+			// 30.11. (Koop-E5: "ring": "weg" baute 0 - der Spielstand hat vor der Welle keinen Frontweg): "winkel" (Grad) + "abstand" (m)
+			// setzen den Bau fest um den Kern, Hoehe vom Boden (z. B. Shop ausserhalb des Rings "instabiler Boden")
+			if (!bWeg && S->HasField(TEXT("winkel")))
+			{
+				const float W = static_cast<float>(S->GetNumberField(TEXT("winkel"))) + 30.f * i;
+				const float Ab = (S->HasField(TEXT("abstand")) ? static_cast<float>(S->GetNumberField(TEXT("abstand"))) : 70.f) * 100.f;
+				Ort = Kern->GetActorLocation() + FRotator(0.f, W, 0.f).Vector() * Ab;
+				FHitResult Boden;
+				if (World->LineTraceSingleByObjectType(Boden, Ort + FVector(0.f, 0.f, 4000.f), Ort - FVector(0.f, 0.f, 4000.f), FCollisionObjectQueryParams(ECC_WorldStatic)))
+				{
+					Ort.Z = Boden.ImpactPoint.Z;
+				}
+				Dreh = FRotator(0.f, W + 180.f, 0.f);
+				UE_LOG(LogFicsitTD, Log, TEXT("Autotest: %s fest bei %.0f Grad, %.0f m vom Kern"), *Wort, W, Ab / 100.f);
+			}
 			if (bWeg)
 			{
 				if (!WegPunkte)

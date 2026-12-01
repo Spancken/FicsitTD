@@ -1,0 +1,15 @@
+{
+  "Name": "Gegencheck014",
+  "_Hinweis": "30.11.2026: Nachtest der Korrekturen aus dem Gegencheck 0.14 (Notizen/Gegencheck-0.14-Bericht.md) - Shop, Dienstakte, Laufbahn/Abschluss, Fronten und Zugang, Material-Hinweis, Bohrung, Turmsteuerung. Danach Koop, Fenster-im-Bild (16:10) und G2.",
+  "Plaene": [
+    "Shop",
+    "Dienstakte",
+    "Laufbahn",
+    "Abschluss",
+    "Material-am-Kern",
+    "Fels-S8-Erkundung",
+    "KZ-1-Einsatz",
+    "KZ-4-Wegpruefung",
+    "Bohrung"
+  ]
+}

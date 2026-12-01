@@ -546,6 +546,16 @@ private:
 	/** 18.11. (P12-E2 R3: Welle 1 startete 12 s nach dem Einsatzstart mit 0 von 16 gepruefen Richtungen): Start halten, bis die
 	 *  Fronten geprueft sind (hoechstens Gegner.FrontenWarteMax s), dabei alle 2 s neu suchen */
 	float mFrontenWarte = 0.f;
+	/** 30.11. (Gegencheck 0.14 F3): Welle, fuer die das Warten auf Fronten bzw. auf den Netzumbau nach Klippensperren schon
+	 *  abgelaufen ist. Hielt danach die Zugangspruefung den Start, begann das Warten im naechsten Bild von vorn - die Frist der
+	 *  Zugangspruefung wuchs nur um ein Bild je 30 s, der Start hing ohne Ende. Jedes Warten laeuft jetzt hoechstens einmal je Welle. */
+	int32 mFrontenWarteFertig = 0;
+public:
+	/** 30.11. (Gegencheck 0.14 F6): Startmeldung der letzten Bohrung je Sprache - an alle, jeder Rechner zeigt seine Fassung */
+	FString mBohrStartDe;
+	FString mBohrStartEn;
+private:
+	int32 mKlippenWarteFertig = 0;
 	float mFrontenSuchUhr = 0.f;
 	/** Weg der aktiven Fronten pruefen (Klippenprobe, Teilweg -> Fronten neu); vor dem Start und beim Spawnen */
 	void PruefeFrontenVorWelle(int32 Nummer);

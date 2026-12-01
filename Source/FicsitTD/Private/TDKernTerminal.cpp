@@ -368,7 +368,13 @@ void UTDKernTerminal::BaueOberflaeche()
 {
 	USizeBox* Groesse = WidgetTree->ConstructWidget<USizeBox>();
 	Groesse->SetWidthOverride(1440.f);
-	WidgetTree->RootWidget = Groesse;
+	// 30.11. (Gegencheck 0.14 L18): wie Start-, Bonus- und Abschlussfenster - passt das Kern-Menue nicht (5:4, Hochformat, grosse
+	// Oberflaechenskalierung), verkleinert es sich, statt ueber den Rand zu ragen; nie vergroessern
+	UScaleBox* Passt = WidgetTree->ConstructWidget<UScaleBox>();
+	Passt->SetStretch(EStretch::ScaleToFit);
+	Passt->SetStretchDirection(EStretchDirection::DownOnly);
+	Passt->AddChild(Groesse);
+	WidgetTree->RootWidget = Passt;
 
 	UVerticalBox* Aussen = WidgetTree->ConstructWidget<UVerticalBox>();
 	Groesse->AddChild(Aussen);
@@ -2175,7 +2181,7 @@ void UTDKernTerminal::BaueListen()
 			? TDT(TEXT("Gekauft wird jetzt im AWESOME-Shop: Kontingente, Ausrüstung, Kernreparatur und Festplatten (Bereiche Türme, Verteidigung, Produktion, Strom, Logistik, Pionier und Kern). Den Stand deiner Kontingente siehst du rechts."),
 				TEXT("You now buy in the AWESOME Shop: quotas, gear, Core repairs and Hard Drives (sections Turrets, Defense, Production, Power, Logistics, Pioneer and Core). Your quotas are listed on the right."))
 			: UTDKernplatz::IstAbwehr(this)
-			? TDT(TEXT("Im Freien Spiel mit Abwehr gibt es keinen Laden: Coupons aus dem AWESOME-Sink bezahlen Abwehr-Forschung im MAM und Turmlevel."),
+			? TDT(TEXT("Im Freien Spiel mit Abwehr gibt es keinen Laden: Coupons aus dem AWESOME-Schredder bezahlen Abwehr-Forschung im MAM und Turmlevel."),
 				TEXT("Free play with defense has no shop: Coupons from the AWESOME Sink pay for defense research in the MAM and turret levels."))
 			: TDT(TEXT("Erst einen Einsatz starten."), TEXT("Start an operation first.")), 13, TDUI::Grau));
 		mKorbSumme->SetText(TDTX(TEXT("Summe: 0 Coupons"), TEXT("Total: 0 Coupons")));
@@ -3247,6 +3253,8 @@ bool UTDTurmInfo::RezeptAuswahlOffen()
 /** 30.11. (A4): Klappzustand der Turmsteuerung, den der Spieler gewaehlt hat (-1 = noch nicht, 0 = zu, 1 = offen) - gilt fuer alle
  *  Turmfenster bis zum Spielende, damit nicht jedes Fenster neu aufgeklappt werden muss */
 static int32 GTDTurmSeiteWahl = -1;
+/** 30.11. (Gegencheck 0.14 L19): Statuszeile des Mods (UTDHud) - die Turmsteuerung misst daran, wo die Wellenleiste endet */
+static TWeakObjectPtr<UTextBlock> GTDHudText;
 
 void UTDTurmInfo::SchalteSeite()
 {
@@ -3328,7 +3336,17 @@ void UTDTurmInfo::Platziere(const FGeometry& Eigene)
 		ZeigeSeite();
 	}
 	// am Rand zusaetzlich unter die Wellenleiste des Mods (oben links, bis etwa 60 Punkte; Foto 30.11.: die Kopfleiste verdeckte sie)
-	const FVector2D Schub(bEng ? Rand - SA.X : 0.f, bEng ? FMath::Max(0.f, 66.f - SA.Y) : 0.f);
+	// 30.11. (Gegencheck 0.14 L19): die Unterkante gemessen statt fest 66 - eine zweizeilige Leiste wurde sonst angeschnitten
+	float Unterkante = 66.f;
+	if (const UTextBlock* HudText = GTDHudText.Get(); HudText && HudText->IsVisible())
+	{
+		const FGeometry& G = HudText->GetCachedGeometry();
+		if (G.GetLocalSize().Y > 1.f)
+		{
+			Unterkante = FMath::Max(Unterkante, Eigene.AbsoluteToLocal(G.LocalToAbsolute(FVector2D(0.f, G.GetLocalSize().Y))).Y + 8.f);
+		}
+	}
+	const FVector2D Schub(bEng ? Rand - SA.X : 0.f, bEng ? FMath::Max(0.f, Unterkante - SA.Y) : 0.f);
 	if (mSeiteOffen)
 	{
 		Rechteck(mSeite, SA + Schub, SE + Schub);
@@ -3438,6 +3456,7 @@ TSharedRef<SWidget> UTDHud::RebuildWidget()
 		Rahmen->SetBrush(FSlateRoundedBoxBrush(TDUI::C(24, 24, 24, 215), 3.f));
 		Rahmen->SetPadding(FMargin(14.f, 7.f));
 		mText = TDUI::Text(WidgetTree, TEXT(""), 13, TDUI::Akzent, true);
+		GTDHudText = mText;   // 30.11. (L19)
 		// 0.10.0: Rollenabzeichen links (Symbol der staerksten Rolle), ausgeblendet ohne Talent
 		UHorizontalBox* Zeile = WidgetTree->ConstructWidget<UHorizontalBox>();
 		mRolle = WidgetTree->ConstructWidget<UImage>();
@@ -4537,7 +4556,15 @@ void UTDStartfenster::Zeige()
 	}
 	// 0.14 (E6): Stufen-Sperre - Knopf i: 0 "Nach Startort", 1..4 = Stufe 0..3. Gesperrtes bleibt sichtbar, grau, mit Grund darunter.
 	bool bNotausgang = false;
-	const int32 Frei = UTDKernplatz::FreieStufe(this, &bNotausgang);
+	int32 Frei = UTDKernplatz::FreieStufe(this, &bNotausgang);
+	// 30.11. (Gegencheck 0.14 L11): gespielt wird mit der Sperre des Hosts - der Mitspieler sah seine eigene
+	if (TDNetz::IstClient(this))
+	{
+		if (const ATDZustand* HostZustand = ATDZustand::Get(this))
+		{
+			Frei = HostZustand->mFreieStufe;
+		}
+	}
 	if (mStufe >= 1 && mStufe - 1 > Frei)
 	{
 		mStufe = Frei + 1;   // eine frueher gewaehlte, jetzt gesperrte Stufe faellt auf die hoechste freie
@@ -5573,6 +5600,13 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 		if (D.FreiJetzt > D.FreiVorher)
 		{
 			Wert(TDT(TEXT("FREIGESCHALTET"), TEXT("UNLOCKED")), TDF(TEXT("Stufe %s ist jetzt frei"), TEXT("Difficulty %s is now unlocked"), *StartStufeName(D.FreiJetzt + 1)), TDUI::C(150, 215, 125));
+		}
+		// 30.11. (Gegencheck 0.14 L12, Konzept E7: "der Dienstgrad steht ... im Abschlussfenster"): aus dem Profil dieses Rechners
+		if (UTDProfil* AkteProfil = UTDProfil::Get(this))
+		{
+			const int32 AktePunkte = TDDienstakte::Punkte(AkteProfil->Akte());
+			Wert(TDT(TEXT("DIENSTGRAD"), TEXT("SERVICE RANK")), TDF(TEXT("%s  ·  %d Punkte in der Dienstakte"), TEXT("%s  ·  %d service record points"),
+				*TDDienstakte::GradName(TDDienstakte::Grad(AktePunkte)), AktePunkte), TDUI::Hell);
 		}
 		}   // Ende Einsatz/Endlos (die Zeilen der Bohrung stehen oben)
 		UTextBlock* Hinweis = TDUI::Text(WidgetTree, bBohrung ? BohrHinweis : D.bSieg

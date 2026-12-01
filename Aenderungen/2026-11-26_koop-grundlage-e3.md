@@ -1,6 +1,6 @@
 ---
 titel: Koop-Grundlage – Client-Schutz, Befehlsweg, replizierter Zustand
-typ: geaendert
+typ: neu
 modi: alle
 sichtbar: ja
 doku: ja
@@ -25,6 +25,6 @@ experiment:
 
 **Stand:** gebaut und im Selbsttest belegt (Testfenster 2, Teil Koop, 26.11.2026, Bericht `Satisfactory\Testberichte\2026-11-26_Testfenster-2-Koop.md`). Zwei Instanzen auf einem Rechner: `Koop-E3-Host` 25 Prüfschritte, `Koop-E3-Client` 24, ohne Fehler und ohne Warnung des Mods (Zustand kommt an, Statuszeile des Mitspielers, „Einsatz starten“ vom Mitspieler abgelehnt, kein Schatten-Einsatz, „Welle starten“ vom Mitspieler startet die Welle des Hosts). Einzelspieler: `E3-Einzel-Knopf` 28 Schritte (Klick auf „Welle starten“ im Kern-Menü geht über den Fernruf), Paket `Release` 31 von 31 Plänen. **Nicht belegt:** die übrigen Knöpfe von Kern-Menü, Turmfenster und Bonusfenster über den neuen Weg, Klicks eines Mitspielers von Hand, Rechte bei `/td` eines Mitspielers, Modus und Stufe im Lauf fest (nicht ausgelöst), zwei echte Rechner. Uncommittet; im Spielordner liegt wieder 0.13.0.
 
-**Changelog EN:** –
+**Changelog EN:** New: Co-op – play an Operation together. The host runs the game; other players join and use the Core Menu, turret windows and the Shop, and the host checks every action.
 
-**Changelog DE:** –
+**Changelog DE:** Neu: Koop – einen Einsatz gemeinsam spielen. Der Host führt das Spiel; Mitspieler treten bei und nutzen Kern-Menü, Turmfenster und Shop, jede Aktion prüft der Host.

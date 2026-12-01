@@ -2,7 +2,11 @@
 #include "TDBalance.h"
 #include "TDEinsatz.h"
 #include "TDSprache.h"
+#include "TDNetz.h"
+#include "TDDefenseCore.h"
 #include "FicsitTDModule.h"
+#include "FGCharacterPlayer.h"
+#include "GameFramework/PlayerController.h"
 #include "FGSchematic.h"
 #include "FGSchematicManager.h"
 #include "FGResourceSinkSubsystem.h"
@@ -257,17 +261,47 @@ struct FTDShopKauf
 	 *  angenommen - seit der Warenkorb die Staffel zeigt (Hook auf GetCostOfSchematics), zieht das Spiel womoeglich selbst schon mehr ab. */
 	int32 CouponsVor = 0;
 	int32 FremdKosten = 0;
+	/** 30.11. (Gegencheck 0.14 L1, Marius: "wie Kern-Menue"): im Koop vor dem Kauf aus dem Depot am Kern ins Inventar des Kaeufers
+	 *  gelegte Coupons - fehlt dem Kaeufer etwas, zahlt das Depot den Rest; bei Abbruch gehen sie zurueck */
+	int32 AusDepot = 0;
 	bool bAktiv = false;
 };
 static FTDShopKauf GTDShopKauf;
 
-static void TDShopMelde(const UObject* Kontext, const FString& Text)
+/** 30.11. (Gegencheck 0.14 F1/F2): der Spieler, dem das Inventar des Kaufs gehoert. Der Kauf-Hook lief ohne handelnden Spieler -
+ *  im Koop nahm die Festplattenabgabe die Festplatte des Hosts, und gekaufte Ausruestung landete im Depot am Kern. */
+static APlayerController* TDShopKaeufer(const UObject* Kontext, const UFGInventoryComponent* Inventar)
+{
+	UWorld* World = Kontext ? Kontext->GetWorld() : nullptr;
+	if (!World || !Inventar)
+	{
+		return nullptr;
+	}
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* PC = It->Get();
+		const AFGCharacterPlayer* Figur = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+		if (Figur && Figur->GetInventory() == Inventar)
+		{
+			return PC;
+		}
+	}
+	return nullptr;
+}
+
+/** 30.11. (Gegencheck 0.14 L20): Meldungen in beiden Sprachen - jeder Rechner zeigt seine Fassung */
+static void TDShopMelde(const UObject* Kontext, const FTDZwei& Text)
 {
 	if (const UTDEinsatzSubsystem* Einsatz = TDShopEinsatz(Kontext))
 	{
 		Einsatz->Melde(Text);
 	}
-	UE_LOG(LogFicsitTD, Log, TEXT("Shop: %s"), *Text);
+	UE_LOG(LogFicsitTD, Log, TEXT("Shop: %s"), *Text.De);
+}
+
+static void TDShopMelde(const UObject* Kontext, const FString& Text)
+{
+	TDShopMelde(Kontext, FTDZwei(Text));
 }
 
 /** true = Kauf ablehnen */
@@ -278,6 +312,8 @@ static bool TDShopVorKauf(AFGBuildableResourceSinkShop* Self, UFGInventoryCompon
 	{
 		return false;
 	}
+	// 30.11. (F1/F2): Pruefungen, Zahlung und Wirkung im Auftrag des Kaeufers (Inventar, Festplatten, Material)
+	const TDNetz::FAkteur Akteur(TDShopKaeufer(Self, Inventar));
 	// Spiel-Artikel im Einsatz (alter Korb, Blueprint)
 	if (TDShop::SpielArtikelGesperrt(Self))
 	{
@@ -285,8 +321,8 @@ static bool TDShopVorKauf(AFGBuildableResourceSinkShop* Self, UFGInventoryCompon
 		{
 			if (!TDShopIstEigener(S.Get()))
 			{
-				TDShopMelde(Self, TDF(TEXT("Im Einsatz verkauft der Shop keine Artikel des Spiels (%s)."), TEXT("During an operation the Shop sells no base game items (%s)."),
-					S ? *UFGSchematic::GetSchematicDisplayName(S).ToString() : TEXT("?")));
+				TDShopMelde(Self, TD_ZWEI(TDF(TEXT("Im Einsatz verkauft der Shop keine Artikel des Spiels (%s)."), TEXT("During an operation the Shop sells no base game items (%s)."),
+					S ? *UFGSchematic::GetSchematicDisplayName(S).ToString() : TEXT("?"))));
 				return true;
 			}
 		}
@@ -305,9 +341,10 @@ static bool TDShopVorKauf(AFGBuildableResourceSinkShop* Self, UFGInventoryCompon
 	for (const TPair<FString, int32>& P : Stueck)
 	{
 		FString Grund;
-		if (!Einsatz->KaufErlaubt(P.Key, Grund))
+		if (!Einsatz->KaufErlaubt(P.Key, Grund, P.Value))
 		{
-			TDShopMelde(Self, Grund);
+			// KaufErlaubt liest nur - einmal je Sprache fuer die Meldung an alle
+			TDShopMelde(Self, TD_ZWEI([&]() { FString G; Einsatz->KaufErlaubt(P.Key, G, P.Value); return G; }()));
 			return true;
 		}
 		const int32 S = Einsatz->PreisFuer(P.Key, P.Value);
@@ -317,16 +354,40 @@ static bool TDShopVorKauf(AFGBuildableResourceSinkShop* Self, UFGInventoryCompon
 		Spiel += P.Value * FMath::Max(0, TDShop::LiesPreis(TDShop::Posten(P.Key)));
 	}
 	const AFGResourceSinkSubsystem* Sink = AFGResourceSinkSubsystem::Get(Self->GetWorld());
-	const int32 Coupons = Sink && Inventar && Sink->GetCouponClass() ? Inventar->GetNumItems(Sink->GetCouponClass()) : 0;
+	int32 Coupons = Sink && Inventar && Sink->GetCouponClass() ? Inventar->GetNumItems(Sink->GetCouponClass()) : 0;
 	// Spiel-Artikel im selben Korb (ausserhalb des Einsatzes) bezahlt das Spiel; der Hook auf GetCostOfSchematics laesst sie unveraendert
 	FTDShopListe Fremde = Liste;
 	Fremde.RemoveAll([](const TSubclassOf<UFGSchematic>& S) { return !TDShopSchluessel(S).IsEmpty(); });
 	const int32 FremdKosten = Sink && Fremde.Num() ? Sink->GetCostOfSchematics(Fremde) : 0;
-	if (Coupons < Soll + FremdKosten)
+	// 30.11. (Gegencheck 0.14 L1, Marius: Shop zahlt im Koop wie das Kern-Menue): erst das eigene Inventar, den Rest das Depot.
+	// Das Spiel zieht nur aus dem Inventar ab - deshalb legt der Hook den fehlenden Teil vorher aus dem Depot ins Inventar.
+	ATDDefenseCore* DepotKern = TDNetz::DepotModus(Self) ? Einsatz->GetKern() : nullptr;
+	const int32 ImDepot = DepotKern ? FMath::Max(0, DepotKern->mEinsatzPunkte) : 0;
+	if (Coupons + ImDepot < Soll + FremdKosten)
 	{
-		TDShopMelde(Self, TDF(TEXT("Zu wenig FICSIT-Coupons: %d nötig (der Preis steigt mit jedem Stück), %d im Inventar."),
-			TEXT("Not enough FICSIT Coupons: %d needed (the price rises with every piece), %d in your inventory."), Soll, Coupons));
+		TDShopMelde(Self, TD_ZWEI(DepotKern
+			? TDF(TEXT("Zu wenig FICSIT-Coupons: %d nötig (der Preis steigt mit jedem Stück), %d im Inventar und %d im Depot am Kern."),
+				TEXT("Not enough FICSIT Coupons: %d needed (the price rises with every piece), %d in your inventory and %d in the depot at the Core."), Soll + FremdKosten, Coupons, ImDepot)
+			: TDF(TEXT("Zu wenig FICSIT-Coupons: %d nötig (der Preis steigt mit jedem Stück), %d im Inventar."),
+				TEXT("Not enough FICSIT Coupons: %d needed (the price rises with every piece), %d in your inventory."), Soll, Coupons)));
 		return true;
+	}
+	if (Coupons < Soll + FremdKosten && DepotKern && Inventar && Sink && Sink->GetCouponClass())
+	{
+		const int32 Fehlt = Soll + FremdKosten - Coupons;
+		const int32 Geliehen = Inventar->AddStack(FInventoryStack(Fehlt, Sink->GetCouponClass()), true);
+		DepotKern->mEinsatzPunkte -= Geliehen;
+		if (Geliehen < Fehlt)
+		{
+			// Inventar voll: zurueck ins Depot, nicht kaufen
+			Inventar->Remove(Sink->GetCouponClass(), Geliehen);
+			DepotKern->mEinsatzPunkte += Geliehen;
+			TDShopMelde(Self, TD_ZWEI(TDF(TEXT("Kein Platz im Inventar für %d Coupons aus dem Depot - erst Platz schaffen oder am Kern abheben."),
+				TEXT("No room in your inventory for %d Coupons from the depot - make room or withdraw them at the Core first."), Fehlt)));
+			return true;
+		}
+		GTDShopKauf.AusDepot = Geliehen;
+		Coupons += Geliehen;
 	}
 	GTDShopKauf.Stueck = Stueck;
 	GTDShopKauf.SollSumme = Soll;
@@ -350,8 +411,20 @@ static void TDShopNachKauf(bool bErgebnis, AFGBuildableResourceSinkShop* Self, U
 {
 	const FTDShopKauf Kauf = GTDShopKauf;
 	GTDShopKauf = FTDShopKauf();
+	const TDNetz::FAkteur Akteur(TDShopKaeufer(Self, Inventar));   // 30.11. (F1/F2): Wirkung beim Kaeufer
 	if (!bErgebnis || !Kauf.bAktiv || !Self)
 	{
+		// 30.11. (L1): Kauf abgebrochen - Coupons aus dem Depot zurueck ans Depot
+		UTDEinsatzSubsystem* EinsatzAb = Self ? TDShopEinsatz(Self) : nullptr;
+		ATDDefenseCore* KernAb = EinsatzAb ? EinsatzAb->GetKern() : nullptr;
+		const AFGResourceSinkSubsystem* SinkDepot = Self ? AFGResourceSinkSubsystem::Get(Self->GetWorld()) : nullptr;
+		if (Kauf.AusDepot > 0 && Inventar && KernAb && SinkDepot)
+		{
+			const int32 Zurueck = FMath::Min(Kauf.AusDepot, Inventar->GetNumItems(SinkDepot->GetCouponClass()));
+			Inventar->Remove(SinkDepot->GetCouponClass(), Zurueck);
+			KernAb->mEinsatzPunkte += Zurueck;
+			UE_LOG(LogFicsitTD, Log, TEXT("Depot: Kauf im Shop abgebrochen, %d Coupons zurueck ins Depot (%d am Kern)"), Zurueck, KernAb->mEinsatzPunkte);
+		}
 		// 23.11. (F8): Kauf abgebrochen - geliehene Coupons zurueck
 		if (Kauf.Vorschuss > 0 && Inventar && Self)
 		{
@@ -390,6 +463,13 @@ static void TDShopNachKauf(bool bErgebnis, AFGBuildableResourceSinkShop* Self, U
 		}
 	}
 	// "Spiel X + Staffel Y = Z": X = was das Spiel selbst nahm (gemessen, ohne Spiel-Artikel), Y = Ausgleich, Z = Staffel-Summe
+	if (TDNetz::DepotModus(Self))
+	{
+		const ATDDefenseCore* KernDepot = Einsatz ? Einsatz->GetKern() : nullptr;
+		const int32 Preis = Kauf.SollSumme + Kauf.FremdKosten;
+		UE_LOG(LogFicsitTD, Log, TEXT("Depot: %s zahlt %d Coupons im Shop, davon %d aus dem eigenen Inventar und %d aus dem Depot (%d bleiben am Kern)"),
+			*TDNetz::Name(TDNetz::Akteur(Self)), Preis, Preis - Kauf.AusDepot, Kauf.AusDepot, KernDepot ? KernDepot->mEinsatzPunkte : 0);
+	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Shop: Kauf %d Posten, Spiel %d + Staffel %d = %d Coupons (Coupons %d -> %d, %s)"), Kauf.Stueck.Num(),
 		Genommen - Kauf.FremdKosten, Kauf.SollSumme - (Genommen - Kauf.FremdKosten), Kauf.SollSumme, Kauf.CouponsVor, Ende,
 		Ende == Ziel ? TEXT("stimmt") : TEXT("ABWEICHUNG"));

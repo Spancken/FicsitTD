@@ -276,6 +276,11 @@ bool UTDWaveSubsystem::StarteBohrung(ATDDefenseCore* Kern, int32 Stufe, FString&
 	OutMeldung = TDF(TEXT("Bohrung %s auf %s gestartet: %d Wellen, die erste in %.0f s. Abbrechen geht jederzeit ohne Strafe."),
 		TEXT("%s drilling on %s started: %d waves, the first in %.0f s. You can abort at any time without penalty."),
 		*BohrStufenName(Stufe), *mBohrRohstoff, mBohrEndWelle - mWelle, mCountdown);
+	const FTDZwei StartText = TD_ZWEI(TDF(TEXT("Bohrung %s auf %s gestartet: %d Wellen, die erste in %.0f s. Abbrechen geht jederzeit ohne Strafe."),
+		TEXT("%s drilling on %s started: %d waves, the first in %.0f s. You can abort at any time without penalty."),
+		*BohrStufenName(Stufe), *mBohrRohstoff, mBohrEndWelle - mWelle, mCountdown));
+	mBohrStartDe = StartText.De;
+	mBohrStartEn = StartText.En;
 	return true;
 }
 

@@ -1,4 +1,5 @@
 #include "TDWaveSubsystem.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "TDNetz.h"
 #include "TDStrom.h"
 #include "Engine/OverlapResult.h"
@@ -2898,6 +2899,18 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 		if (bVoll)
 		{
 			ProbeWegKlippen(Probe, i + 1);
+			// 30.11. (Gegencheck 0.14 L16): eine ungepruefte Front (Weg 0, z. B. aus einem alten Spielstand) blieb ungeprueft, auch wenn
+			// die Pruefung vor der Welle jetzt einen vollen Weg fand - nur die Wegvorschau schrieb die Laenge nach
+			if (mFronten[i].Weg <= 0.f && Probe.Num() > 1)
+			{
+				float Laenge = 0.f;
+				for (int32 p = 1; p < Probe.Num(); ++p)
+				{
+					Laenge += FVector::Dist(Probe[p - 1], Probe[p]);
+				}
+				mFronten[i].Weg = FMath::Max(Laenge, 1.f);
+				UE_LOG(LogFicsitTD, Log, TEXT("Frontpruefung Welle %d: Front %d (%s) jetzt geprueft, voller Weg %.0f m"), Nummer, i + 1, *FrontName(i), Laenge / 100.f);
+			}
 		}
 		if (!bVoll)
 		{
@@ -3693,7 +3706,7 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 			return;
 		}
 		// 18.11.: ohne gepruefte Fronten nicht starten - alle 2 s neu suchen, hoechstens Gegner.FrontenWarteMax s (Standard 30)
-		if (mCountdown <= 0.f && mGueltigeRichtungen == 0 && !mBohrung && mFrontenWarte < TDBalance::Wert(TEXT("Gegner.FrontenWarteMax"), 30.f))
+		if (mCountdown <= 0.f && mGueltigeRichtungen == 0 && !mBohrung && mFrontenWarteFertig != mWelle + 1 && mFrontenWarte < TDBalance::Wert(TEXT("Gegner.FrontenWarteMax"), 30.f))
 		{
 			if (mFrontenWarte <= 0.f)
 			{
@@ -3714,9 +3727,10 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 		{
 			UE_LOG(LogFicsitTD, Log, TEXT("Wellenstart %d nach %.1f s Warten auf gepruefte Fronten (%d Richtungen)"), mWelle + 1, mFrontenWarte, mGueltigeRichtungen);
 			mFrontenWarte = 0.f;
+			mFrontenWarteFertig = mWelle + 1;   // 30.11. (F3): fuer diese Welle nicht noch einmal
 			mFrontenSuchUhr = 0.f;
 		}
-		if (mCountdown <= 0.f && mKlippenOffen > 0 && mKlippenWarte < TDBalance::Wert(TEXT("Gegner.KlippenWarteMax"), 20.f))
+		if (mCountdown <= 0.f && mKlippenOffen > 0 && mKlippenWarteFertig != mWelle + 1 && mKlippenWarte < TDBalance::Wert(TEXT("Gegner.KlippenWarteMax"), 20.f))
 		{
 			// Sperre noch nicht im Netz: Start halten, bis der Umbau bestaetigt ist (hoechstens Gegner.KlippenWarteMax)
 			if (mKlippenWarte <= 0.f)
@@ -3732,6 +3746,7 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 		{
 			UE_LOG(LogFicsitTD, Log, TEXT("Wellenstart %d nach %.1f s Warten auf den Netzumbau (offen %d)"), mWelle + 1, mKlippenWarte, mKlippenOffen);
 			mKlippenWarte = 0.f;
+			mKlippenWarteFertig = mWelle + 1;   // 30.11. (F3)
 		}
 		// 0.13 K1 (Fahrplan-0.13, Marius 21.11.): riegelt ein Bau den Kern ab, startet die Welle nicht - Einsatz, Endlos und zwischen
 		// Bohrwellen. Sperrstelle auf Karte und im Chat, alle KernZugang.Wiederholung s erneut. Nichts wird abgerissen.

@@ -71,6 +71,12 @@ def pruefe_zettel(zettel, streng):
         for plan in [x.strip() for x in z.get("tests", "").split(",") if x.strip() and x.strip() != "keine"]:
             if not os.path.exists(os.path.join(PLAENE, plan + ".json")):
                 fehler.append(f"Zettel {n}: Testplan '{plan}' fehlt in Tests/Plaene")
+        # 30.11.2026 (Gegencheck 0.14 U2): eine sichtbare Aenderung mit Changelog "–" fehlte im Entwurf, ohne Meldung (Koop E3-E5)
+        if z.get("sichtbar") == "ja" and "**Changelog EN:**" in z["_text"]:
+            for sprache in ("EN", "DE"):
+                eintraege = changelog_eintraege(z["_text"], sprache)
+                if not eintraege or all(e in ("–", "-") for e in eintraege):
+                    fehler.append(f"Zettel {n}: sichtbar: ja, aber Changelog {sprache} leer")
         if z.get("sichtbar") == "ja" and "**Changelog EN:**" not in z["_text"]:
             melde(f"Zettel {n}: Changelog-Zeile EN fehlt")
 
@@ -152,21 +158,51 @@ def pruefe_handbuch():
         fehler.append(f"Handbuch: {en} englische, aber {de} deutsche Abschnitte")
 
 
+def changelog_eintraege(text, sprache):
+    """30.11.2026 (Gegencheck 0.14 U3): Eintraege eines Zettels - eine Zeile hinter der Marke oder eine Liste mit "- " darunter.
+    Die Vorsilbe "New:"/"Changed:"/"Fixed:" bzw. "Neu:"/"Geaendert:"/"Behoben:" faellt weg, die Ueberschrift sagt es schon (U4)."""
+    m = re.search(r"\*\*Changelog " + sprache + r":\*\*[ \t]*(.*)", text)
+    if not m:
+        return []
+    eintraege = []
+    if m.group(1).strip():
+        eintraege.append(m.group(1).strip())
+    else:
+        for zeile in text[m.end():].splitlines()[1:]:
+            if zeile.startswith("- "):
+                eintraege.append(zeile[2:].strip())
+            elif zeile.strip() == "" and not eintraege:
+                continue
+            else:
+                break
+    vorsilbe = r"^(New|Changed|Fixed|Balance|Neu|Geändert|Behoben|Balance):\s*"
+    eintraege = [re.sub(vorsilbe, "", e) for e in eintraege]
+    return [e[:1].upper() + e[1:] for e in eintraege]
+
+
 def changelog(zettel):
     print("## Changelog-Entwurf (EN, ficsit.app)\n")
     for typ, titel in [("neu", "New"), ("geaendert", "Changed"), ("balance", "Balance"), ("behoben", "Fixed")]:
-        zeilen = [re.search(r"\*\*Changelog EN:\*\*\s*(.+)", z["_text"]) for z in zettel if z.get("typ") == typ]
-        zeilen = [m.group(1).strip() for m in zeilen if m]
+        zeilen = []
+        for z in zettel:
+            if z.get("typ") == typ and z.get("sichtbar") == "ja":
+                zeilen += [e for e in changelog_eintraege(z["_text"], "EN") if e not in ("–", "-")]
         if zeilen:
             print(f"**{titel}**")
             for l in zeilen:
                 print(f"- {l}")
             print()
     print("## Changelog-Entwurf (DE, README)\n")
-    for z in zettel:
-        m = re.search(r"\*\*Changelog DE:\*\*\s*(.+)", z["_text"])
-        if m and z.get("sichtbar") == "ja":
-            print(f"- {m.group(1).strip()}")
+    for typ, titel in [("neu", "Neu"), ("geaendert", "Geändert"), ("balance", "Balance"), ("behoben", "Behoben")]:
+        zeilen = []
+        for z in zettel:
+            if z.get("typ") == typ and z.get("sichtbar") == "ja":
+                zeilen += [e for e in changelog_eintraege(z["_text"], "DE") if e not in ("–", "-")]
+        if zeilen:
+            print(f"**{titel}**")
+            for l in zeilen:
+                print(f"- {l}")
+            print()
 
 
 def main():

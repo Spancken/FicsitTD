@@ -231,6 +231,83 @@ static int32 SpielerMax(const FTDSpielerPosten& P)
 {
 	return TDBalance::Ganz(FString::Printf(TEXT("Einsatz.Laden.%s.Max"), P.Key), P.Max);
 }
+/** 30.11. (Gegencheck 0.14 L3, Marius: Hoechstzahl "je Spieler"): Ausruestung (Art 0) mit Hoechstzahl */
+static bool TDJeSpieler(const FTDSpielerPosten& P)
+{
+	return P.Art == 0 && SpielerMax(P) > 0;
+}
+
+TArray<FString> UTDEinsatzSubsystem::PostenJeSpieler()
+{
+	TArray<FString> Keys;
+	for (const FTDSpielerPosten& P : SpielerPosten)
+	{
+		if (TDJeSpieler(P))
+		{
+			Keys.Add(P.Key);
+		}
+	}
+	return Keys;
+}
+
+int32 UTDEinsatzSubsystem::GekauftVon(const ATDDefenseCore* Kern, const APlayerController* Spieler, const FString& Key)
+{
+	if (!Kern)
+	{
+		return 0;
+	}
+	const int32 Trupp = Kern->mKontingentGekauft.FindRef(Key);
+	const FTDSpielerPosten* SP = SpielerFuer(Key);
+	if (!SP || !TDJeSpieler(*SP))
+	{
+		return Trupp;
+	}
+	if (TDNetz::IstClient(Kern))
+	{
+		return Kern->mGekauftMit.FindRef(TEXT("Eigen|") + Key);
+	}
+	if (Spieler && !Spieler->IsLocalController())
+	{
+		return Kern->mGekauftMit.FindRef(TDNetz::Kennung(Spieler) + TEXT("|") + Key);
+	}
+	// Host (oder kein bestimmter Spieler): der Trupp ohne die Mitspieler - so zaehlen Kaeufe aus Staenden vor 0.14 als die des Hosts
+	int32 Andere = 0;
+	const FString Ende = TEXT("|") + Key;
+	for (const TPair<FString, int32>& P : Kern->mGekauftMit)
+	{
+		if (P.Key.EndsWith(Ende, ESearchCase::CaseSensitive))
+		{
+			Andere += P.Value;
+		}
+	}
+	return FMath::Max(0, Trupp - Andere);
+}
+
+int32 UTDEinsatzSubsystem::GekauftKaeufer(const FString& Key) const
+{
+	const APlayerController* Spieler = !TDNetz::IstClient(this) && TDNetz::HatAkteur() ? TDNetz::Akteur(this) : nullptr;
+	return GekauftVon(mKern.Get(), Spieler, Key);
+}
+
+/** ShopSichtbar: ein Posten je Spieler verschwindet aus dem AWESOME-Shop erst, wenn jeder Spieler seine Hoechstzahl hat */
+static bool TDAlleHabenMax(const UWorld* World, const ATDDefenseCore* Kern, const FTDSpielerPosten& SP)
+{
+	if (!World || !TDNetz::DepotModus(World))
+	{
+		return UTDEinsatzSubsystem::GekauftVon(Kern, nullptr, SP.Key) >= SpielerMax(SP);
+	}
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APlayerController* PC = It->Get())
+		{
+			if (UTDEinsatzSubsystem::GekauftVon(Kern, PC, SP.Key) < SpielerMax(SP))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
 
 static FString TDAnzeige(const FString& Key);
 FString UTDEinsatzSubsystem::Anzeige(const FString& Key)
@@ -306,6 +383,8 @@ static FString TDAnzeige(const FString& Key)
 			{ TEXT("Akku"), TEXT("Energiespeicher") }, { TEXT("Lager"), TEXT("Lagercontainer") }, { TEXT("Verbinder"), TEXT("Förderband-Fusionator") },
 			{ TEXT("Flammenturm"), TEXT("Flammenwerfer") }, { TEXT("Splitter"), TEXT("Förderbandsplitter") }, { TEXT("Wasserpumpe"), TEXT("Wasserextraktor") },
 			{ TEXT("Festplattenabgabe"), TEXT("Festplatte abgeben") },
+			// 30.11. (Gegencheck 0.14 L17): Spielname laut de.json (Build_ResourceSink)
+			{ TEXT("AWESOME-Sink"), TEXT("AWESOME-Schredder") },
 		};
 		const FString* Name = De.Find(Key);
 		return Name ? *Name : Key;
@@ -1425,10 +1504,9 @@ TArray<FTDLadenZeile> UTDEinsatzSubsystem::LadenZeilen() const
 		Z.Key = E.Key;
 		Z.Paket = LadenPaket(E);
 		Z.bVerfuegbar = RezeptVerfuegbar(GetWorld(), E.Rezept);
-		const int32* Gekauft = Kern ? Kern->mKontingentGekauft.Find(E.Key) : nullptr;
 		Z.Grundpreis = LadenGrundpreis(E);
 		Z.Aufschlag = LadenAufschlag(E);
-		Z.Gekauft = Gekauft ? *Gekauft : 0;
+		Z.Gekauft = Kern ? GekauftKaeufer(E.Key) : 0;   // 30.11. L3: Ausruestung je Spieler
 		Z.Preis = Z.PreisNach(0);
 		Z.Symbol = Symbol(E.Key);
 		Z.Kategorie = LadenKategorie(E.Key);
@@ -1620,8 +1698,7 @@ TArray<FString> UTDEinsatzSubsystem::LadenText() const
 			Gesperrt.Add(TDAnzeige(E.Key));
 			continue;
 		}
-		const int32* Gekauft = Kern->mKontingentGekauft.Find(E.Key);
-		const int32 Preis = LadenPreis(E, Gekauft ? *Gekauft : 0);
+		const int32 Preis = LadenPreis(E, GekauftKaeufer(E.Key));
 		Kaufbar.Add(FString::Printf(TEXT("%s +%d: %d Coupons"), *TDAnzeige(E.Key), LadenPaket(E), Preis));
 	}
 	Zeilen.Add(FString::Join(Kaufbar, TEXT(", ")));
@@ -1688,7 +1765,7 @@ FString UTDEinsatzSubsystem::Kaufe(const FString& Name, int32 Anzahl)
 	{
 		return Grund;
 	}
-	const int32 Bisher = Kern->mKontingentGekauft.FindRef(E->Key);
+	const int32 Bisher = GekauftKaeufer(E->Key);   // 30.11. L3: Ausruestung je Spieler
 	const FTDSpielerPosten* SP = SpielerFuer(E->Key);
 	int32 Gekauft = 0, Kosten = 0;
 	for (int32 i = 0; i < FMath::Max(1, Anzahl); ++i)
@@ -1718,7 +1795,7 @@ bool UTDEinsatzSubsystem::KernVerkauftNicht() const
 	return mAktiv && TDBalance::Wert(TEXT("Einsatz.Shop.KernBisShop"), 1.f) >= 1.f && TDShop::ShopSteht(this);
 }
 
-bool UTDEinsatzSubsystem::KaufErlaubt(const FString& Key, FString& OutGrund) const
+bool UTDEinsatzSubsystem::KaufErlaubt(const FString& Key, FString& OutGrund, int32 Stueck) const
 {
 	ATDDefenseCore* Kern = mKern.Get();
 	const FTDLadenEintrag* E = LadenFuer(Key);
@@ -1742,11 +1819,18 @@ bool UTDEinsatzSubsystem::KaufErlaubt(const FString& Key, FString& OutGrund) con
 		OutGrund = TDF(TEXT("%s ist noch nicht erforscht (MAM)."), TEXT("%s is not researched yet (MAM)."), *TDAnzeige(E->Key));
 		return false;
 	}
-	const int32 Bisher = Kern->mKontingentGekauft.FindRef(E->Key);
+	const int32 Bisher = GekauftKaeufer(E->Key);   // 30.11. L3: Ausruestung je Spieler
 	const FTDSpielerPosten* SP = SpielerFuer(E->Key);
 	if (SP && SpielerMax(*SP) > 0 && Bisher >= SpielerMax(*SP))
 	{
 		OutGrund = TDF(TEXT("%s: schon %d von %d gekauft."), TEXT("%s: already bought %d of %d."), *TDAnzeige(E->Key), Bisher, SpielerMax(*SP));
+		return false;
+	}
+	// 30.11. (Gegencheck 0.14 L2): der AWESOME-Shop fragte nur "schon voll?" - zwei Jetpacks im selben Korb gingen bei Hoechstzahl 1 durch
+	if (SP && SpielerMax(*SP) > 0 && Bisher + FMath::Max(1, Stueck) > SpielerMax(*SP))
+	{
+		OutGrund = TDF(TEXT("%s: höchstens %d Stück, %d im Korb, schon %d gekauft."), TEXT("%s: at most %d, %d in the cart, %d already bought."),
+			*TDAnzeige(E->Key), SpielerMax(*SP), Stueck, Bisher);
 		return false;
 	}
 	// 21.11. (C9, C14): Klingenlaeufer nur als Ersatz, Nobelisken erst mit dem Zuender
@@ -1806,7 +1890,7 @@ bool UTDEinsatzSubsystem::ShopSichtbar(const FString& Key) const
 	}
 	if (const FTDSpielerPosten* SP = SpielerFuer(E->Key))
 	{
-		if (SpielerMax(*SP) > 0 && Kern->mKontingentGekauft.FindRef(E->Key) >= SpielerMax(*SP))
+		if (SpielerMax(*SP) > 0 && (TDJeSpieler(*SP) ? TDAlleHabenMax(GetWorld(), Kern, *SP) : Kern->mKontingentGekauft.FindRef(E->Key) >= SpielerMax(*SP)))
 		{
 			return false;
 		}
@@ -1827,7 +1911,7 @@ int32 UTDEinsatzSubsystem::PreisFuer(const FString& Key, int32 Anzahl) const
 	{
 		return 0;
 	}
-	const int32 Bisher = Kern ? Kern->mKontingentGekauft.FindRef(E->Key) : 0;
+	const int32 Bisher = Kern ? GekauftKaeufer(E->Key) : 0;   // 30.11. L3: Ausruestung je Spieler
 	int32 Summe = 0;
 	for (int32 i = 0; i < FMath::Max(1, Anzahl); ++i)
 	{
@@ -1854,14 +1938,28 @@ FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 
 			return TDT(TEXT("Keine Festplatte im Inventar, nichts abgegeben."), TEXT("No Hard Drive in your inventory, nothing returned."));
 		}
 	}
+	// 30.11. (Gegencheck 0.14 L3): Ausruestung je Spieler - der Preis folgt dem Stand des Kaeufers, ein Mitspieler zaehlt zusaetzlich unter seiner Kennung
+	const FTDSpielerPosten* SPJe = SpielerFuer(E->Key);
+	const bool bJeSpieler = SPJe && TDJeSpieler(*SPJe);
+	const int32 VorKaeufer = GekauftKaeufer(E->Key);
 	int32& Bisher = Kern->mKontingentGekauft.FindOrAdd(E->Key);
 	for (int32 i = 0; i < Gekauft; ++i)
 	{
 		if (UTDLaufProtokoll* Lauf = UTDLaufProtokoll::Get(this))
 		{
-			Lauf->Kauf(E->Key, LadenPreis(*E, Bisher));
+			Lauf->Kauf(E->Key, LadenPreis(*E, bJeSpieler ? VorKaeufer + i : Bisher));
 		}
 		++Bisher;
+	}
+	if (bJeSpieler && TDNetz::HatAkteur())
+	{
+		const APlayerController* Kaeufer = TDNetz::Akteur(this);
+		if (Kaeufer && !Kaeufer->IsLocalController())
+		{
+			Kern->mGekauftMit.FindOrAdd(TDNetz::Kennung(Kaeufer) + TEXT("|") + E->Key) += Gekauft;
+			UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: %s kauft %s (je Spieler, jetzt %d von %d, Trupp %d)"), *TDNetz::Name(Kaeufer), E->Key,
+				VorKaeufer + Gekauft, SpielerMax(*SPJe), Bisher);
+		}
 	}
 	mBelegtZeit = -1.f;
 	// 0.12 E4: naechster Preis auch im AWESOME-Shop (Kauf am Kern oder im Shop)
@@ -1914,17 +2012,17 @@ FString UTDEinsatzSubsystem::KaufeKorb(const TMap<FString, int32>& Korb)
 		{
 			return TDF(TEXT("%s ist noch nicht erforscht (MAM)."), TEXT("%s is not researched yet (MAM)."), *TDAnzeige(E->Key));
 		}
-		const int32* Gekauft = Kern->mKontingentGekauft.Find(E->Key);
+		const int32 Gekauft = GekauftKaeufer(E->Key);   // 30.11. L3: Ausruestung je Spieler
 		if (const FTDSpielerPosten* SP = SpielerFuer(E->Key))
 		{
-			if (SpielerMax(*SP) > 0 && (Gekauft ? *Gekauft : 0) + Posten.Value > SpielerMax(*SP))
+			if (SpielerMax(*SP) > 0 && Gekauft + Posten.Value > SpielerMax(*SP))
 			{
-				return TDF(TEXT("%s: höchstens %d (schon %d gekauft)."), TEXT("%s: at most %d (already bought %d)."), *TDAnzeige(E->Key), SpielerMax(*SP), Gekauft ? *Gekauft : 0);
+				return TDF(TEXT("%s: höchstens %d (schon %d gekauft)."), TEXT("%s: at most %d (already bought %d)."), *TDAnzeige(E->Key), SpielerMax(*SP), Gekauft);
 			}
 		}
 		for (int32 i = 0; i < Posten.Value; ++i)
 		{
-			Summe += LadenPreis(*E, (Gekauft ? *Gekauft : 0) + i);
+			Summe += LadenPreis(*E, Gekauft + i);
 		}
 		Teile.Add(FString::Printf(TEXT("%s +%d"), *TDAnzeige(E->Key), Posten.Value * LadenPaket(*E)));
 	}
@@ -2063,6 +2161,7 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 	// 1) Einkaufsliste: was das Kontingent noch erlaubt (bei freiem Bauen nichts)
 	TMap<FString, int32> Offen;
 	TArray<FString> OffenText;
+	TArray<TPair<FString, int32>> OffenListe;   // 30.11. (Gegencheck 0.14 L20): fuer die HUD-Zeile in beiden Sprachen
 	if (bAn)
 	{
 		for (const FTDKontingentZeile& Z : KontingentZeilen())
@@ -2071,6 +2170,7 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			{
 				Offen.Add(Z.Key, Z.Grenze - Z.Belegt);
 				OffenText.Add(FString::Printf(TEXT("%s %d"), *TDAnzeige(Z.Key), Z.Grenze - Z.Belegt));
+				OffenListe.Add(TPair<FString, int32>(Z.Key, Z.Grenze - Z.Belegt));
 			}
 		}
 	}
@@ -2178,16 +2278,6 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			Melde(TD_ZWEI(TDT(TEXT("AUFGABE: Baue das MAM (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Dort setzt du Festplatten für neue Technik ein."),
 				TEXT("TASK: Build the MAM (free, build menu Special, at least 60 m from the Core). Spend Hard Drives there on new technology."))));
 		}
-		// 23.11. (Gegencheck 0.13): ohne gebaute HUB verdeckte die HUB-Aufgabe Shop und MAM - mehrere offene Aufgaben in einer Zeile
-		TArray<FString> Aufgaben;
-		if (bHubAufgabe) { Aufgaben.Add(TDT(TEXT("HUB"), TEXT("HUB"))); }
-		if (bShopAufgabe) { Aufgaben.Add(TDT(TEXT("AWESOME-Shop"), TEXT("AWESOME Shop"))); }
-		if (bMamAufgabe) { Aufgaben.Add(TDT(TEXT("MAM"), TEXT("MAM"))); }
-		mHudZeile = Aufgaben.Num() > 1 ? TDF(TEXT("AUFGABEN: Baue %s (kostenlos, mindestens 60 m vom Kern)"), TEXT("TASKS: Build %s (free, at least 60 m from the Core)"), *FString::Join(Aufgaben, TEXT(", ")))
-			: bHubAufgabe ? TDT(TEXT("AUFGABE: Baue die HUB (kostenlos) - Strom und Wiedereinstieg"), TEXT("TASK: Build the HUB (free) - power and respawn point"))
-			: bShopAufgabe ? TDT(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos) - dort kaufst du ab jetzt"), TEXT("TASK: Build the AWESOME Shop (free) - buy there from now on"))
-			: bMamAufgabe ? TDT(TEXT("AUFGABE: Baue das MAM (kostenlos) - dort setzt du Festplatten ein"), TEXT("TASK: Build the MAM (free) - spend Hard Drives there"))
-			: Block[3];
 		// 30.11. (Live-Test, Marius: "gekauftes Material landet bei vollem Inventar unbemerkt im Kern, man kann nicht weiterbauen"): solange
 		// Baumaterial am Kern liegt, steht es vorn in der zweiten Statuszeile. Die Chatzeile beim Kauf ging im Shop-Fenster unter.
 		int32 MaterialAmKern = 0;
@@ -2198,12 +2288,44 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 				MaterialAmKern += FMath::Max(0, P.Value);
 			}
 		}
-		if (MaterialAmKern > 0)
+		const bool bDepot = TDNetz::DepotModus(this);
+		// 30.11. (Gegencheck 0.14 L20): die Zeile entsteht in beiden Sprachen - der Mitspieler sah sie in der Sprache des Hosts.
+		// Nur lesen (TD_ZWEI wertet zweimal aus).
+		auto BaueHudZeile = [&]() -> FString
 		{
-			const FString Hinweis = TDF(TEXT("BAUMATERIAL AM KERN: %d Teile (Inventar war voll) - E am Kern holt sie"),
-				TEXT("BUILDING MATERIALS AT THE CORE: %d items (inventory was full) - press E at the Core to collect them"), MaterialAmKern);
-			mHudZeile = mHudZeile.IsEmpty() ? Hinweis : Hinweis + TEXT("  ·  ") + mHudZeile;
-		}
+			// 23.11. (Gegencheck 0.13): ohne gebaute HUB verdeckte die HUB-Aufgabe Shop und MAM - mehrere offene Aufgaben in einer Zeile
+			TArray<FString> Aufgaben;
+			if (bHubAufgabe) { Aufgaben.Add(TDT(TEXT("HUB"), TEXT("HUB"))); }
+			if (bShopAufgabe) { Aufgaben.Add(TDT(TEXT("AWESOME-Shop"), TEXT("AWESOME Shop"))); }
+			if (bMamAufgabe) { Aufgaben.Add(TDT(TEXT("MAM"), TEXT("MAM"))); }
+			TArray<FString> OffenNamen;
+			for (const TPair<FString, int32>& P : OffenListe)
+			{
+				OffenNamen.Add(FString::Printf(TEXT("%s %d"), *TDAnzeige(P.Key), P.Value));
+			}
+			const FString Kontingent = mFrei ? TDT(TEXT("Freies Bauen: keine Kontingente"), TEXT("Free Build: no quotas"))
+				: OffenNamen.Num() ? TDT(TEXT("Noch baubar: "), TEXT("Still buildable: ")) + FString::Join(OffenNamen, TEXT(", "))
+				: TDT(TEXT("Kontingent ausgeschöpft - mehr im Laden"), TEXT("Quota used up - more in the Shop"));
+			FString Zeile = Aufgaben.Num() > 1 ? TDF(TEXT("AUFGABEN: Baue %s (kostenlos, mindestens 60 m vom Kern)"), TEXT("TASKS: Build %s (free, at least 60 m from the Core)"), *FString::Join(Aufgaben, TEXT(", ")))
+				: bHubAufgabe ? TDT(TEXT("AUFGABE: Baue die HUB (kostenlos) - Strom und Wiedereinstieg"), TEXT("TASK: Build the HUB (free) - power and respawn point"))
+				: bShopAufgabe ? TDT(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos) - dort kaufst du ab jetzt"), TEXT("TASK: Build the AWESOME Shop (free) - buy there from now on"))
+				: bMamAufgabe ? TDT(TEXT("AUFGABE: Baue das MAM (kostenlos) - dort setzt du Festplatten ein"), TEXT("TASK: Build the MAM (free) - spend Hard Drives there"))
+				: Kontingent;
+			if (MaterialAmKern > 0)
+			{
+				// 30.11. (Gegencheck 0.14 F9): im Koop liegt Material ohne volles Inventar am Kern (Wellenlohn, Bauten ohne Kaeufer)
+				const FString Hinweis = bDepot
+					? TDF(TEXT("BAUMATERIAL AM KERN: %d Teile - E am Kern holt sie"), TEXT("BUILDING MATERIALS AT THE CORE: %d items - press E at the Core to collect them"), MaterialAmKern)
+					: TDF(TEXT("BAUMATERIAL AM KERN: %d Teile (Inventar war voll) - E am Kern holt sie"),
+						TEXT("BUILDING MATERIALS AT THE CORE: %d items (inventory was full) - press E at the Core to collect them"), MaterialAmKern);
+				Zeile = Zeile.IsEmpty() ? Hinweis : Hinweis + TEXT("  ·  ") + Zeile;
+			}
+			return Zeile;
+		};
+		const FTDZwei Hud = TD_ZWEI(BaueHudZeile());
+		mHudZeile = Hud.Hier();
+		mHudZeileDe = Hud.De;
+		mHudZeileEn = Hud.En;
 		if (MaterialAmKern != mMaterialAmKernGemeldet)
 		{
 			UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Statuszeile zeigt %d Teile Baumaterial am Kern"), MaterialAmKern);
@@ -2213,6 +2335,8 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 	else
 	{
 		mHudZeile.Reset();
+		mHudZeileDe.Reset();
+		mHudZeileEn.Reset();
 	}
 	// 21.11. (C15): Block nur noch auf Wunsch (Einsatz.ToDo.Block = 1); sonst wird ein alter Block aus der Liste entfernt
 	if (TDBalance::Wert(TEXT("Einsatz.ToDo.Block"), 0.f) < 1.f)
@@ -2550,6 +2674,10 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 	Kern->mEinsatzFrei = false;
 	// Startkit nur einmal je Einsatz (sonst liesse es sich durch Neustart beliebig oft holen)
 	const bool bErsterStart = !Kern->mEinsatzStartkit;   // 24.11.: auch fuer das Startkapital
+	if (bErsterStart)
+	{
+		Kern->mAkteLauf = 1;   // 30.11. (F5): neuer Lauf, die Dienstakte darf die ganze Laufstatistik werten
+	}
 	if (!Kern->mEinsatzStartkit)
 	{
 		// Startkit = Baumaterial fuer das ganze Startkontingent (aus den Rezepten) + Brennstoff
@@ -2574,6 +2702,8 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 		// 0.84: Wellen je Einsatz verschieden (Option, Standard aus); einmal je Einsatz gewuerfelt und im Kern gespeichert
 		Kern->mLaufSaat = TDBalance::Wert(TEXT("Wellen.VariationJeEinsatz"), 0.f) > 0.f ? (FMath::Rand() | 1) : 0;
 		Kern->mLaufEingriffe = 0;   // 0.11: neuer Lauf, neue Wertung
+		// 30.11. (Gegencheck 0.14 L10, Marius: "zaehlt voll"): ein Lauf ueber der im Profil freien Stufe (Notausgang "Alle Stufen")
+		// zaehlt wie jeder andere - der Notausgang ist fuer ein verlorenes Profil da, kein Eingriff.
 		Kern->mBestwertGemeldet = false;   // 0.14 (E6): neuer Lauf, die Bestwert-Meldung darf wieder kommen
 		Kern->mKernBonusStufen = 0;
 		Kern->mBonusOffen = 0;
@@ -2646,6 +2776,7 @@ void UTDEinsatzSubsystem::Beende()
 		// Zugleich das Zeichen "an diesem Kern lief schon ein Einsatz" fuer den Start von Hand (Kern-Menue).
 		Kern->mEinsatzPunkte = 0;
 		Kern->mKontingentGekauft.Reset();
+		Kern->mGekauftMit.Reset();
 	}
 	if (UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>())
 	{

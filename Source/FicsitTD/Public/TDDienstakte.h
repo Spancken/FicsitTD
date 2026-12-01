@@ -45,10 +45,11 @@ namespace TDDienstakte
 
 	/** Regeln am Wellenende (rein, ohne Pruefung auf Wertung): Fortschritt, Meisterschaft, Herausforderung. Statistik = die Wellen
 	 *  dieses Laufs (ATDDefenseCore::mStatistik), die gerade beendete Welle eingeschlossen. */
-	FICSITTD_API TArray<FString> PruefeWelle(const TArray<FTDWellenStat>& Statistik, int32 Welle, bool bEndlos);
+	/** 30.11. (F5): bNurDieseWelle = Lauf aus einem Stand vor 0.14 - nur was diese Welle selbst zeigt (Bosswelle, Welle 50), keine Laufanteile */
+	FICSITTD_API TArray<FString> PruefeWelle(const TArray<FTDWellenStat>& Statistik, int32 Welle, bool bEndlos, bool bNurDieseWelle = false);
 	/** Regeln am Laufende (rein): Siege, Vielfalt, Sammeln. SiegeJeBiom = Biome (Praefix des Kernplatzes) mit Einsatz-Sieg,
 	 *  den gerade gewonnenen eingeschlossen. */
-	FICSITTD_API TArray<FString> PruefeLauf(const TArray<FTDWellenStat>& Statistik, const FString& Modus, int32 Stufe, bool bSieg, const TSet<FString>& SiegeJeBiom);
+	FICSITTD_API TArray<FString> PruefeLauf(const TArray<FTDWellenStat>& Statistik, const FString& Modus, int32 Stufe, bool bSieg, const TSet<FString>& SiegeJeBiom, bool bNurSieg = false);
 	/** die vier Biome der Kernplaetze */
 	FICSITTD_API const TArray<FString>& Biome();
 

@@ -1,4 +1,5 @@
 #include "TDFernruf.h"
+#include "TDBalance.h"
 #include "FicsitTDModule.h"
 #include "TDNetz.h"
 #include "TDDefenseCore.h"
@@ -170,7 +171,10 @@ void UTDFernruf::Server_DepotAbheben_Implementation(int32 Art, int32 Anzahl)
 	{
 		return;
 	}
-	const int32 Hoechstens = Anzahl > 0 ? Anzahl : MAX_int32;
+	// 30.11. (Gegencheck 0.14, Entscheidung E5 (2): Coupons in Schritten von 25): der Server deckelt je Aufruf, der Mitspieler-Rechner
+	// konnte sonst beliebig viel auf einmal verlangen. Festplatten weiter alle auf einmal.
+	const int32 Schritt = FMath::Max(1, TDBalance::Ganz(TEXT("Depot.CouponSchritt"), 25));
+	const int32 Hoechstens = Art == 1 ? (Anzahl > 0 ? Anzahl : MAX_int32) : FMath::Clamp(Anzahl > 0 ? Anzahl : Schritt, 1, Schritt);
 	const int32 Gegeben = Art == 1 ? Einsatz->GibOffeneFP(Hoechstens, true) : Einsatz->GibOffeneCoupons(Hoechstens, true);
 	const ATDDefenseCore* Kern = Einsatz->GetKern();
 	const int32 Rest = Kern ? (Art == 1 ? Kern->mFPOffen : Kern->mEinsatzPunkte) : 0;
@@ -402,6 +406,11 @@ void UTDFernruf::Server_BonusWaehlen_Implementation(int32 Nr)
 void UTDFernruf::Server_Bohren_Implementation(ATDDefenseCore* Kern, int32 Stufe)
 {
 	TD_FERNRUF_KOPF
+	// 30.11. (Gegencheck 0.14 L4): der Chatbefehl war schon Host-only, der Fernruf nicht
+	if (!NurHost(ETDAktion::Bohren))
+	{
+		return;
+	}
 	UWorld* World = GetWorld();
 	UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
 	UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
@@ -413,7 +422,8 @@ void UTDFernruf::Server_Bohren_Implementation(ATDDefenseCore* Kern, int32 Stufe)
 	const bool bOk = Waves->StarteBohrung(Kern, Stufe, Meldung);
 	if (Einsatz)
 	{
-		Einsatz->Melde(Meldung);
+		// 30.11. (Gegencheck 0.14 F6): die Startmeldung ging in der Sprache des Aufrufers an alle
+		Einsatz->Melde(bOk ? FTDZwei(Waves->mBohrStartDe, Waves->mBohrStartEn) : FTDZwei(Meldung));
 	}
 	Antworte(ETDAktion::Bohren, Meldung, bOk);
 }
@@ -421,6 +431,10 @@ void UTDFernruf::Server_Bohren_Implementation(ATDDefenseCore* Kern, int32 Stufe)
 void UTDFernruf::Server_BohrungAbbrechen_Implementation()
 {
 	TD_FERNRUF_KOPF
+	if (!NurHost(ETDAktion::BohrungAbbrechen))   // 30.11. (L4)
+	{
+		return;
+	}
 	UWorld* World = GetWorld();
 	if (UTDWaveSubsystem* Waves = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr)
 	{

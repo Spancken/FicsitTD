@@ -39,6 +39,8 @@ private:
 	bool mStrahlenschutz = false;
 
 	FTimerHandle mTimer;
+	/** 30.11. (Gegencheck 0.14 L13): Takte bis zur ADA-Begruessung mit dem Dienstgrad (im Abwehr-Modus gibt es kein HUD) */
+	int32 mTakteBisGruss = 3;
 	bool mGetauscht = false;
 	int32 mNachgezogen = 0;
 	int32 mGabelAufschlag = -1;

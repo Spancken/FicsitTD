@@ -1,6 +1,6 @@
 ---
 titel: Koop – Spielregeln (Depot, Talente je Spieler, Bereit-Abfrage, Sprache je Spieler)
-typ: geaendert
+typ: neu
 modi: alle
 sichtbar: ja
 doku: ja
@@ -44,6 +44,6 @@ experiment:
 
 **Nach dem Testfenster 4 geändert, im Spiel noch nicht belegt (26.11. abends):** Bezahl-Reihenfolge im Koop „erst Inventar, dann Depot“ (`NimmCoupons`). Die Pläne `Koop-E5-Host` und `Koop-E5-Client` prüfen das mit zwei Käufen: der erste (8 Coupons) geht ganz aus den abgehobenen 10, der zweite (9) nimmt die letzten 2 aus dem Inventar und 7 aus dem Depot. Kompiliert, Nachweis im Testfenster 5.
 
-**Changelog EN:** –
+**Changelog EN:** New: co-op rules – rewards stay in a depot at the Core (withdraw up to 25 Coupons at a time); every purchase, also in the AWESOME Shop, pays from your own inventory first and then from the depot; talents per player; a ready check before each wave (the host can start at once); the first click takes the bonus choice; weapon damage is split by the number of players; chat and ADA speak each player's language.
 
-**Changelog DE:** –
+**Changelog DE:** Neu: Koop-Regeln – der Lohn bleibt im Depot am Kern (höchstens 25 Coupons je Abheben); jeder Kauf, auch im AWESOME-Shop, zahlt erst aus dem eigenen Inventar, dann aus dem Depot; Talente je Spieler; Bereit-Abfrage vor jeder Welle (der Host kann sofort starten); wer zuerst klickt, wählt den Bonus; der Waffenschaden wird durch die Spielerzahl geteilt; Chat und ADA sprechen die Sprache jedes Spielers.

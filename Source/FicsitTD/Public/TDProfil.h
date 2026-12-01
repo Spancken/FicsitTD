@@ -133,6 +133,8 @@ private:
 	TSharedPtr<FJsonObject> mDaten;
 	bool mGeladen = false;
 	/** die Hauptdatei war beim Laden lesbar (sonst wird sie nicht zur Sicherung gemacht) */
+	/** 30.11. (Gegencheck 0.14 L8): Datei aus einer neueren Mod-Version (Format hoeher) - lesen ja, nie ueberschreiben */
+	bool mNurLesen = false;
 	bool mHauptdateiGut = false;
 	FString mHerkunft;
 	FString mKonto;

@@ -108,6 +108,10 @@ public:
 	/** 0.11 (Gegencheck Einsatz, Marius 16.11.: Bestwert je Kernplatz und Stufe): Kernplatz des Laufs ("" bei alten Staenden) */
 	UPROPERTY(SaveGame)
 	FString mLaufPlatz;
+	/** 30.11. (Gegencheck 0.14 F5, Dienstakte "nicht rueckwirkend"): 1 = Lauf unter 0.14 begonnen, die Dienstakte wertet die ganze
+	 *  Laufstatistik. 0 = Lauf aus einem aelteren Stand - nur Ereignisse ab jetzt (diese Welle, dieser Sieg), keine Laufanteile. */
+	UPROPERTY(SaveGame)
+	int32 mAkteLauf = 0;
 	/** Eingriffe in diesem Lauf (Testsprung, /gib, Freies Bauen ...): ein Lauf mit Eingriffen bekommt keinen Bestwert */
 	UPROPERTY(SaveGame)
 	int32 mLaufEingriffe = 0;
@@ -129,6 +133,11 @@ public:
 	int32 mEinsatzPunkte = 0;
 	UPROPERTY(SaveGame)
 	TMap<FString, int32> mKontingentGekauft;
+	/** 30.11. (Gegencheck 0.14 L3, Marius: "je Spieler"): Ausruestung mit Hoechstzahl (Gewehr, Jetpack ...), die ein Mitspieler gekauft
+	 *  hat, unter "<Kennung>|<Posten>". mKontingentGekauft zaehlt weiter den ganzen Trupp; der Anteil des Hosts ist der Rest.
+	 *  Beim Mitspieler selbst steht hier nur sein eigener Stand unter "Eigen|<Posten>" (TDSpiegel). */
+	UPROPERTY(SaveGame)
+	TMap<FString, int32> mGekauftMit;
 	/** Forschungspunkte (seit 0.10.0 Festplatten), die nicht ins volle Inventar passten - werden spaeter nachgereicht */
 	UPROPERTY(SaveGame)
 	int32 mFPOffen = 0;

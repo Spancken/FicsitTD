@@ -169,8 +169,26 @@ FTDKernZugang UTDWaveSubsystem::PruefeZugangEinzeln(const ATDDefenseCore* Kern, 
 		return Z;
 	}
 	bool bVoll = false;
+	const int32 GrenzeVorher = UTDGegnerHirn::SuchgrenzeErreicht;
 	const TArray<FVector> Weg = UTDGegnerHirn::BerechneWeg(World, Start, Kern, &bVoll);
 	++Z.Wegsuchen;
+	// 30.11. (Gegencheck 0.14 L14): stiess die Wegsuche an die Knotengrenze (Wege.SuchKnoten) und endet der Teilweg weit vor dem Kern,
+	// ist er kein Beleg fuer eine Sperre - der Bau am Ende hielt den Start sonst ohne Frist. Wie ein unfertiges Netz: der Start haelt nicht.
+	// Nachtest Gegencheck014 (KZ-1-Einsatz): ein echter geschlossener Ring am Kern erreicht die Grenze ebenfalls (A* sucht das ganze
+	// Aussenfeld ab), sein Teilweg endet aber am Ring. Deshalb nur ab KernZugang.SuchgrenzeNah Metern vor dem Kern.
+	const float GrenzeNah = TDBalance::Wert(TEXT("KernZugang.SuchgrenzeNah"), 100.f) * 100.f;
+	if (!bVoll && UTDGegnerHirn::SuchgrenzeErreicht > GrenzeVorher && Weg.Num() > 0 && FVector::Dist2D(Weg.Last(), Kern->GetActorLocation()) > GrenzeNah)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("KernZugang: Teilweg an der Suchgrenze endet %.0f m vor dem Kern - kein Beleg fuer eine Sperre"),
+			FVector::Dist2D(Weg.Last(), Kern->GetActorLocation()) / 100.f);
+		Z.Zustand = ETDKernZugang::NetzNichtBereit;
+		Z.SperreKlasse = TEXT("Suchgrenze");
+		if (Weg.Num() > 0)
+		{
+			Z.Sperrstelle = Weg.Last();
+		}
+		return Z;
+	}
 	if (Weg.Num() == 0)
 	{
 		Z.Zustand = ETDKernZugang::NetzNichtBereit;   // wie PruefeFrontenVorWelle: 0 Punkte = Netz nicht bereit
@@ -333,6 +351,15 @@ FTDKernZugang UTDWaveSubsystem::PruefeKernZugangVon(const ATDDefenseCore* Kern, 
 	{
 		FTDKernZugang Z = PruefeZugangEinzeln(Kern, Orte[i], bRingprobe ? 0 : i + 1);
 		Suchen += Z.Wegsuchen;
+		// 30.11. (Gegencheck 0.14 L14): eine Front ohne geprueften Weg belegt keine Abriegelung (29.11., GitHub #2). Das wurde erst
+		// nach der Gesamtwertung geprueft - lag die schlechteste Front ungeprueft, verdeckte sie eine echte Sperre an einer anderen.
+		if (!bRingprobe && Z.bBau && mFronten.IsValidIndex(i) && mFronten[i].Ort.Equals(Orte[i], 1.f) && mFronten[i].Weg <= 0.f)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("KernZugang: Front %d hat keinen geprueften Weg - %s gilt nicht als Abriegelung"), i + 1, *Z.Sperre);
+			Z.bBau = false;
+			Z.Sperre.Reset();
+			Z.SperreKlasse = TEXT("Front ohne geprueften Weg");
+		}
 		// 22.11. (Lauf K1b, KZ-6: Ringprobe "NetzNichtBereit", obwohl 14-m-Ring geschlossen): ein Probenpunkt ohne Netz (Klippe,
 		// Wasser) sagt nichts ueber den Zugang - in der Ringprobe nur zaehlen, wenn kein anderer Punkt urteilt
 		if (bRingprobe && Z.Zustand == ETDKernZugang::NetzNichtBereit && !bErster && Gesamt.Zustand != ETDKernZugang::NetzNichtBereit)

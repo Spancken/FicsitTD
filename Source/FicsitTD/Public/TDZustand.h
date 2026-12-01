@@ -171,6 +171,12 @@ public:
 	int32 mDepotFestplatten = 0;
 	UPROPERTY(Replicated)
 	int32 mSpieler = 1;
+	/** 30.11. (Gegencheck 0.14 L11, Entscheidung O3: es gilt das Profil des Hosts): hoechste freie Stufe beim Host (0..3) -
+	 *  das Startfenster des Mitspielers zeigt sie statt seiner eigenen */
+	UPROPERTY(Replicated)
+	int32 mFreieStufe = 3;
+	/** 30.11. (L5): Spielerzahl beim letzten Takt (nur Server) - geht einer, wird die Bereit-Abfrage neu bewertet */
+	int32 mSpielerVorher = 0;
 	UPROPERTY(Replicated)
 	TArray<FTDNetzKontingent> mKontingente;
 	/** Wellenzeile und zweite HUD-Zeile als fertiger Text in der Sprache des Servers. E5 ersetzt sie durch Schluessel,
@@ -179,6 +185,9 @@ public:
 	FString mWellenText;
 	UPROPERTY(Replicated)
 	FString mHudZeile;
+	/** 30.11. (Gegencheck 0.14 L20): mHudZeile ist die deutsche Fassung, das hier die englische - jeder Rechner zeigt seine */
+	UPROPERTY(Replicated)
+	FString mHudZeileEn;
 
 	// ---- 0.14 (E4): Stand des Kerns, den die Fenster des Mitspielers lesen (landet dort im Kern-Actor) ----
 	/** Ort des Kerns mit voller Genauigkeit: Saat des Wellenplans (die Lage eines Actors kommt gerundet an) */
@@ -206,6 +215,9 @@ public:
 	FString mLaufPlatz;
 	UPROPERTY(Replicated)
 	TArray<FTDNetzPaar> mGekauft;
+	/** 30.11. (Gegencheck 0.14 L3): Ausruestung je Spieler, "<PlayerId>|<Posten>" (die Kennung im Spielerstatus wird nicht repliziert) */
+	UPROPERTY(Replicated)
+	TArray<FTDNetzPaar> mGekauftJeSpieler;
 	UPROPERTY(Replicated)
 	TArray<FTDNetzPaar> mTalente;
 	UPROPERTY(Replicated)

@@ -1222,7 +1222,7 @@ FString UTDKernplatz::OelHinweis(UWorld* World, const FVector& Kern)
 	if (DQ >= 0.f && (DK < 0.f || DQ < DK))
 	{
 		const FString Q = bEn ? FString::Printf(TEXT("an oil well (needs a Resource Well Pressurizer) is %s %s"), *Weite(DQ, true), *Richtung(Quelle, true))
-			: FString::Printf(TEXT("eine Ölquelle (braucht den Druckregler) %s %s"), *Weite(DQ, false), *Richtung(Quelle, false));
+			: FString::Printf(TEXT("eine Rohstoffquelle für Öl (braucht den Quellenkompressor) %s %s"), *Weite(DQ, false), *Richtung(Quelle, false));
 		Teile = Teile.IsEmpty() ? Q : Teile + TEXT(", ") + Q;
 	}
 	const float Nah = FMath::Min(DK < 0.f ? MAX_flt : DK, DQ < 0.f ? MAX_flt : DQ) / 100.f;
@@ -1231,7 +1231,7 @@ FString UTDKernplatz::OelHinweis(UWorld* World, const FVector& Kern)
 		return FString::Printf(TEXT("Oil: %s. Flamethrowers, the Oil Slick Field and Fuel Generators need oil%s"),
 			*(Teile.Left(1).ToUpper() + Teile.Mid(1)), Nah > 1000.f ? TEXT(" – plan a long pipeline or build on coal first.") : TEXT("."));
 	}
-	return FString::Printf(TEXT("Öl: %s. Flammenwerfer, Ölschlick-Feld und Treibstoffkraftwerk brauchen Öl%s"), *Teile,
+	return FString::Printf(TEXT("Öl: %s. Flammenwerfer, Ölschlick-Feld und Treibstoffgenerator brauchen Öl%s"), *Teile,
 		Nah > 1000.f ? TEXT(" – plane eine lange Rohrleitung oder setze zuerst auf Kohle.") : TEXT("."));
 }
 

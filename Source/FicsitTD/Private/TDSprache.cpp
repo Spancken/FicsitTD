@@ -108,14 +108,16 @@ namespace
 
 	FString KorrigiereUmlaute(const FString& S)
 	{
-		static TMap<FString, FString> Karte;
+		// 30.11. (Gegencheck 0.14 F7): TMap<FString, ...> vergleicht ohne Gross/Klein - "fuer" ueberschrieb "Fuer" -> "Für", und
+		// Satzanfaenge wurden klein ("lädt sich ..."). Jetzt je Schreibweise ohne Gross/Klein eine Liste, gewaehlt wird die genaue.
+		static TMap<FString, TArray<TPair<FString, FString>>> Karte;
 		if (Karte.Num() == 0)
 		{
 			for (const FTDWortPaar& P : GTDUmlautWoerter)
 			{
 				if (P.Alt)
 				{
-					Karte.Add(P.Alt, P.Neu);
+					Karte.FindOrAdd(P.Alt).Add(TPair<FString, FString>(P.Alt, P.Neu));
 				}
 			}
 		}
@@ -135,7 +137,18 @@ namespace
 				++j;
 			}
 			const FString Wort = S.Mid(i, j - i);
-			const FString* Neu = Karte.Find(Wort);
+			const FString* Neu = nullptr;
+			if (const TArray<TPair<FString, FString>>* Kandidaten = Karte.Find(Wort))
+			{
+				for (const TPair<FString, FString>& K : *Kandidaten)
+				{
+					if (K.Key.Equals(Wort, ESearchCase::CaseSensitive))
+					{
+						Neu = &K.Value;
+						break;
+					}
+				}
+			}
 			Aus += Neu ? *Neu : Wort;
 			i = j;
 		}
@@ -272,6 +285,10 @@ FString TDSprache::SpielNamen(const FString& De)
 		{ TEXT("braucht das Kohlekraftwerk"), TEXT("braucht den Kohlegenerator") },
 		{ TEXT("brauchen das Kohlekraftwerk"), TEXT("brauchen den Kohlegenerator") },
 		{ TEXT("ein Treibstoffkraftwerk einplanen"), TEXT("einen Treibstoffgenerator einplanen") },
+		// 30.11. (Gegencheck 0.14 L17): Namen, die in Shop-Assets und Hinweisen noch alt standen
+		{ TEXT("AWESOME-Sink"), TEXT("AWESOME-Schredder") },
+		{ TEXT("den Druckregler"), TEXT("den Quellenkompressor") },
+		{ TEXT("der Druckregler"), TEXT("der Quellenkompressor") },
 	};
 	static TMap<FString, FString> Woerter;
 	if (Woerter.Num() == 0)
@@ -288,6 +305,11 @@ FString TDSprache::SpielNamen(const FString& De)
 			{ TEXT("Flüssigkeitspuffer"), TEXT("Flüssigkeitsspeicher") }, { TEXT("Akku"), TEXT("Energiespeicher") }, { TEXT("Akkus"), TEXT("Energiespeicher") },
 			{ TEXT("Wasserpumpe"), TEXT("Wasserextraktor") }, { TEXT("Wasserpumpen"), TEXT("Wasserextraktoren") },
 			{ TEXT("Förderanlage"), TEXT("Quellenextraktor") }, { TEXT("Förderanlagen"), TEXT("Quellenextraktoren") },
+			// 30.11. (Gegencheck 0.14 L17): AWESOME-Shop sagte weiter "Lager" und "Verbinder" (Assets aus 0.13), dazu Oel-Begriffe
+			{ TEXT("Lager"), TEXT("Lagercontainer") }, { TEXT("Lagers"), TEXT("Lagercontainers") },
+			{ TEXT("Verbinder"), TEXT("Förderband-Fusionator") }, { TEXT("Verbindern"), TEXT("Förderband-Fusionatoren") },
+			{ TEXT("Ressourcenbrunnen"), TEXT("Rohstoffquelle") }, { TEXT("Druckerzeuger"), TEXT("Quellenkompressor") },
+			{ TEXT("Druckregler"), TEXT("Quellenkompressor") },
 		};
 		for (const auto& P : Paare)
 		{
@@ -317,7 +339,8 @@ FString TDSprache::SpielNamen(const FString& De)
 		const FString Wort = S.Mid(i, j - i);
 		// nur ganze Woerter, nicht in Pfaden oder Klassennamen (Research_TD_Assembler, Desc_..._C)
 		const bool bTeilVonName = (i > 0 && (S[i - 1] == TCHAR('_') || S[i - 1] == TCHAR('/'))) || (j < S.Len() && S[j] == TCHAR('_'));
-		const FString* Neu = bTeilVonName ? nullptr : Woerter.Find(Wort);
+		// 30.11. (Gegencheck 0.14 F7): TMap vergleicht ohne Gross/Klein - die Namen sind Hauptwoerter, also nur gross geschrieben ersetzen
+		const FString* Neu = bTeilVonName || !FChar::IsUpper(Wort[0]) ? nullptr : Woerter.Find(Wort);
 		Aus += Neu ? *Neu : Wort;
 		i = j;
 	}

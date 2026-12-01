@@ -191,6 +191,64 @@
       "text": "Host: Mitspieler hebt die Festplatten ab"
     },
     {
+      "_Hinweis": "30.11. Gegencheck 0.14 F1/F2/L1: AWESOME-Shop im Koop - Kaeufer ist der Mitspieler, Coupons erst aus seinem Inventar, dann aus dem Depot. Platz: fest 70 m vom Kern (Ring 60 m); der Frontweg ging nicht, der Spielstand hat vor der Welle keinen",
+      "baue": "Shop",
+      "winkel": 0,
+      "abstand": 70,
+      "klasse": "/Game/FactoryGame/Buildable/Factory/ResourceSinkShop/Build_ResourceSinkShop.Build_ResourceSinkShop_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_ResourceSinkShop.Recipe_ResourceSinkShop_C",
+      "text": "Host: AWESOME-Shop fuer den Koop-Kauf"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "shopkauf": "Bolzenturm",
+      "spieler": 2,
+      "text": "Host: Mitspieler kauft im Shop (ohne eigene Coupons, zahlt das Depot)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Coupons im Shop, davon 0 aus dem eigenen Inventar",
+      "min": 1,
+      "text": "Host: Shop-Kauf des Mitspielers zahlt aus dem Depot"
+    },
+    {
+      "shopkauf": "Festplattenabgabe",
+      "spieler": 2,
+      "text": "Host: Mitspieler gibt eine Festplatte im Shop ab"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Festplattenabgabe 1 von 1 Stueck",
+      "min": 1,
+      "text": "Host: die Festplatte kam aus dem Inventar des Mitspielers (nicht des Hosts)"
+    },
+    {
+      "_Hinweis": "30.11. Gegencheck 0.14 L3, Marius: Hoechstzahl der Ausruestung je Spieler. Der Spielstand hat schon 1 Armierpistole (Kauf vor 0.14, zaehlt als die des Hosts, Lauf 01.12.: Trupp 2 nach dem Kauf des Mitspielers). Host bekommt keine zweite, der Mitspieler seine erste, eine zweite nicht.",
+      "shopkauf": "Armierpistole",
+      "spieler": 1,
+      "erwartet": false,
+      "text": "Host: Host hat seine Armierpistole schon (Kauf aus dem Spielstand zaehlt fuer ihn), eine zweite wird abgelehnt"
+    },
+    {
+      "shopkauf": "Armierpistole",
+      "spieler": 2,
+      "text": "Host: Mitspieler kauft ebenfalls eine Armierpistole (Hoechstzahl je Spieler)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "kauft Armierpistole (je Spieler, jetzt 1 von 1, Trupp 2)",
+      "min": 1,
+      "text": "Host: Kauf des Mitspielers zaehlt unter seiner Kennung"
+    },
+    {
+      "shopkauf": "Armierpistole",
+      "spieler": 2,
+      "erwartet": false,
+      "text": "Host: eine zweite Armierpistole fuer den Mitspieler wird abgelehnt"
+    },
+    {
       "warteBis": "Pruefung",
       "pruefe": "Spiegel",
       "feld": "BereitZahl",

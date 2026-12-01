@@ -8,6 +8,7 @@
 
 class AFGHologram;
 class APawn;
+class APlayerController;
 class ATDDefenseCore;
 struct FTDSpielerPosten;
 
@@ -196,6 +197,13 @@ public:
 	bool HoleTurmErbe(const FString& Turm, int32& Kills, int32& Level);
 	/** Spieler-Posten (Inventar, Handplatz, Ausruestung): kein Kontingent, wirkt sofort */
 	static bool IstSpielerPosten(const FString& Key);
+	/** 30.11. (Gegencheck 0.14 L3): Ausruestung, deren Hoechstzahl je Spieler gilt (Art 0 mit Hoechstzahl; Inventar- und Handplaetze
+	 *  schaltet das Spiel fuer alle frei, die bleiben beim Trupp) */
+	static TArray<FString> PostenJeSpieler();
+	/** gekaufte Stueck dieses Postens fuer einen Spieler (nullptr = Host). Posten ohne Hoechstzahl je Spieler: der ganze Trupp. */
+	static int32 GekauftVon(const class ATDDefenseCore* Kern, const APlayerController* Spieler, const FString& Key);
+	/** wie GekauftVon fuer den gerade handelnden Spieler (TDNetz::FAkteur), beim Mitspieler fuer ihn selbst */
+	int32 GekauftKaeufer(const FString& Key) const;
 	/** 0.9.6: Anzeigename eines Laden-/Kontingent-Schluessels in der Spielsprache (Schluessel selbst bleiben intern) */
 	static FString Anzeige(const FString& Key);
 	/** Forschungspunkte (0.10.0: Festplatte des Spiels, Desc_HardDrive) im Inventar des lokalen Spielers */
@@ -229,7 +237,8 @@ public:
 	/** 0.12 E4: Einsatz aktiv und ein AWESOME-Shop steht -> der Kern verkauft nicht mehr (Einsatz.Shop.KernBisShop) */
 	bool KernVerkauftNicht() const;
 	/** 0.12 E4.1: darf der Posten jetzt gekauft werden (Einsatz, Welle, Forschung, Hoechstzahl, Sonderregeln)? Sonst Grund */
-	bool KaufErlaubt(const FString& Key, FString& OutGrund) const;
+	/** 30.11. (Gegencheck 0.14 L2): Stueck = Anzahl im selben Korb; die Hoechstzahl gilt fuer "bisher + Stueck" wie im Kern-Menue */
+	bool KaufErlaubt(const FString& Key, FString& OutGrund, int32 Stueck = 1) const;
 	/** 0.12 E4.1: Summe der naechsten Anzahl Kaeufe nach der Preisstaffel */
 	int32 PreisFuer(const FString& Key, int32 Anzahl) const;
 	/** 0.12 E4.1: Wirkung eines bezahlten Kaufs (Zaehler, Laufprotokoll, Kontingent mit Material oder Ausruestung); Antwortzeile */
@@ -253,6 +262,11 @@ public:
 	void AktualisiereToDo();
 	/** 21.11. (C15): zweite Zeile der HUD-Statusleiste ("Noch baubar: ..." oder Aufgabe AWESOME-Shop), alle 3 s neu */
 	const FString& GetHudZeile() const { return mHudZeile; }
+	/** 30.11. (Gegencheck 0.14 L20): dieselbe Zeile je Sprache, fuer den Zustandstraeger (jeder Rechner zeigt seine Fassung) */
+	const FString& GetHudZeileDe() const { return mHudZeileDe; }
+	const FString& GetHudZeileEn() const { return mHudZeileEn; }
+	/** Mitspieler: Zeile vom Server in der Sprache dieses Rechners setzen (TDSpiegel) */
+	void SetzeHudZeile(const FString& Zeile) { mHudZeile = Zeile; }
 	/** 0.12 E4/E5: Rezept des AWESOME-Shops geben, sobald Welle Einsatz.Shop.AbWelle geschafft ist (auch alte Spielstaende) */
 	void FreigabeShop();
 	/** 0.14 (E3): Statuszeile auf dem Rechner eines Mitspielers ein- oder ausblenden (ATDZustand ruft das aus dem uebertragenen Zustand) */
@@ -347,6 +361,8 @@ private:
 	TWeakObjectPtr<ATDDefenseCore> mKern;
 	/** 21.11. (C15): zweite HUD-Zeile, gesetzt in AktualisiereToDo */
 	FString mHudZeile;
+	FString mHudZeileDe;
+	FString mHudZeileEn;
 	/** 30.11. (Live-Test): zuletzt in der Statuszeile gemeldete Teile Baumaterial am Kern (nur fuer die Logzeile bei Aenderung) */
 	int32 mMaterialAmKernGemeldet = 0;
 	/** 0.12 E5: Aufgabe MAM einmal je Sitzung im Chat */

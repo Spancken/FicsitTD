@@ -128,6 +128,7 @@ void UTDProfil::Verwirf()
 	mDaten.Reset();
 	mGeladen = false;
 	mHauptdateiGut = false;
+	mNurLesen = false;
 	mHerkunft.Reset();
 	mKonto.Reset();
 }
@@ -179,6 +180,21 @@ void UTDProfil::StelleSicherGeladen()
 		mHerkunft = TEXT("neu");
 	}
 	mGeladen = true;
+	// 30.11. (Gegencheck 0.14 L8): Format und Konto der gelesenen Datei pruefen. Ein Profil aus einer neueren Mod-Version wuerde
+	// beim Speichern auf das alte Format zurueckgesetzt und verloere Felder - es bleibt dann unangetastet.
+	mNurLesen = static_cast<int32>(mDaten->GetNumberField(TEXT("Format"))) > TDProfilFormat;
+	if (mNurLesen)
+	{
+		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: Format %d ist neuer als diese Mod-Version (%d) - nur lesen, keine Aenderungen speichern"),
+			static_cast<int32>(mDaten->GetNumberField(TEXT("Format"))), TDProfilFormat);
+	}
+	FString DateiKonto;
+	if (mDaten->TryGetStringField(TEXT("Konto"), DateiKonto) && !DateiKonto.IsEmpty() && DateiKonto != mKonto)
+	{
+		// kopierte Datei eines anderen Kontos: behalten (der Spieler hat sie selbst dorthin gelegt), aber dem Konto zuordnen
+		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: Datei gehoerte einem anderen Konto - wird ab jetzt diesem Konto zugeordnet"));
+		mDaten->SetStringField(TEXT("Konto"), mKonto);
+	}
 	if (!mDaten->HasField(TEXT("AltUebernommen")))
 	{
 		UebernimmAlt();
@@ -254,6 +270,11 @@ bool UTDProfil::Speichere()
 {
 	if (!mDaten.IsValid())
 	{
+		return false;
+	}
+	if (mNurLesen)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Profil: nicht gespeichert (Datei aus einer neueren Mod-Version)"));
 		return false;
 	}
 	mDaten->SetNumberField(TEXT("Format"), TDProfilFormat);

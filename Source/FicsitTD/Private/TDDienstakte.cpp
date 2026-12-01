@@ -222,7 +222,7 @@ const TArray<FString>& TDDienstakte::Biome()
 	return Liste;
 }
 
-TArray<FString> TDDienstakte::PruefeWelle(const TArray<FTDWellenStat>& Statistik, int32 Welle, bool bEndlos)
+TArray<FString> TDDienstakte::PruefeWelle(const TArray<FTDWellenStat>& Statistik, int32 Welle, bool bEndlos, bool bNurDieseWelle)
 {
 	TArray<FString> Aus;
 	if (Welle <= 0)
@@ -233,19 +233,20 @@ TArray<FString> TDDienstakte::PruefeWelle(const TArray<FTDWellenStat>& Statistik
 	{
 		Aus.Add(TEXT("Fortschritt.ErsteWelle"));
 	}
-	if (Welle >= 10)
+	// 30.11. (F5): ein Lauf aus einem alten Stand bekommt "Erster Boss" nur fuer eine jetzt geschlagene Bosswelle, "Endlos 50" nur bei Welle 50
+	if (bNurDieseWelle ? Welle % 10 == 0 : Welle >= 10)
 	{
 		Aus.Add(TEXT("Fortschritt.ErsterBoss"));
 	}
-	if (bEndlos && Welle >= 50)
+	if (bEndlos && (bNurDieseWelle ? Welle == 50 : Welle >= 50))
 	{
 		Aus.Add(TEXT("Fortschritt.Endlos50"));
 	}
-	// Meisterschaft: Anteil der Linie am Schaden des Laufs bis zu dieser Welle
+	// Meisterschaft: Anteil der Linie am Schaden des Laufs bis zu dieser Welle (nicht fuer Laeufe aus alten Staenden)
 	float Summe = 0.f;
 	const TMap<FString, float> Je = TDSchadenJeArt(Statistik, Welle, Summe);
 	const float Anteil = TDBalance::Wert(TEXT("Dienstakte.Meister.Anteil"), 0.6f);
-	if (Summe > 0.f)
+	if (Summe > 0.f && !bNurDieseWelle)
 	{
 		for (const FTDLinie& L : TDLinien)
 		{
@@ -271,7 +272,7 @@ TArray<FString> TDDienstakte::PruefeWelle(const TArray<FTDWellenStat>& Statistik
 	return Aus;
 }
 
-TArray<FString> TDDienstakte::PruefeLauf(const TArray<FTDWellenStat>& Statistik, const FString& Modus, int32 Stufe, bool bSieg, const TSet<FString>& SiegeJeBiom)
+TArray<FString> TDDienstakte::PruefeLauf(const TArray<FTDWellenStat>& Statistik, const FString& Modus, int32 Stufe, bool bSieg, const TSet<FString>& SiegeJeBiom, bool bNurSieg)
 {
 	TArray<FString> Aus;
 	if (Modus != TEXT("Einsatz") || !bSieg)
@@ -295,7 +296,7 @@ TArray<FString> TDDienstakte::PruefeLauf(const TArray<FTDWellenStat>& Statistik,
 	{
 		Linien += Summe > 0.f && Je.FindRef(L.Turm) / Summe >= Mindest ? 1 : 0;
 	}
-	if (Linien >= TDBalance::Ganz(TEXT("Dienstakte.Vielfalt.Linien"), 4))
+	if (!bNurSieg && Linien >= TDBalance::Ganz(TEXT("Dienstakte.Vielfalt.Linien"), 4))
 	{
 		Aus.Add(TEXT("Vielfalt.Linien"));
 	}
@@ -310,6 +311,9 @@ TArray<FString> TDDienstakte::PruefeLauf(const TArray<FTDWellenStat>& Statistik,
 	}
 	return Aus;
 }
+
+/** 30.11. (F4): Marke "Einsatz-Sieg in diesem Biom" - kein Katalog-Eintrag, wertet jeder Rechner in Empfange aus */
+static const TCHAR* const TDAkteBiomPrefix = TEXT("Biom:");
 
 /** Server: neue Schluessel an alle Rechner (auch an sich selbst - der Host schreibt sein Profil im selben Aufruf) */
 static void TDAkteSende(const UObject* Kontext, const TArray<FString>& Kandidaten, const TCHAR* Anlass)
@@ -353,7 +357,9 @@ void TDDienstakte::NachWelle(const UObject* Kontext, const ATDDefenseCore* Kern,
 	{
 		return;
 	}
-	TDAkteSende(Kontext, PruefeWelle(Kern->mStatistik, Welle, bEndlos), *FString::Printf(TEXT("Welle %d (%s)"), Welle, bEndlos ? TEXT("Endlos") : TEXT("Einsatz")));
+	const bool bAlterLauf = Kern->mAkteLauf == 0;
+	TDAkteSende(Kontext, PruefeWelle(Kern->mStatistik, Welle, bEndlos, bAlterLauf),
+		*FString::Printf(TEXT("Welle %d (%s%s)"), Welle, bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), bAlterLauf ? TEXT(", Lauf aus altem Stand: nur diese Welle") : TEXT("")));
 }
 
 void TDDienstakte::NachLauf(const UObject* Kontext, const ATDDefenseCore* Kern, const FString& Modus, int32 Stufe, bool bSieg, bool bGewertet)
@@ -362,21 +368,14 @@ void TDDienstakte::NachLauf(const UObject* Kontext, const ATDDefenseCore* Kern, 
 	{
 		return;
 	}
-	// Biome mit Einsatz-Sieg aus dem Profil des Hosts; der gerade gewonnene zaehlt mit (das Profil ist zu diesem Zeitpunkt
-	// schon geschrieben, sicherheitshalber trotzdem dazu)
-	TSet<FString> Biome;
-	if (UTDProfil* Profil = UTDProfil::Get(Kontext))
+	// 30.11. (Gegencheck 0.14 F4): "Weltreisender" kam aus dem Profil des Hosts. Jetzt schickt der Server nur das Biom dieses Siegs
+	// ("Biom:<Name>"), und jeder Rechner prueft in Empfange gegen sein eigenes Profil.
+	TArray<FString> Senden = PruefeLauf(Kern->mStatistik, Modus, Stufe, bSieg, TSet<FString>(), Kern->mAkteLauf == 0);
+	if (Modus == TEXT("Einsatz"))
 	{
-		for (const FTDProfilEintrag& E : Profil->Eintraege())
-		{
-			if (E.Modus == TEXT("Einsatz") && E.bSieg)
-			{
-				Biome.Add(TDBiom(E.Platz));
-			}
-		}
+		Senden.Add(TDAkteBiomPrefix + TDBiom(Kern->mLaufPlatz));
 	}
-	Biome.Add(TDBiom(Kern->mLaufPlatz));
-	TDAkteSende(Kontext, PruefeLauf(Kern->mStatistik, Modus, Stufe, bSieg, Biome), *FString::Printf(TEXT("Laufende %s Stufe %d"), *Modus, Stufe));
+	TDAkteSende(Kontext, Senden, *FString::Printf(TEXT("Laufende %s Stufe %d"), *Modus, Stufe));
 }
 
 TArray<FString> TDDienstakte::Empfange(const UObject* Kontext, const TArray<FString>& Schluessel, int32 Spieler)
@@ -388,7 +387,35 @@ TArray<FString> TDDienstakte::Empfange(const UObject* Kontext, const TArray<FStr
 		return Neu;
 	}
 	const int32 PunkteVorher = Punkte(Profil->Akte());
+	// 30.11. (F4): "Biom:<Name>" = Einsatz-Sieg in diesem Biom; "alle Biome" prueft jeder Rechner gegen sein eigenes Profil
+	TArray<FString> Liste;
 	for (const FString& K : Schluessel)
+	{
+		if (!K.StartsWith(TDAkteBiomPrefix))
+		{
+			Liste.Add(K);
+			continue;
+		}
+		TSet<FString> Eigene = { K.Mid(FCString::Strlen(TDAkteBiomPrefix)) };
+		for (const FTDProfilEintrag& E : Profil->Eintraege())
+		{
+			if (E.Modus == TEXT("Einsatz") && E.bSieg)
+			{
+				Eigene.Add(TDBiom(E.Platz));
+			}
+		}
+		bool bAlle = true;
+		for (const FString& Biom : Biome())
+		{
+			bAlle &= Eigene.Contains(Biom);
+		}
+		UE_LOG(LogFicsitTD, Log, TEXT("Dienstakte: Einsatz-Siege in %d von %d Biomen (eigenes Profil)"), Eigene.Num(), Biome().Num());
+		if (bAlle)
+		{
+			Liste.AddUnique(TEXT("Sammeln.AlleBiome"));
+		}
+	}
+	for (const FString& K : Liste)
 	{
 		if (!Finde(K))
 		{

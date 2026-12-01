@@ -15,6 +15,7 @@
 #include "AssetRegistry/IAssetRegistry.h"
 #include "AssetRegistry/AssetData.h"
 #include "TDForschung.h"
+#include "TDDienstakte.h"
 
 /** Knoten des Baums "Industrie" (create_research.py, BAEUME[0]) und ihre Schematic-Pfade */
 static const TCHAR* TDIndustrieKnoten[] = {
@@ -99,6 +100,11 @@ void UTDAbwehrSubsystem::Pruefe()
 	TauscheKosten();
 	SetzeGabelPreise();
 	ZieheIndustrieNach();
+	// 30.11. (Gegencheck 0.14 L13): die Begruessung hing am HUD des Einsatzes - im Freien Spiel mit Abwehr kam sie nie
+	if (mTakteBisGruss > 0 && --mTakteBisGruss == 0)
+	{
+		TDDienstakte::Begruesse(this);
+	}
 	if (ATDSpielstand* Stand = ATDSpielstand::Get(this))
 	{
 		Stand->Gleiche();
