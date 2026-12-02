@@ -1,0 +1,280 @@
+{
+  "Name": "Fotos-014-Fabrik",
+  "_Hinweis": "02.12.2026 (Marius: Fabrik fuettert Turm): Kopie von Fotos-Fabrik, Tuerme Level 4, Starthilfe aus, Kamera-Serien. Kein Pruefplan. 18.11. (Marius: Bilder einer realistischen Partie, Tuerme mit Foerderbaendern verbunden): echte Bolzenlinie wie Fabrik-S2 (2 Ketten, voller Ausbau, 8 Bolzentuerme L2, Band Mk1, Biomassestrom) auf Grass Fields, Fotos mit kamera frei (Punkte fabrik/tuerme). Kein Pruefplan. Aufruf: Teste-Mod.ps1 -Paket Fotos-Fabrik -Sprache en 20.11. (Marius): nur Vogelperspektive und erhoehte Sicht, je Foto auch eine Fassung mit HUD; Nahaufnahmen vor Tuermen gestrichen. Aufruf mit -Sprache en -Kultur en. 20.11. mittags: 4 Brenner (120 MW) reichten nicht (Fabrik ~85 MW + 8 Tuerme x 8 MW), Sicherung flog beim Wellenstart -> 6 Brenner.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1,
+    "Stufe": 2
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 60,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "befehl": "td starthilfe aus"
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/ResourceSinkCoupon/Desc_ResourceSinkCoupon.Desc_ResourceSinkCoupon_C",
+      "anzahl": 4000
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C",
+      "anzahl": 1200
+    },
+    {
+      "kosten": "echt"
+    },
+    {
+      "fabrik": "Bolzen",
+      "tuerme": 8,
+      "level": 4,
+      "band": 1,
+      "ketten": 2,
+      "ausbau": 4
+    },
+    {
+      "strom": "Biomasse",
+      "anzahl": 6
+    },
+    {
+      "netz": true
+    },
+    {
+      "warte": 150
+    },
+    {
+      "fabrikbericht": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "fabrik",
+      "richtungZu": "kern",
+      "abstand": 45,
+      "seite": 10,
+      "hoehe": 28,
+      "blick": "fabrik",
+      "blickhoehe": 0,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Fab_A_Overview",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Fab_A_Overview_HUD"
+    },
+    {
+      "kamera": "frei",
+      "ort": "fabrik",
+      "richtungZu": "kern",
+      "richtung": 90,
+      "abstand": 35,
+      "hoehe": 12,
+      "blick": "fabrik",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Fab_B_Side",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Fab_B_Side_HUD"
+    },
+    {
+      "kamera": "frei",
+      "ort": "tuerme",
+      "richtungZu": "fabrik",
+      "abstand": -18,
+      "seite": 6,
+      "hoehe": 9,
+      "blick": "fabrik",
+      "blickhoehe": 0,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Fab_C_BeltsToTurrets",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Fab_C_BeltsToTurrets_HUD"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "fabrik",
+      "abstand": -40,
+      "seite": 15,
+      "hoehe": 35,
+      "blick": "tuerme",
+      "blickhoehe": 0,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Fab_E_Base",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Fab_E_Base_HUD"
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "wellenlauf": 5,
+      "zeitraffer": 2,
+      "max": 900
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteGegner": 70,
+      "max": 150
+    },
+    {
+      "warteGegner": 40,
+      "max": 90
+    },
+    {
+      "kamera": "frei",
+      "ort": "tuerme",
+      "richtungZu": "gegner",
+      "abstand": -22,
+      "seite": 5,
+      "hoehe": 16,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_FW6_B_TurretsFire",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_FW6_B_TurretsFire_HUD"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 160,
+      "abstand": 35,
+      "hoehe": 25,
+      "blick": "zwischen",
+      "anteil": 0.6,
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_FW6_C_High",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_FW6_C_High_HUD"
+    },
+    {
+      "warteGegner": 22,
+      "max": 60
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "wellenlauf": 9,
+      "zeitraffer": 2,
+      "max": 900
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteGegner": 70,
+      "max": 150
+    },
+    {
+      "warteGegner": 40,
+      "max": 90
+    },
+    {
+      "kamera": "frei",
+      "ort": "tuerme",
+      "richtungZu": "gegner",
+      "abstand": -22,
+      "seite": 5,
+      "hoehe": 16,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_FW10_B_TurretsFire",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_FW10_B_TurretsFire_HUD"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 160,
+      "abstand": 35,
+      "hoehe": 25,
+      "blick": "zwischen",
+      "anteil": 0.6,
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_FW10_C_High",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_FW10_C_High_HUD"
+    },
+    {
+      "warteGegner": 22,
+      "max": 60
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "fabrikbericht": true
+    }
+  ]
+}

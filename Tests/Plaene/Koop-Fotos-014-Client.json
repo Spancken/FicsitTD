@@ -1,0 +1,109 @@
+{
+  "Name": "Koop-Fotos-014-Client",
+  "_Hinweis": "02.12.2026 (Marius: Koop-Bild fuer Reddit/ficsit.app): Mitspieler - beide Pioniere stehen am selben Gewehrturm, Welle 20, freie Kamera auf den eigenen Pionier und den Partner. Kein Pruefplan.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 15,
+  "MaxMinuten": 22,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Mitspieler: Mod-Version"
+    },
+    {
+      "warte": 40
+    },
+    {
+      "stelle": "Gewehrturm",
+      "abstand": 5,
+      "winkel": 25
+    },
+    {
+      "warteBis": "ZustandWelle",
+      "max": 400
+    },
+    {
+      "warte": 25
+    },
+    {
+      "ort": "spieler",
+      "richtungZu": "kern",
+      "richtung": 200,
+      "abstand": 7,
+      "hoehe": 3,
+      "blick": "spieler",
+      "blickhoehe": 1,
+      "fov": 75,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Koop_Client_A_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Client_A_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Client_A_3",
+      "ohneHUD": true
+    },
+    {
+      "warte": 8
+    },
+    {
+      "ort": "spieler",
+      "richtungZu": "kern",
+      "richtung": 160,
+      "abstand": -6,
+      "seite": -4,
+      "hoehe": 3,
+      "blick": "kern",
+      "blickhoehe": 1,
+      "fov": 75,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Koop_Client_B_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Client_B_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Client_B_3",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Koop_Client_B_HUD"
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "warteBis": "ZustandAufbau",
+      "max": 500
+    }
+  ]
+}

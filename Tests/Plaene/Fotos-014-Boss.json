@@ -1,0 +1,380 @@
+{
+  "Name": "Fotos-014-Boss",
+  "_Hinweis": "02.12.2026 (Marius: Bilder fuer Reddit/ficsit.app, die mehr Gameplay zeigen): inszenierte Verteidigung auf Rocky Desert (24 Tuerme Level 4 aller Linien, Tor und Elektrozaun auf dem Weg, keine Baender), Bosswelle 40 mit zaeheren Gegnern, freie Kamera ohne HUD, Serien je Einstellung. Kein Pruefplan. Aufruf: Teste-Mod.ps1 -Paket Fotos014 -Sprache en -Kultur en.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 30,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "warte": 20
+    },
+    {
+      "befehl": "td starthilfe aus"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 400,
+        "Gewehrturm": 400,
+        "Nobelisk-Werfer": 300,
+        "Flammenwerfer": 20000,
+        "Himmelsturm": 400
+      }
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "erforsche": "Kupfer"
+    },
+    {
+      "erforsche": "Durchschlagbolzen"
+    },
+    {
+      "erforsche": "Gewehrturm"
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "erforsche": "Teslaspule"
+    },
+    {
+      "erforsche": "Giesserei"
+    },
+    {
+      "erforsche": "NobeliskWerfer"
+    },
+    {
+      "erforsche": "Turmfertigung2"
+    },
+    {
+      "erforsche": "Raffinerie"
+    },
+    {
+      "erforsche": "Flammenwerfer"
+    },
+    {
+      "erforsche": "Turmfertigung3"
+    },
+    {
+      "erforsche": "Turmfertigung4"
+    },
+    {
+      "erforsche": "Himmelsturm"
+    },
+    {
+      "erforsche": "Tor"
+    },
+    {
+      "erforsche": "Elektrozaun"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Tesla_Discharge",
+      "ring": "innen"
+    },
+    {
+      "baue": "Himmelsturm",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Flak_Shoot",
+      "ring": "innen"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 5,
+      "level": 4,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "baue": "Flammenwerfer",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Flame_Fuel"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Nobelisk_Explosive"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 3,
+      "level": 4,
+      "rezept": "Recipe_TD_Shoot_Durchschlag"
+    },
+    {
+      "baue": "Tor",
+      "anzahl": 1,
+      "ring": "weg",
+      "abstand": 42
+    },
+    {
+      "baue": "Elektrozaun",
+      "anzahl": 2,
+      "ring": "weg",
+      "abstand": 32,
+      "seite": 3
+    },
+    {
+      "warte": 5
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 5.0
+      },
+      "text": "Fotolauf: Gegner zaeher, damit die Welle bis an die Verteidigung kommt"
+    },
+    {
+      "befehl": "td kern springe 40"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteGegner": 90,
+      "max": 200
+    },
+    {
+      "ort": "gegner",
+      "richtungZu": "kern",
+      "abstand": -14,
+      "seite": 6,
+      "hoehe": 5,
+      "blick": "kern",
+      "blickhoehe": 6,
+      "fov": 70,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Boss_A_Hero_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_A_Hero_2",
+      "ohneHUD": true
+    },
+    {
+      "warteGegner": 50,
+      "max": 120
+    },
+    {
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 150,
+      "abstand": 32,
+      "hoehe": 22,
+      "blick": "zwischen",
+      "anteil": 0.6,
+      "blickhoehe": 0,
+      "fov": 75,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Boss_B_High_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_B_High_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_B_High_3",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Boss_B_High_HUD"
+    },
+    {
+      "ort": "zwischen",
+      "anteil": 0.6,
+      "richtungZu": "kern",
+      "richtung": 90,
+      "abstand": 26,
+      "hoehe": 7,
+      "blick": "zwischen",
+      "blickhoehe": 2,
+      "fov": 75,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Boss_C_Side_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_C_Side_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_C_Side_3",
+      "ohneHUD": true
+    },
+    {
+      "warteGegner": 30,
+      "max": 90
+    },
+    {
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 180,
+      "abstand": 20,
+      "seite": 8,
+      "hoehe": 13,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 75,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Boss_D_OverTurrets_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_D_OverTurrets_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_D_OverTurrets_3",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_D_OverTurrets_4",
+      "ohneHUD": true
+    },
+    {
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 200,
+      "abstand": 70,
+      "hoehe": 38,
+      "blick": "zwischen",
+      "anteil": 0.4,
+      "blickhoehe": 3,
+      "fov": 70,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Boss_E_Wide_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_E_Wide_2",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Boss_E_Wide_HUD"
+    },
+    {
+      "warteGegner": 18,
+      "max": 60
+    },
+    {
+      "ort": "zwischen",
+      "anteil": 0.8,
+      "richtungZu": "gegner",
+      "richtung": 60,
+      "abstand": 12,
+      "hoehe": 4,
+      "blick": "zwischen",
+      "blickhoehe": 1.5,
+      "fov": 80,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Boss_F_Close_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_F_Close_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Boss_F_Close_3",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 1.25
+      }
+    }
+  ]
+}

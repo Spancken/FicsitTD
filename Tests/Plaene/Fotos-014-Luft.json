@@ -1,0 +1,316 @@
+{
+  "Name": "Fotos-014-Luft",
+  "_Hinweis": "02.12.2026 (Marius): Luftangriff W45 ueber derselben inszenierten Verteidigung wie Fotos-014-Boss, Himmelstuerme feuern. Kein Pruefplan.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 25,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "warte": 20
+    },
+    {
+      "befehl": "td starthilfe aus"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 400,
+        "Gewehrturm": 400,
+        "Nobelisk-Werfer": 300,
+        "Flammenwerfer": 20000,
+        "Himmelsturm": 400
+      }
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "erforsche": "Kupfer"
+    },
+    {
+      "erforsche": "Durchschlagbolzen"
+    },
+    {
+      "erforsche": "Gewehrturm"
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "erforsche": "Teslaspule"
+    },
+    {
+      "erforsche": "Giesserei"
+    },
+    {
+      "erforsche": "NobeliskWerfer"
+    },
+    {
+      "erforsche": "Turmfertigung2"
+    },
+    {
+      "erforsche": "Raffinerie"
+    },
+    {
+      "erforsche": "Flammenwerfer"
+    },
+    {
+      "erforsche": "Turmfertigung3"
+    },
+    {
+      "erforsche": "Turmfertigung4"
+    },
+    {
+      "erforsche": "Himmelsturm"
+    },
+    {
+      "erforsche": "Tor"
+    },
+    {
+      "erforsche": "Elektrozaun"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Tesla_Discharge",
+      "ring": "innen"
+    },
+    {
+      "baue": "Himmelsturm",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Flak_Shoot",
+      "ring": "innen"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 5,
+      "level": 4,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "baue": "Flammenwerfer",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Flame_Fuel"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 4,
+      "level": 4,
+      "rezept": "Recipe_TD_Nobelisk_Explosive"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 3,
+      "level": 4,
+      "rezept": "Recipe_TD_Shoot_Durchschlag"
+    },
+    {
+      "baue": "Tor",
+      "anzahl": 1,
+      "ring": "weg",
+      "abstand": 42
+    },
+    {
+      "baue": "Elektrozaun",
+      "anzahl": 2,
+      "ring": "weg",
+      "abstand": 32,
+      "seite": 3
+    },
+    {
+      "warte": 5
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 1.25
+      },
+      "text": "Fotolauf: Gegner zaeher, damit die Welle bis an die Verteidigung kommt"
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 0.05,
+        "Flieger.Manta.LP": 400000,
+        "Flieger.Manta.Anzahl": 3,
+        "Flieger.Anzahl": 16
+      },
+      "text": "Fotolauf: Mantas leben lange, grosser Vogelschwarm (wie 0.13)"
+    },
+    {
+      "befehl": "td kern springe 45"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "ort": "vogel",
+      "richtungZu": "kern",
+      "richtung": 180,
+      "abstand": 24,
+      "hoehe": 4,
+      "blick": "vogel",
+      "blickhoehe": 0,
+      "anheben": 20,
+      "fov": 60,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Air_A_Flock_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.3
+    },
+    {
+      "foto": "F14_Air_A_Flock_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.3
+    },
+    {
+      "foto": "F14_Air_A_Flock_3",
+      "ohneHUD": true
+    },
+    {
+      "warte": 12
+    },
+    {
+      "ort": "kern",
+      "richtung": 200,
+      "abstand": 60,
+      "hoehe": 30,
+      "blick": "kern",
+      "blickhoehe": 8,
+      "fov": 70,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Air_B_OverBase_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Air_B_OverBase_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Air_B_OverBase_3",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Air_B_OverBase_HUD"
+    },
+    {
+      "ort": "manta",
+      "richtungZu": "kern",
+      "richtung": 140,
+      "abstand": 22,
+      "hoehe": 4,
+      "blick": "manta",
+      "blickhoehe": 0,
+      "fov": 60,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Air_C_Manta_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.3
+    },
+    {
+      "foto": "F14_Air_C_Manta_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.3
+    },
+    {
+      "foto": "F14_Air_C_Manta_3",
+      "ohneHUD": true
+    },
+    {
+      "ort": "kern",
+      "richtung": 30,
+      "abstand": 30,
+      "hoehe": 6,
+      "blick": "manta",
+      "blickhoehe": 0,
+      "fov": 70,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Air_D_Flak_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.5
+    },
+    {
+      "foto": "F14_Air_D_Flak_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.5
+    },
+    {
+      "foto": "F14_Air_D_Flak_3",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 1.25,
+        "Flieger.Manta.LP": 1500,
+        "Flieger.Manta.Anzahl": 1,
+        "Flieger.Anzahl": 6
+      }
+    }
+  ]
+}

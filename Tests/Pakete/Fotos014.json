@@ -1,0 +1,9 @@
+{
+  "Name": "Fotos014",
+  "_Hinweis": "02.12.2026 (Marius: Gameplay-Bilder fuer Reddit und ficsit.app): Bosswelle, Luftangriff, Fabrik fuettert Turm. Aufruf: Teste-Mod.ps1 -Paket Fotos014 -Sprache en -Kultur en. Koop-Bilder separat: Teste-Koop.ps1 -Paket KoopFotos014.",
+  "Plaene": [
+    "Fotos-014-Boss",
+    "Fotos-014-Luft",
+    "Fotos-014-Fabrik"
+  ]
+}

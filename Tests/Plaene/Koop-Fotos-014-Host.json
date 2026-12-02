@@ -1,0 +1,191 @@
+{
+  "Name": "Koop-Fotos-014-Host",
+  "_Hinweis": "02.12.2026 (Marius: Koop-Bild fuer Reddit/ficsit.app): Host - beide Pioniere stehen am selben Gewehrturm, Welle 20, freie Kamera auf den eigenen Pionier und den Partner. Kein Pruefplan.",
+  "Spielstand": "Koop_FicsitTD_T2",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 22,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Host: richtige Mod-Version geladen"
+    },
+    {
+      "befehl": "td starthilfe aus"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 300,
+        "Gewehrturm": 300,
+        "Flammenwerfer": 10000
+      }
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 4,
+      "level": 3,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 2,
+      "level": 3,
+      "rezept": "Recipe_TD_Tesla_Discharge",
+      "ring": "innen"
+    },
+    {
+      "baue": "Flammenwerfer",
+      "anzahl": 2,
+      "level": 3,
+      "rezept": "Recipe_TD_Flame_Fuel"
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 3.0
+      }
+    },
+    {
+      "befehl": "td kern springe 20"
+    },
+    {
+      "warteBis": "Mitspieler",
+      "max": 240
+    },
+    {
+      "warte": 60
+    },
+    {
+      "stelle": "Gewehrturm",
+      "abstand": 5,
+      "winkel": -25
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "warteGegner": 45,
+      "max": 150
+    },
+    {
+      "ort": "spieler",
+      "richtungZu": "gegner",
+      "abstand": -6,
+      "seite": 4,
+      "hoehe": 3,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Koop_Host_A_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Host_A_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Host_A_3",
+      "ohneHUD": true
+    },
+    {
+      "ort": "spieler",
+      "richtungZu": "gegner",
+      "richtung": 120,
+      "abstand": 9,
+      "hoehe": 4,
+      "blick": "spieler",
+      "blickhoehe": 1,
+      "fov": 70,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Koop_Host_B_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Host_B_2",
+      "ohneHUD": true
+    },
+    {
+      "warte": 1.0
+    },
+    {
+      "foto": "F14_Koop_Host_B_3",
+      "ohneHUD": true
+    },
+    {
+      "warteGegner": 25,
+      "max": 90
+    },
+    {
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 180,
+      "abstand": 22,
+      "seite": 8,
+      "hoehe": 12,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 75,
+      "kamera": "frei"
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "F14_Koop_Host_C_1",
+      "ohneHUD": true
+    },
+    {
+      "warte": 0.4
+    },
+    {
+      "foto": "F14_Koop_Host_C_2",
+      "ohneHUD": true
+    },
+    {
+      "foto": "F14_Koop_Host_C_HUD"
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 600
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 1.25
+      }
+    }
+  ]
+}

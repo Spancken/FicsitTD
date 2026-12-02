@@ -1,0 +1,12 @@
+{
+  "Name": "KoopFotos014",
+  "_Hinweis": "02.12.2026: Koop-Bilder mit zwei Instanzen (Teste-Koop.ps1 -Paket KoopFotos014). Kein Pruefpaket.",
+  "Paare": [
+    {
+      "Host": "Koop-Fotos-014-Host",
+      "Client": "Koop-Fotos-014-Client",
+      "SpracheClient": "en",
+      "MaxMinuten": 25
+    }
+  ]
+}
