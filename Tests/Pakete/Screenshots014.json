@@ -1,0 +1,13 @@
+{
+  "Name": "Screenshots014",
+  "_Hinweis": "02.12.2026 (Marius: Mod-Seite mit neuen Screenshots fuer 0.14): englische HUD-/Fensterbilder der 0.14-Neuerungen aus den vorhandenen Plaenen. Aufruf mit -Sprache en. Bilder in Saved/FicsitTD/Autotest/Bilder, Auswahl nach Satisfactory/Bilder/Release-0.14.0 (zugeschnitten 2560x1440).",
+  "Plaene": [
+    "Startfenster",
+    "Starthilfe",
+    "Munitionsketten",
+    "Bonus-Karten",
+    "Abschluss",
+    "Laufbahn",
+    "Dienstakte"
+  ]
+}

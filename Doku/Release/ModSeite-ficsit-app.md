@@ -1,6 +1,6 @@
 # ficsit.app – Texte für die Mod-Seite (zum Einfügen, Englisch)
 
-> **Live: 0.13.0** (25.11.2026 12:11, https://ficsit.app/mod/FicsitTD/version/BhSGLCcTdMPpof). **Vorbereitet: 0.14.0** (Stand 02.12.2026, nicht hochgeladen): Short und Full description unten sind auf 0.14.0, Changelog in `Changelog-0.14.md`. Beim Upload von 0.14.0 Short und Full description komplett ersetzen. Keine Alpha-Bezeichnung mehr (Marius, L22). Aufbau nach Marius 15.11.: zuerst Beschreibung, Bilder gesammelt unter „Screenshots“. Die drei Vorschaubilder unter „What's new“ sind noch die aus 0.13 (Mantas, AWESOME Shop); Bilder zu Koop und Laufbahn gibt es noch nicht.
+> **Live: 0.13.0** (25.11.2026 12:11, https://ficsit.app/mod/FicsitTD/version/BhSGLCcTdMPpof). **Vorbereitet: 0.14.0** (Stand 02.12.2026, nicht hochgeladen): Short und Full description unten sind auf 0.14.0, Changelog in `Changelog-0.14.md`. Beim Upload von 0.14.0 Short und Full description komplett ersetzen. Keine Alpha-Bezeichnung mehr (Marius, L22). Aufbau nach Marius 15.11.: zuerst Beschreibung, Bilder gesammelt unter „Screenshots“. Bilder 0.14 (02.12., Paket `Screenshots014`, `-Sprache en -Kultur en`): Abschluss, Bonus-Karten, Laufbahn oben; Startfenster, Starthilfe, Dienstakte, Mantas, Shop unter „More screenshots“. Koop-Bilder gibt es noch nicht.
 
 Mod reference: `FicsitTD` (permanent). Name: **FICSIT Tower Defense**. Sichtbarkeit: **Hidden** (Fremdtest).
 
@@ -25,15 +25,19 @@ Factory-fed tower defense: real ammo chains feed your turrets. 50-wave operation
 FICSIT Tower Defense turns Satisfactory into a tower defense that lives off your factory. A FICSIT Defense Core stands in your start biome, and waves of native fauna attack it from up to three fronts. Every turret fires **real ammunition from your own production lines**, delivered by conveyor belt or pipe. Fifty waves lead you from simple iron rebar to plasma flames – alone or together with friends.
 
 ## 🆕 Back for 0.14? What's new
-**Co-op, a Career and a Service record.** Your 0.13 saves keep their XP (the Pioneer rank is recalculated), and your best waves from 0.13 are taken over once.
+**Co-op, a Career, a Service record and a friendlier start.** Your 0.13 saves keep their XP (the Pioneer rank is recalculated), and your best waves from 0.13 are taken over once.
 
-[![Mantas circle the Defense Core in wave 45](https://spancken.github.io/FicsitTD/img/klein/mantas-over-base.jpg)](https://spancken.github.io/FicsitTD/img/mantas-over-base.jpg) [![A Manta passing the Bolt Turrets](https://spancken.github.io/FicsitTD/img/klein/manta-close.jpg)](https://spancken.github.io/FicsitTD/img/manta-close.jpg) [![The AWESOME Shop with the FICSIT Defense sections](https://spancken.github.io/FicsitTD/img/klein/awesome-shop.jpg)](https://spancken.github.io/FicsitTD/img/awesome-shop.jpg)
+[![Summary window after a won Operation: medals, new best, Hard unlocked](https://spancken.github.io/FicsitTD/img/klein/victory-summary.jpg)](https://spancken.github.io/FicsitTD/img/victory-summary.jpg) [![Three bonus cards after a boss wave: Coupons, Core, Upgrade](https://spancken.github.io/FicsitTD/img/klein/bonus-cards.jpg)](https://spancken.github.io/FicsitTD/img/bonus-cards.jpg) [![Career tab with the Service record and difficulty unlocks](https://spancken.github.io/FicsitTD/img/klein/career-tab.jpg)](https://spancken.github.io/FicsitTD/img/career-tab.jpg)
 
 - **Co-op with a host:** play an Operation together. The host runs the game and checks every action; partners use the Core Menu, turret windows and the Shop and see everything the host sees. Everyone needs **0.14.x**.
 - **Depot and ready check:** rewards stay in a depot at the Core; every purchase pays from your own inventory first, then from the depot. Each wave starts when everyone is ready (the host can start at once). Talents and limited gear per player, the rank is shared.
 - **Summary window** after every Operation, Endless run and drilling – waves, Core health, best wave, medals. Your best wave at each core site is your next goal in the Core Menu.
 - **Career tab:** medals per core site and difficulty across all your saves. Hard unlocks after a win on Normal, Nightmare after a win on Hard.
 - **Service record:** 24 entries – progress, mastery per turret line, variety, a challenge, all biomes – and a rank from Recruit to FICSIT Director. Display only.
+- **Boss bonus with three cards:** Coupons that grow with the phase, a Core card (full heal and +15 % max, or a shield) and an upgrade card that changes from boss to boss.
+- **Getting started:** until wave 3 the status bar walks you from the first Miner to your first MAM research.
+- **Quality of life:** 30 extra inventory slots from the start, your rifle fires armor-piercing and incendiary rounds, pumps are free and need no power, refineries no longer clog up with resin.
+- **Transparency:** the turret window shows the ammo chain per turret and what the last wave used; defense buildings show their power draw, and the Core warns before a wave trips your fuse. Power Storage rests between waves.
 - **Pioneer rank** rises more slowly (rank 16 around wave 45 to 50). Plus many fixes: waves without a player near the Core, a wave start stuck on "Core sealed off", windows on small screens.
 
 Full list: **View Versions** on this page. Older updates: [player guide → Versions & changes](https://spancken.github.io/FicsitTD/#versions).
@@ -82,6 +86,7 @@ Take two roles fully or three halfway. Your strongest role shows as a badge in t
 - **English and German**, following the game language – in co-op for each player.
 
 ## More screenshots
+[![Start window: pick a game mode and difficulty](https://spancken.github.io/FicsitTD/img/klein/start-window.jpg)](https://spancken.github.io/FicsitTD/img/start-window.jpg) [![Getting started steps in the status bar](https://spancken.github.io/FicsitTD/img/klein/getting-started.jpg)](https://spancken.github.io/FicsitTD/img/getting-started.jpg) [![A Service record entry is awarded](https://spancken.github.io/FicsitTD/img/klein/service-record.jpg)](https://spancken.github.io/FicsitTD/img/service-record.jpg) [![Mantas circle the Defense Core in wave 45](https://spancken.github.io/FicsitTD/img/klein/mantas-over-base.jpg)](https://spancken.github.io/FicsitTD/img/mantas-over-base.jpg) [![The AWESOME Shop with the FICSIT Defense sections](https://spancken.github.io/FicsitTD/img/klein/awesome-shop.jpg)](https://spancken.github.io/FicsitTD/img/awesome-shop.jpg)
 [![A wave of hogs heads for the Defense Core](https://spancken.github.io/FicsitTD/img/klein/wave-rolling-in.jpg)](https://spancken.github.io/FicsitTD/img/wave-rolling-in.jpg) [![Flamethrower Turret against a hog](https://spancken.github.io/FicsitTD/img/klein/flamethrower-vs-hog.jpg)](https://spancken.github.io/FicsitTD/img/flamethrower-vs-hog.jpg) [![A Stinger swarm crossing the desert](https://spancken.github.io/FicsitTD/img/klein/stinger-swarm.jpg)](https://spancken.github.io/FicsitTD/img/stinger-swarm.jpg)
 
 *Click a picture for full size.*
