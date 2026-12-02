@@ -1,0 +1,15 @@
+{
+  "Name": "PlattformTasche",
+  "_Hinweis": "01.12.2026 abends: Befund D - Null-Bereich unter der Kernplattform (Kernplatz.TascheSperren). Sechsmal Fels-S8-Netz, Fels-S8-Erkundung, Sperren091, Halt-Laden (Sperre nach dem Laden).",
+  "Plaene": [
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Netz",
+    "Fels-S8-Erkundung",
+    "Sperren091",
+    "Halt-Laden"
+  ]
+}

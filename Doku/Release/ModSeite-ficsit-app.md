@@ -1,12 +1,14 @@
 # ficsit.app – Texte für die Mod-Seite (zum Einfügen, Englisch)
 
-> **Live: 0.13.0** (25.11.2026 12:11, https://ficsit.app/mod/FicsitTD/version/BhSGLCcTdMPpof). Full description unten am 25.11. auf ficsit.app ersetzt, Changelog in `Changelog-0.13.md`. Beim nächsten Upload die Full description komplett ersetzen. Aufbau nach Marius 15.11.: zuerst Beschreibung, Bilder gesammelt unter „Screenshots“.
+> **Live: 0.13.0** (25.11.2026 12:11, https://ficsit.app/mod/FicsitTD/version/BhSGLCcTdMPpof). **Vorbereitet: 0.14.0** (Stand 02.12.2026, nicht hochgeladen): Short und Full description unten sind auf 0.14.0, Changelog in `Changelog-0.14.md`. Beim Upload von 0.14.0 Short und Full description komplett ersetzen. Keine Alpha-Bezeichnung mehr (Marius, L22). Aufbau nach Marius 15.11.: zuerst Beschreibung, Bilder gesammelt unter „Screenshots“. Die drei Vorschaubilder unter „What's new“ sind noch die aus 0.13 (Mantas, AWESOME Shop); Bilder zu Koop und Laufbahn gibt es noch nicht.
 
 Mod reference: `FicsitTD` (permanent). Name: **FICSIT Tower Defense**. Sichtbarkeit: **Hidden** (Fremdtest).
 
 ## Short description (max. 128 Zeichen, ficsit.app prüft das)
 
-Factory-fed tower defense: real ammo chains feed your turrets. 50-wave operations, endless waves or free play. Alpha.
+Factory-fed tower defense: real ammo chains feed your turrets. 50-wave operations, endless waves, free play and co-op.
+
+*(118 Zeichen; bis 0.13: „… endless waves or free play. Alpha.“)*
 
 ## Full description (Markdown)
 
@@ -18,29 +20,30 @@ Factory-fed tower defense: real ammo chains feed your turrets. 50-wave operation
 ### 📖 [Player guide](https://spancken.github.io/FicsitTD/) · 🐞 [Report a bug or idea](https://github.com/Spancken/FicsitTD/issues/new) · ⚠️ [Known issues](https://spancken.github.io/FicsitTD/#issues)
 *The player guide (English/German) explains game modes, turrets, ammo chains, research and the Pioneer. Bugs and ideas can also be reported right in the game: Core Menu → **Report bug / idea**.*
 
-> 🧪 **Alpha – playtesters wanted!** FICSIT Tower Defense is playable from wave 1 to 50, but balance and some features are still rough, and not every feature has been tested in a full run yet. Please play it, break it and tell me what feels wrong or boring: **Core Menu → Report bug / idea**, or https://github.com/Spancken/FicsitTD/issues. Every report helps shape the next version.
+> 🧪 **Playtesters wanted!** FICSIT Tower Defense is playable from wave 1 to 50, alone or in co-op, but balance and some features are still rough, and not every feature has been tested in a full run yet. Please play it, break it and tell me what feels wrong or boring: **Core Menu → Report bug / idea**, or https://github.com/Spancken/FicsitTD/issues. Every report helps shape the next version.
 
-FICSIT Tower Defense turns Satisfactory into a tower defense that lives off your factory. A FICSIT Defense Core stands in your start biome, and waves of native fauna attack it from up to three fronts. Every turret fires **real ammunition from your own production lines**, delivered by conveyor belt or pipe. Fifty waves lead you from simple iron rebar to plasma flames.
+FICSIT Tower Defense turns Satisfactory into a tower defense that lives off your factory. A FICSIT Defense Core stands in your start biome, and waves of native fauna attack it from up to three fronts. Every turret fires **real ammunition from your own production lines**, delivered by conveyor belt or pipe. Fifty waves lead you from simple iron rebar to plasma flames – alone or together with friends.
 
-## 🆕 Back for 0.13? What's new
-The biggest update so far. **Your 0.11 saves load**: Talent Points are reset once to the new boss points, and the Core no longer sells – build the AWESOME Shop after wave 1 instead.
+## 🆕 Back for 0.14? What's new
+**Co-op, a Career and a Service record.** Your 0.13 saves keep their XP (the Pioneer rank is recalculated), and your best waves from 0.13 are taken over once.
 
 [![Mantas circle the Defense Core in wave 45](https://spancken.github.io/FicsitTD/img/klein/mantas-over-base.jpg)](https://spancken.github.io/FicsitTD/img/mantas-over-base.jpg) [![A Manta passing the Bolt Turrets](https://spancken.github.io/FicsitTD/img/klein/manta-close.jpg)](https://spancken.github.io/FicsitTD/img/manta-close.jpg) [![The AWESOME Shop with the FICSIT Defense sections](https://spancken.github.io/FicsitTD/img/klein/awesome-shop.jpg)](https://spancken.github.io/FicsitTD/img/awesome-shop.jpg)
 
-- **Flyers:** a flock of birds from wave 43 and, from wave 45, **Mantas** that circle the Core and spit acid at it. Ground turrets can't hit them – the Sky Tower and your hand weapons can. The flying crabs are gone.
-- **AWESOME Shop:** quotas, gear, core repairs and Hard Drives in six sections of the game's own shop. Spare Hard Drives can be returned for 12 Coupons.
-- **New start:** 40 FICSIT Coupons for your first turrets. ADA asks for the HUB first, the Shop after wave 1 and the MAM after wave 2; the status bar shows the current task. Every boss wave brings a phase report, three bonus cards and two Talent Points.
-- **Core access:** a sealed-off Core does not start a wave, and the hologram turns red if a building would close the last path. **Unstable ground:** no factory buildings within 60 m of the Core. Enemies walk around machines and turrets and find their way through wall mazes.
-- **Untangled research:** Industry has six entry points without a forced chain; Bolt and Tesla from wave 3, Rifle Turret from wave 5.
-- **New Power tree:** coal, oil and (after wave 50) nuclear power, nothing locked out. Better fuels give every generator more output – Compacted Coal 100 MW, Petroleum Coke 125 MW, Turbofuel 325 MW, Rocket Fuel 400 MW. At the start of an operation the chat tells you where the nearest crude oil is.
-- **Harder second half:** Normal, Hard and Nightmare have more enemy health that grows much faster from wave 31. Endless waves stay as before.
+- **Co-op with a host:** play an Operation together. The host runs the game and checks every action; partners use the Core Menu, turret windows and the Shop and see everything the host sees. Everyone needs **0.14.x**.
+- **Depot and ready check:** rewards stay in a depot at the Core; every purchase pays from your own inventory first, then from the depot. Each wave starts when everyone is ready (the host can start at once). Talents and limited gear per player, the rank is shared.
+- **Summary window** after every Operation, Endless run and drilling – waves, Core health, best wave, medals. Your best wave at each core site is your next goal in the Core Menu.
+- **Career tab:** medals per core site and difficulty across all your saves. Hard unlocks after a win on Normal, Nightmare after a win on Hard.
+- **Service record:** 24 entries – progress, mastery per turret line, variety, a challenge, all biomes – and a rank from Recruit to FICSIT Director. Display only.
+- **Pioneer rank** rises more slowly (rank 16 around wave 45 to 50). Plus many fixes: waves without a player near the Core, a wave start stuck on "Core sealed off", windows on small screens.
 
 Full list: **View Versions** on this page. Older updates: [player guide → Versions & changes](https://spancken.github.io/FicsitTD/#versions).
 
 ## 👋 New here?
 - **Your factory feeds the defense.** Turrets fire real ammunition – rebar, rifle ammo, nobelisks, fuel – that your own production lines deliver by belt or pipe. No ammo, no defense.
 - **Three ways to play**, picked right after landing: an **Operation** of 50 waves with bosses and phase reports, **Endless waves** that never stop (how far can you get?), or **Free play with defense** – regular Satisfactory with turrets and drilling at resource nodes when *you* want a fight.
+- **Alone or in co-op:** play solo or with friends in co-op with a host – one shared Defense Core, a depot at the Core and your own talents.
 - **You fight too:** the Pioneer earns ranks and Talent Points for four roles (below).
+- **Your career counts:** a summary window after every run, medals per core site and difficulty, and a Service record with a rank across all your saves.
 - **Losing never deletes your factory.** Start with the Quick start further down; the [player guide](https://spancken.github.io/FicsitTD/) explains everything.
 
 ### The Pioneer
@@ -52,18 +55,18 @@ You are no longer just the builder. Fight next to your turrets and earn **Pionee
 - **Engineer** – **field repair** with Iron Plates, **overdrive button** in the turret window (+50 % clock for 10 s), ammo resupply from your inventory, bulwark (one building per wave survives at half health)
 - **Hunter** – ×1.5 against elites and bosses, guaranteed loot, weak spots, resistances on the boss bar, execution
 
-Take two roles fully or three halfway. Your strongest role shows as a badge in the HUD, and repairs, rally orders and overdrive are visible on the turrets.
+Take two roles fully or three halfway. Your strongest role shows as a badge in the HUD, and repairs, rally orders and overdrive are visible on the turrets. In co-op every player spends their own talents; the rank is shared.
 
 ☕ **Support the mod:** https://ko-fi.com/mariusspancken
 
 ## Quick start
-1. Back up your saves. Start a **new game**. Right after landing, a window asks how you want to play: **Operation**, **Endless waves**, **Free play with defense** or **Off**, plus the difficulty. Existing worlds without a Defense Core stay regular Satisfactory.
+1. Back up your saves. Start a **new game** (for co-op: the host starts it, everyone needs FICSIT Tower Defense 0.14.x). Right after landing, a window asks how you want to play: **Operation**, **Endless waves**, **Free play with defense** or **Off**, plus the difficulty. Existing worlds without a Defense Core stay regular Satisfactory.
 2. After landing, the mod builds a platform with the **Defense Core** near your start. ADA briefs you and asks for the HUB first (power and respawn point).
 3. Build miners, smelters and constructors, then a **Bolt Turret**. Feed it rebar by conveyor and connect power.
 4. Press **E** at the Core and hit **Start wave** when you are ready. There is no timer.
 
 ## What you get
-- **Three game modes:** Operation (50 waves), Endless waves (timed, never ends, best result per difficulty) and Free play with defense (regular Satisfactory plus turrets and an optional drilling challenge).
+- **Three game modes:** Operation (50 waves), Endless waves (timed, never ends, best wave per core site and difficulty) and Free play with defense (regular Satisfactory plus turrets and an optional drilling challenge).
 - **An operation of 50 waves** in five phases with a boss every tenth wave, elites and new enemy types: Hogs, Stingers, forest, desert and water Spitters, Nuclear Hogs, Johnny – and from wave 43 birds and Mantas from the sky. Every core site has its own fixed fronts, so a site always plays the same.
 - **5 turret lines with real ammo chains:** Bolt Turret (rebar → piercing → shrapnel/stun → explosive), Rifle Turret (rifle ammo → homing/armor-piercing → incendiary → turbo), Nobelisk Launcher (nobelisk → gas/pulse → cluster), Tesla Coil (power, chain lightning or overload) and Flamethrower (fuel → turbofuel → rocket fuel → ionized fuel). Late game: Sky Tower (against birds from wave 43 and Mantas from wave 45) and Singularity Launcher (Endless mode, after wave 50).
 - **Ammo that lasts:** one item fires several shots (basic 4, advanced 3, special 2). The turret window shows the consumption per minute and how many turrets a Mk.1 belt feeds.
@@ -74,20 +77,22 @@ Take two roles fully or three halfway. Your strongest role shows as a badge in t
 - **MAM research** with five trees (Industry, Power, Ballistics, Elemental, Fortress), branches where you choose one side per operation, paid with **Hard Drives** from waves (the game's own Hard Drive). HUB milestones and blueprints are locked during an operation.
 - **Your own share counts:** hand weapons use the turret ammo values and grow with the waves; the wave report shows your damage, share, assists and Pioneer XP.
 - **Losing never deletes your factory.** After a defeat you can retry the wave or end the operation; every tenth wave closes a phase with a short report and a bonus pick, and the end of a run shows a final report and your best result per core site and difficulty. The mod saves before and after every wave; saving during a wave is locked.
-- **English and German**, following the game language.
+- **Co-op with a host:** the host runs the game; partners join and use the Core Menu, turret windows and the Shop. Rewards stay in a depot at the Core, a ready check starts each wave, talents and limited gear count per player.
+- **Career and Service record:** a summary window after every Operation, Endless run and drilling, your best wave per core site as a goal, a Career tab with six medals per core site and difficulty, difficulty unlocks (Hard after a win on Normal, Nightmare after a win on Hard) and 24 Service record entries with a rank from Recruit to FICSIT Director. None of it changes game values.
+- **English and German**, following the game language – in co-op for each player.
 
 ## More screenshots
 [![A wave of hogs heads for the Defense Core](https://spancken.github.io/FicsitTD/img/klein/wave-rolling-in.jpg)](https://spancken.github.io/FicsitTD/img/wave-rolling-in.jpg) [![Flamethrower Turret against a hog](https://spancken.github.io/FicsitTD/img/klein/flamethrower-vs-hog.jpg)](https://spancken.github.io/FicsitTD/img/flamethrower-vs-hog.jpg) [![A Stinger swarm crossing the desert](https://spancken.github.io/FicsitTD/img/klein/stinger-swarm.jpg)](https://spancken.github.io/FicsitTD/img/stinger-swarm.jpg)
 
 *Click a picture for full size.*
 
-## Status: Alpha (0.13.0)
+## Status (0.14.0)
 
-**Requires Satisfactory 1.2.5.1** (build 520140). Older versions of the mod (0.10.2 and before) crash on this game version.
-- Steam and Epic, Windows. **Single-player only**; multiplayer and dedicated servers are not supported.
+**Requires Satisfactory 1.2.5.1** (build 520140) and SML 3.12.1 or newer. Older versions of the mod (0.10.2 and before) crash on this game version.
+- Steam and Epic, Windows. **Single-player and co-op with a host**; every player needs FICSIT Tower Defense 0.14.x. Co-op has so far only been tested with two game instances on one PC. Dedicated servers are not supported.
 - Balance is work in progress; the target length is 50 waves.
 - Hard and Nightmare are harder since 0.13 and not fully balanced yet.
-- **Known issues** (occasional stuck enemies, Tesla power spikes, retry wave untested and more): https://spancken.github.io/FicsitTD/#issues
+- **Known issues** (occasional stuck enemies, Tesla power spikes, some co-op texts in the host's language, retry wave untested and more): https://spancken.github.io/FicsitTD/#issues
 
 ## Feedback – please report!
 Every report helps. **In the game:** Core Menu → **Report bug / idea** opens a prefilled GitHub issue in your browser and a folder with your log and a screenshot to attach. **On the web:** [open an issue](https://github.com/Spancken/FicsitTD/issues/new). Before reporting, have a look at the [known issues](https://spancken.github.io/FicsitTD/#issues) and the [FAQ in the player guide](https://spancken.github.io/FicsitTD/#faq).
@@ -102,7 +107,7 @@ This mod was developed with substantial help of AI (Anthropic Claude): most of t
 
 ## Changelog für die nächste hochgeladene Version
 
-> **0.11.1:** Text in `Changelog-0.11.1.md` (Patch 21.11.2026). **0.11.0:** Text in `Changelog-0.11.0.md` (Abschnitt English), Stand 18.11.2026. Vor dem Upload die offenen Punkte dort abhaken.
+> **0.14.0:** Text in `Changelog-0.14.md` (Abschnitt English, Entwurf 02.12.2026). **0.13.0:** `Changelog-0.13.md`. **0.11.1:** Text in `Changelog-0.11.1.md` (Patch 21.11.2026). **0.11.0:** Text in `Changelog-0.11.0.md` (Abschnitt English), Stand 18.11.2026. Vor dem Upload die offenen Punkte dort abhaken.
 
 **0.10.2 (Tag `v0.10.2`, G2 DE 12/14 mit bekanntem Felspfeiler-Rest, EN 5/5, G5 bestanden):**
 
@@ -166,4 +171,5 @@ This mod was developed with substantial help of AI (Anthropic Claude): most of t
 - [ ] Discord-Post 0.10.2 (Entwurf `Ankuendigung-0.10.2.md`, Kanal klären)
 - [ ] G4 Handspiel 0.10.2 (Marius) nachholen
 - [ ] ~~**0.10.0 hochladen (14.11. abends):**~~ überholt durch 0.10.1: Zip `E:\Modding\SatisfactoryModLoader\Saved\ArchivedPlugins\FicsitTD\FicsitTD.zip`, Changelog 0.10.0 oben, Stability **Alpha**, danach Full description durch den Text oben ersetzen (Abschnitt „New in 0.10“)
+- [ ] **0.14.0 – beim Upload:** Changelog aus `Changelog-0.14.md` (English), Short description und Full description oben komplett ersetzen (ohne „Alpha“), Datum im Handbuch (`docs/index.html`, Abschnitt `#versions`) nachtragen, Eintrag in `Release-Log.md` vervollständigen; Vorschaubilder zu Koop/Laufbahn klären (Marius)
 - [x] Screenshots englisch (15.11., Plan `Screenshots-EN`): `hero`, `fight`, `wave-preview`, `core-menu`, `pioneer-tab`, `role-*` in `docs/img`, im Handbuch und oben in der Full description. Laden erst nach dem Push von `docs/`.

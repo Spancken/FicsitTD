@@ -90,6 +90,12 @@
       "text": "nach dem Laden geht es mit Welle 2 weiter"
     },
     {
+      "pruefe": "LogEnthaelt",
+      "suche": "Plattform-Tasche nach dem Laden gesperrt",
+      "min": 1,
+      "text": "Sperre unter der Plattform nach dem Laden neu gesetzt (Befund D)"
+    },
+    {
       "entferne": "spielbau",
       "netzneu": true
     }

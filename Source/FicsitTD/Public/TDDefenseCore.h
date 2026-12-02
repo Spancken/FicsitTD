@@ -52,6 +52,9 @@ public:
 	 *  Einsatz, gekaufte Kontingente, Talente, Statistik). Der Kern eines Mitspielers wird nie gespeichert. */
 	void UebernimmNetz(const class ATDZustand& Z);
 
+	/** 01.12. (Befund D): Null-Bereich unter der Kernplattform (TDSperrePlattformTasche), nicht gespeichert - nach dem Laden neu gesetzt */
+	TWeakObjectPtr<AActor> mPlattformSperre;
+
 	/** Gespeicherter Stand eines laufenden Durchgangs (das Wellen-System schreibt ihn laufend, nach dem Laden setzt es fort) */
 	UPROPERTY(SaveGame)
 	bool mLaufAktiv = false;

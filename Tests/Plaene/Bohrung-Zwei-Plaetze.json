@@ -1,6 +1,6 @@
 {
   "Name": "Bohrung-Zwei-Plaetze",
-  "_Hinweis": "27.11.2026 (Schritt 2 zu Befund C): zwei Bohrungen an zwei Knoten in einer Sitzung. Die Hoechstzahl der Klippensperren gilt je Kern - am zweiten Platz darf keine Haengestelle wegen der Hoechstzahl offen bleiben. Am zweiten Platz (reiner Kalkstein, Hang) stehen keine Tuerme: die Bohrung darf dort scheitern, geprueft werden nur Klippen und Sicherheitsnetze. Aussagekraeftig nur, wenn am zweiten Platz Klippen im Weg stehen (Zeile 'Zaehler je Kern').",
+  "_Hinweis": "27.11.2026 (Schritt 2 zu Befund C): zwei Bohrungen an zwei Knoten in einer Sitzung. Die Hoechstzahl der Klippensperren gilt je Kern - am zweiten Platz darf keine Haengestelle wegen der Hoechstzahl offen bleiben. Am zweiten Platz (reiner Kalkstein, Hang) stehen keine Tuerme: die Bohrung darf dort scheitern, geprueft werden nur Klippen und Sicherheitsnetze. Aussagekraeftig nur, wenn am zweiten Platz Klippen im Weg stehen (Zeile 'Zaehler je Kern'). 01.12. abends: Release-Lauf rot (zweiter Platz, Front 1 Suedwesten mit 9 Haengestellen, Hoechstzahl 24 voll). Korrektur Frontwahl: Wege ohne Haengestelle zuerst (Gegner.Frontwahl.OhneHaenge).",
   "NeuesSpiel": {
     "Startort": "Grass Fields",
     "Modus": 3
@@ -65,8 +65,8 @@
     {
       "pruefe": "LogEnthaelt",
       "suche": "als Sperrflaeche ins Netz genommen",
-      "min": 1,
-      "text": "am ersten Platz wurden Klippen gesperrt"
+      "min": 0,
+      "text": "am ersten Platz gesperrte Klippen (Diagnose; seit der Frontwahl ohne Haengestellen meist keine)"
     },
     {
       "befehl": "td bohrung abriss"

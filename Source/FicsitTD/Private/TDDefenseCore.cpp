@@ -14,6 +14,7 @@
 #include "Resources/FGItemDescriptor.h"
 #include "TDKernTerminal.h"
 #include "TDWaveSubsystem.h"
+#include "TDKernplatz.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -124,6 +125,17 @@ void ATDDefenseCore::BeginPlay()
 			UE_LOG(LogFicsitTD, Log, TEXT("Abwehrkern %s: Navigationsnetz-Invoker 320 m registriert"), *GetName());
 		}
 	}
+	// 01.12. (Befund D): Kern auf einer Kernplattform (Lauf mit Kernplatz) -> Sperre unter der Plattform nach dem Laden neu setzen
+	if (!mLaufPlatz.IsEmpty())
+	{
+		FTimerHandle Einmal;
+		GetWorldTimerManager().SetTimer(Einmal, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			FString Wie;
+			TDSperrePlattformTasche(this, &Wie);
+			UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz %s: Plattform-Tasche nach dem Laden %s"), *mLaufPlatz, *Wie);
+		}), 3.f, false);
+	}
 	// Einsatz (Kontingente) aus dem Spielstand uebernehmen
 	if (mEinsatzAktiv)
 	{
@@ -209,6 +221,11 @@ void ATDDefenseCore::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	GetWorldTimerManager().ClearTimer(mGeschuetzTimer);
 	GetWorldTimerManager().ClearTimer(mAnimTimer);
 	ATDDecoy::DestroyAll(mDecoys);
+	if (mPlattformSperre.IsValid())
+	{
+		mPlattformSperre->Destroy();
+	}
+	mPlattformSperre.Reset();
 	if (UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld()))
 	{
 		Nav->UnregisterNavigationInvoker(this);

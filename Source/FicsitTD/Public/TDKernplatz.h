@@ -22,6 +22,13 @@ struct FTDPlatzKandidat
  *  OutUebrig sammelt die Modelle, die stehen bleiben */
 FICSITTD_API int32 TDRaeumeBewuchs(class UWorld* World, const FVector& Mitte, float Radius, bool bAuchKakteen = false, TSet<FString>* OutUebrig = nullptr);
 
+/** 01.12. abends (Befund D, Marius: "Tasche sperren"): Null-Bereich im Navigationsnetz unter der Kernplattform, vom Boden bis
+ *  60 cm unter die Oberkante. In rund einem Drittel der Starts auf Fels-S8 entstand dort eine Netz-Tasche zwischen den Fundamenten;
+ *  die Wegsuche lief hinein (sie liegt direkt unter dem Ziel) und stiess an ihre Knotengrenze, jeder Weg endete 17 m vor dem Kern.
+ *  Mitte und Oberkante kommen aus dem Kern (er steht in der Plattformmitte), deshalb geht es auch nach dem Laden. Ersetzt eine
+ *  fruehere Sperre dieses Kerns. Schalter Kernplatz.TascheSperren (1; 0 = keine, Gegenprobe). Rueckgabe: gesetzt ja/nein */
+FICSITTD_API bool TDSperrePlattformTasche(class ATDDefenseCore* Kern, FString* OutWie = nullptr);
+
 /** 0.67 (Kernplaetze S1): /td platz pruefen <Kandidat|hier [Biom]> - Gelaende, Fronten, Rohstoffe pruefen; /td platz merken <Biom> - Platz speichern */
 UCLASS()
 class FICSITTD_API UTDKernplatz : public UWorldSubsystem

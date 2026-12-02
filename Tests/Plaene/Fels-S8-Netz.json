@@ -1,6 +1,6 @@
 {
   "Name": "Fels-S8-Netz",
-  "_Hinweis": "27.11.2026 (Befund D aus Testfenster 5): Messplan. Neues Spiel in der Felsenwüste (Kernplatz Fels-S8), der Einsatz startet von selbst, sobald das Netz um die Kernplattform verbunden ist. Gemessen wird, wie lange das dauert und was die Messzeile 'Kernplatz Netz-Messung' je Richtung sagt. Im Paket Fels-S8-Messung sechsmal hintereinander. Rot heisst hier: die Plattform war beim ersten Versuch nicht verbunden.",
+  "_Hinweis": "27.11.2026 (Befund D aus Testfenster 5): Messplan. Neues Spiel in der Felsenwüste (Kernplatz Fels-S8), der Einsatz startet von selbst, sobald das Netz um die Kernplattform verbunden ist. Gemessen wird, wie lange das dauert und was die Messzeile 'Kernplatz Netz-Messung' je Richtung sagt. Im Paket Fels-S8-Messung sechsmal hintereinander. Rot heisst hier: die Plattform war beim ersten Versuch nicht verbunden. 01.12. abends: Ursache gemessen - nicht die Rampen, sondern eine Netz-Tasche unter der Plattform, in der die Wegsuche an ihre Knotengrenze stiess (Wegbruecken wirkten nicht, Weg Fuss->Plattform war voll). Marius: Tasche sperren (Null-Bereich unter der Plattform). Gruen heisst: verbunden ohne Wartezeit, keine Suchgrenze.",
   "NeuesSpiel": {
     "Startort": "Rocky Desert"
   },
@@ -28,6 +28,12 @@
     },
     {
       "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz Fels-S8: Plattform-Tasche gesperrt",
+      "min": 1,
+      "text": "Null-Bereich unter der Plattform gesetzt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
       "suche": "kein voller Weg aus 100 m zum Kern",
       "min": 0,
       "max": 0,
@@ -49,6 +55,13 @@
       "min": 0,
       "max": 0,
       "text": "Fronten nach dem Start mit vollem Weg"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Wegsuche an der Suchgrenze",
+      "min": 0,
+      "max": 0,
+      "text": "keine Wegsuche an der Knotengrenze (Ursache Befund D)"
     },
     {
       "pruefe": "KeineWarnungen",

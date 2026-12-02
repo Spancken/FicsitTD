@@ -1,6 +1,6 @@
-# FICSIT Tower Defense – Playtest Guide / Anleitung für Tester (Alpha)
+# FICSIT Tower Defense – Playtest Guide / Anleitung für Tester
 
-> **Stand: live 0.13.0** (25.11.2026, `Changelog-0.13.md`), **Entwicklung 0.14** (01.12.2026: Koop mit Host, Laufbahn, Dienstakte). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
+> **Stand: 0.14.0 vorbereitet** (02.12.2026, `Changelog-0.14.md`: Koop mit Host, Laufbahn, Dienstakte), live ist noch 0.13.0 (25.11.2026). Ohne Alpha-Bezeichnung (Marius, L22). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
 
 *English first, Deutsch weiter unten.*
 
@@ -9,23 +9,23 @@
 **Thank you for testing!** This is still an early version. Expect rough edges.
 
 ### Requirements
-- Satisfactory 1.2 (Steam or Epic), single-player or **co-op with a host** (every player needs FicsitTD 0.14).
+- Satisfactory 1.2.5.1 (Steam or Epic), single-player or **co-op with a host** (every player needs FicsitTD 0.14.x).
 - Satisfactory Mod Manager (SMM): https://smm.ficsit.app
 - About 1–2 hours for a first session (waves 1–15). A full operation of 50 waves takes several hours. There is no countdown: each wave starts when you press the button.
 
 ### Install
 1. **Back up your saves**: `%LOCALAPPDATA%\FactoryGame\Saved\SaveGames`.
-2. In SMM create a new profile (e.g. "TD Alpha"), install **FICSIT Tower Defense** (SML is installed automatically). For hidden alpha versions use the link you received and "Show all versions".
+2. In SMM create a new profile (e.g. "TD Test"), install **FICSIT Tower Defense** (SML is installed automatically). For hidden test versions use the link you received and "Show all versions".
 3. Start the game from SMM.
 
 ### Play
-1. **New Game**, any start location. Right after landing, a window asks how you want to play: pick **Operation** and a difficulty (“By start location” is fine), then **Let's go**. **Difficulty** stays on “By start location” unless you want a fixed one (Hard and Nightmare are untested so far, reports welcome).
+1. **New Game**, any start location. Right after landing, a window asks how you want to play: pick **Operation** and a difficulty (“By start location” is fine), then **Let's go**. **Difficulty** stays on “By start location” unless you want a fixed one (Hard and Nightmare are untested so far, reports welcome). Since 0.14 Hard unlocks after winning an operation on Normal, Nightmare after winning on Hard; for testing, the session setting "Difficulty lock" → "All difficulties unlocked" opens everything.
 2. ADA greets you; a platform and the **Defense Core** appear. Build in peace, nothing attacks before you start a wave.
-3. Press **E** at the Core: Core Menu with **Start wave**, shop (quotas, gear, core repair), research overview, statistics, **Pioneer** and **Report bug / idea**.
+3. Press **E** at the Core: Core Menu with **Start wave**, shop (quotas, gear, core repair), research overview, statistics, **Pioneer**, **Career** and **Report bug / idea**.
 4. Build miners, smelters, constructors and turrets. Feed ammo by conveyor belt (Flamethrower: pipe). Turrets need power.
 5. Currencies are real game items: **FICSIT Coupons** (shop, turret levels) and **Hard Drives** (research). Both go into your inventory; if it is full they wait at the Core.
 6. Research new turrets, ammo and buildings in the **MAM** with Hard Drives. HUB milestones, blueprints and the AWESOME Sink are locked during an operation.
-7. **Pioneer:** you earn XP and ranks yourself. In the Pioneer tab spend talent points on four roles (Marksman, Commander, Engineer, Hunter). Your strongest role is shown at the top left of the HUD.
+7. **Pioneer:** you earn XP and ranks yourself. In the Pioneer tab spend talent points on four roles (Marksman, Commander, Engineer, Hunter). Your strongest role is shown at the top left of the HUD. In co-op every player spends their own talents.
 
 ### Other Game Modes (0.11)
 - **Endless waves:** like Operation, but waves come on a timer and never end, always from one direction. The timer counts from the start of a wave; if you are too slow, the next wave comes on top. You can build at any time. After every boss wave: 5-minute break and a bonus at the Core. When the Core falls, the run ends with your best wave.
@@ -35,10 +35,10 @@
 
 ### New in 0.14
 - **Co-op with a host:** play an operation together. Everyone needs FicsitTD 0.14; the host's PC runs the game logic. Wave rewards stay in a **depot at the Core**; everyone withdraws what they want to spend, purchases pay from your own inventory first, then from the depot. When the last partner leaves, the depot goes straight to the host. "Start wave" marks you ready; the wave starts when everyone is ready (the host can start right away). Gear with a limit (e.g. Rebar Gun, Jetpack) can be bought once per player. Talents are per player, the rank is shared.
-- **Career:** a window after every win, loss and Endless run (waves, Core health, your best wave here, medals). New **Career** tab in the Core Menu with medals per core site and difficulty over all your saves. Hard unlocks after a win on Normal, Nightmare after a win on Hard. Best waves from 0.13 are taken over once (by the first account that starts 0.14 on this PC).
-- **Service record:** 24 entries (first boss, wins, mastery per turret line, variety, challenges) and a service rank from Candidate to FICSIT Director. Display only, no game values. Old saves only count what happens after loading.
-- **Fixes:** turret controls fold in on 16:9 screens, building names as in the game, saves made while a wave start was held continue with the same wave, generator output stays right after loading.
-- Questions: Did you play co-op? Was the depot clear, and did the ready check work for you? Did the Career tab and the service record motivate you to play another site or difficulty?
+- **Career:** a window after every win, loss and Endless run (waves, Core health, your best wave here, medals). New **Career** tab in the Core Menu with medals per core site and difficulty over all your saves. Hard unlocks after a win on Normal, Nightmare after a win on Hard. Best waves from 0.13 are taken over once (by the first account that starts 0.14 on this PC). Every drilling also ends with a summary window (waves, yield, first reward).
+- **Service record:** 24 entries (first boss, wins, mastery per turret line, variety, challenges) and a service rank from Recruit to FICSIT Director. Display only, no game values. Old saves only count what happens after loading.
+- **Fixes:** turret controls fold in on 16:9 screens, building names as in the game, saves made while a wave start was held continue with the same wave, generator output stays right after loading, waves also run when nobody is near the Core. The path preview shows only the fronts of the next wave. The Pioneer rank rises more slowly (rank 16 around wave 45 to 50).
+- Questions: Did you play co-op? Was the depot clear, and did the ready check work for you? Did the Career tab and the service record motivate you to play another site or difficulty? In co-op: did any texts come in the wrong language, and did you play on one PC or on several?
 
 ### New in 0.13
 - **AWESOME Shop:** after wave 1 ADA asks you to build the game's AWESOME Shop (free, one per operation). From then on quotas, gear, core repairs and Hard Drives are bought there in six sections (Turrets, Defense, Production, Power, Logistics, Pioneer and Core); the Core stops selling. Base game shop items are hidden during an operation.
@@ -87,23 +87,23 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 **Danke fürs Testen!** Das ist noch eine frühe Version, es wird noch hakeln.
 
 ### Voraussetzungen
-- Satisfactory 1.2 (Steam oder Epic), allein oder **im Koop mit Host** (alle Spieler brauchen FicsitTD 0.14).
+- Satisfactory 1.2.5.1 (Steam oder Epic), allein oder **im Koop mit Host** (alle Spieler brauchen FicsitTD 0.14.x).
 - Satisfactory Mod Manager (SMM): https://smm.ficsit.app
 - Etwa 1–2 Stunden für die erste Runde (Wellen 1–15). Ein ganzer Einsatz mit 50 Wellen dauert mehrere Stunden. Es gibt keinen Countdown: Jede Welle startet erst auf Knopfdruck.
 
 ### Installation
 1. **Spielstände sichern**: `%LOCALAPPDATA%\FactoryGame\Saved\SaveGames`.
-2. In SMM ein neues Profil anlegen (z. B. „TD Alpha“), **FICSIT Tower Defense** installieren (SML kommt automatisch mit). Bei versteckten Alpha-Versionen den zugeschickten Link und „Alle Versionen anzeigen“ nutzen.
+2. In SMM ein neues Profil anlegen (z. B. „TD Test“), **FICSIT Tower Defense** installieren (SML kommt automatisch mit). Bei versteckten Testversionen den zugeschickten Link und „Alle Versionen anzeigen“ nutzen.
 3. Spiel aus SMM starten.
 
 ### Spielen
-1. **Neues Spiel**, beliebiger Startort. Direkt nach der Landung fragt ein Fenster, wie du spielen willst: **Einsatz** und eine Stufe wählen („Nach Startort“ passt), dann **Los geht's**. **Stufe** bleibt auf „Nach Startort“, außer du willst eine feste (Hart und Albtraum sind noch ungetestet, Rückmeldungen erwünscht).
+1. **Neues Spiel**, beliebiger Startort. Direkt nach der Landung fragt ein Fenster, wie du spielen willst: **Einsatz** und eine Stufe wählen („Nach Startort“ passt), dann **Los geht's**. **Stufe** bleibt auf „Nach Startort“, außer du willst eine feste (Hart und Albtraum sind noch ungetestet, Rückmeldungen erwünscht). Seit 0.14 wird Hart nach einem Einsatz-Sieg auf Normal frei, Albtraum nach einem Sieg auf Hart; zum Testen gibt die Sitzungseinstellung „Stufen-Sperre“ → „Alle Stufen frei“ alles frei.
 2. ADA begrüßt dich, Plattform und **Abwehrkern** entstehen. In Ruhe bauen, vor dem ersten Wellenstart greift nichts an.
-3. **E** am Kern öffnet das Kern-Menü: **Welle starten**, Laden (Kontingente, Ausrüstung, Kernreparatur), Forschungsübersicht, Statistik, **Pionier** und **Fehler melden / Idee**.
+3. **E** am Kern öffnet das Kern-Menü: **Welle starten**, Laden (Kontingente, Ausrüstung, Kernreparatur), Forschungsübersicht, Statistik, **Pionier**, **Laufbahn** und **Fehler melden / Idee**.
 4. Miner, Schmelzöfen, Konstruktoren und Türme bauen. Munition per Förderband (Flammenwerfer per Rohr). Türme brauchen Strom.
 5. Die Währungen sind echte Items des Spiels: **FICSIT-Coupons** (Laden, Turmlevel) und **Festplatten** (Forschung). Beide landen im Inventar; ist es voll, warten sie am Kern.
 6. Neue Türme, Munition und Bauten im **MAM** mit Festplatten erforschen. HUB-Meilensteine, Blaupausen und der AWESOME-Sink sind im Einsatz gesperrt.
-7. **Pionier:** Du sammelst selbst XP und Ränge. Im Reiter Pionier verteilst du Talentpunkte auf vier Rollen (Schütze, Kommandant, Techniker, Jäger). Die stärkste Rolle steht oben links im HUD.
+7. **Pionier:** Du sammelst selbst XP und Ränge. Im Reiter Pionier verteilst du Talentpunkte auf vier Rollen (Schütze, Kommandant, Techniker, Jäger). Die stärkste Rolle steht oben links im HUD. Im Koop verteilt jeder Spieler seine eigenen Talente.
 
 ### Weitere Spielmodi (0.11)
 - **Endlos-Wellen:** wie Einsatz, aber die Wellen kommen auf Zeit, enden nie und kommen immer aus einer Richtung. Die Uhr zählt ab Wellenbeginn; bist du zu langsam, kommt die nächste Welle obendrauf. Bauen geht jederzeit. Nach jeder Bosswelle: 5 Minuten Pause und ein Bonus am Kern. Fällt der Kern, endet der Lauf mit deinem Bestwert.
@@ -113,10 +113,10 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 
 ### Neu in 0.14
 - **Koop mit Host:** einen Einsatz zusammen spielen. Alle brauchen FicsitTD 0.14; die Spiellogik läuft beim Host. Der Wellenlohn bleibt in einem **Depot am Kern**; jeder hebt ab, was er ausgeben will, Käufe zahlen zuerst aus dem eigenen Inventar, dann aus dem Depot. Geht der letzte Mitspieler, bekommt der Host das Depot sofort. „Welle starten“ meldet bereit; die Welle startet, wenn alle bereit sind (der Host kann sofort starten). Ausrüstung mit Höchstzahl (z. B. Armierpistole, Jetpack) kann jeder Spieler einmal kaufen. Talente gelten je Spieler, der Rang ist gemeinsam.
-- **Laufbahn:** ein Fenster nach jedem Sieg, jeder Niederlage und jedem Endlos-Lauf (Wellen, Kern-Rest, Bestwert hier, Medaillen). Neuer Reiter **Laufbahn** im Kern-Menü mit Medaillen je Kernplatz und Stufe über alle Spielstände. Hart wird nach einem Sieg auf Normal frei, Albtraum nach einem Sieg auf Hart. Bestwerte aus 0.13 werden einmal übernommen (vom ersten Konto, das 0.14 auf diesem Rechner startet).
+- **Laufbahn:** ein Fenster nach jedem Sieg, jeder Niederlage und jedem Endlos-Lauf (Wellen, Kern-Rest, Bestwert hier, Medaillen). Neuer Reiter **Laufbahn** im Kern-Menü mit Medaillen je Kernplatz und Stufe über alle Spielstände. Hart wird nach einem Sieg auf Normal frei, Albtraum nach einem Sieg auf Hart. Bestwerte aus 0.13 werden einmal übernommen (vom ersten Konto, das 0.14 auf diesem Rechner startet). Auch jede Bohrung endet mit einem Abschlussfenster (Wellen, Ertrag, Erstlohn).
 - **Dienstakte:** 24 Einträge (erster Boss, Siege, Meisterschaft je Turmlinie, Vielfalt, Herausforderungen) und ein Dienstgrad vom Anwärter bis zum FICSIT-Direktor. Nur Anzeige, keine Spielwerte. Alte Spielstände zählen nur, was nach dem Laden geschieht.
-- **Fehlerbehebungen:** Die Turmsteuerung klappt auf 16:9-Bildschirmen ein, Gebäudenamen wie im Spiel, Spielstände aus einem gehaltenen Wellenstart machen mit derselben Welle weiter, die Kraftwerksleistung stimmt nach dem Laden.
-- Fragen: Habt ihr im Koop gespielt? War das Depot klar, und hat die Bereit-Abfrage funktioniert? Haben Laufbahn und Dienstakte dich gereizt, einen anderen Kernplatz oder eine andere Stufe zu spielen?
+- **Fehlerbehebungen:** Die Turmsteuerung klappt auf 16:9-Bildschirmen ein, Gebäudenamen wie im Spiel, Spielstände aus einem gehaltenen Wellenstart machen mit derselben Welle weiter, die Kraftwerksleistung stimmt nach dem Laden, Wellen laufen auch, wenn niemand am Kern ist. Die Wegvorschau zeigt nur die Fronten der nächsten Welle. Der Pionier-Rang steigt langsamer (Rang 16 um Welle 45 bis 50).
+- Fragen: Habt ihr im Koop gespielt? War das Depot klar, und hat die Bereit-Abfrage funktioniert? Haben Laufbahn und Dienstakte dich gereizt, einen anderen Kernplatz oder eine andere Stufe zu spielen? Im Koop: Kamen Texte in der falschen Sprache, und habt ihr auf einem oder auf mehreren Rechnern gespielt?
 
 ### Neu in 0.13
 - **AWESOME-Shop:** Nach Welle 1 bittet ADA dich, den AWESOME-Shop des Spiels zu bauen (kostenlos, einer je Einsatz). Ab dann kaufst du Kontingente, Ausrüstung, Kernreparatur und Festplatten dort in sechs Bereichen (Türme, Verteidigung, Produktion, Strom, Logistik, Pionier und Kern); der Kern verkauft nicht mehr. Artikel des Grundspiels sind im Einsatz ausgeblendet.

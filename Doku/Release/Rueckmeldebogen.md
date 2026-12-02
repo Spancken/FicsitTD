@@ -1,12 +1,13 @@
 # Feedback form / Rückmeldebogen (Vorlage für Google Forms o. ä.)
 
-> **Stand 0.13.0** (23.11.2026): AWESOME-Shop, Kern-Zugang, Baum Energie (Fragen 15a–15c). Bei jeder Version mit neuen Türmen, Modi oder Systemen hier nachziehen (Namen wie im Handbuch).
+> **Stand 0.14.0** (02.12.2026): Koop mit Host, Laufbahn, Dienstakte (Fragen 3a und 15d–15h); seit 0.13.0: AWESOME-Shop, Kern-Zugang, Baum Energie (Fragen 15a–15c). Bei jeder Version mit neuen Türmen, Modi oder Systemen hier nachziehen (Namen wie im Handbuch).
 
 Marius legt daraus ein Formular an. Fragen zweisprachig, Antworttyp in Klammern.
 
 1. Mod version / Mod-Version (Text, steht in SMM und im Kern-Menü)
 2. PC: CPU, GPU, FPS in waves / FPS in Wellen (Text)
 3. Language played / Gespielte Sprache (Deutsch, English)
+3a. Played alone or in co-op? / Allein oder im Koop gespielt? (Auswahl: alone/allein, co-op as host/Koop als Host, co-op as partner/Koop als Mitspieler; dazu Zahl der Spieler und „on one PC / on several PCs“ bzw. „auf einem Rechner / auf mehreren Rechnern“)
 4. Game mode / Spielmodus (Auswahl: Operation / Einsatz – 50 waves; Endless waves / Endlos-Wellen; Free play with defense / Freies Spiel mit Abwehr; started by hand in the Core Menu / von Hand im Kern-Menü gestartet – Short/Kurz 20, Medium/Mittel 30, Standard 50, Endless/Endlos)
 5. Highest wave reached / Höchste erreichte Welle (Zahl)
 6. Play time / Spielzeit in Stunden (Zahl)
@@ -22,6 +23,11 @@ Marius legt daraus ein Formular an. Fragen zweisprachig, Antworttyp in Klammern.
 15a. AWESOME Shop: did you find everything? / AWESOME-Shop: alles gefunden? (1–5, plus Freitext)
 15b. Core access and unstable ground (60 m): did a red hologram or a blocked wave surprise you? / Kern-Zugang und instabiler Boden (60 m): Hat dich ein rotes Hologramm oder eine gesperrte Welle überrascht? (yes/ja, no/nein, plus Freitext)
 15c. Power tree: which line did you build up? / Baum Energie: Welche Linie hast du ausgebaut? (Mehrfachauswahl: coal/Kohle, oil/Öl, nuclear/Kernkraft, none/keine; plus 1–5 „was it worth it“/„hat es sich gelohnt“)
+15d. Co-op: was the depot at the Core clear (withdraw, pay from your own inventory first)? / Koop: War das Depot am Kern klar (abheben, zuerst aus dem eigenen Inventar zahlen)? (1–5, not played/nicht gespielt, plus Freitext)
+15e. Co-op: did the ready check before each wave work, and did anything feel unfair between host and partners (talents, gear per player, split weapon damage)? / Koop: Hat die Bereit-Abfrage vor jeder Welle funktioniert, und war etwas zwischen Host und Mitspielern unfair (Talente, Ausrüstung je Spieler, geteilter Waffenschaden)? (yes/ja, no/nein, not played/nicht gespielt, plus Freitext)
+15f. Co-op: texts in the wrong language? / Koop: Texte in der falschen Sprache? (yes/ja, no/nein, plus Freitext: welche)
+15g. Summary window and Career tab: did best wave and medals make you want to play another core site or difficulty? / Abschlussfenster und Reiter Laufbahn: Haben Bestwert und Medaillen dich gereizt, einen anderen Kernplatz oder eine andere Stufe zu spielen? (1–5, plus Freitext)
+15h. Service record and difficulty lock: which rank did you reach, and was it clear why Hard or Nightmare was locked? / Dienstakte und Stufen-Sperre: Welchen Dienstgrad hast du erreicht, und war klar, warum Hart oder Albtraum gesperrt war? (Auswahl Recruit/Anwärter, Pioneer/Pionier, Foreman/Vorarbeiter, Shift Supervisor/Schichtleiter, Plant Manager/Werksleiter, Division Head/Abteilungsleiter, FICSIT Director/FICSIT-Direktor; dazu yes/ja, no/nein)
 16. Bugs (what, which wave) / Fehler (was, welche Welle) (Freitext, Datei-Upload für Log/Screenshot; Hinweis auf „Report bug / idea“ im Kern-Menü)
 17. Best moment / Bester Moment (Freitext)
 18. Most annoying / Was nervte am meisten (Freitext)

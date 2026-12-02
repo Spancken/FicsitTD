@@ -1052,6 +1052,12 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 	const bool bKlippenwahl = !Fest && TDBalance::Wert(TEXT("Gegner.Frontwahl.Klippen"), 1.f) > 0.f && TDBalance::Wert(TEXT("Gegner.KlippenProbe"), 1.f) > 0.f;
 	const int32 HaengeMax = (int32)TDBalance::Wert(TEXT("Gegner.KlippenSperrenMax"), 12.f);
 	const float StartFrei = TDBalance::Wert(TEXT("Gegner.FrontFreiRadius"), 12.f) * 100.f;
+	// 01.12. (Release-Lauf, Bohrung-Zwei-Plaetze, Marius: Ursache an der Front): am zweiten Platz nahm Front 1 den laengsten Weg
+	// (Suedwesten, 9 Haengestellen durch das Klippenfeld CliffFormation_06), obwohl sechs Richtungen ohne Haengestelle frei waren. Nach
+	// den ersten Sperren wichen die Gegner im selben Feld aus, neue Haengestellen kamen dazu, bis die Hoechstzahl 24 je Kern voll war.
+	// Jetzt kommen Wege ohne Haengestelle vor Wegen mit Haengestellen; die Laenge entscheidet nur innerhalb der Gruppe.
+	// Gegner.Frontwahl.OhneHaenge 0 = wie bis 01.12. (Gegenprobe).
+	const bool bOhneHaengeZuerst = bKlippenwahl && TDBalance::Wert(TEXT("Gegner.Frontwahl.OhneHaenge"), 1.f) > 0.f;
 	if (mFrontwahlKlippenStand != mKlippenStellen.Num() || mFrontwahlKlippen.Num() > 512)
 	{
 		mFrontwahlKlippen.Reset();
@@ -1063,6 +1069,7 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 
 	// je Richtung der beste gepruefte Punkt (kleinster Umweg), sonst ein Ersatzpunkt mit Boden ohne Wasser
 	TArray<FTDFront> Gueltig, Viele, AnKlippe, Ersatz;   // 27.11.: Viele = ueber der Hoechstzahl, AnKlippe = Klippe am Startpunkt
+	TArray<FTDFront> MitHaenge;   // 01.12.: Startpunkt frei, aber Haengestellen am Weg (bis zur Hoechstzahl) - nach den Wegen ohne
 	TArray<FString> Richtungen;
 	// 18.11.: je Richtung und Abstand der Kandidat (fuer feste Fronten je Kernplatz)
 	const float Abstaende[3] = { S.MinAbstand, 0.5f * (S.MinAbstand + S.MaxAbstand), S.MaxAbstand };
@@ -1073,7 +1080,8 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		const float Winkel = 22.5f * r;
 		FTDFront Beste, ErsatzPunkt;
 		float BesterUmweg = TNumericLimits<float>::Max();
-		int32 BesteKlasse = 3;   // 0 = Startpunkt frei, 1 = dazu mehr Haengestellen als Sperrflaechen, 2 = Klippe am Startpunkt
+		int32 BesteKlasse = 4;   // 0 = Startpunkt frei, 1 = dazu mehr Haengestellen als Sperrflaechen, 2 = Klippe am Startpunkt,
+		                         // 3 (01.12.) = frei mit Haengestellen bis zur Hoechstzahl - Rang 0 < 3 < 1 < 2 (Rang())
 		FString KlippenGrund;
 		bool bErsatz = false;
 		FString Grund;   // 18.11.: je Abstand das Ergebnis fuers Richtungsprotokoll
@@ -1157,10 +1165,12 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 				}
 				Kand[r][k].Haenge = Wert.X;
 				Kand[r][k].bStartKlippe = Wert.Y > 0;
-				Klasse = Wert.Y > 0 ? 2 : (Wert.X > HaengeMax ? 1 : 0);
+				Klasse = Wert.Y > 0 ? 2 : (Wert.X > HaengeMax ? 1 : (bOhneHaengeZuerst && Wert.X > 0 ? 3 : 0));
 				KlippenGrund += FString::Printf(TEXT(" %s%s%d"), k == 0 ? TEXT("n") : k == 1 ? TEXT("m") : TEXT("f"), Wert.Y > 0 ? TEXT("K") : TEXT(""), Wert.X);
 			}
-			if (Umweg <= 1.8f && (Klasse < BesteKlasse || (Klasse == BesteKlasse && Umweg < BesterUmweg)))
+			// Rangfolge der Klassen: ohne Haengestelle, mit wenigen, mit zu vielen, Klippe am Startpunkt
+			auto Rang = [](int32 K) { return K == 0 ? 0 : K == 3 ? 1 : K == 1 ? 2 : K == 2 ? 3 : 4; };
+			if (Umweg <= 1.8f && (Rang(Klasse) < Rang(BesteKlasse) || (Klasse == BesteKlasse && Umweg < BesterUmweg)))
 			{
 				BesteKlasse = Klasse;
 				BesterUmweg = Umweg;
@@ -1169,7 +1179,7 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		}
 		if (Beste.Weg > 0.f)
 		{
-			(BesteKlasse == 2 ? AnKlippe : BesteKlasse == 1 ? Viele : Gueltig).Add(Beste);
+			(BesteKlasse == 2 ? AnKlippe : BesteKlasse == 1 ? Viele : BesteKlasse == 3 ? MitHaenge : Gueltig).Add(Beste);
 		}
 		else if (bErsatz)
 		{
@@ -1182,7 +1192,7 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		}
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Fronten-Richtungen (nah/mittel/fern, Weg in m, u = Umweg): %s"), *FString::Join(Richtungen, TEXT(" |")));
-	const int32 Saubere = Gueltig.Num() + Viele.Num();
+	const int32 Saubere = Gueltig.Num() + MitHaenge.Num() + Viele.Num();
 	const int32 Gepruefte = Saubere + AnKlippe.Num();
 	mGueltigeRichtungen = Gepruefte;
 
@@ -1190,7 +1200,7 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 	// dann jeweils die Richtung mit dem groessten Abstand zu den schon gewaehlten.
 	// Gepruefte Richtungen haben Vorrang; Ersatzpunkte nur, wenn es zu wenige gepruefte gibt.
 	mFronten.Reset();
-	TArray<FTDFront> Pool = Gueltig.Num() > 0 ? Gueltig : Viele.Num() > 0 ? Viele : AnKlippe.Num() > 0 ? AnKlippe : Ersatz;
+	TArray<FTDFront> Pool = Gueltig.Num() > 0 ? Gueltig : MitHaenge.Num() > 0 ? MitHaenge : Viele.Num() > 0 ? Viele : AnKlippe.Num() > 0 ? AnKlippe : Ersatz;
 	if (Pool.Num() > 0)
 	{
 		// Zufall fest am Kernort: dieselben Fronten bei jedem Abruf (Test 0.16.4: Wege wechselten bei jedem /td kern wege)
@@ -1234,6 +1244,7 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 		}
 	};
 	Waehle(Gueltig);
+	Waehle(MitHaenge);
 	Waehle(Viele);
 	// 27.11.: Fronten mit Klippe am Startpunkt nur als Auffueller; in der Bohrung gar nicht, sobald es eine andere gibt (wie die
 	// Ersatzpunkte seit B17: weniger Fronten heisst mehr Gegner je Weg bei gleicher Wellengroesse)
@@ -1360,8 +1371,8 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 	if (bKlippenwahl)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Frontwahl Klippen (n/m/f = nah/mittel/fern, Zahl = Haengestellen am Weg, K = Klippe am Startpunkt): %s"), *FString::Join(KlippenText, TEXT(" |")));
-		UE_LOG(LogFicsitTD, Log, TEXT("Frontwahl: %d Richtungen mit freiem Startpunkt (davon %d mit mehr als %d Haengestellen), %d nur mit Klippe am Startpunkt; %d Wege geprobt in %.1f ms, %d aus dem Speicher"),
-			Saubere, Viele.Num(), HaengeMax, AnKlippe.Num(), KlippenGeprobt, KlippenZeit * 1000.0, KlippenGemerkt);
+		UE_LOG(LogFicsitTD, Log, TEXT("Frontwahl: %d Richtungen mit freiem Startpunkt (davon %d ohne Haengestelle, %d mit mehr als %d Haengestellen), %d nur mit Klippe am Startpunkt; %d Wege geprobt in %.1f ms, %d aus dem Speicher"),
+			Saubere, Gueltig.Num(), Viele.Num(), HaengeMax, AnKlippe.Num(), KlippenGeprobt, KlippenZeit * 1000.0, KlippenGemerkt);
 	}
 	for (int32 i = 0; i < mFronten.Num(); ++i)
 	{

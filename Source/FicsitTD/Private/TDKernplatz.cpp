@@ -1,4 +1,6 @@
 #include "TDKernplatz.h"
+#include "Components/BoxComponent.h"
+#include "NavAreas/NavArea_Null.h"
 #include "TDProfil.h"
 #include "TDSpielstand.h"
 #include "TDAutotest.h"
@@ -1284,6 +1286,63 @@ static FBox TDModellBox(UClass* Klasse)
 	return Box;
 }
 
+bool TDSperrePlattformTasche(ATDDefenseCore* Kern, FString* OutWie)
+{
+	if (!Kern || !Kern->HasAuthority() || !Kern->GetWorld())
+	{
+		return false;
+	}
+	UWorld* World = Kern->GetWorld();
+	if (Kern->mPlattformSperre.IsValid())
+	{
+		Kern->mPlattformSperre->Destroy();
+	}
+	Kern->mPlattformSperre.Reset();
+	if (TDBalance::Ganz(TEXT("Kernplatz.TascheSperren"), 1) <= 0)
+	{
+		if (OutWie)
+		{
+			*OutWie = TEXT("aus (Kernplatz.TascheSperren 0)");
+		}
+		return false;
+	}
+	// Der Kern steht in der Plattformmitte auf der Oberkante (BauePlatz, Schritt 3). Box ueber die Plattform (6 x 6 Fundamente, 50 cm
+	// innerhalb der Kante, die Rampen bleiben frei), von 30 m unter der Oberkante bis 60 cm darunter: die Oberflaeche bleibt begehbar,
+	// alles darunter bekommt kein Netz (UNavArea_Null). Keine Kollision, nur Navigations-Modifikator (dynamisches Hindernis).
+	const FVector Mitte = Kern->GetActorLocation();
+	const float Halb = TDPlattformKanten * TDFundament * 0.5f - 50.f;
+	const float Unten = Mitte.Z - 3000.f, Oben = Mitte.Z - 60.f;
+	const FVector Ort(Mitte.X, Mitte.Y, 0.5f * (Unten + Oben));
+	FActorSpawnParameters Param;
+	Param.Owner = Kern;
+	Param.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AActor* Sperre = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(FRotator::ZeroRotator, Ort), Param);
+	if (!Sperre)
+	{
+		if (OutWie)
+		{
+			*OutWie = TEXT("nicht gesetzt (Spawn fehlgeschlagen)");
+		}
+		return false;
+	}
+	UBoxComponent* Box = NewObject<UBoxComponent>(Sperre, TEXT("TDPlattformTasche"));
+	Box->SetBoxExtent(FVector(Halb, Halb, 0.5f * (Oben - Unten)), false);
+	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Box->SetCanEverAffectNavigation(true);
+	Box->bDynamicObstacle = true;
+	Box->SetAreaClassOverride(UNavArea_Null::StaticClass());
+	Box->SetHiddenInGame(true);
+	Sperre->SetRootComponent(Box);
+	Box->SetWorldLocation(Ort);
+	Box->RegisterComponent();
+	Kern->mPlattformSperre = Sperre;
+	if (OutWie)
+	{
+		*OutWie = FString::Printf(TEXT("gesperrt (%.0f x %.0f m, %.1f bis %.1f m unter der Oberkante)"), 2.f * Halb / 100.f, 2.f * Halb / 100.f, (Mitte.Z - Unten) / 100.f, (Mitte.Z - Oben) / 100.f);
+	}
+	return true;
+}
+
 /** Steigt die Rampe zur lokalen +X-Seite an? Aus der Kollisionsform (Konvex-Huelle): hoechster Punkt bei +X oder -X */
 static bool TDRampeSteigtNachX(UClass* Klasse, FString& Wie)
 {
@@ -1705,6 +1764,13 @@ void UTDKernplatz::BaueJetzt()
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz %s gebaut: %d Fundamente (bis %d uebereinander), %d Rampen (%s), %d Ecken (%s), %d Pflanzen geraeumt, Oberkante %.0f, Fundament-Oberkante +%.0f, Kern %s"),
 		*mId, Gesetzt, Stapel, Rampen, *RampeWie, Ecken, *EckWie, Geraeumt, Oben, FundamentOben, Kern ? *Kern->GetName() : TEXT("FEHLT"));
+	// 01.12. (Befund D): Netz-Tasche unter der Plattform sperren
+	if (ATDDefenseCore* KernTD = Cast<ATDDefenseCore>(Kern))
+	{
+		FString Wie;
+		TDSperrePlattformTasche(KernTD, &Wie);
+		UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz %s: Plattform-Tasche %s"), *mId, *Wie);
+	}
 
 	// 4) Spieler auf die Plattform, Einsatz in der Stufe des Bioms
 	if (Spieler)
@@ -1901,7 +1967,7 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 				mNetzAufgefrischt = true;
 				// 01.12. (Befund D): erst die Bauteile der Plattform im Octree messen und (Schalter) neu eintragen, dann das Gebiet neu erzeugen
 				const FBox Gebiet = FBox::BuildAABB(Kern->GetActorLocation(), FVector(6000.f, 6000.f, 3000.f));
-				const bool bKorrigieren = TDBalance::Wert(TEXT("Kernplatz.NetzBauteileAuffrischen"), 1.f) > 0.5f;
+				const bool bKorrigieren = TDBalance::Wert(TEXT("Kernplatz.NetzBauteileAuffrischen"), 0.f) > 0.5f;
 				int32 Fehlend = 0;
 				const FString Bauteile = TDBauteileImNetz(GetWorld(), Gebiet, bKorrigieren, Fehlend);
 				UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz Bauteile im Netz nach %d s: %d ohne passenden Octree-Eintrag%s | %s"), mEinsatzWarten * 2, Fehlend,
