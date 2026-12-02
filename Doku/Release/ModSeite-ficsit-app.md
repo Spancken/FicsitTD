@@ -1,6 +1,6 @@
 # ficsit.app – Texte für die Mod-Seite (zum Einfügen, Englisch)
 
-> **Live: 0.13.0** (25.11.2026 12:11, https://ficsit.app/mod/FicsitTD/version/BhSGLCcTdMPpof). **Vorbereitet: 0.14.0** (Stand 02.12.2026, nicht hochgeladen): Short und Full description unten sind auf 0.14.0, Changelog in `Changelog-0.14.md`. Beim Upload von 0.14.0 Short und Full description komplett ersetzen. Keine Alpha-Bezeichnung mehr (Marius, L22). Aufbau nach Marius 15.11.: zuerst Beschreibung, Bilder gesammelt unter „Screenshots“. Bilder 0.14 (02.12., Paket `Screenshots014`, `-Sprache en -Kultur en`): Abschluss, Bonus-Karten, Laufbahn oben; Startfenster, Starthilfe, Dienstakte, Mantas, Shop unter „More screenshots“. Koop-Bilder gibt es noch nicht.
+> **Live: 0.14.0** (02.12.2026 19:25, https://ficsit.app/mod/FicsitTD/version/3yifrVsEW5ipxP, Stabilität release). Short und Full description am 02.12. ersetzt. Keine Alpha-Bezeichnung mehr (Marius, L22). Aufbau nach Marius 15.11.: zuerst Beschreibung, Bilder gesammelt unter „Screenshots“. Bilder 0.14 (02.12., Paket `Screenshots014`, `-Sprache en -Kultur en`): Abschluss, Bonus-Karten, Laufbahn oben; Startfenster, Starthilfe, Dienstakte, Mantas, Shop unter „More screenshots“. Koop-Bilder gibt es noch nicht.
 
 Mod reference: `FicsitTD` (permanent). Name: **FICSIT Tower Defense**. Sichtbarkeit: **Hidden** (Fremdtest).
 
