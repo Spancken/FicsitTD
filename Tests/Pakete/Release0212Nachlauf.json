@@ -1,0 +1,12 @@
+{
+  "Name": "Release0212Nachlauf",
+  "_Hinweis": "02.12.2026: Nachlauf G2 Release - der Lauf 15:40 brach nach 40/45 ab (Fenster ab 17:03 minimiert, Absturz beim Fenster-Auslesen). Die fuenf nicht gelaufenen Plaene plus Fenster-im-Bild (lief mit Bild 0 x 0).",
+  "Plaene": [
+    "Fenster-im-Bild",
+    "Strom-Wechsel",
+    "Turmlevel-Klicks",
+    "Dienstakte",
+    "Rang-Kurve",
+    "Halt-Laden"
+  ]
+}

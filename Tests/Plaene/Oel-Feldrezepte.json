@@ -1,0 +1,33 @@
+{
+  "Name": "Oel-Feldrezepte",
+  "_Hinweis": "02.12.2026 (Marius, Konzept-Livetest-Punkte-2026-12-02 Abschnitt 1, Option 1A; Zettel Aenderungen/2026-12-02_oel-ohne-nebenprodukt.md): Raffinerie ohne festes Nebenprodukt. Erwartet: Knoten Raffinerie bringt das Feldrezept Schwerölrückstand (Recipe_TD_Schweroel) und das Spielrezept Resttreibstoff, Treibstoffkraftwerk und Flammenwerfer bringen das Feldrezept Treibstoff (Recipe_TD_Treibstoff); das Spielrezept Treibstoff mit Polymerharz (Recipe_LiquidFuel) bleibt in einem neuen Einsatz gesperrt. Wellen per 'td kern springe' (Entwicklermodus). Dass eine Raffinerie mit dem Feldrezept dauerhaft läuft, zeigt der Prüfstand Fabrik-S2 (Logzeile 'Fabrik: Treibstoff mit Recipe_TD_Treibstoff_C (ohne Nebenprodukt)', kein Harzlager).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    { "pruefe": "Version", "soll": "{VERSION}", "text": "richtige Mod-Version geladen" },
+    { "warteBis": "EinsatzAktiv", "max": 120 },
+    { "gib": "/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C", "anzahl": 80 },
+    { "pruefe": "RezeptFrei", "rezept": "/FicsitTD/Recipes/Recipe_TD_Treibstoff.Recipe_TD_Treibstoff_C", "erwartet": false, "text": "Feldrezept Treibstoff vor der Forschung gesperrt" },
+    { "pruefe": "RezeptFrei", "rezept": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidFuel.Recipe_LiquidFuel_C", "erwartet": false, "text": "Spielrezept Treibstoff (mit Harz) gesperrt" },
+    { "befehl": "td kern springe 15" },
+    { "warte": 2 },
+    { "erforsche": "Kohlekraft", "echt": true },
+    { "erforsche": "Raffinerie", "echt": true },
+    { "warte": 2 },
+    { "pruefe": "RezeptFrei", "rezept": "/FicsitTD/Recipes/Recipe_TD_Schweroel.Recipe_TD_Schweroel_C", "text": "Raffinerie bringt Schwerölrückstand ohne Harz (Feldrezept)" },
+    { "pruefe": "RezeptFrei", "rezept": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_ResidualFuel.Recipe_ResidualFuel_C", "text": "Raffinerie bringt Resttreibstoff (Schweröl wird Treibstoff)" },
+    { "pruefe": "RezeptFrei", "rezept": "/FicsitTD/Recipes/Recipe_TD_Treibstoff.Recipe_TD_Treibstoff_C", "erwartet": false, "text": "Feldrezept Treibstoff erst mit Treibstoffkraftwerk oder Flammenwerfer" },
+    { "erforsche": "Treibstoffkraft", "echt": true },
+    { "warte": 2 },
+    { "pruefe": "RezeptFrei", "rezept": "/FicsitTD/Recipes/Recipe_TD_Treibstoff.Recipe_TD_Treibstoff_C", "text": "Treibstoffkraftwerk bringt das Feldrezept Treibstoff" },
+    { "erforsche": "Flammenwerfer", "echt": true },
+    { "warte": 2 },
+    { "pruefe": "RezeptFrei", "rezept": "/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidFuel.Recipe_LiquidFuel_C", "erwartet": false, "text": "Spielrezept Treibstoff mit Harz bleibt ersetzt (Treibstoffkraftwerk und Flammenwerfer erforscht)" },
+    { "pruefe": "KeineWarnungen", "text": "keine Warnungen oder Fehler des Mods im Log" }
+  ]
+}

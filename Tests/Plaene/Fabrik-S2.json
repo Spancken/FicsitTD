@@ -112,6 +112,12 @@
     },
     {
       "pruefe": "LogEnthaelt",
+      "suche": "Fabrik: Treibstoff mit Recipe_TD_Treibstoff_C (ohne Nebenprodukt)",
+      "min": 1,
+      "text": "02.12.: Raffinerie mit dem Feldrezept ohne Polymerharz, kein Harzlager (Zettel 2026-12-02_oel-ohne-nebenprodukt)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
       "suche": "nicht gebaut",
       "min": 0,
       "max": 0,

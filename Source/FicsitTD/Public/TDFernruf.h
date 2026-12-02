@@ -37,6 +37,8 @@ enum class ETDAktion : uint8
 	DepotAbheben,
 	/** 0.14 (E5): der Host startet die Welle sofort, ohne auf die Bereit-Meldungen zu warten */
 	WelleErzwingen,
+	/** 02.12.2026 (Marius, Entscheidungen 7/8): Starthilfe im HUD an/aus (Kern-Menue) */
+	Starthilfe,
 };
 
 /** Ein Posten des Warenkorbs (Unreal uebertraegt keine TMap) */
@@ -86,6 +88,9 @@ public:
 	void Server_KorbKaufen(const TArray<FTDKorbPosten>& Korb);
 	UFUNCTION(Server, Reliable)
 	void Server_BonusWaehlen(int32 Nr);
+	/** 02.12.2026 (Starthilfe): an oder aus; jeder Spieler darf schalten, es gilt fuer alle (Stand am Kern) */
+	UFUNCTION(Server, Reliable)
+	void Server_Starthilfe(bool bAn);
 	UFUNCTION(Server, Reliable)
 	void Server_Bohren(ATDDefenseCore* Kern, int32 Stufe);
 	UFUNCTION(Server, Reliable)

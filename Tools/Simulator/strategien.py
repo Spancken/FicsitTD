@@ -91,6 +91,9 @@ REZEPTE = {
     "Quarzkristall": ("Konstruktor", 8, {"Rohquarz": 5}, 3),
     "Caterium-Barren": ("Schmelzofen", 4, {"Caterium-Erz": 3}, 1),
     "Turbodraht": ("Konstruktor", 5, {"Caterium-Barren": 1}, 5),
+    # 02.12. (Marius, Konzept-Livetest-Punkte 1A): jetzt wirklich das Rezept im Spiel - FICSIT-Feldrezept Recipe_TD_Schweroel
+    # (Knoten Raffinerie, 3 m³ Rohöl -> 4 m³ ohne Harz, create_einsatz_recipes.py). Vorher rechnete der Simulator so, obwohl im
+    # Spiel nur Kunststoff/Gummi Schweröl abwarfen. Resttreibstoff (Schweröl -> Treibstoff) ist ein Nebenweg, hier nicht modelliert.
     "Schwerölrückstand": ("Raffinerie", 6, {"Rohöl": 3}, 4),
     "Rauchschwaches Pulver": ("Raffinerie", 6, {"Schwarzpulver": 2, "Schwerölrückstand": 1}, 2),
     "Aluminiumbarren": ("Giesserei", 4, {"Bauxit": 2, "Kohle": 1}, 1),
@@ -108,6 +111,7 @@ REZEPTE = {
     "Gas-Nobelisk": ("Assembler", 6, {"Nobelisk": 1, "Schwefel": 2}, 1),
     "Puls-Nobelisk": ("Assembler", 6, {"Nobelisk": 1, "Quarzkristall": 2}, 1),
     "Streu-Nobelisk": ("Assembler", 8, {"Nobelisk": 2, "Rauchschwaches Pulver": 2}, 1),
+    # 02.12.: FICSIT-Feldrezept Recipe_TD_Treibstoff (Knoten Treibstoffkraft und Flammenwerfer) wie Recipe_LiquidFuel, ohne Polymerharz
     "Treibstoff": ("Raffinerie", 6, {"Rohöl": 6}, 4),
     "Kompaktkohle": ("Assembler", 12, {"Kohle": 5, "Schwefel": 5}, 5),
     "Petrolkoks": ("Raffinerie", 6, {"Schwerölrückstand": 4}, 12),   # 23.11. Stromzweig: Recipe_PetroleumCoke

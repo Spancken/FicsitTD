@@ -1526,13 +1526,56 @@ void UTDWaveSubsystem::PruefeVersorgung() const
 	if (OhneMunition.Num() + OhneStrom.Num() + OhneRezept.Num() == 0)
 	{
 		Ansage(TD_ZWEI(TDF(TEXT("Versorgung: alle %d Türme haben Munition und Strom."), TEXT("Supply: all %d turrets have ammo and power."), Tuerme)));
+	}
+	else
+	{
+		FString Text = TDF(TEXT("Versorgung WARNUNG (%d Türme):"), TEXT("Supply WARNING (%d turrets):"), Tuerme);
+		if (OhneMunition.Num()) Text += TDF(TEXT(" ohne Munition: %s;"), TEXT(" no ammo: %s;"), *FString::Join(OhneMunition, TEXT(", ")));
+		if (OhneStrom.Num())    Text += TDF(TEXT(" ohne Strom: %s;"), TEXT(" no power: %s;"), *FString::Join(OhneStrom, TEXT(", ")));
+		if (OhneRezept.Num())   Text += TDF(TEXT(" ohne Rezept: %s;"), TEXT(" no recipe: %s;"), *FString::Join(OhneRezept, TEXT(", ")));
+		Ansage(Text);
+	}
+	// 02.12.2026 (Marius, Entscheidung 6): "hat Strom" sagt nur etwas ueber die Bauphase - die Spitze kommt erst in der Welle
+	PruefeStrombilanz(LaeuftWelle() ? TEXT("Welle") : TEXT("Wellenstart"));
+}
+
+void UTDWaveSubsystem::PruefeStrombilanz(const TCHAR* Anlass) const
+{
+	// 02.12.2026 (Marius, Entscheidung 6 zu Notizen/Konzept-Livetest-Punkte-2026-12-02.md, Option 3B): Abwehr-Bauten ziehen ihren Strom
+	// erst in der Welle (Zaun bei Gegnern in 15 m, Teslaspule beim Laden ...). Vor der Welle zeigen Netz, Lampe und Versorgungszeile
+	// den Ruhezustand, die Sicherung fliegt in der Welle. Bilanz je Netz: Spitze (Bedarf der Abwehr-Bauten beim Arbeiten + Fabrik jetzt)
+	// gegen Kraftwerke mit Brennstoff + Akku (gespeicherte Energie ueber die angenommene Wellendauer; der Akku ruht in der Bauphase).
+	if (TDBalance::Wert(TEXT("Strom.Bilanz.Aktiv"), 1.f) <= 0.f)
+	{
 		return;
 	}
-	FString Text = TDF(TEXT("Versorgung WARNUNG (%d Türme):"), TEXT("Supply WARNING (%d turrets):"), Tuerme);
-	if (OhneMunition.Num()) Text += TDF(TEXT(" ohne Munition: %s;"), TEXT(" no ammo: %s;"), *FString::Join(OhneMunition, TEXT(", ")));
-	if (OhneStrom.Num())    Text += TDF(TEXT(" ohne Strom: %s;"), TEXT(" no power: %s;"), *FString::Join(OhneStrom, TEXT(", ")));
-	if (OhneRezept.Num())   Text += TDF(TEXT(" ohne Rezept: %s;"), TEXT(" no recipe: %s;"), *FString::Join(OhneRezept, TEXT(", ")));
-	Ansage(Text);
+	UWorld* World = GetWorld();
+	const int32 Welle = GetFreigabeWelle();
+	const TArray<FTDStromNetz> Netze = FTDStrom::Bilanz(World, FTDStrom::Wellendauer(Welle));
+	const float Toleranz = TDBalance::Wert(TEXT("Strom.Bilanz.Toleranz"), 1.f);
+	for (const FTDStromNetz& N : Netze)
+	{
+		const float Fehlt = N.Fehlt();
+		const bool bReicht = Fehlt <= Toleranz;
+		UE_LOG(LogFicsitTD, Log, TEXT("Strombilanz W%d (%s): Netz %d: Spitze %.0f MW (Abwehr %d Bauten %.0f MW [%s], Fabrik %.0f MW), Kraftwerke %.0f MW (%d), Akku %.2f MWh = %.0f MW bei %.0f s Welle -> %s %.0f MW"),
+			Welle, Anlass, N.Id, N.Spitze(), N.Bauten, N.BautenSpitze, *N.VerbraucherText(4), N.Fabrik, N.Kraftwerke, N.KraftwerkeZahl, N.AkkuMWh, N.AkkuMW, N.Wellendauer,
+			bReicht ? TEXT("reicht, Reserve") : TEXT("FEHLT"), FMath::Abs(Fehlt));
+		if (bReicht)
+		{
+			continue;
+		}
+		// je Welle und Netz einmal; noch einmal nur, wenn sich der Fehlbetrag geaendert hat (z. B. in der Bauphase nachgebaut)
+		const FIntPoint Stand(Welle, FMath::RoundToInt(Fehlt / 5.f));
+		if (const FIntPoint* Alt = mStromGemeldet.Find(N.Id); Alt && *Alt == Stand)
+		{
+			continue;
+		}
+		mStromGemeldet.Add(N.Id, Stand);
+		const FString Verbraucher = N.VerbraucherText(3);
+		Ansage(TD_ZWEI(TDF(TEXT("Strom WARNUNG für Welle %d: Netz mit %s braucht in der Welle bis %.0f MW (Abwehr %.0f MW, Fabrik %.0f MW), Kraftwerke liefern %.0f MW, Akku %.0f MW - es fehlen %.0f MW, die Sicherung fliegt in der Welle. Mehr Kraftwerke oder Brennstoff, oder Bauten auf ein zweites Netz."),
+			TEXT("Power WARNING for wave %d: grid with %s needs up to %.0f MW during the wave (defense %.0f MW, factory %.0f MW), power plants supply %.0f MW, storage %.0f MW - %.0f MW short, the fuse will trip during the wave. Add power plants or fuel, or move buildings to a second grid."),
+			Welle, *Verbraucher, N.Spitze(), N.BautenSpitze, N.Fabrik, N.Kraftwerke, N.AkkuMW, Fehlt)));
+	}
 }
 
 bool UTDWaveSubsystem::Sammelzeile() const
@@ -1558,6 +1601,7 @@ bool UTDWaveSubsystem::StarteKernVerteidigung(ATDDefenseCore* Kern, int32 Wellen
 	mPlanWelle = -1;   // T3: Wellenplan haengt an Kern und Stufe
 	mFrontCheckWelle = -1;
 	mFrontCheckFruehWelle = -1;
+	mStromGemeldet.Reset();   // 02.12.2026: Strombilanz-Warnungen je Lauf neu
 	mKlippenWarte = 0.f;
 	mKernZugang = FTDKernZugang();   // 0.13 K1
 	mZugangWarte = 0.f;
@@ -3266,6 +3310,7 @@ void UTDWaveSubsystem::WelleAusgewertet(float Anteil, bool bVerloren)
 	for (TActorIterator<ATDTurretBase> It(GetWorld()); It; ++It)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Bilanz Welle %d: %s"), mWelle, *It->BilanzText(mWellenZeit));
+		It->MerkeLetzteWelle(mWelle, mWellenZeit);   // 02.12.2026 (Marius, Entscheidung 5): Turmfenster "letzte Welle gemessen"
 	}
 	auto BesteBau = [&]() -> FString
 	{
@@ -3692,6 +3737,8 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 			else
 			{
 				mFrontCheckFruehWelle = mWelle + 1;
+				// 02.12.2026 (Marius, Entscheidung 6): mit der fruehen Frontpruefung auch die Strombilanz fuer die naechste Welle
+				PruefeStrombilanz(TEXT("Bauphase"));
 			}
 			MarkiereFronten();
 		}
@@ -4818,6 +4865,20 @@ void UTDWaveSubsystem::Tick(float DeltaTime)
 	{
 		mStromUhr = TDBalance::Wert(TEXT("Strom.Takt"), 2.f);
 		FTDStrom::Pflege(GetWorld());   // auch im Modus Aus: setzt dort die Grundleistung zurueck
+	}
+	// 02.12.2026 (Marius, Entscheidung 11): Akku ruht in der Bauphase von Einsatz und Endlos (kein Laden, kein Entladen), in der Welle
+	// puffert er Spitzen. Modus Aus, Freies Spiel (auch mit Abwehr/Bohrung), Einsatz-Ende und Welt frei: Zustand des Spiels.
+	// Sofort beim Wechsel Bauphase/Welle, sonst alle Strom.Akku.Takt s (faengt neue Akkus und vom Spiel wieder eingeschaltete).
+	{
+		const UTDEinsatzSubsystem* AkkuEinsatz = GetWorld() ? GetWorld()->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+		const bool bRuhen = TDBalance::Wert(TEXT("Strom.AkkuNurInWelle"), 1.f) > 0.f && AkkuEinsatz && AkkuEinsatz->IstAktiv() && !AkkuEinsatz->IstFrei()
+			&& mLauf == ETDLauf::Aufbau && !mBohrung;
+		mAkkuUhr -= DeltaTime;
+		if (bRuhen != mAkku.bRuht || (bRuhen && mAkkuUhr <= 0.f))
+		{
+			mAkkuUhr = TDBalance::Wert(TEXT("Strom.Akku.Takt"), 0.5f);
+			FTDStrom::PflegeAkkus(GetWorld(), bRuhen, mAkku);
+		}
 	}
 	// 23.11. (Gegencheck Konzept R4-E): im Modus Aus keine Dauerarbeit fuer MAM-Karten und Turmstatus. Alle 2 s pruefen,
 	// ob der Modus aktiv ist (ModAktiv sieht auch einen von Hand gestarteten Einsatz). Welle, Rezepte und Lauf laufen weiter.

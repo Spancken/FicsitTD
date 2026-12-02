@@ -51,6 +51,7 @@ const TCHAR* UTDFernruf::Name(ETDAktion Aktion)
 	case ETDAktion::BauAbgelehnt: return TEXT("BauAbgelehnt");
 	case ETDAktion::DepotAbheben: return TEXT("DepotAbheben");
 	case ETDAktion::WelleErzwingen: return TEXT("WelleErzwingen");
+	case ETDAktion::Starthilfe: return TEXT("Starthilfe");
 	}
 	return TEXT("?");
 }
@@ -400,6 +401,18 @@ void UTDFernruf::Server_BonusWaehlen_Implementation(int32 Nr)
 			return;
 		}
 		Antworte(ETDAktion::BonusWaehlen, Text, bEingeloest);
+	}
+}
+
+void UTDFernruf::Server_Starthilfe_Implementation(bool bAn)
+{
+	TD_FERNRUF_KOPF
+	UWorld* World = GetWorld();
+	if (UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr)
+	{
+		const FString Text = Einsatz->SchalteStarthilfe(bAn);
+		Einsatz->AktualisiereToDo();
+		Antworte(ETDAktion::Starthilfe, Text, true);
 	}
 }
 

@@ -1,0 +1,39 @@
+{
+  "Name": "Bonus-Kern-Schild",
+  "_Hinweis": "02.12.2026 (Marius, Entscheidung 9; Zettel Aenderungen/2026-12-02_bonus-drei-karten.md): zweite Kern-Karte 'Kern-Schild bis zum naechsten Boss' (nur ohne Forschung Kern-Schild) und Ausbau-Karte 'Linien-Schwerpunkt' (staerkste Turmlinie der Phase, hier Bolzenturm). Karten per Balance erzwungen (Test.Bonus.Kern 1, Test.Bonus.Ausbau 3). Belegt: Angebot nennt die Linie Bolzenturm, Wahl der Kern-Karte setzt den Schild bis Welle 20, beim naechsten Wellenstart laedt der Kern den Schild (Logzeile). Aufbau wie EinsatzPhase.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1,
+    "Stufe": 2
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 22,
+  "Schritte": [
+    { "pruefe": "Version", "soll": "{VERSION}", "text": "richtige Mod-Version geladen" },
+    { "warteBis": "EinsatzAktiv", "max": 120 },
+    { "balance": { "Test.Bonus.Kern": 1, "Test.Bonus.Ausbau": 3 }, "_Hinweis": "Karten erzwingen: Kern-Schild, Linien-Schwerpunkt" },
+    { "befehl": "td einsatz frei an" },
+    { "stromfrei": true },
+    { "versorgung": { "Bolzenturm": 150 } },
+    { "baue": "Bolzenturm", "anzahl": 12, "level": 2, "rezept": "Recipe_TD_Shoot_SpikedRebar" },
+    { "befehl": "td einsatz frei aus" },
+    { "befehl": "td kern springe 10" },
+    { "zeitraffer": 4 },
+    { "wellenlauf": 10 },
+    { "zeitraffer": 1 },
+    { "pruefe": "LogEnthaelt", "suche": "Bonusangebot W10: Karten Coupons 80, Kern 1, Ausbau 3 (Linie Bolzenturm)", "min": 1, "max": 1, "text": "Angebot mit Schild-Karte und Linien-Schwerpunkt fuer die staerkste Linie der Phase" },
+    { "pruefe": "TurmWert", "turm": "Bolzenturm", "wert": "LinienFaktor", "soll": 1, "text": "vor der Wahl kein Linienbonus" },
+    { "warte": 2 },
+    { "foto": "Bonusfenster_Schild_Linie" },
+    { "schliesse": true },
+    { "fernruf": "BonusWaehlen", "nr": 1 },
+    { "warte": 2 },
+    { "pruefe": "LogEnthaelt", "suche": "Bonus 1 gewaehlt: Kern-Schild 2000 bis Welle 20", "min": 1, "text": "Kern-Karte Schild gewaehlt" },
+    { "pruefe": "Bonus", "offen": 0, "angebote": 0, "schildBis": 20, "text": "Schild gilt bis zur naechsten Bosswelle" },
+    { "fernruf": "WelleStarten" },
+    { "warte": 5 },
+    { "pruefe": "LogEnthaelt", "suche": "Bonus: Kern-Schild 2000 in Welle 11", "min": 1, "text": "Kern laedt den Schild beim Wellenstart" },
+    { "pruefe": "KeineWarnungen", "text": "keine Warnungen oder Fehler des Mods im Log" }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "Name": "Strom-Bilanz",
+  "_Hinweis": "02.12.2026 (Marius, Entscheidung 6 zu Notizen/Konzept-Livetest-Punkte-2026-12-02.md, Abschnitt 3): Abwehr-Bauten ziehen ihren Strom erst in der Welle. Aufbau: 1 Teslaspule (je 125 MW beim Aufladen, 15 MW Grundlast) und 2 Elektrozäune (je 2 MW) an einem Netz mit 2 Biomassebrennern (60 MW). In der Bauphase reicht der Strom (15 MW Grundlast, auch wenn erst ein Brenner laeuft), in der Welle fehlen rund 69 MW. Bis 02.12. 2 Teslaspulen: 30 MW Grundlast loesten die Sicherung schon in der Bauphase aus, solange erst ein Brenner lief (Lauf 02.12. 13:19). Erwartet beim Wellenstart: Logzeile 'Strombilanz W1 (Wellenstart)' mit FEHLT und genau eine Chat-Warnung. Gegenprobe ohne Fehlbetrag: Plan Strom-Bilanz-Gegenprobe. Die Beschreibungen (Baumenü, Shop) belegt die Logzeile beim Laden der Welt.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Strom: Beschreibungen mit Strombedarf in der Welle",
+      "min": 1,
+      "text": "Baumenü- und Shop-Beschreibungen um den Strombedarf ergänzt (Logzeile beim Laden der Welt)"
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C",
+      "anzahl": 800
+    },
+    {
+      "kosten": "frei"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "ring": "innen"
+    },
+    {
+      "baue": "Elektrozaun",
+      "anzahl": 2,
+      "rezept": "Recipe_TD_Zaun_Strom"
+    },
+    {
+      "strom": "Biomasse",
+      "anzahl": 2
+    },
+    {
+      "netz": true
+    },
+    {
+      "warte": 20
+    },
+    {
+      "pruefe": "TuermeMitStrom",
+      "text": "Bauphase: alle Bauten haben Strom (Grundlast reicht)"
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 60
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Strombilanz W1 (Wellenstart)",
+      "min": 1,
+      "text": "Strombilanz beim Wellenstart im Log"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "-> FEHLT",
+      "min": 1,
+      "text": "Bilanz meldet den Fehlbetrag (Spitze 125 + 2 x 2 MW gegen 60 MW)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Ansage: Strom WARNUNG für Welle 1",
+      "sucheEn": "Ansage: Power WARNING for wave 1",
+      "min": 1,
+      "max": 1,
+      "text": "genau eine Warnung im Chat für Welle 1 und dieses Netz"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

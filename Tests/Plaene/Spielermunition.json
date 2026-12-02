@@ -1,0 +1,46 @@
+{
+  "Name": "Spielermunition",
+  "_Hinweis": "02.12.2026 (Live-Test A7, Marius: Munitions-Upgrades durch den Spieler schiessbar): beim Weltstart traegt die Mod panzerbrechende und Brandpatronen ins Gewehr, Durchschlagbolzen in die Armierpistole ein. Geprueft wird der Eintrag (Logzeile, keine Warnung). Schiessen selbst prueft das Handspiel (G4).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 5,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Spielermunition: ",
+      "min": 1,
+      "text": "Eintrag beim Weltstart (Zeile nennt die Zahl)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "nicht eingetragen",
+      "min": 0,
+      "max": 0,
+      "text": "alle drei Munitionsarten eingetragen"
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Equipment/Rifle/BP_EquipmentDescriptorRifle.BP_EquipmentDescriptorRifle_C",
+      "anzahl": 1
+    },
+    {
+      "gib": "/FicsitTD/Items/Desc_TD_PatronePanzer.Desc_TD_PatronePanzer_C",
+      "anzahl": 20
+    },
+    {
+      "warte": 6
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

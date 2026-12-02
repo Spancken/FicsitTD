@@ -168,6 +168,14 @@ float ATDDefenseCore::GetTDMaxHealth() const
 void ATDDefenseCore::LadeSchild()
 {
 	mSchild = TDForschung::Hat(this, TEXT("KernSchild")) ? TDBalance::Wert(TEXT("Forschung.KernSchild.Menge"), 2000.f) : 0.f;
+	// 02.12.2026 (Marius, Entscheidung 9): Kern-Karte "Schild" nach dem Boss - Schild zu jedem Wellenstart bis zum naechsten Boss
+	const UTDWaveSubsystem* Waves = GetWorld() ? GetWorld()->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	const int32 Welle = Waves ? Waves->GetWelle() : 0;
+	if (mBonusSchildBisWelle > 0 && Welle > 0 && Welle <= mBonusSchildBisWelle)
+	{
+		mSchild += TDBalance::Wert(TEXT("Bonus.Kern.Schild"), 2000.f);
+		UE_LOG(LogFicsitTD, Log, TEXT("Bonus: Kern-Schild %.0f in Welle %d (Karte gilt bis Welle %d)"), mSchild, Welle, mBonusSchildBisWelle);
+	}
 }
 
 void ATDDefenseCore::Geschuetz()

@@ -1,0 +1,11 @@
+{
+  "Name": "Livetest0212b",
+  "_Hinweis": "02.12.2026 nachmittags: Nachlauf der roten Plaene aus Livetest0212 (15:06) - Inventar-Start und Strom-Bilanz (Plan korrigiert), Akku-Bauphase und Gegenprobe (Akku in der Welle wieder an, Netzwerte im AkkuStand), Starthilfe (HUB 80 m vom Kern).",
+  "Plaene": [
+    "Inventar-Start",
+    "Strom-Bilanz",
+    "Akku-Bauphase",
+    "Akku-Bauphase-Gegenprobe",
+    "Starthilfe"
+  ]
+}

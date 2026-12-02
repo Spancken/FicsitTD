@@ -87,6 +87,30 @@ public:
 	/** 16.11. (Nachpruefung E4, Marius): gewaehlte Boni "Kern" - je Wahl dauerhaft +10 % Kern-LP fuer diesen Lauf */
 	UPROPERTY(SaveGame)
 	int32 mKernBonusStufen = 0;
+	/** 02.12.2026 (Marius, Entscheidungen 9 und 10): Angebot je offener Bonuswahl, je vier Zahlen [Welle, Kern-Karte, Ausbau-Karte,
+	 *  Turmlinie der Karte Linien-Schwerpunkt (-1 = keine)]. Beim Boss festgelegt und gespeichert - Neuladen bringt kein neues
+	 *  Angebot. Die erste Gruppe ist die Wahl, die gerade offen ist (UTDEinsatzSubsystem::BonusKarte). */
+	UPROPERTY(SaveGame)
+	TArray<int32> mBonusAngebot;
+	/** 02.12.: Gutschriften aus der Ausbau-Karte - Coupons nur fuer Turmlevel bzw. nur fuer Kontingente */
+	UPROPERTY(SaveGame)
+	int32 mGutschriftLevel = 0;
+	UPROPERTY(SaveGame)
+	int32 mGutschriftKontingent = 0;
+	/** 02.12.: Kern-Karte "Schild": Kern-Schild zu jedem Wellenstart bis einschliesslich dieser Welle (0 = keiner) */
+	UPROPERTY(SaveGame)
+	int32 mBonusSchildBisWelle = 0;
+	/** 02.12.: Ausbau-Karte "Linien-Schwerpunkt": gewaehlte Stufen je Turmlinie (mTurmName), je Stufe Bonus.Linie.Schaden */
+	UPROPERTY(SaveGame)
+	TMap<FString, int32> mLinienBonus;
+	/** 02.12.2026 (Marius, Entscheidungen 7 und 8): Starthilfe im HUD - erledigte Schritte (Bit N-1 = Schritt N), Ende gemeldet,
+	 *  vom Spieler abgeschaltet. Ein erledigter Schritt bleibt erledigt. */
+	UPROPERTY(SaveGame)
+	int32 mStarthilfe = 0;
+	UPROPERTY(SaveGame)
+	bool mStarthilfeEnde = false;
+	UPROPERTY(SaveGame)
+	bool mStarthilfeAus = false;
 	/** 0.12-dev Freies Spiel mit Abwehr: laeuft am Kern gerade eine Bohrung (wird nach dem Laden ohne Strafe beendet) */
 	UPROPERTY(SaveGame)
 	bool mLaufBohrung = false;
@@ -125,6 +149,10 @@ public:
 	bool mEinsatzFrei = false;
 	UPROPERTY(SaveGame)
 	bool mEinsatzStartkit = false;
+	/** 02.12. (Marius: Inventar +30 ab Start): zusaetzliche Inventarplaetze, die FicsitTD in dieser Welt schon freigeschaltet hat
+	 *  (Startausstattung plus frueher im Laden gekaufte). Bleibt ueber "Einsatz beenden" und Neustart, damit nichts doppelt kommt. */
+	UPROPERTY(SaveGame)
+	int32 mInventarPlus = 0;
 	/** 0.84 (Marius 08.11.: gleiche Kernplaetze ergeben gleiche Wellen): Zufallszahl je Einsatz fuer den Wellenplan,
 	 *  0 = keine Variation (Standard, Balance Wellen.VariationJeEinsatz = 0) */
 	UPROPERTY(SaveGame)

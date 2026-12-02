@@ -403,6 +403,12 @@ void ATDDefenseCore::UebernimmNetz(const ATDZustand& Z)
 	mLaufSaat = Z.mLaufSaat;
 	mBonusOffen = Z.mBonusOffenZahl;
 	mEndlosBonusOffen = Z.mBonusOffen && Z.mBonusOffenZahl <= 0;
+	// 02.12.2026 (Bonus B2, Starthilfe): dieselben Karten wie beim Host, Gutschriften fuer die Anzeige, Schalter der Starthilfe
+	mBonusAngebot = Z.mBonusAngebot;
+	mGutschriftLevel = Z.mGutschriftLevel;
+	mGutschriftKontingent = Z.mGutschriftKontingent;
+	mStarthilfeAus = Z.mStarthilfeAus;
+	mStarthilfeEnde = Z.mStarthilfeEnde;
 	mKernBonusStufen = Z.mKernBonusStufen;
 	mBalancingLauf = Z.mBalancingLauf;
 	mEinsatzPunkte = Z.mDepotCoupons;
@@ -461,6 +467,12 @@ void ATDZustand::SammleKern(const ATDDefenseCore* Kern)
 	mKernBonusStufen = Kern ? Kern->mKernBonusStufen : 0;
 	mLaufEndWelle = Kern ? Kern->mLaufEndWelle : 0;
 	mBonusOffenZahl = Kern ? Kern->mBonusOffen : 0;
+	// 02.12.2026: Bonus-Angebot und Gutschriften, Starthilfe-Schalter
+	mBonusAngebot = Kern ? Kern->mBonusAngebot : TArray<int32>();
+	mGutschriftLevel = Kern ? Kern->mGutschriftLevel : 0;
+	mGutschriftKontingent = Kern ? Kern->mGutschriftKontingent : 0;
+	mStarthilfeAus = Kern && Kern->mStarthilfeAus;
+	mStarthilfeEnde = Kern && Kern->mStarthilfeEnde;
 	mPionierXP = Kern ? Kern->mPionierXP : 0;
 	mPionierBonusPunkte = Kern ? Kern->mPionierBonusPunkte : 0;
 	mLaufPlatz = Kern ? Kern->mLaufPlatz : FString();

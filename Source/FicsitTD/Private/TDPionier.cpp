@@ -24,6 +24,7 @@
 #include "FGInventoryComponent.h"
 #include "FGRecipe.h"
 #include "Resources/FGItemDescriptor.h"
+#include "Resources/FGEquipmentDescriptor.h"
 #include "GameFramework/DamageType.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/PointLightComponent.h"
@@ -108,9 +109,79 @@ UTDPionier* UTDPionier::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<UTDPionier>() : nullptr;
 }
 
+/** 02.12. (Live-Test A7, Marius: "Munitions-Upgrades sollen durch den Spieler schiessbar sein"): die eigenen Munitionsarten sind Kopien
+ *  der Spielmunition (Desc_CartridgeStandard bzw. Desc_SpikedRebar), standen aber nicht in der Liste, die Gewehr und Armierpistole
+ *  annehmen (AFGWeapon::mAllowedAmmoClasses, nur Standardwerte). Hier in die Klasse der Waffe und in schon vorhandene Waffen eintragen,
+ *  auf jedem Rechner (der Munitionswechsel laeuft beim Spieler). Schalter Pionier.EigeneMunition (1; 0 = wie bis 0.13).
+ *  Rueckgabe: Zahl neu eingetragener Eintraege */
+static int32 TDSpielerMunitionFreischalten(UWorld* World)
+{
+	if (TDBalance::Wert(TEXT("Pionier.EigeneMunition"), 1.f) <= 0.f)
+	{
+		return 0;
+	}
+	struct FPaar { const TCHAR* Ausruestung; const TCHAR* Munition; };
+	static const FPaar Paare[] = {
+		{ TEXT("/Game/FactoryGame/Resource/Equipment/Rifle/BP_EquipmentDescriptorRifle.BP_EquipmentDescriptorRifle_C"), TEXT("/FicsitTD/Items/Desc_TD_PatronePanzer.Desc_TD_PatronePanzer_C") },
+		{ TEXT("/Game/FactoryGame/Resource/Equipment/Rifle/BP_EquipmentDescriptorRifle.BP_EquipmentDescriptorRifle_C"), TEXT("/FicsitTD/Items/Desc_TD_PatroneBrand.Desc_TD_PatroneBrand_C") },
+		{ TEXT("/Game/FactoryGame/Resource/Equipment/NailGun/Desc_RebarGunProjectile.Desc_RebarGunProjectile_C"), TEXT("/FicsitTD/Items/Desc_TD_Durchschlagbolzen.Desc_TD_Durchschlagbolzen_C") },
+	};
+	FArrayProperty* Liste = FindFProperty<FArrayProperty>(AFGWeapon::StaticClass(), TEXT("mAllowedAmmoClasses"));
+	if (!Liste)
+	{
+		static bool bGemeldet = false;
+		if (!bGemeldet)
+		{
+			bGemeldet = true;
+			UE_LOG(LogFicsitTD, Warning, TEXT("Spielermunition: Feld mAllowedAmmoClasses nicht gefunden - eigene Munition nicht freigeschaltet"));
+		}
+		return 0;
+	}
+	int32 Neu = 0;
+	auto Trage = [&](AFGWeapon* Waffe, UClass* Munition)
+	{
+		TArray<TSubclassOf<UFGAmmoType>>* Erlaubt = Liste->ContainerPtrToValuePtr<TArray<TSubclassOf<UFGAmmoType>>>(Waffe);
+		if (Erlaubt && !Erlaubt->Contains(Munition))
+		{
+			Erlaubt->Add(Munition);
+			++Neu;
+		}
+	};
+	for (const FPaar& P : Paare)
+	{
+		UClass* Ausruestung = LoadClass<UFGItemDescriptor>(nullptr, P.Ausruestung);
+		UClass* Munition = LoadClass<UFGAmmoType>(nullptr, P.Munition);
+		const TSubclassOf<AFGEquipment> Klasse = Ausruestung ? UFGEquipmentDescriptor::GetEquipmentClass(Ausruestung) : nullptr;
+		if (!Klasse || !Munition || !Klasse->IsChildOf(AFGWeapon::StaticClass()))
+		{
+			static TSet<FString> Gemeldet;
+			if (!Gemeldet.Contains(P.Munition))
+			{
+				Gemeldet.Add(P.Munition);
+				UE_LOG(LogFicsitTD, Warning, TEXT("Spielermunition: %s nicht eingetragen (Waffe %s, Munition %s)"), P.Munition,
+					Klasse ? *Klasse->GetName() : TEXT("fehlt"), Munition ? TEXT("ok") : TEXT("fehlt oder keine Munitionsart"));
+			}
+			continue;
+		}
+		Trage(Cast<AFGWeapon>(Klasse->GetDefaultObject()), Munition);
+		for (TObjectIterator<AFGWeapon> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World && It->IsA(Klasse))
+			{
+				Trage(*It, Munition);
+			}
+		}
+	}
+	return Neu;
+}
+
 void UTDPionier::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	// 02.12. (A7): eigene Munition fuer Gewehr und Armierpistole - jetzt und alle 5 s fuer neu angelegte Waffen
+	const int32 Munition = TDSpielerMunitionFreischalten(&InWorld);
+	UE_LOG(LogFicsitTD, Log, TEXT("Spielermunition: %d Eintraege fuer Gewehr und Armierpistole (panzerbrechend, Brand, Durchschlagbolzen)"), Munition);
+	InWorld.GetTimerManager().SetTimer(mMunitionTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { TDSpielerMunitionFreischalten(GetWorld()); }), 5.f, true, 5.f);
 	InWorld.GetTimerManager().SetTimer(mTimer, FTimerDelegate::CreateUObject(this, &UTDPionier::Wirke), 0.5f, true, 2.f);
 }
 
@@ -1058,6 +1129,15 @@ float UTDPionier::HandFaktor(int32 W, const AActor* Verursacher, const AActor* G
 	for (const AActor* A = Verursacher; A; A = A->GetOwner())
 	{
 		Klassen += A->GetClass()->GetName() + TEXT(" ");
+		// 02.12. (A7): Sofort-Treffer (Gewehr) haben kein Geschoss - die geladene Munition steht an der Waffe
+		if (const AFGWeapon* Gewehr = Cast<AFGWeapon>(A))
+		{
+			static FClassProperty* Geladen = FindFProperty<FClassProperty>(AFGWeapon::StaticClass(), TEXT("mCurrentAmmunitionClass"));
+			if (const UClass* Munition = Geladen ? Cast<UClass>(Geladen->GetPropertyValue_InContainer(Gewehr)) : nullptr)
+			{
+				Klassen += Munition->GetName() + TEXT(" ");
+			}
+		}
 		if (A->IsA<APawn>())
 		{
 			break;
@@ -1069,7 +1149,8 @@ float UTDPionier::HandFaktor(int32 W, const AActor* Verursacher, const AActor* G
 	float Spielwert = 15.f;
 	if (W == TDPionierWerte::Armierpistole)
 	{
-		if (Klassen.Contains(TEXT("Stun")))                                        { Schluessel = TEXT("Munition.Bolzen.Betaeubungsbolzen.Schaden"); Art = ETDSchadensart::Strom; }
+		if (Klassen.Contains(TEXT("Durchschlagbolzen")))                           { Schluessel = TEXT("Munition.Bolzen.Durchschlagbolzen.Schaden"); }   // 02.12. (A7)
+		else if (Klassen.Contains(TEXT("Stun")))                                   { Schluessel = TEXT("Munition.Bolzen.Betaeubungsbolzen.Schaden"); Art = ETDSchadensart::Strom; }
 		else if (Klassen.Contains(TEXT("Spread")) || Klassen.Contains(TEXT("Shatter"))) { Schluessel = TEXT("Munition.Bolzen.Streubolzen.Schaden"); }
 		else if (Klassen.Contains(TEXT("Explosive")))                              { Schluessel = TEXT("Munition.Bolzen.Explosivbolzen.Schaden"); Art = ETDSchadensart::Explosion; }
 	}
@@ -1081,6 +1162,9 @@ float UTDPionier::HandFaktor(int32 W, const AActor* Verursacher, const AActor* G
 		Schluessel = TEXT("Munition.Patronen.Standard.Schaden");
 		if (Klassen.Contains(TEXT("Smart")) || Klassen.Contains(TEXT("Homing")))  { Schluessel = TEXT("Munition.Patronen.Zielsuch.Schaden"); }
 		else if (Klassen.Contains(TEXT("Chaos")) || Klassen.Contains(TEXT("Turbo"))) { Schluessel = TEXT("Munition.Patronen.Turbo.Schaden"); }
+		// 02.12. (A7): eigene Patronen wie am Gewehrturm - panzerbrechend als Durchschlag, Brand als Feuer (ohne Nachbrennen)
+		else if (Klassen.Contains(TEXT("PatronePanzer")))                         { Schluessel = TEXT("Munition.Patronen.Panzerbrechend.Schaden"); Art = ETDSchadensart::Durchschlag; }
+		else if (Klassen.Contains(TEXT("PatroneBrand")))                          { Schluessel = TEXT("Munition.Patronen.Brand.Schaden"); Art = ETDSchadensart::Feuer; }
 	}
 	else if (W == TDPionierWerte::Nahkampf)
 	{

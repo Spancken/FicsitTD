@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "TDSprache.h"
+#include "TDStrom.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "TDWaveSubsystem.generated.h"
 
@@ -567,6 +568,12 @@ private:
 	void Ansage(const struct FTDZwei& Text) const;
 	/** Versorgungs-Check vor der Welle: Tuerme ohne Rezept, Munition oder Strom melden */
 	void PruefeVersorgung() const;
+	/** 02.12.2026 (Marius, Entscheidung 6): Strombilanz je Netz (Spitze der Abwehr-Bauten in der Welle + Fabrik gegen Kraftwerke + Akku).
+	 *  Logzeile "Strombilanz" je Netz; reicht es nicht, Warnung im Chat - je Welle und Netz einmal (wieder nur, wenn sich der Fehlbetrag
+	 *  aendert). Anlass nur fuers Log (Bauphase, Wellenstart). */
+	void PruefeStrombilanz(const TCHAR* Anlass) const;
+	/** Netz-Nummer -> (Welle, Fehlbetrag in 5-MW-Stufen) der letzten Warnung */
+	mutable TMap<int32, FIntPoint> mStromGemeldet;
 	/** Lauf-Stand in den Kern schreiben (wird mit dem Spielstand gespeichert) */
 	void SpeichereLauf() const;
 	void WelleAusgewertet(float Anteil, bool bVerloren = false);
@@ -786,6 +793,9 @@ private:
 	void EntferneFlieger();
 	/** 23.11. (Stromzweig): Takt der Kraftwerkspflege (TDStrom.cpp) */
 	float mStromUhr = 0.f;
+	/** 02.12.2026 (Marius, Entscheidung 11): Akku ruht in der Bauphase (Einsatz, Endlos) - Takt und Merker (TDStrom.cpp) */
+	float mAkkuUhr = 0.f;
+	FTDAkkuZustand mAkku;
 	/** 23.11. (Gegencheck Konzept R4-E): Modus Aus erkennen, ohne in jedem Bild nachzufragen */
 	float mModusUhr = 0.f;
 	bool mModusAktiv = true;

@@ -1,0 +1,83 @@
+{
+  "Name": "Strom-Bilanz-Gegenprobe",
+  "_Hinweis": "02.12.2026 (Entscheidung 6): Gegenprobe zu Strom-Bilanz. 2 Bolzentürme (je 8 MW in der Welle) und 2 Elektrozäune (je 2 MW) an 2 Biomassebrennern (60 MW): die Spitze von 20 MW reicht. Erwartet: Logzeile 'Strombilanz W1 (Wellenstart)' mit 'reicht', keine Chat-Warnung.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C",
+      "anzahl": 800
+    },
+    {
+      "kosten": "frei"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Elektrozaun",
+      "anzahl": 2,
+      "rezept": "Recipe_TD_Zaun_Strom"
+    },
+    {
+      "strom": "Biomasse",
+      "anzahl": 2
+    },
+    {
+      "netz": true
+    },
+    {
+      "warte": 20
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 60
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Strombilanz W1 (Wellenstart)",
+      "min": 1,
+      "text": "Strombilanz beim Wellenstart im Log"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "-> reicht, Reserve",
+      "min": 1,
+      "text": "Bilanz: 20 MW Spitze gegen 60 MW reicht"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Ansage: Strom WARNUNG",
+      "sucheEn": "Ansage: Power WARNING",
+      "min": 0,
+      "max": 0,
+      "text": "keine Strom-Warnung im Chat"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

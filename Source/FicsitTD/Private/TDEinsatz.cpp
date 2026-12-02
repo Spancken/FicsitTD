@@ -39,6 +39,9 @@
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildablePipeReservoir.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
+#include "Buildables/FGBuildableResourceExtractorBase.h"
+#include "Resources/FGExtractableResourceInterface.h"
+#include "FGFactoryConnectionComponent.h"
 #include "Buildables/FGBuildableStorage.h"
 #include "Buildables/FGBuildableConveyorBase.h"
 #include "Buildables/FGBuildableConveyorAttachment.h"
@@ -47,6 +50,10 @@
 #include "Buildables/FGBuildableWire.h"
 #include "Buildables/FGBuildablePipeline.h"
 #include "Buildables/FGBuildablePipelineJunction.h"
+#include "Buildables/FGBuildablePipelineAttachment.h"
+#include "Buildables/FGBuildablePipelinePump.h"
+#include "FGPowerInfoComponent.h"
+#include "UObject/UObjectIterator.h"
 #include "Buildables/FGBuildableTradingPost.h"
 #include "Buildables/FGBuildableMAM.h"
 #include "Buildables/FGBuildableResourceSinkShop.h"
@@ -339,6 +346,8 @@ static int32 LadenPaket(const FTDLadenEintrag& E) { return FMath::Max(1, TDBalan
 static int32 LadenPreis(const FTDLadenEintrag& E, int32 Bisher) { return FMath::RoundToInt(LadenGrundpreis(E) * (1.f + LadenAufschlag(E) * Bisher)); }
 /** Startkontingent aus der Balance-Datei (Einsatz.Start.<Key>) */
 static int32 StartMenge(const TCHAR* Key, int32 Standard) { return TDBalance::Ganz(FString::Printf(TEXT("Einsatz.Start.%s"), Key), Standard); }
+/** 02.12. (Marius): zusaetzliche Inventarplaetze ab Start (Einsatz und Endlos), ersetzt den Laden-Posten "Inventarplätze" */
+static int32 StartInventarPlaetze() { return FMath::Max(0, TDBalance::Ganz(TEXT("Einsatz.Inventar.Start"), 30)); }
 
 /** Gebaeude und Rezepte, die Stufe 1 braucht - im neuen Spiel sonst erst ueber den HUB */
 static const TCHAR* StartRezepte[] = {
@@ -572,7 +581,10 @@ bool UTDEinsatzSubsystem::IstLogistik(const UClass* BauKlasse)
 	return BauKlasse && (BauKlasse->IsChildOf(AFGBuildableConveyorBase::StaticClass()) || BauKlasse->IsChildOf(AFGBuildableConveyorAttachment::StaticClass())
 		|| BauKlasse->IsChildOf(AFGBuildablePoleBase::StaticClass()) || BauKlasse->IsChildOf(AFGBuildablePowerPole::StaticClass())
 		|| BauKlasse->IsChildOf(AFGBuildableWire::StaticClass()) || BauKlasse->IsChildOf(AFGBuildablePipeline::StaticClass())
-		|| BauKlasse->IsChildOf(AFGBuildablePipelineJunction::StaticClass()));
+		|| BauKlasse->IsChildOf(AFGBuildablePipelineJunction::StaticClass())
+		// 02.12. (Marius, Konzept-Livetest-Punkte 1.8): Pipeline-Pumpen Mk1/Mk2 und Ventil sind Teil der Leitung - Logistik wie
+		// die Kreuzung (gemeinsame Basisklasse): kostenlos, kein Kontingent, im Ring erlaubt, keine Sperrflaeche
+		|| BauKlasse->IsChildOf(AFGBuildablePipelineAttachment::StaticClass()));
 }
 
 bool UTDEinsatzSubsystem::Kostenlos(const UClass* BauKlasse) const
@@ -595,6 +607,102 @@ static TArray<FItemAmount>* RezeptZutaten(UClass* Rezept)
 	return Feld && CDO ? Feld->ContainerPtrToValuePtr<TArray<FItemAmount>>(CDO) : nullptr;
 }
 
+/**
+ * 02.12. (Marius, Konzept-Livetest-Punkte 1.8: Pumpen "kostenlos und ohne Stromverbrauch"): Leistungsbedarf der Pipeline-Pumpen
+ * im Einsatz auf 0. Das Spiel fragt RunsOnPower() = mPowerConsumption > 0 (FGBuildableFactory.h); ohne Bedarf ist die Pumpe kein
+ * Verbraucher im Netz und braucht keinen Anschluss - wie das Ventil, das dieselbe Klasse AFGBuildablePipelinePump mit
+ * mPowerConsumption 0 ist (Spieldaten de.json). Kein Hook: gesetzt wird der Wert am CDO (neue Pumpen) und an jeder vorhandenen
+ * Pumpe (Instanzwert, steht nicht im Spielstand und kommt beim Laden vom CDO - deshalb bei jedem Abgleich nachziehen).
+ * Originalwerte prozessweit wie bei den Gratis-Rezepten, StelleRezepteWiederHer stellt sie zurueck (Modus Aus, Einsatz-Ende).
+ */
+static TMap<TWeakObjectPtr<UClass>, float>& PumpenOriginale()
+{
+	static TMap<TWeakObjectPtr<UClass>, float> Originale;
+	return Originale;
+}
+
+static FFloatProperty* TDPumpenStromFeld()
+{
+	static FFloatProperty* Feld = FindFProperty<FFloatProperty>(AFGBuildableFactory::StaticClass(), TEXT("mPowerConsumption"));
+	return Feld;
+}
+
+static void TDPumpenOhneStrom(UWorld* World)
+{
+	static const TCHAR* Klassen[] = {
+		TEXT("/Game/FactoryGame/Buildable/Factory/PipePump/Build_PipelinePump.Build_PipelinePump_C"),
+		TEXT("/Game/FactoryGame/Buildable/Factory/PipePumpMk2/Build_PipelinePumpMK2.Build_PipelinePumpMK2_C"),
+	};
+	FFloatProperty* Feld = TDPumpenStromFeld();
+	if (!Feld || !World)
+	{
+		return;
+	}
+	int32 Neu = 0;
+	for (const TCHAR* Pfad : Klassen)
+	{
+		UClass* Klasse = LoadClass<AFGBuildablePipelinePump>(nullptr, Pfad);
+		UObject* CDO = Klasse ? Klasse->GetDefaultObject() : nullptr;
+		if (!CDO || PumpenOriginale().Contains(Klasse))
+		{
+			continue;
+		}
+		const float Alt = Feld->GetPropertyValue_InContainer(CDO);
+		if (Alt > 0.f)
+		{
+			PumpenOriginale().Add(Klasse, Alt);
+			Feld->SetPropertyValue_InContainer(CDO, 0.f);
+			++Neu;
+		}
+	}
+	int32 Instanzen = 0;
+	for (TActorIterator<AFGBuildablePipelinePump> It(World); It; ++It)
+	{
+		if (PumpenOriginale().Contains(It->GetClass()) && Feld->GetPropertyValue_InContainer(*It) > 0.f)
+		{
+			Feld->SetPropertyValue_InContainer(*It, 0.f);
+			if (UFGPowerInfoComponent* Info = It->GetPowerInfo())
+			{
+				Info->SetTargetConsumption(0.f);
+			}
+			++Instanzen;
+		}
+	}
+	if (Neu > 0 || Instanzen > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Pipeline-Pumpen ohne Strom - %d Klassen umgestellt (zusammen %d), %d Pumpen in der Welt"),
+			Neu, PumpenOriginale().Num(), Instanzen);
+	}
+}
+
+static void TDPumpenStromZurueck()
+{
+	FFloatProperty* Feld = TDPumpenStromFeld();
+	if (!Feld || PumpenOriginale().Num() == 0)
+	{
+		return;
+	}
+	int32 Instanzen = 0;
+	for (TObjectIterator<AFGBuildablePipelinePump> It; It; ++It)
+	{
+		const float* Alt = PumpenOriginale().Find(It->GetClass());
+		if (Alt && !It->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject))
+		{
+			Feld->SetPropertyValue_InContainer(*It, *Alt);
+			++Instanzen;
+		}
+	}
+	for (const TPair<TWeakObjectPtr<UClass>, float>& Eintrag : PumpenOriginale())
+	{
+		if (UClass* Klasse = Eintrag.Key.Get())
+		{
+			Feld->SetPropertyValue_InContainer(Klasse->GetDefaultObject(), Eintrag.Value);
+		}
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Strombedarf von %d Pumpenklassen und %d Pumpen wiederhergestellt"), PumpenOriginale().Num(), Instanzen);
+	PumpenOriginale().Reset();
+}
+
 void UTDEinsatzSubsystem::AktualisiereGratisRezepte()
 {
 	if (!mAktiv)
@@ -602,6 +710,7 @@ void UTDEinsatzSubsystem::AktualisiereGratisRezepte()
 		StelleRezepteWiederHer();
 		return;
 	}
+	TDPumpenOhneStrom(GetWorld());
 	AFGRecipeManager* Rezepte = AFGRecipeManager::Get(GetWorld());
 	if (!Rezepte)
 	{
@@ -716,6 +825,7 @@ void UTDEinsatzSubsystem::PruefeForschungsbaeume()
 
 void UTDEinsatzSubsystem::StelleRezepteWiederHer()
 {
+	TDPumpenStromZurueck();   // 02.12.: Pumpen brauchen ausserhalb des Einsatzes wieder Strom
 	int32 Zurueck = 0;
 	for (const TPair<TWeakObjectPtr<UClass>, TArray<FItemAmount>>& Eintrag : GratisOriginale())
 	{
@@ -1271,7 +1381,13 @@ int32 UTDEinsatzSubsystem::Konto() const
 	return (Kern ? Kern->mEinsatzPunkte : 0) + (Inventar && Coupon ? Inventar->GetNumItems(Coupon) : 0);
 }
 
-FString UTDEinsatzSubsystem::ZahleEP(int32 Preis, const FString& Posten, bool bAuchInWelle)
+int32 UTDEinsatzSubsystem::LevelGutschrift() const
+{
+	const ATDDefenseCore* Kern = mKern.Get();
+	return mAktiv && Kern ? FMath::Max(0, Kern->mGutschriftLevel) : 0;
+}
+
+FString UTDEinsatzSubsystem::ZahleEP(int32 Preis, const FString& Posten, bool bAuchInWelle, bool bTurmlevel)
 {
 	TD_NUR_SERVER(FString(TEXT("Client")))
 	ATDDefenseCore* Kern = mKern.Get();
@@ -1287,11 +1403,18 @@ FString UTDEinsatzSubsystem::ZahleEP(int32 Preis, const FString& Posten, bool bA
 	{
 		return TDT(TEXT("Nur in der Bauphase."), TEXT("Only in the build phase."));
 	}
-	if (Konto() < Preis)
+	// 02.12.2026 (Bonus-Karte Ausbau): eine Level-Gutschrift zahlt Turmlevel zuerst, der Rest kommt aus den Coupons
+	const int32 Gutschrift = bTurmlevel && Kern && mAktiv ? FMath::Clamp(Kern->mGutschriftLevel, 0, Preis) : 0;
+	if (Konto() < Preis - Gutschrift)
 	{
-		return TDF(TEXT("Zu wenig FICSIT-Coupons: %d Coupons nötig, Konto %d Coupons."), TEXT("Not enough FICSIT Coupons: %d Coupons needed, balance %d Coupons."), Preis, Konto());
+		return TDF(TEXT("Zu wenig FICSIT-Coupons: %d Coupons nötig, Konto %d Coupons."), TEXT("Not enough FICSIT Coupons: %d Coupons needed, balance %d Coupons."), Preis - Gutschrift, Konto());
 	}
-	NimmCoupons(GetWorld(), Kern, Preis);
+	if (Gutschrift > 0)
+	{
+		Kern->mGutschriftLevel -= Gutschrift;
+		UE_LOG(LogFicsitTD, Log, TEXT("Bonus: Level-Gutschrift zahlt %d von %d Coupons (%s), Rest der Gutschrift %d"), Gutschrift, Preis, *Posten, Kern->mGutschriftLevel);
+	}
+	NimmCoupons(GetWorld(), Kern, Preis - Gutschrift);
 	if (UTDLaufProtokoll* Lauf = UTDLaufProtokoll::Get(this))
 	{
 		Lauf->Kauf(Posten, Preis);
@@ -1427,6 +1550,12 @@ FString UTDEinsatzSubsystem::SpielerWirkung(const FTDSpielerPosten& P, int32 Men
 
 bool UTDEinsatzSubsystem::SpielerPostenSichtbar(const FTDSpielerPosten& P) const
 {
+	// 02.12. (Marius): Inventarplaetze weder im Kern-Laden noch im AWESOME-Shop - jeder Einsatz startet mit +30 (GibStartInventar).
+	// Eintrag und Balance-Schluessel bleiben fuer alte Spielstaende (Kaufzaehler mKontingentGekauft).
+	if (P.Art == 1)
+	{
+		return false;
+	}
 	// Nobelisken nur mit dem Zuender (sonst lassen sie sich nicht werfen)
 	if (FCString::Strcmp(P.Key, TEXT("Nobelisken")) == 0)
 	{
@@ -1688,8 +1817,9 @@ TArray<FString> UTDEinsatzSubsystem::LadenText() const
 	TArray<FString> Kaufbar, Gesperrt;
 	for (const FTDLadenEintrag& E : LadenListe)
 	{
-		// gestrichen seit 0.72.1, wie in LadenZeilen ausblenden
-		if (FCString::Strcmp(E.Key, TEXT("Panzersperre")) == 0)
+		// gestrichen seit 0.72.1, wie in LadenZeilen ausblenden; 02.12.: Inventarplaetze ebenso (Start +30)
+		const FTDSpielerPosten* Posten = SpielerFuer(E.Key);
+		if (FCString::Strcmp(E.Key, TEXT("Panzersperre")) == 0 || (Posten && Posten->Art == 1))
 		{
 			continue;
 		}
@@ -1807,6 +1937,13 @@ bool UTDEinsatzSubsystem::KaufErlaubt(const FString& Key, FString& OutGrund, int
 	if (!E)
 	{
 		OutGrund = TDF(TEXT("Unbekannt: %s (Liste: /td laden)"), TEXT("Unknown: %s (list: /td laden)"), *Key);
+		return false;
+	}
+	// 02.12. (Marius): Inventarplaetze nicht mehr im Laden, jeder Einsatz startet mit mehr Plaetzen (GibStartInventar)
+	if (const FTDSpielerPosten* Platz = SpielerFuer(E->Key); Platz && Platz->Art == 1)
+	{
+		OutGrund = TDF(TEXT("Inventarplätze gibt es nicht mehr im Laden: Jeder Spieler startet mit %d zusätzlichen Plätzen."),
+			TEXT("Inventory slots are no longer sold: every player starts with %d extra slots."), StartInventarPlaetze());
 		return false;
 	}
 	if (LadenInWelleZu())
@@ -1978,9 +2115,22 @@ FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 
 	TMap<UClass*, int32> Material;
 	SammleBaumaterial(E->Key, Gekauft * LadenPaket(*E), Material);
 	const FString MaterialText = Material.Num() ? GibMaterial(Material) : FString();
-	return TDF(TEXT("Gekauft: %s +%d für %d Coupons. Jetzt %d/%d, Konto %d Coupons.%s"), TEXT("Bought: %s +%d for %d Coupons. Now %d/%d, balance %d Coupons.%s"),
+	// 02.12.2026 (Bonus-Karte Ausbau "Kontingent-Gutschrift"): Kontingent-Kaeufe werden aus der Gutschrift erstattet - gleich fuer
+	// Kern-Menue, /td kaufe und AWESOME-Shop (alle gehen hier durch). Erstattet wird ins Depot bzw. Inventar wie jeder Lohn.
+	FString Erstattet;
+	const bool bKontingent = !FString(E->Key).StartsWith(TEXT("Festplatte"));
+	if (bKontingent && Kosten > 0 && Kern->mGutschriftKontingent > 0)
+	{
+		const int32 Zurueck = FMath::Min(Kosten, Kern->mGutschriftKontingent);
+		Kern->mGutschriftKontingent -= Zurueck;
+		Kern->mEinsatzPunkte += Zurueck;
+		GibOffeneCoupons();
+		UE_LOG(LogFicsitTD, Log, TEXT("Bonus: Kontingent-Gutschrift erstattet %d von %d Coupons (%s), Rest der Gutschrift %d"), Zurueck, Kosten, E->Key, Kern->mGutschriftKontingent);
+		Erstattet = TDF(TEXT(" Kontingent-Gutschrift: %d Coupons erstattet (Rest %d)."), TEXT(" Quota credit: %d Coupons refunded (%d left)."), Zurueck, Kern->mGutschriftKontingent);
+	}
+	return TDF(TEXT("Gekauft: %s +%d für %d Coupons. Jetzt %d/%d, Konto %d Coupons.%s%s"), TEXT("Bought: %s +%d for %d Coupons. Now %d/%d, balance %d Coupons.%s%s"),
 		*TDAnzeige(E->Key), Gekauft * LadenPaket(*E), Kosten,
-		Belegt(E->Key), Grenze(E->Key), Konto(), MaterialText.IsEmpty() ? TEXT("") : *(TDT(TEXT(" Material: "), TEXT(" Materials: ")) + MaterialText));
+		Belegt(E->Key), Grenze(E->Key), Konto(), MaterialText.IsEmpty() ? TEXT("") : *(TDT(TEXT(" Material: "), TEXT(" Materials: ")) + MaterialText), *Erstattet);
 }
 
 FString UTDEinsatzSubsystem::KaufeKorb(const TMap<FString, int32>& Korb)
@@ -2055,6 +2205,26 @@ static UClass* BauRezeptFuer(const FString& Key)
 	const FTDLadenEintrag* E = LadenFuer(Key);
 	const TCHAR* Pfad = E ? E->Rezept : Key == TEXT("Abwehrkern") ? KernRezeptPfad : nullptr;
 	return Pfad ? LoadClass<UFGRecipe>(nullptr, Pfad) : nullptr;
+}
+
+UClass* UTDEinsatzSubsystem::BauKlasseFuer(const FString& Key, UClass** OutBeschreibung)
+{
+	// 02.12.2026 (Strombedarf sichtbar): Spieler-Posten tragen nur ein "ab wann"-Rezept (z. B. Bolzenturm), kein Gebaeude
+	if (SpielerFuer(Key))
+	{
+		return nullptr;
+	}
+	UClass* Rezept = BauRezeptFuer(Key);
+	if (!Rezept)
+	{
+		return nullptr;
+	}
+	if (OutBeschreibung)
+	{
+		const TArray<FItemAmount> Produkte = UFGRecipe::GetProducts(Rezept);
+		*OutBeschreibung = Produkte.Num() > 0 ? Produkte[0].ItemClass.Get() : nullptr;
+	}
+	return AFGBuildable::GetBuildableClassFromRecipe(Rezept).Get();
 }
 
 void UTDEinsatzSubsystem::SetzeEinkauf(UFGShoppingListComponent* Liste, UClass* Rezept, int32 Soll)
@@ -2138,6 +2308,237 @@ void UTDEinsatzSubsystem::FreigabeMam()
 	}
 	Rezepte->AddAvailableRecipe(Rezept);
 	UE_LOG(LogFicsitTD, Log, TEXT("Einstieg: MAM freigegeben nach Welle %d"), Geschafft);
+}
+
+void UTDEinsatzSubsystem::GibStartInventar(TArray<FString>* Meldungen)
+{
+	TD_NUR_SERVER()
+	// 02.12. (Marius, "Inventar +30 ab Start, Inventarplaetze raus aus dem Shop"). Das Spiel fuehrt die Zahl der Inventarplaetze
+	// einmal je Welt (AFGUnlockSubsystem, wie die HUB-Meilensteine) und gibt sie jedem Spieler, auch spaeter beitretenden.
+	// Gezaehlt wird, was FicsitTD hier schon gegeben hat (mInventarPlus) und was alte Staende im Laden gekauft haben
+	// (mKontingentGekauft, Kaeufe x Paket): zusammen hoechstens Einsatz.Inventar.Start, nie weniger als vorher.
+	ATDDefenseCore* Kern = mKern.Get();
+	AFGUnlockSubsystem* Freischaltung = AFGUnlockSubsystem::Get(GetWorld());
+	const FTDLadenEintrag* E = LadenFuer(TEXT("Inventarplätze"));
+	if (!mAktiv || !Kern || !Freischaltung)
+	{
+		return;
+	}
+	const int32 Gekauft = E ? Kern->mKontingentGekauft.FindRef(E->Key) * LadenPaket(*E) : 0;
+	const int32 Bekannt = FMath::Max(Kern->mInventarPlus, Gekauft);
+	const int32 Neu = FMath::Max(0, StartInventarPlaetze() - Bekannt);
+	Kern->mInventarPlus = Bekannt + Neu;
+	if (Neu > 0)
+	{
+		Freischaltung->UnlockInventorySlots(Neu);
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Startinventar +%d Plaetze (Ziel %d, frueher gekauft %d, schon gegeben %d), jetzt %d Plaetze je Spieler"),
+		Neu, StartInventarPlaetze(), Gekauft, Bekannt, Freischaltung->GetNumTotalInventorySlots());
+	if (Neu <= 0)
+	{
+		return;
+	}
+	if (Meldungen)
+	{
+		Meldungen->Add(TDF(TEXT("Startausstattung: +%d Inventarplätze für jeden Spieler (jetzt %d)."),
+			TEXT("Starting gear: +%d inventory slots for every player (now %d)."), Neu, Freischaltung->GetNumTotalInventorySlots()));
+	}
+	else
+	{
+		Melde(TD_ZWEI(TDF(TEXT("Inventarplätze gibt es nicht mehr im Laden. Dafür startet jeder Spieler mit %d zusätzlichen Plätzen: +%d jetzt dazu."),
+			TEXT("Inventory slots are no longer sold. Instead every player starts with %d extra slots: +%d added now."), StartInventarPlaetze(), Neu)));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 02.12.2026 (Marius, Entscheidungen 7 und 8; Konzept-Livetest-Punkte Abschnitt 4, Option T1): Starthilfe als Schrittliste in der
+// zweiten Zeile der Statusleiste, in jedem neuen Einsatz bis Welle Einsatz.Starthilfe.BisWelle. Jeder Schritt hakt sich am
+// Weltzustand selbst ab und bleibt erledigt. Der Host wertet aus, die Zeile kommt beim Mitspieler mit der HUD-Zeile an (beide
+// Sprachen). Abschaltbar: Kern-Menue "Starthilfe: an/aus", /td starthilfe aus, Balance Einsatz.Starthilfe 0 (fuer alle).
+// ---------------------------------------------------------------------------------------------------------------
+
+static const int32 TDStarthilfeSchritte = 11;
+
+/** Text eines Schritts (1..11) in der gerade geltenden Sprache */
+static FString TDStarthilfeText(int32 Schritt)
+{
+	switch (Schritt)
+	{
+	case 1: return TDT(TEXT("HUB bauen (Baumenü Spezial, kostenlos, mindestens 60 m vom Kern)"), TEXT("Build the HUB (build menu Special, free, at least 60 m from the Core)"));
+	case 2: return TDT(TEXT("Miner auf ein Eisenerz-Vorkommen setzen"), TEXT("Place a Miner on an Iron Ore node"));
+	case 3: return TDT(TEXT("Schmelzofen bauen und Eisenbarren wählen"), TEXT("Build a Smelter and select Iron Ingot"));
+	case 4: return TDT(TEXT("Konstruktor bauen und Rohbolzen wählen (macht Armierungsbolzen)"), TEXT("Build a Constructor and select Crude Bolt (makes Rebar Bolts)"));
+	case 5: return TDT(TEXT("Bolzenturm per Förderband mit dem Konstruktor verbinden"), TEXT("Connect the Bolt Turret to the Constructor with a conveyor belt"));
+	case 6: return TDT(TEXT("Strom an den Bolzenturm (Biomasse-Brenner der HUB oder Generator)"), TEXT("Connect power to the Bolt Turret (HUB biomass burners or a generator)"));
+	case 7: return TDT(TEXT("Welle starten: E am Kern, „Welle starten“"), TEXT("Start the wave: E at the Core, \"Start wave\""));
+	case 8: return TDT(TEXT("AWESOME-Shop bauen (kostenlos, mindestens 60 m vom Kern)"), TEXT("Build the AWESOME Shop (free, at least 60 m from the Core)"));
+	case 9: return TDT(TEXT("Im Shop einen zweiten Bolzenturm oder Miner kaufen"), TEXT("Buy a second Bolt Turret or Miner in the Shop"));
+	case 10: return TDT(TEXT("MAM bauen (kostenlos, mindestens 60 m vom Kern)"), TEXT("Build the MAM (free, at least 60 m from the Core)"));
+	default: return TDT(TEXT("Erste Forschung im MAM (z. B. Kohlekraftwerk, Durchschlagbolzen oder Teslaspule)"), TEXT("First research in the MAM (e.g. Coal Power, Piercing Bolts or Tesla Coil)"));
+	}
+}
+
+/** ab wie vielen geschafften Wellen ein Schritt dran ist (Shop nach Welle 1, MAM nach Welle 2, Forschung ab Welle 3) */
+static int32 TDStarthilfeAb(int32 Schritt)
+{
+	return Schritt <= 7 ? 0 : Schritt <= 9 ? TDBalance::Ganz(TEXT("Einsatz.Shop.AbWelle"), 1) : TDBalance::Ganz(TEXT("Einsatz.Mam.AbWelle"), 2);
+}
+
+static bool TDProduziert(const AFGBuildableManufacturer* M, const TCHAR* Produkt)
+{
+	const TSubclassOf<UFGRecipe> Rezept = M ? M->GetCurrentRecipe() : nullptr;
+	if (!Rezept)
+	{
+		return false;
+	}
+	for (const FItemAmount& P : UFGRecipe::GetProducts(Rezept))
+	{
+		if (P.ItemClass && P.ItemClass->GetName() == Produkt)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool UTDEinsatzSubsystem::StarthilfeLaeuft() const
+{
+	const ATDDefenseCore* Kern = mKern.Get();
+	return mAktiv && !mFrei && Kern && !Kern->mStarthilfeEnde && !Kern->mStarthilfeAus && TDBalance::Wert(TEXT("Einsatz.Starthilfe"), 1.f) >= 1.f;
+}
+
+FString UTDEinsatzSubsystem::SchalteStarthilfe(bool bAn)
+{
+	TD_NUR_SERVER(FString())
+	ATDDefenseCore* Kern = mKern.Get();
+	if (!mAktiv || !Kern)
+	{
+		return TDT(TEXT("Kein Einsatz aktiv."), TEXT("No operation active."));
+	}
+	Kern->mStarthilfeAus = !bAn;
+	mStarthilfeGemeldet = -1;
+	UE_LOG(LogFicsitTD, Log, TEXT("Starthilfe: vom Spieler %s"), bAn ? TEXT("eingeschaltet") : TEXT("ausgeschaltet"));
+	if (Kern->mStarthilfeEnde)
+	{
+		return TDT(TEXT("Die Starthilfe ist in diesem Einsatz schon vorbei."), TEXT("Getting started is already over in this operation."));
+	}
+	return bAn ? TDT(TEXT("Starthilfe an: Die Statusleiste zeigt wieder die nächsten Schritte."), TEXT("Getting started on: the status bar shows the next steps again."))
+		: TDT(TEXT("Starthilfe aus. Wieder an: Kern-Menü oder /td starthilfe an."), TEXT("Getting started off. Turn it back on in the Core Menu or with /td starthilfe an."));
+}
+
+FTDZwei UTDEinsatzSubsystem::StarthilfeZeile(int32 Geschafft)
+{
+	ATDDefenseCore* Kern = mKern.Get();
+	if (!Kern || !mAktiv || mFrei || Kern->mStarthilfeEnde || TDBalance::Wert(TEXT("Einsatz.Starthilfe"), 1.f) < 1.f)
+	{
+		return FTDZwei();
+	}
+	const int32 BisWelle = TDBalance::Ganz(TEXT("Einsatz.Starthilfe.BisWelle"), 3);
+	if (Kern->mStarthilfeAus)
+	{
+		// abgeschaltet: nichts abhaken, keine Zeile - endet trotzdem nach BisWelle (dann verschwindet auch der Schalter)
+		if (Geschafft >= BisWelle)
+		{
+			Kern->mStarthilfeEnde = true;
+			UE_LOG(LogFicsitTD, Log, TEXT("Starthilfe beendet nach Welle %d (abgeschaltet)"), Geschafft);
+		}
+		return FTDZwei();
+	}
+	UWorld* World = GetWorld();
+	const UTDWaveSubsystem* Waves = World->GetSubsystem<UTDWaveSubsystem>();
+	// Weltzustand (frueh im Einsatz stehen nur wenige Bauten - die Iteratoren kosten hier nichts)
+	bool Erfuellt[TDStarthilfeSchritte + 1] = {};
+	for (TActorIterator<AFGBuildableTradingPost> It(World); It && !Erfuellt[1]; ++It)
+	{
+		Erfuellt[1] = true;
+	}
+	for (TActorIterator<AFGBuildableResourceExtractorBase> It(World); It; ++It)
+	{
+		const TScriptInterface<IFGExtractableResourceInterface> Quelle = It->GetExtractableResource();
+		const TSubclassOf<UFGResourceDescriptor> Rohstoff = Quelle.GetObject() ? Quelle->GetResourceClass() : nullptr;
+		Erfuellt[2] |= Rohstoff && Rohstoff->GetName() == TEXT("Desc_OreIron_C");
+	}
+	for (TActorIterator<AFGBuildableManufacturer> It(World); It; ++It)
+	{
+		Erfuellt[3] |= TDProduziert(*It, TEXT("Desc_IronIngot_C"));
+		Erfuellt[4] |= TDProduziert(*It, TEXT("Desc_SpikedRebar_C"));
+	}
+	for (TActorIterator<ATDTurretBase> It(World); It; ++It)
+	{
+		if (It->GetTurmName() != TEXT("Bolzenturm"))
+		{
+			continue;
+		}
+		TArray<UFGFactoryConnectionComponent*> Anschluesse;
+		It->GetComponents<UFGFactoryConnectionComponent>(Anschluesse);
+		for (const UFGFactoryConnectionComponent* A : Anschluesse)
+		{
+			Erfuellt[5] |= A && A->GetDirection() == EFactoryConnectionDirection::FCD_INPUT && A->IsConnected();
+		}
+		Erfuellt[6] |= It->HasPower();
+	}
+	Erfuellt[7] = Waves && Waves->GetWelle() >= 1;
+	Erfuellt[8] = TDShop::ShopSteht(this);
+	Erfuellt[9] = Kern->mKontingentGekauft.FindRef(TEXT("Bolzenturm")) + Kern->mKontingentGekauft.FindRef(TEXT("Miner")) > 0;
+	for (TActorIterator<AFGBuildableMAM> It(World); It && !Erfuellt[10]; ++It)
+	{
+		Erfuellt[10] = true;
+	}
+	for (const FTDForschungKnoten& K : TDForschung::Alle())
+	{
+		if (!Erfuellt[11] && TDForschung::Zustand(this, K) == ETDForschungZustand::Erforscht)
+		{
+			Erfuellt[11] = true;
+		}
+	}
+	int32 Erledigt = 0;
+	for (int32 Schritt = 1; Schritt <= TDStarthilfeSchritte; ++Schritt)
+	{
+		const int32 Bit = 1 << (Schritt - 1);
+		if (Erfuellt[Schritt] && !(Kern->mStarthilfe & Bit))
+		{
+			Kern->mStarthilfe |= Bit;
+			UE_LOG(LogFicsitTD, Log, TEXT("Starthilfe: Schritt %d erledigt (%s)"), Schritt, *TDStarthilfeText(Schritt));
+		}
+		Erledigt += (Kern->mStarthilfe & Bit) ? 1 : 0;
+	}
+	if (Geschafft >= BisWelle || Erledigt >= TDStarthilfeSchritte)
+	{
+		Kern->mStarthilfeEnde = true;
+		UE_LOG(LogFicsitTD, Log, TEXT("Starthilfe beendet: %d von %d Schritten erledigt, %d Wellen geschafft"), Erledigt, TDStarthilfeSchritte, Geschafft);
+		Melde(TD_ZWEI(TDF(TEXT("Starthilfe beendet (%d von %d Schritten). Das Handbuch und die Spielregeln erklären den Rest."),
+			TEXT("Getting started is over (%d of %d steps). The manual explains the rest."), Erledigt, TDStarthilfeSchritte)));
+		return FTDZwei();
+	}
+	int32 Offen = 0, Danach = 0;
+	for (int32 Schritt = 1; Schritt <= TDStarthilfeSchritte; ++Schritt)
+	{
+		if (!(Kern->mStarthilfe & (1 << (Schritt - 1))))
+		{
+			if (!Offen)
+			{
+				Offen = Schritt;
+			}
+			else if (!Danach)
+			{
+				Danach = Schritt;
+			}
+		}
+	}
+	if (Offen != mStarthilfeGemeldet)
+	{
+		mStarthilfeGemeldet = Offen;
+		UE_LOG(LogFicsitTD, Log, TEXT("Starthilfe: Schritt %d offen (%d/%d erledigt)"), Offen, Erledigt, TDStarthilfeSchritte);
+	}
+	const int32 Ab = TDStarthilfeAb(Offen);
+	// nur lesen (TD_ZWEI wertet zweimal aus)
+	return TD_ZWEI(Geschafft < Ab
+		? TDF(TEXT("STARTHILFE %d/%d: Wehre Welle %d ab - danach: %s"), TEXT("GETTING STARTED %d/%d: Clear wave %d - then: %s"), Erledigt, TDStarthilfeSchritte, Ab,
+			*TDStarthilfeText(Offen))
+		: Danach
+		? TDF(TEXT("STARTHILFE %d/%d: %s  ·  danach: %s"), TEXT("GETTING STARTED %d/%d: %s  ·  next: %s"), Erledigt, TDStarthilfeSchritte, *TDStarthilfeText(Offen),
+			*TDStarthilfeText(Danach))
+		: TDF(TEXT("STARTHILFE %d/%d: %s"), TEXT("GETTING STARTED %d/%d: %s"), Erledigt, TDStarthilfeSchritte, *TDStarthilfeText(Offen)));
 }
 
 void UTDEinsatzSubsystem::AktualisiereToDo()
@@ -2305,6 +2706,8 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			}
 		}
 		const bool bDepot = TDNetz::DepotModus(this);
+		// 02.12.2026 (Starthilfe): Schritte abhaken (veraendert den Kern - deshalb vor TD_ZWEI), Zeile in beiden Sprachen
+		const FTDZwei Starthilfe = StarthilfeZeile(Geschafft);
 		// 30.11. (Gegencheck 0.14 L20): die Zeile entsteht in beiden Sprachen - der Mitspieler sah sie in der Sprache des Hosts.
 		// Nur lesen (TD_ZWEI wertet zweimal aus).
 		auto BaueHudZeile = [&]() -> FString
@@ -2335,6 +2738,11 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 					: TDF(TEXT("BAUMATERIAL AM KERN: %d Teile (Inventar war voll) - E am Kern holt sie"),
 						TEXT("BUILDING MATERIALS AT THE CORE: %d items (inventory was full) - press E at the Core to collect them"), MaterialAmKern);
 				Zeile = Zeile.IsEmpty() ? Hinweis : Hinweis + TEXT("  ·  ") + Zeile;
+			}
+			// 02.12.2026 (Starthilfe, Konzept T1): eigene Zeile ueber der Aufgabe bzw. "Noch baubar"
+			if (!Starthilfe.Jetzt().IsEmpty())
+			{
+				Zeile = Zeile.IsEmpty() ? Starthilfe.Jetzt() : Starthilfe.Jetzt() + TEXT("\n") + Zeile;
 			}
 			return Zeile;
 		};
@@ -2688,6 +3096,7 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 	mFrei = false;
 	Kern->mEinsatzAktiv = true;
 	Kern->mEinsatzFrei = false;
+	GibStartInventar(&Meldungen);   // 02.12.: +30 Inventarplaetze statt Laden-Posten (Einsatz und Endlos)
 	// Startkit nur einmal je Einsatz (sonst liesse es sich durch Neustart beliebig oft holen)
 	const bool bErsterStart = !Kern->mEinsatzStartkit;   // 24.11.: auch fuer das Startkapital
 	if (bErsterStart)
@@ -2724,6 +3133,14 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 		Kern->mKernBonusStufen = 0;
 		Kern->mBonusOffen = 0;
 		Kern->mEndlosBonusOffen = false;
+		// 02.12.2026: Bonus-Karten und Starthilfe gelten je Lauf (der Abschalter der Starthilfe bleibt, wie der Spieler ihn gestellt hat)
+		Kern->mBonusAngebot.Reset();
+		Kern->mGutschriftLevel = 0;
+		Kern->mGutschriftKontingent = 0;
+		Kern->mBonusSchildBisWelle = 0;
+		Kern->mLinienBonus.Reset();
+		Kern->mStarthilfe = 0;
+		Kern->mStarthilfeEnde = false;
 		UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Wellensaat %d (%s)"), Kern->mLaufSaat, Kern->mLaufSaat ? TEXT("Wellen je Einsatz verschieden") : TEXT("Wellen je Kernplatz fest"));
 	}
 	if (UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>())
@@ -2901,6 +3318,7 @@ void UTDEinsatzSubsystem::Lade(ATDDefenseCore* Kern)
 		// Auch beim Laden: Spielstaende aus aelteren Versionen bekommen neu hinzugekommene Startgebaeude (Test 0.20.0: MAM fehlte)
 		SchalteStartFrei();
 		AktualisiereGratisRezepte();
+		GibStartInventar();   // 02.12.: alte Staende bekommen die Startplaetze (ohne doppelt zu zaehlen, was gekauft war)
 		ZeigeHud();
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz geladen: aktiv %d, freies Bauen %d, Konto %d EP, gekauft %d Posten"), mAktiv, mFrei,
@@ -3045,7 +3463,14 @@ void UTDEinsatzSubsystem::BieteEndlosBonusAn(int32 Welle)
 		return;
 	}
 	Kern->mEndlosBonusOffen = false;
+	// 02.12.2026 (Marius, Entscheidungen 9/10): alte Staende mit offener Wahl ohne Angebot bekommen erst ein festes Angebot fuer
+	// die alten Wahlen (Kern-Karte 0, Festplatten), damit die Reihenfolge der Gruppen zu den offenen Wahlen passt
+	for (int32 Alt = Kern->mBonusAngebot.Num() / 4; Alt < FMath::Max(0, Kern->mBonusOffen); ++Alt)
+	{
+		Kern->mBonusAngebot.Append({ Welle, 0, 4, -1 });
+	}
 	Kern->mBonusOffen = FMath::Max(0, Kern->mBonusOffen) + 1;   // 16.11. (E5): offene Wahlen sammeln sich
+	LegeBonusAngebotFest(Kern, Welle);
 	const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 	const bool bEndlos = Waves && Waves->IstEndlos();
 	UE_LOG(LogFicsitTD, Log, TEXT("%s: Bonuswahl nach Bosswelle %d angeboten"), bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), Welle);
@@ -3053,12 +3478,13 @@ void UTDEinsatzSubsystem::BieteEndlosBonusAn(int32 Welle)
 	UTDPionier::BossGeschafft(this, Welle);
 	// 21.11. (Marius, C11): eigenes Fenster mit Bericht und drei Karten (die Knoepfe im Kern-Menue bleiben fuer "spaeter")
 	UTDBonusFenster::Zeige(this, Welle, bEndlos);
+	// Die Zeile nennt die Karten der gerade offenen Wahl (bei mehreren offenen die aelteste - die kommt zuerst dran)
 	Melde(TD_ZWEI(bEndlos ? TDF(TEXT("Bosswelle %d geschafft! Lange Pause - wähle im Kern-Menü (E am Kern) einen Bonus: %s, %s oder %s."),
 		TEXT("Boss wave %d done! Long break - pick a bonus in the Core Menu (E at the Core): %s, %s or %s."), Welle,
-		*EndlosBonusName(0), *EndlosBonusName(1), *EndlosBonusName(2))
+		*BonusName(0), *BonusName(1), *BonusName(2))
 		: TDF(TEXT("Phase geschafft! Wähle im Kern-Menü (E am Kern) einen Bonus: %s, %s oder %s."),
 		TEXT("Phase complete! Pick a bonus in the Core Menu (E at the Core): %s, %s or %s."),
-		*EndlosBonusName(0), *EndlosBonusName(1), *EndlosBonusName(2))));
+		*BonusName(0), *BonusName(1), *BonusName(2))));
 }
 
 bool UTDEinsatzSubsystem::EndlosBonusOffen() const
@@ -3067,14 +3493,230 @@ bool UTDEinsatzSubsystem::EndlosBonusOffen() const
 	return mAktiv && Kern && (Kern->mBonusOffen > 0 || Kern->mEndlosBonusOffen);
 }
 
-FString UTDEinsatzSubsystem::EndlosBonusName(int32 Nr)
+// ---------------------------------------------------------------------------------------------------------------
+// 02.12.2026 (Marius, Entscheidungen 9 und 10; Konzept-Livetest-Punkte 5.3 Option B2): drei Karten aus drei Kategorien.
+// Karte 0 Coupons (steigend mit der Phase), Karte 1 aus dem Kern-Pool, Karte 2 aus dem Ausbau-Pool. Karten mit festem Zweck
+// (Gutschrift fuer Turmlevel bzw. Kontingente) sind Bonus.Zweckfaktor x die Coupon-Karte wert. Das Angebot wird beim Boss
+// gewuerfelt (Startwert aus Kernplatz, Wellensaat, Ort und Welle) und im Kern gespeichert - Neuladen bringt kein neues.
+// Koop: der Kern-Stand kommt beim Mitspieler ueber ATDZustand an, alle sehen dieselben Karten; wer zuerst klickt, waehlt.
+// Werte vorlaeufig (Simulator-Abgleich offen).
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Turmlinien der Karte Linien-Schwerpunkt (Index steht im Angebot) */
+static const TCHAR* const TDBonusLinien[] = { TEXT("Bolzenturm"), TEXT("Gewehrturm"), TEXT("Teslaspule"), TEXT("Flammenwerfer"), TEXT("Nobelisk-Werfer") };
+static constexpr int32 TDBonusLinienZahl = 5;
+
+int32 UTDEinsatzSubsystem::BonusCoupons(int32 Welle)
 {
-	switch (Nr)
+	const int32 Phase = FMath::Max(1, Welle / 10);
+	return FMath::Max(0, FMath::RoundToInt(TDBalance::Wert(TEXT("Bonus.Coupons.Basis"), 60.f) + TDBalance::Wert(TEXT("Bonus.Coupons.JePhase"), 20.f) * Phase));
+}
+
+/** Wert einer zweckgebundenen Gutschrift: Zweckfaktor x Coupon-Karte */
+static int32 TDBonusGutschrift(int32 Welle)
+{
+	return FMath::RoundToInt(TDBalance::Wert(TEXT("Bonus.Zweckfaktor"), 1.5f) * UTDEinsatzSubsystem::BonusCoupons(Welle));
+}
+
+/** Schadensanteil je Linie: alle Stufen zusammen hoechstens Bonus.Linie.Max je Lauf */
+static float TDLinienSumme(const ATDDefenseCore* Kern)
+{
+	int32 Stufen = 0;
+	for (const TPair<FString, int32>& P : Kern->mLinienBonus)
 	{
-	case 0: return TDF(TEXT("+%d Coupons"), TEXT("+%d Coupons"), TDBalance::Ganz(TEXT("Endlos.Bonus.Coupons"), 80));
-	case 1: return TDF(TEXT("Kern-LP dauerhaft +%.0f %%"), TEXT("Core HP permanently +%.0f %%"), 100.f * TDBalance::Wert(TEXT("Einsatz.Bonus.KernMax"), 0.1f));
-	default: return TDF(TEXT("+%d Festplatten"), TEXT("+%d Hard Drives"), TDBalance::Ganz(TEXT("Endlos.Bonus.Festplatten"), 5));
+		Stufen += FMath::Max(0, P.Value);
 	}
+	return Stufen * TDBalance::Wert(TEXT("Bonus.Linie.Schaden"), 0.1f);
+}
+
+FString UTDEinsatzSubsystem::StaerksteLinie(const ATDDefenseCore* Kern, int32 Von, int32 Bis) const
+{
+	if (!Kern)
+	{
+		return FString();
+	}
+	TMap<FString, float> Schaden;
+	for (const FTDWellenStat& W : Kern->mStatistik)
+	{
+		if (W.Welle < Von || W.Welle > Bis)
+		{
+			continue;
+		}
+		for (const FTDTurmStat& T : W.Tuerme)
+		{
+			Schaden.FindOrAdd(T.Art) += FMath::Max(0.f, T.Schaden);
+		}
+	}
+	FString Beste;
+	float Hoechster = 0.f;
+	for (const TCHAR* Linie : TDBonusLinien)
+	{
+		const float S = Schaden.FindRef(Linie);
+		if (S > Hoechster)
+		{
+			Hoechster = S;
+			Beste = Linie;
+		}
+	}
+	return Beste;
+}
+
+bool UTDEinsatzSubsystem::FestplattenSinnvoll() const
+{
+	const ATDDefenseCore* Kern = mKern.Get();
+	const int32 Hat = FPImInventar() + (Kern ? Kern->mFPOffen : 0);
+	for (const FTDForschungKnoten& K : TDForschung::Alle())
+	{
+		if (TDForschung::Zustand(this, K) == ETDForschungZustand::Moeglich && K.FP > Hat)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void UTDEinsatzSubsystem::LegeBonusAngebotFest(ATDDefenseCore* Kern, int32 Welle)
+{
+	if (!Kern)
+	{
+		return;
+	}
+	uint32 Saat = HashCombine(GetTypeHash(Kern->mLaufPlatz), GetTypeHash(Welle));
+	Saat = HashCombine(Saat, GetTypeHash(Kern->mLaufSaat));
+	Saat = HashCombine(Saat, GetTypeHash(FIntVector(FMath::RoundToInt(Kern->GetActorLocation().X / 100.f), FMath::RoundToInt(Kern->GetActorLocation().Y / 100.f), FMath::RoundToInt(Kern->GetActorLocation().Z / 100.f))));
+	FRandomStream Zufall(static_cast<int32>(Saat));
+	// Kern-Pool: 0 voll heilen + Maximum, 1 Schild bis zum naechsten Boss (nur ohne Forschung Kern-Schild)
+	TArray<int32> KernPool = { 0 };
+	if (!TDForschung::Hat(this, TEXT("KernSchild")))
+	{
+		KernPool.Add(1);
+	}
+	// Ausbau-Pool: 0 Level-Gutschrift, 1 Kontingent-Gutschrift, 2 Energie-Splitter, 3 Linien-Schwerpunkt (staerkste Linie der Phase,
+	// solange der Lauf unter Bonus.Linie.Max liegt), 4 Festplatten (nur wenn ein erforschbarer Knoten mehr kostet, als man hat)
+	TArray<int32> AusbauPool = { 0, 1, 2 };
+	FString Linie = StaerksteLinie(Kern, Welle - 9, Welle);
+	if (!Linie.IsEmpty() && TDLinienSumme(Kern) + TDBalance::Wert(TEXT("Bonus.Linie.Schaden"), 0.1f) <= TDBalance::Wert(TEXT("Bonus.Linie.Max"), 0.2f) + 0.001f)
+	{
+		AusbauPool.Add(3);
+	}
+	if (FestplattenSinnvoll())
+	{
+		AusbauPool.Add(4);
+	}
+	int32 KernKarte = KernPool[Zufall.RandRange(0, KernPool.Num() - 1)];
+	int32 AusbauKarte = AusbauPool[Zufall.RandRange(0, AusbauPool.Num() - 1)];
+	// Selbsttest: Karte erzwingen (Test.Bonus.Kern / Test.Bonus.Ausbau, -1 = Zufall)
+	const int32 TestKern = TDBalance::Ganz(TEXT("Test.Bonus.Kern"), -1);
+	const int32 TestAusbau = TDBalance::Ganz(TEXT("Test.Bonus.Ausbau"), -1);
+	if (TestKern >= 0 && TestKern <= 1)
+	{
+		KernKarte = TestKern;
+	}
+	if (TestAusbau >= 0 && TestAusbau <= 4)
+	{
+		AusbauKarte = TestAusbau;
+		if (AusbauKarte == 3 && Linie.IsEmpty())
+		{
+			Linie = TDBonusLinien[0];
+		}
+	}
+	int32 LinieNr = -1;
+	for (int32 i = 0; i < TDBonusLinienZahl; ++i)
+	{
+		if (AusbauKarte == 3 && Linie == TDBonusLinien[i])
+		{
+			LinieNr = i;
+		}
+	}
+	Kern->mBonusAngebot.Append({ Welle, KernKarte, AusbauKarte, LinieNr });
+	UE_LOG(LogFicsitTD, Log, TEXT("Bonusangebot W%d: Karten Coupons %d, Kern %d, Ausbau %d (Linie %s), %d offene Wahl(en), festgeschrieben"), Welle,
+		BonusCoupons(Welle), KernKarte, AusbauKarte, LinieNr >= 0 ? TDBonusLinien[LinieNr] : TEXT("-"), Kern->mBonusOffen);
+}
+
+void UTDEinsatzSubsystem::AktuellesAngebot(int32 Out[4]) const
+{
+	const ATDDefenseCore* Kern = mKern.Get();
+	const UTDWaveSubsystem* Waves = GetWorld() ? GetWorld()->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	if (Kern && Kern->mBonusAngebot.Num() >= 4)
+	{
+		for (int32 i = 0; i < 4; ++i)
+		{
+			Out[i] = Kern->mBonusAngebot[i];
+		}
+		return;
+	}
+	// alter Stand ohne festes Angebot: wie bisher Kern-LP und Festplatten, Coupons nach der letzten Bosswelle
+	const int32 Welle = Waves ? FMath::Max(10, Waves->GetWelle() / 10 * 10) : 10;
+	Out[0] = Welle;
+	Out[1] = 0;
+	Out[2] = 4;
+	Out[3] = -1;
+}
+
+FString UTDEinsatzSubsystem::BonusName(int32 Nr) const
+{
+	int32 A[4];
+	AktuellesAngebot(A);
+	const int32 Welle = A[0];
+	if (Nr <= 0)
+	{
+		return TDF(TEXT("+%d Coupons"), TEXT("+%d Coupons"), BonusCoupons(Welle));
+	}
+	if (Nr == 1)
+	{
+		if (A[1] == 1)
+		{
+			return TDF(TEXT("Kern-Schild %.0f bis Welle %d"), TEXT("Core shield %.0f until wave %d"), TDBalance::Wert(TEXT("Bonus.Kern.Schild"), 2000.f), (Welle / 10 + 1) * 10);
+		}
+		return TDF(TEXT("Kern voll heilen, Maximum +%.0f %%"), TEXT("Fully heal the Core, maximum +%.0f %%"), 100.f * TDBalance::Wert(TEXT("Einsatz.Bonus.KernMax"), 0.15f));
+	}
+	switch (A[2])
+	{
+	case 0: return TDF(TEXT("Level-Gutschrift %d Coupons"), TEXT("Level credit %d Coupons"), TDBonusGutschrift(Welle));
+	case 1: return TDF(TEXT("Kontingent-Gutschrift %d Coupons"), TEXT("Quota credit %d Coupons"), TDBonusGutschrift(Welle));
+	case 2: return TDF(TEXT("%d Energie-Splitter"), TEXT("%d Power Shards"), TDBalance::Ganz(TEXT("Bonus.Splitter"), 3));
+	case 3: return TDF(TEXT("%s: Schaden +%.0f %%"), TEXT("%s: damage +%.0f %%"), *Anzeige(TDBonusLinien[FMath::Clamp(A[3], 0, TDBonusLinienZahl - 1)]),
+		100.f * TDBalance::Wert(TEXT("Bonus.Linie.Schaden"), 0.1f));
+	default: return TDF(TEXT("+%d Festplatten"), TEXT("+%d Hard Drives"), TDBalance::Ganz(TEXT("Bonus.Festplatten"), 5));
+	}
+}
+
+FString UTDEinsatzSubsystem::BonusText(int32 Nr) const
+{
+	int32 A[4];
+	AktuellesAngebot(A);
+	const float Zweck = TDBalance::Wert(TEXT("Bonus.Zweckfaktor"), 1.5f);
+	if (Nr <= 0)
+	{
+		return TDF(TEXT("Sofort mehr Geld für Kontingente und Ausrüstung. Wächst mit jeder Phase (jetzt Phase %d)."),
+			TEXT("More money right away for quotas and gear. Grows with every phase (now phase %d)."), FMath::Max(1, A[0] / 10));
+	}
+	if (Nr == 1)
+	{
+		return A[1] == 1
+			? TDT(TEXT("Zu jedem Wellenstart bis zum nächsten Boss bekommt der Kern einen Schild, der zuerst den Schaden schluckt."),
+				TEXT("At every wave start until the next boss the Core gets a shield that absorbs damage first."))
+			: TDT(TEXT("Heilt den Kern ganz und hebt sein Maximum für den Rest des Laufs."), TEXT("Fully heals the Core and raises its maximum for the rest of the run."));
+	}
+	switch (A[2])
+	{
+	case 0: return TDF(TEXT("Zahlt Turmlevel im Turmfenster, bevor deine Coupons dran sind. Nur für Turmlevel, deshalb %.1f-mal so viel wie die Coupon-Karte."),
+		TEXT("Pays for turret levels in the turret window before your Coupons. Turret levels only, so it is worth %.1f times the Coupon card."), Zweck);
+	case 1: return TDF(TEXT("Erstattet deine nächsten Kontingent-Käufe (Kern-Menü oder AWESOME-Shop) bis zu diesem Betrag. Nur für Kontingente, deshalb %.1f-mal so viel wie die Coupon-Karte."),
+		TEXT("Refunds your next quota purchases (Core Menu or AWESOME Shop) up to this amount. Quotas only, so it is worth %.1f times the Coupon card."), Zweck);
+	case 2: return TDT(TEXT("Zum Übertakten von Türmen und Maschinen."), TEXT("For overclocking turrets and machines."));
+	case 3: return TDF(TEXT("Deine stärkste Turmlinie dieser Phase trifft für den Rest des Laufs härter (alle Schwerpunkte zusammen höchstens +%.0f %% je Lauf)."),
+		TEXT("Your strongest turret line of this phase hits harder for the rest of the run (all focus cards together at most +%.0f %% per run)."),
+		100.f * TDBalance::Wert(TEXT("Bonus.Linie.Max"), 0.2f));
+	default: return TDT(TEXT("Mehr Forschung im MAM - ein erforschbarer Knoten kostet gerade mehr, als du hast."), TEXT("More research in the MAM - a node you can research costs more than you have."));
+	}
+}
+
+float UTDEinsatzSubsystem::LinienFaktor(const FString& Turm) const
+{
+	const ATDDefenseCore* Kern = mKern.Get();
+	const int32 Stufen = Kern && mAktiv ? Kern->mLinienBonus.FindRef(Turm) : 0;
+	return Stufen > 0 ? 1.f + Stufen * TDBalance::Wert(TEXT("Bonus.Linie.Schaden"), 0.1f) : 1.f;
 }
 
 FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
@@ -3095,42 +3737,102 @@ FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 	{
 		Kern->mBonusOffen = 1;   // alter Stand mit Ja/Nein-Merkmal
 	}
+	// Angebot dieser Wahl merken, bevor es aus dem Kern verschwindet
+	int32 A[4];
+	AktuellesAngebot(A);
+	const int32 Welle = A[0];
+	const FTDZwei Karte = TD_ZWEI(BonusName(Nr));
 	Kern->mEndlosBonusOffen = false;
 	Kern->mBonusOffen = FMath::Max(0, Kern->mBonusOffen - 1);
+	if (Kern->mBonusAngebot.Num() >= 4)
+	{
+		Kern->mBonusAngebot.RemoveAt(0, 4);
+	}
 	FString Text;
 	FTDZwei Zeile;   // 0.14 (E5): dieselbe Zeile fuer den Chat an alle, in beiden Sprachen
+	const bool bDepot = TDNetz::DepotModus(this);
 	if (Nr == 0)
 	{
-		const int32 N = TDBalance::Ganz(TEXT("Endlos.Bonus.Coupons"), 80);
+		const int32 N = BonusCoupons(Welle);
 		Kern->mEinsatzPunkte += N;
 		GibOffeneCoupons();
 		// Befund Testfenster 4: mit Mitspielern liegt der Bonus im Depot - "Konto" waere Depot plus Inventar dessen, der geklickt hat
-		Text = TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Coupons ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Coupons to the depot at the Core (now %d)."), N, Kern->mEinsatzPunkte)
-			: TDF(TEXT("Bonus: +%d Coupons (Konto %d)."), TEXT("Bonus: +%d Coupons (balance %d)."), N, Konto());
-		Zeile = TD_ZWEI(TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Coupons ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Coupons to the depot at the Core (now %d)."), N, Kern->mEinsatzPunkte)
+		Zeile = TD_ZWEI(bDepot ? TDF(TEXT("Bonus: +%d Coupons ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Coupons to the depot at the Core (now %d)."), N, Kern->mEinsatzPunkte)
 			: TDF(TEXT("Bonus: +%d Coupons (Konto %d)."), TEXT("Bonus: +%d Coupons (balance %d)."), N, Konto()));
+	}
+	else if (Nr == 1 && A[1] == 1)
+	{
+		// Schild zu jedem Wellenstart bis einschliesslich der naechsten Bosswelle
+		const int32 Bis = (Welle / 10 + 1) * 10;
+		Kern->mBonusSchildBisWelle = FMath::Max(Kern->mBonusSchildBisWelle, Bis);
+		const float Menge = TDBalance::Wert(TEXT("Bonus.Kern.Schild"), 2000.f);
+		Zeile = TD_ZWEI(TDF(TEXT("Bonus: Kern-Schild %.0f zu jedem Wellenstart bis Welle %d."), TEXT("Bonus: Core shield %.0f at every wave start until wave %d."), Menge, Bis));
 	}
 	else if (Nr == 1)
 	{
-		// 16.11. (Nachpruefung E4, Marius): dauerhaft mehr Kern-LP statt Heilung (die liess sich fuer 15 Coupons kaufen)
-		const float Vorher = Kern->GetTDMaxHealth();
+		// 16.11. (Nachpruefung E4, Marius): dauerhaft mehr Kern-LP; 02.12.: dazu voll heilen (Konzept 5.3 "Kern voll heilen und +15 %")
 		++Kern->mKernBonusStufen;
-		const float Mehr = Kern->GetTDMaxHealth() - Vorher;
-		Kern->HealTD(Mehr);
-		Text = TDF(TEXT("Bonus: Kern-LP dauerhaft +%.0f (jetzt %.0f)."), TEXT("Bonus: Core HP permanently +%.0f (now %.0f)."), Mehr, Kern->GetTDMaxHealth());
-		Zeile = TD_ZWEI(TDF(TEXT("Bonus: Kern-LP dauerhaft +%.0f (jetzt %.0f)."), TEXT("Bonus: Core HP permanently +%.0f (now %.0f)."), Mehr, Kern->GetTDMaxHealth()));
+		const float Geheilt = Kern->HealTD(Kern->GetTDMaxHealth());
+		Zeile = TD_ZWEI(TDF(TEXT("Bonus: Kern voll geheilt (+%.0f LP), Maximum dauerhaft %.0f LP."), TEXT("Bonus: Core fully healed (+%.0f HP), maximum now %.0f HP."),
+			Geheilt, Kern->GetTDMaxHealth()));
 	}
 	else
 	{
-		const int32 N = TDBalance::Ganz(TEXT("Endlos.Bonus.Festplatten"), 5);
-		Kern->mFPOffen += N;
-		GibOffeneFP();
-		Text = TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Festplatten ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Hard Drives to the depot at the Core (now %d)."), N, Kern->mFPOffen)
-			: TDF(TEXT("Bonus: +%d Festplatten, jetzt %d im Inventar."), TEXT("Bonus: +%d Hard Drives, now %d in your inventory."), N, FPImInventar());
-		Zeile = TD_ZWEI(TDNetz::DepotModus(this) ? TDF(TEXT("Bonus: +%d Festplatten ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Hard Drives to the depot at the Core (now %d)."), N, Kern->mFPOffen)
-			: TDF(TEXT("Bonus: +%d Festplatten, jetzt %d im Inventar."), TEXT("Bonus: +%d Hard Drives, now %d in your inventory."), N, FPImInventar()));
+		switch (A[2])
+		{
+		case 0:
+		{
+			const int32 G = TDBonusGutschrift(Welle);
+			Kern->mGutschriftLevel += G;
+			Zeile = TD_ZWEI(TDF(TEXT("Bonus: Level-Gutschrift %d Coupons (jetzt %d) - zahlt Turmlevel im Turmfenster zuerst."),
+				TEXT("Bonus: level credit %d Coupons (now %d) - pays for turret levels in the turret window first."), G, Kern->mGutschriftLevel));
+			break;
+		}
+		case 1:
+		{
+			const int32 G = TDBonusGutschrift(Welle);
+			Kern->mGutschriftKontingent += G;
+			Zeile = TD_ZWEI(TDF(TEXT("Bonus: Kontingent-Gutschrift %d Coupons (jetzt %d) - Kontingent-Käufe werden bis dahin erstattet."),
+				TEXT("Bonus: quota credit %d Coupons (now %d) - quota purchases are refunded up to that amount."), G, Kern->mGutschriftKontingent));
+			break;
+		}
+		case 2:
+		{
+			const int32 N = TDBalance::Ganz(TEXT("Bonus.Splitter"), 3);
+			TMap<UClass*, int32> Splitter;
+			if (UClass* Klasse = LoadClass<UFGItemDescriptor>(nullptr, TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C")))
+			{
+				Splitter.Add(Klasse, N);
+			}
+			if (Splitter.Num())
+			{
+				GibMaterial(Splitter);   // ins Inventar, bei vollem Inventar wartet es am Kern (Statuszeile)
+			}
+			Zeile = TD_ZWEI(TDF(TEXT("Bonus: %d Energie-Splitter (Inventar, bei vollem Inventar am Kern)."), TEXT("Bonus: %d Power Shards (inventory, or at the Core if it is full)."), N));
+			break;
+		}
+		case 3:
+		{
+			const FString Linie = TDBonusLinien[FMath::Clamp(A[3], 0, TDBonusLinienZahl - 1)];
+			++Kern->mLinienBonus.FindOrAdd(Linie);
+			Zeile = TD_ZWEI(TDF(TEXT("Bonus: %s macht für den Rest des Laufs +%.0f %% Schaden (Schwerpunkte zusammen +%.0f %%)."),
+				TEXT("Bonus: %s deals +%.0f %% damage for the rest of the run (focus cards together +%.0f %%)."), *Anzeige(Linie),
+				100.f * (LinienFaktor(Linie) - 1.f), 100.f * TDLinienSumme(Kern)));
+			break;
+		}
+		default:
+		{
+			const int32 N = TDBalance::Ganz(TEXT("Bonus.Festplatten"), 5);
+			Kern->mFPOffen += N;
+			GibOffeneFP();
+			Zeile = TD_ZWEI(bDepot ? TDF(TEXT("Bonus: +%d Festplatten ins Depot am Kern (jetzt %d)."), TEXT("Bonus: +%d Hard Drives to the depot at the Core (now %d)."), N, Kern->mFPOffen)
+				: TDF(TEXT("Bonus: +%d Festplatten, jetzt %d im Inventar."), TEXT("Bonus: +%d Hard Drives, now %d in your inventory."), N, FPImInventar()));
+			break;
+		}
+		}
 	}
-	UE_LOG(LogFicsitTD, Log, TEXT("Bonus %d gewaehlt"), Nr);
+	Text = Zeile.Jetzt();   // Antwort in der Sprache dessen, der gewaehlt hat (UTDFernruf erzwingt sie)
+	UE_LOG(LogFicsitTD, Log, TEXT("Bonus %d gewaehlt: %s (Bosswelle %d, Kern-Karte %d, Ausbau-Karte %d, noch %d offen)"), Nr, *Karte.De, Welle, A[1], A[2], Kern->mBonusOffen);
 	Melde(Zeile);
 	return Text;
 }

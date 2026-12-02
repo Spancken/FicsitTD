@@ -1,0 +1,23 @@
+{
+  "Name": "Livetest0212",
+  "_Hinweis": "02.12.2026: alle Live-Test-Punkte fuer 0.14 (Melde-Feld, Spielermunition, Oel ohne Nebenprodukt, Pumpen, Inventar +30, Strombilanz, Akku ruht, Bonus drei Karten, Starthilfe, Munitionsketten) plus Grundtest und Fenster-im-Bild.",
+  "Plaene": [
+    "Grundtest",
+    "Melden",
+    "Spielermunition",
+    "Oel-Feldrezepte",
+    "Pumpen",
+    "Pumpen-ModusAus",
+    "Inventar-Start",
+    "Strom-Bilanz",
+    "Strom-Bilanz-Gegenprobe",
+    "Akku-Bauphase",
+    "Akku-Bauphase-Gegenprobe",
+    "Bonus-Karten",
+    "Bonus-Kern-Schild",
+    "Starthilfe",
+    "Starthilfe-Schalter",
+    "Munitionsketten",
+    "Fenster-im-Bild"
+  ]
+}

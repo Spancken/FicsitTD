@@ -1,0 +1,148 @@
+{
+  "Name": "Akku-Bauphase",
+  "_Hinweis": "02.12.2026 (Marius, Entscheidung 11 zu Notizen/Konzept-Livetest-Punkte-2026-12-02.md, Abschnitt 5): Akku ruht in der Bauphase. Aufbau: 2 Biomassebrenner (60 MW), 1 Akku, 1 Teslaspule (15 MW Grundlast) an einem Netz - in der Bauphase 45 MW Überschuss. Erwartet: Bauphase Akku inaktiv, Ladung nach 60 s unverändert (Gegenprobe mit Strom.AkkuNurInWelle 0: Plan Akku-Bauphase-Gegenprobe, dort lädt er). Welle: Akku aktiv; mit 20 MWh vorgeladen und der Teslaspule beim Aufladen (125 MW gegen 60 MW) entlädt er. Nach der Welle wieder inaktiv und Ladung fest. Der Teil 'entlädt in der Welle' hängt daran, dass Gegner in Reichweite der Spule kommen (warteGegner).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 20,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C",
+      "anzahl": 800
+    },
+    {
+      "kosten": "frei"
+    },
+    {
+      "strom": "Biomasse",
+      "anzahl": 2
+    },
+    {
+      "baue": "Akku",
+      "anzahl": 1,
+      "klasse": "/Game/FactoryGame/Buildable/Factory/PowerStorage/Build_PowerStorageMk1.Build_PowerStorageMk1_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerStorageMk1.Recipe_PowerStorageMk1_C",
+      "winkel": 90,
+      "abstand": 70,
+      "fabrikListe": true
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "ring": "innen"
+    },
+    {
+      "netz": true
+    },
+    {
+      "warte": 10
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": false,
+      "merke": true,
+      "text": "Bauphase: Akku ruht (nicht aktiv im Netz), Ladung gemerkt"
+    },
+    {
+      "warte": 60
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": false,
+      "ladung": "gleich",
+      "text": "Bauphase: nach 60 s mit 45 MW Überschuss Ladung unverändert"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Akku: ruht in der Bauphase",
+      "min": 1,
+      "text": "Logzeile: Akku ruht in der Bauphase"
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 60
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": true,
+      "setze": 20,
+      "merke": true,
+      "text": "Welle: Akku wieder im Netz, auf 20 MWh vorgeladen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Akku: im Netz",
+      "min": 1,
+      "text": "Logzeile: Akku beim Wellenstart zurück im Netz"
+    },
+    {
+      "warteGegner": 25,
+      "max": 240
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": true,
+      "merke": true,
+      "text": "Welle: Gegner an der Teslaspule, Ladung gemerkt"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": true,
+      "ladung": "weniger",
+      "text": "Welle: Akku entlädt, während die Teslaspule lädt (125 MW gegen 60 MW)"
+    },
+    {
+      "warteBis": "ZustandAufbau",
+      "max": 400
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": false,
+      "merke": true,
+      "text": "nach der Welle: Akku ruht wieder"
+    },
+    {
+      "warte": 40
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": false,
+      "ladung": "gleich",
+      "text": "Bauphase nach Welle 1: Ladung unverändert"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Mal gekappt; gesamt eingeschaltet",
+      "min": 1,
+      "text": "Messwerte des Akku-Takts im Log (gekappt/eingeschaltet, Ziel 0)"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -23,6 +23,10 @@ SCHWEFEL = f"{RAW}/Sulfur/Desc_Sulfur"
 QUARZ = f"{P}/QuartzCrystal/Desc_QuartzCrystal"
 TURBODRAHT = f"{P}/HighSpeedWire/Desc_HighSpeedWire"
 PULVER2 = f"{P}/GunPowder/Desc_GunpowderMK2"
+RAFFINERIE = f"{G}/Buildable/Factory/OilRefinery/Build_OilRefinery"
+OEL = f"{RAW}/CrudeOil/Desc_LiquidOil"
+TREIBSTOFF = f"{P}/Fuel/Desc_LiquidFuel"
+SCHWEROEL = f"{P}/HeavyOilResidue/Desc_HeavyOilResidue"
 
 def item(pfad):
     return f"{pfad}.{pfad.rsplit('/', 1)[1]}_C"
@@ -67,6 +71,13 @@ REZEPTE = [
     # 0.83 Himmelsturm: Aluminiumhuelse + Schwarzpulver
     ("FlakKanister", [(f"{P}/AluminumCasing/Desc_AluminumCasing", 1), (f"{P}/GunPowder/Desc_Gunpowder", 2)],
      ("/FicsitTD/Items/Desc_TD_FlakKanister", 2), ASSEMBLER, 6.0, "Flak-Kanister"),
+    # 0.14 (Marius 02.12., Konzept-Livetest-Punkte-2026-12-02 Abschnitt 1, Option 1A): Raffinerie ohne festes Nebenprodukt.
+    # Im Einsatz gibt es keinen Abnehmer fuer Polymerharz (Schredder gesperrt), die Raffinerie lief nach ~7 min voll und stand.
+    # Treibstoff wie Recipe_LiquidFuel (6 m3 Rohoel -> 4 m3 Treibstoff in 6 s), nur ohne die 3 Harz; ersetzt das Spielrezept
+    # in den Knoten Treibstoffkraft und Flammenwerfer. Schweroel wie Recipe_Alternate_HeavyOilResidue (3 m3 -> 4 m3 in 6 s) ohne
+    # die 2 Harz, kommt mit dem Knoten Raffinerie. Fluessigkeiten in Litern (1000 = 1 m3).
+    ("Treibstoff", [(OEL, 6000)], (TREIBSTOFF, 4000), RAFFINERIE, 6.0, "Treibstoff (FICSIT-Feldrezept)"),
+    ("Schweroel", [(OEL, 3000)], (SCHWEROEL, 4000), RAFFINERIE, 6.0, "Schwerölrückstand (FICSIT-Feldrezept)"),
 ]
 
 def menge(pfad, n):
@@ -78,8 +89,15 @@ def menge(pfad, n):
     ia.set_editor_property("amount", n)
     return ia
 
+import os
+INHALT = "E:/Modding/SatisfactoryModLoader/Mods/FicsitTD/Content/Recipes"
 for name, zutaten, produkt, gebaeude, dauer, anzeige in REZEPTE:
     pfad = f"/FicsitTD/Recipes/Recipe_TD_{name}"
+    # 02.12.: vorhandene Rezepte bleiben unangetastet (neu anlegen = .uasset vorher loeschen), damit ein neues Rezept
+    # ohne Neuerzeugung aller anderen hinzukommt
+    if os.path.exists(f"{INHALT}/Recipe_TD_{name}.uasset"):
+        log(f"{pfad}: vorhanden, uebersprungen")
+        continue
     try:
         r = EAL.duplicate_asset(VORLAGE, pfad)
         if r is None:

@@ -158,6 +158,15 @@ def pruefe_handbuch():
         fehler.append(f"Handbuch: {en} englische, aber {de} deutsche Abschnitte")
 
 
+def pruefe_munitionsketten():
+    """02.12.2026 (Marius, Entscheidung 4: eine Datentabelle fuer Turmfenster, MAM-Karten und Handbuch): die erzeugten Ausgaben
+    (TDMunitionsketten.inl, Scripts/munitionsketten.json, Handbuch, Spielregeln, englische Kartentexte) passen zu TDBalance.cpp und den Rezepten"""
+    r = subprocess.run([sys.executable, os.path.join(MOD, "Tests", "erzeuge_munitionsketten.py"), "--pruefe"], capture_output=True, text=True, encoding="utf-8")
+    zeile = (r.stdout.strip().splitlines() or [r.stderr.strip()[-300:]])[-1]
+    if r.returncode != 0:
+        fehler.append(zeile)
+
+
 def changelog_eintraege(text, sprache):
     """30.11.2026 (Gegencheck 0.14 U3): Eintraege eines Zettels - eine Zeile hinter der Marke oder eine Liste mit "- " darunter.
     Die Vorsilbe "New:"/"Changed:"/"Fixed:" bzw. "Neu:"/"Geaendert:"/"Behoben:" faellt weg, die Ueberschrift sagt es schon (U4)."""
@@ -221,6 +230,7 @@ def main():
     pruefe_simulation(streng)
     pruefe_experimente()
     pruefe_handbuch()
+    pruefe_munitionsketten()
     if a.stufe == "release":
         pruefe_versionen()
     print(f"Konsistenz ({a.stufe}): {len(zettel)} Aenderungszettel, {len(fehler)} Fehler, {len(hinweise)} Hinweise")

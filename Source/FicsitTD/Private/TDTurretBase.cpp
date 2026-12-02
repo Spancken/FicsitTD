@@ -1,4 +1,5 @@
 #include "TDTurretBase.h"
+#include "TDStrom.h"
 #include "TDNetz.h"
 #include "TDZustand.h"
 #include "FGRadioactivitySubsystem.h"
@@ -40,6 +41,8 @@
 #include "TDSprache.h"
 #include "FGPowerConnectionComponent.h"
 #include "TDAnbauten.inl"
+#include "TDMunitionsketten.inl"   // 02.12.2026: Tests/erzeuge_munitionsketten.py
+#include "FGRecipeManager.h"
 
 /** Anzeigename eines Turms fuer Spielertexte; mTurmName selbst bleibt deutscher Schluessel (Balance, Forschung, Statistik) */
 static FString TDTurmAnzeige(const FString& Turm)
@@ -209,7 +212,11 @@ void ATDTurretBase::GetClearanceData_Implementation(TArray<FFGClearanceData>& ou
 
 float ATDTurretBase::SchadenBonus() const
 {
-	return (1.f + LevelWert(TEXT("Schaden"))) * (HatDoktrin() ? 1.f + TDBalance::Wert(TEXT("Doktrin.Schaden"), 0.25f) : 1.f);
+	// 02.12.2026 (Bonus-Karte Ausbau "Linien-Schwerpunkt"): Faktor der Turmlinie fuer den Rest des Laufs (1 = keiner)
+	const UWorld* Welt = GetWorld();
+	const UTDEinsatzSubsystem* Einsatz = Welt ? Welt->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+	const float Linie = Einsatz ? Einsatz->LinienFaktor(mTurmName) : 1.f;
+	return (1.f + LevelWert(TEXT("Schaden"))) * (HatDoktrin() ? 1.f + TDBalance::Wert(TEXT("Doktrin.Schaden"), 0.25f) : 1.f) * Linie;
 }
 
 /** Doktrin-Knoten je Turmtyp (Scripts/create_research.py, Baum Festung) */
@@ -237,6 +244,30 @@ float ATDTurretBase::TestWert(const FString& Name) const
 	if (Name == TEXT("SplitterPlaetze")) return mPotentialShardSlots;
 	if (Name == TEXT("StromLaden")) return GetProducingPowerConsumptionBase();
 	if (Name == TEXT("FunkFaktor")) return ATDRadioMast::ReichweitenFaktor(this);   // 0.83
+	// 02.12.2026 (Transparenz, Bonus): Verbrauch in Stueck bzw. m3 pro Minute, Tuerme je erforschter Band-/Rohrstufe, Kette, Messung
+	if (Name == TEXT("VerbrauchMin") || Name == TEXT("TuermeJeBand"))
+	{
+		const TSubclassOf<UFGRecipe> Rezept = GetCurrentRecipe();
+		const TArray<FItemAmount> Zutaten = Rezept ? UFGRecipe::GetIngredients(this, Rezept) : TArray<FItemAmount>();
+		const bool bFluessig = Zutaten.Num() > 0 && Zutaten[0].ItemClass && UFGItemDescriptor::GetForm(Zutaten[0].ItemClass) != EResourceForm::RF_SOLID;
+		const float Verbrauch = VerbrauchProMinute() / (bFluessig ? 1000.f : 1.f);
+		if (Name == TEXT("VerbrauchMin"))
+		{
+			return Verbrauch;
+		}
+		int32 Mk = 1;
+		float JeMinute = 60.f;
+		TraegerStufe(bFluessig, Mk, JeMinute);
+		return Verbrauch > 0.f ? JeMinute / Verbrauch : -1.f;
+	}
+	if (Name == TEXT("KettenFaktor")) return KettenFaktor();
+	if (Name == TEXT("LetzteWelle")) return mLetzteWelle;
+	if (Name == TEXT("LetzteMenge")) return mLetzteWelle > 0 ? mLetzteMenge : -1.f;
+	if (Name == TEXT("LinienFaktor"))
+	{
+		const UTDEinsatzSubsystem* Einsatz = GetWorld() ? GetWorld()->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+		return Einsatz ? Einsatz->LinienFaktor(mTurmName) : 1.f;
+	}
 	return ZusatzTestWert(Name);
 }
 
@@ -513,7 +544,8 @@ FString ATDTurretBase::KaufeLevel()
 	const int32 Neu = GetLevel() + 1;
 	const int32 Preis = LevelPreis();
 	UTDEinsatzSubsystem* Einsatz = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
-	const FString Fehler = Einsatz ? Einsatz->ZahleEP(Preis, FString::Printf(TEXT("%s auf Level %d"), *mTurmName, Neu), true) : TDT(TEXT("Nur im Einsatz."), TEXT("Only during an Operation."));
+	// 02.12.2026: bTurmlevel - eine Level-Gutschrift aus der Bonus-Karte zahlt zuerst
+	const FString Fehler = Einsatz ? Einsatz->ZahleEP(Preis, FString::Printf(TEXT("%s auf Level %d"), *mTurmName, Neu), true, true) : TDT(TEXT("Nur im Einsatz."), TEXT("Only during an Operation."));
 	if (!Fehler.IsEmpty())
 	{
 		return Fehler;
@@ -617,27 +649,159 @@ void ATDTurretBase::Kennwerte(TArray<FTDKennwert>& Out) const
 		Out.Add({ TDT(TEXT("Levelbonus"), TEXT("Level bonus")), LevelSumme() });
 	}
 	Out.Add({ TDT(TEXT("Munition"), TEXT("Ammo")), MunitionsText() });
-	// 17.11. (P10, Marius: transparent machen): Schuss je Stueck, Verbrauch bei Dauerfeuer und wie viele Tuerme ein Band traegt
+	// 17.11. (P10, Marius: transparent machen): Schuss je Stueck, Verbrauch bei Dauerfeuer und wie viele Tuerme ein Band traegt.
+	// 02.12.2026 (Marius, Entscheidungen 4/5): auch Fluessigkeit (Flammenwerfer, Rohr), die hoechste erforschte Band-/Rohrstufe statt
+	// fest Mk1, die Kette je Turm aus der erzeugten Tabelle und was die letzte Welle wirklich verbraucht hat
 	if (const float Verbrauch = VerbrauchProMinute(); Verbrauch > 0.f && GetCurrentRecipe())
 	{
 		const TArray<FItemAmount> Zutaten = UFGRecipe::GetIngredients(this, GetCurrentRecipe());
-		const bool bFest = Zutaten.Num() > 0 && Zutaten[0].ItemClass && UFGItemDescriptor::GetForm(Zutaten[0].ItemClass) == EResourceForm::RF_SOLID;
-		if (bFest)
+		const EResourceForm Form = Zutaten.Num() > 0 && Zutaten[0].ItemClass ? UFGItemDescriptor::GetForm(Zutaten[0].ItemClass) : EResourceForm::RF_INVALID;
+		const bool bFluessig = Form == EResourceForm::RF_LIQUID || Form == EResourceForm::RF_GAS;
+		int32 Mk = 1;
+		float JeMinute = 60.f;
+		TraegerStufe(bFluessig, Mk, JeMinute);
+		if (Form == EResourceForm::RF_SOLID)
 		{
-			Out.Add({ TDT(TEXT("Verbrauch"), TEXT("Consumption")), TDF(TEXT("1 Stück = %d Schuss · %.1f Stück/min bei Dauerfeuer · Band Mk1 (60/min) trägt %.1f Türme"),
-				TEXT("1 item = %d shots · %.1f items/min sustained fire · a Mk1 belt (60/min) feeds %.1f turrets"),
-				SchussJeItem(), Verbrauch, 60.f / Verbrauch), true });
+			Out.Add({ TDT(TEXT("Verbrauch"), TEXT("Consumption")), TDF(TEXT("1 Stück = %d Schuss · %.1f Stück/min bei Dauerfeuer · Band Mk%d (%.0f/min) trägt %.1f Türme"),
+				TEXT("1 item = %d shots · %.1f items/min sustained fire · a Mk%d belt (%.0f/min) feeds %.1f turrets"),
+				SchussJeItem(), Verbrauch, Mk, JeMinute, JeMinute / Verbrauch), true });
 		}
+		else if (bFluessig)
+		{
+			const float M3 = Verbrauch / 1000.f;
+			Out.Add({ TDT(TEXT("Verbrauch"), TEXT("Consumption")), TDF(TEXT("%.1f m³/min bei Dauerfeuer · Rohr Mk%d (%.0f m³/min) trägt %.1f Türme"),
+				TEXT("%.1f m³/min sustained fire · a Mk%d pipe (%.0f m³/min) feeds %.1f turrets"), M3, Mk, JeMinute, JeMinute / M3), true });
+		}
+		const FString Kette = KettenText(bFluessig ? Verbrauch / 1000.f : Verbrauch);
+		if (!Kette.IsEmpty())
+		{
+			Out.Add({ TDT(TEXT("Kette je Turm"), TEXT("Chain per turret")), Kette });
+		}
+		Out.Add({ TDT(TEXT("Letzte Welle"), TEXT("Last wave")), mLetzteWelle <= 0
+			? TDT(TEXT("noch keine Welle gemessen"), TEXT("no wave measured yet"))
+			: mLetzteFluessig
+			? TDF(TEXT("Welle %d: %.1f m³ verbraucht (%.1f m³/min), %.0f s mit Ziel ohne Munition"), TEXT("Wave %d: %.1f m³ used (%.1f m³/min), %.0f s with a target but no ammo"),
+				mLetzteWelle, mLetzteMenge, mLetzteMenge * 60.f / FMath::Max(mLetzteSekunden, 1.f), mLetzteHungrig)
+			: TDF(TEXT("Welle %d: %.0f Stück verbraucht (%.1f/min), %.0f s mit Ziel ohne Munition"), TEXT("Wave %d: %.0f items used (%.1f/min), %.0f s with a target but no ammo"),
+				mLetzteWelle, mLetzteMenge, mLetzteMenge * 60.f / FMath::Max(mLetzteSekunden, 1.f), mLetzteHungrig) });
 	}
 	const FString Zusatz = ZusatzImPanel() ? ZusatzInfo() : FString();
 	if (!Zusatz.IsEmpty())
 	{
 		Out.Add({ TEXT("Status"), Zusatz });
 	}
+	// 02.12.2026 (Marius, Entscheidung 6): Bedarf in der Welle nennen - in der Bauphase zieht der Bau (fast) nichts, das Netz wirkt gesund
 	Out.Add({ TDT(TEXT("Strom"), TEXT("Power")), RunsOnPower()
-		? FString::Printf(TEXT("%s · %.0f MW"), *(HasPower() ? TDT(TEXT("ja"), TEXT("yes")) : TDT(TEXT("NEIN"), TEXT("NO"))), GetDefaultProducingPowerConsumption())
+		? FString::Printf(TEXT("%s · %s"), *(HasPower() ? TDT(TEXT("ja"), TEXT("yes")) : TDT(TEXT("NEIN"), TEXT("NO"))), *FTDStrom::BedarfKurz(this))
 		: TDT(TEXT("nicht nötig"), TEXT("not needed")) });
 	Out.Add({ TDT(TEXT("Schüsse/Abschüsse"), TEXT("Shots/Kills")), FString::Printf(TEXT("%d / %d"), mSchuesse, mKills) });
+}
+
+void ATDTurretBase::TraegerStufe(bool bFluessig, int32& OutMk, float& OutJeMinute) const
+{
+	// Durchsatz wie im Spiel: Band Mk1-6 60/120/270/480/780/1200 pro Minute, Rohr Mk1/Mk2 300/600 m3 pro Minute
+	static const float Band[] = { 60.f, 120.f, 270.f, 480.f, 780.f, 1200.f };
+	const AFGRecipeManager* Rezepte = GetWorld() ? AFGRecipeManager::Get(GetWorld()) : nullptr;
+	OutMk = 1;
+	OutJeMinute = bFluessig ? 300.f : Band[0];
+	if (!Rezepte)
+	{
+		return;
+	}
+	if (bFluessig)
+	{
+		UClass* Mk2 = LoadClass<UFGRecipe>(nullptr, TEXT("/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineMK2.Recipe_PipelineMK2_C"));
+		if (Mk2 && Rezepte->IsRecipeAvailable(Mk2))
+		{
+			OutMk = 2;
+			OutJeMinute = 600.f;
+		}
+		return;
+	}
+	for (int32 Stufe = 6; Stufe >= 2; --Stufe)
+	{
+		UClass* Rezept = LoadClass<UFGRecipe>(nullptr, *FString::Printf(TEXT("/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk%d.Recipe_ConveyorBeltMk%d_C"), Stufe, Stufe));
+		if (Rezept && Rezepte->IsRecipeAvailable(Rezept))
+		{
+			OutMk = Stufe;
+			OutJeMinute = Band[Stufe - 1];
+			return;
+		}
+	}
+}
+
+/** Eintrag der erzeugten Tabelle zum eingelegten Rezept (Name ohne "Recipe_TD_" und "_C"), nullptr = keiner */
+static const FTDMunitionsKette* TDKetteFuer(const UClass* Rezept)
+{
+	if (!Rezept)
+	{
+		return nullptr;
+	}
+	FString Name = Rezept->GetName();
+	Name.RemoveFromStart(TEXT("Recipe_TD_"));
+	Name.RemoveFromEnd(TEXT("_C"));
+	for (const FTDMunitionsKette& K : TDMunitionsKetten)
+	{
+		if (Name == K.Rezept)
+		{
+			return &K;
+		}
+	}
+	return nullptr;
+}
+
+float ATDTurretBase::KettenFaktor() const
+{
+	const FTDMunitionsKette* K = TDKetteFuer(GetCurrentRecipe());
+	const float Verbrauch = VerbrauchProMinute() / (K && K->bFluessig ? 1000.f : 1.f);
+	return K && K->StueckMin > 0.f ? Verbrauch / K->StueckMin : -1.f;
+}
+
+FString ATDTurretBase::KettenText(float VerbrauchEinheiten) const
+{
+	const FTDMunitionsKette* K = TDKetteFuer(GetCurrentRecipe());
+	if (!K || K->StueckMin <= 0.f || VerbrauchEinheiten <= 0.f)
+	{
+		return FString();
+	}
+	// Tabelle gilt fuer Level 1 bei Dauerfeuer ohne Uebertakten - hier auf den echten Verbrauch (Level, Takt, Splitter) umgerechnet
+	const float Faktor = VerbrauchEinheiten / K->StueckMin;
+	TArray<FString> Maschinen, Roh;
+	for (const FTDKettenTeil& T : TDKettenTeile)
+	{
+		if (FCString::Strcmp(T.Rezept, K->Rezept) != 0)
+		{
+			continue;
+		}
+		const FString Name = TDSprache::Englisch() ? T.En : T.De;
+		if (T.Art == 0)
+		{
+			Maschinen.Add(FString::Printf(TEXT("%.1f %s"), T.JeTurm * Faktor, *Name));
+		}
+		else
+		{
+			Roh.Add(FString::Printf(TEXT("%.1f %s/min"), T.JeTurm * Faktor, *Name));
+		}
+	}
+	return FString::Join(Maschinen, TEXT(" · ")) + (Roh.Num() ? TEXT(" · ") + FString::Join(Roh, TEXT(" · ")) : FString());
+}
+
+void ATDTurretBase::MerkeLetzteWelle(int32 Welle, float Sekunden)
+{
+	const TSubclassOf<UFGRecipe> Rezept = GetCurrentRecipe();
+	const TArray<FItemAmount> Zutaten = Rezept ? UFGRecipe::GetIngredients(this, Rezept) : TArray<FItemAmount>();
+	if (Zutaten.Num() == 0 || !Zutaten[0].ItemClass)
+	{
+		return;   // Teslaspule und Strom-Bauten: keine Munition
+	}
+	mLetzteFluessig = UFGItemDescriptor::GetForm(Zutaten[0].ItemClass) != EResourceForm::RF_SOLID;
+	mLetzteWelle = Welle;
+	mLetzteMenge = mDiagZyklen * Zutaten[0].Amount / (mLetzteFluessig ? 1000.f : 1.f);
+	mLetzteHungrig = mBilanz.ZeitHungrig;
+	mLetzteSekunden = Sekunden;
+	UE_LOG(LogFicsitTD, Log, TEXT("Letzte Welle %s %s: Welle %d, %.1f %s verbraucht in %.0f s (%.1f/min), %.0f s mit Ziel ohne Munition, Dauerfeuer %.1f/min"),
+		*mTurmName, *GetName(), Welle, mLetzteMenge, mLetzteFluessig ? TEXT("m3") : TEXT("Stueck"), Sekunden, mLetzteMenge * 60.f / FMath::Max(Sekunden, 1.f), mLetzteHungrig,
+		VerbrauchProMinute() / (mLetzteFluessig ? 1000.f : 1.f));
 }
 
 FString ATDTurretBase::MunitionsText() const
@@ -1274,6 +1438,11 @@ void ATDTurretBase::FuelleNetz(FTDNetzTurm& N, float ServerZeit) const
 	N.Kills = mKills;
 	N.Schuesse = mSchuesse;
 	N.Familie = mZielFamilie;
+	N.LetzteWelle = mLetzteWelle;   // 02.12.2026: Messung der letzten Welle fuer das Turmfenster des Mitspielers
+	N.LetzteMenge = mLetzteMenge;
+	N.LetzteHungrig = mLetzteHungrig;
+	N.LetzteSekunden = mLetzteSekunden;
+	N.LetzteFluessig = mLetzteFluessig;
 	// Uebersteuern als Serverzeit: die Weltzeit zaehlt auf jedem Rechner anders
 	N.UeberBis = mUebersteuernBis > Jetzt ? FMath::RoundToFloat(ServerZeit + (mUebersteuernBis - Jetzt)) : -1.f;
 	N.UeberPauseBis = mUebersteuernPauseBis > Jetzt ? FMath::RoundToFloat(ServerZeit + (mUebersteuernPauseBis - Jetzt)) : -1.f;
@@ -1289,6 +1458,11 @@ void ATDTurretBase::UebernimmNetz(const FTDNetzTurm& N, float ServerZeit)
 	mLevel = N.Level;
 	mZielModus = N.ZielModus;
 	mZielFamilie = N.Familie;
+	mLetzteWelle = N.LetzteWelle;   // 02.12.2026
+	mLetzteMenge = N.LetzteMenge;
+	mLetzteHungrig = N.LetzteHungrig;
+	mLetzteSekunden = N.LetzteSekunden;
+	mLetzteFluessig = N.LetzteFluessig;
 	mHealth = N.LP;
 	mKills = N.Kills;
 	mAktuellesZiel = N.Ziel;

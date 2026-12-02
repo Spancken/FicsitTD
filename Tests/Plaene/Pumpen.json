@@ -1,0 +1,33 @@
+{
+  "Name": "Pumpen",
+  "_Hinweis": "02.12.2026 (Marius, Konzept-Livetest-Punkte-2026-12-02 Abschnitt 1.8; Zettel Aenderungen/2026-12-02_pumpen-logistik.md): Pipeline-Pumpe Mk1 mit dem Kohlekraftwerk (W3), Mk2 mit der Raffinerie (W15). Im Einsatz Logistik: Baurezept ohne Zutaten, kein Kontingent, im Ring um den Kern baubar (40 m, keine Sperre), kein Strombedarf (Klasse und jede Pumpe in der Welt, Pruefung 'Pumpen'). Gegenstueck im Modus Aus: Plan Pumpen-ModusAus. Wellen per 'td kern springe' (Entwicklermodus). Eine Pumpe wird hier nicht gebaut (frei stehend ohne Rohr ist im Spiel nicht moeglich) - den Lauf an einer echten Leitung zeigt erst ein Handtest bzw. ein Pruefstand mit Pumpe.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    { "pruefe": "Version", "soll": "{VERSION}", "text": "richtige Mod-Version geladen" },
+    { "warteBis": "EinsatzAktiv", "max": 120 },
+    { "gib": "/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C", "anzahl": 40 },
+    { "pruefe": "RezeptFrei", "rezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePump.Recipe_PipelinePump_C", "erwartet": false, "text": "Pumpe Mk1 vor dem Kohlekraftwerk gesperrt" },
+    { "befehl": "td kern springe 3" },
+    { "warte": 2 },
+    { "erforsche": "Kohlekraft", "echt": true },
+    { "warte": 8 },
+    { "pruefe": "RezeptFrei", "rezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePump.Recipe_PipelinePump_C", "text": "Pumpe Mk1 kommt mit dem Kohlekraftwerk" },
+    { "pruefe": "RezeptFrei", "rezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePumpMK2.Recipe_PipelinePumpMK2_C", "erwartet": false, "text": "Pumpe Mk2 noch gesperrt (Raffinerie)" },
+    { "pruefe": "Bausperre", "klasse": "/Game/FactoryGame/Buildable/Factory/PipePump/Build_PipelinePump.Build_PipelinePump_C", "abstand": 40, "soll": "", "text": "Pumpe Mk1 im Ring (40 m) erlaubt, kein Kontingent" },
+    { "pruefe": "LogEnthaelt", "suche": "Einsatz: Pipeline-Pumpen ohne Strom", "min": 1, "text": "Strombedarf der Pumpen auf 0 gesetzt (Logzeile)" },
+    { "befehl": "td kern springe 15" },
+    { "warte": 2 },
+    { "erforsche": "Raffinerie", "echt": true },
+    { "warte": 8 },
+    { "pruefe": "RezeptFrei", "rezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePumpMK2.Recipe_PipelinePumpMK2_C", "text": "Pumpe Mk2 kommt mit der Raffinerie" },
+    { "pruefe": "Bausperre", "klasse": "/Game/FactoryGame/Buildable/Factory/PipePumpMk2/Build_PipelinePumpMK2.Build_PipelinePumpMK2_C", "abstand": 40, "soll": "", "text": "Pumpe Mk2 im Ring (40 m) erlaubt, kein Kontingent" },
+    { "pruefe": "Pumpen", "erwartet": true, "text": "Mk1 und Mk2: kostenlos, ohne Strom, Logistik, kein Kontingent" },
+    { "pruefe": "KeineWarnungen", "text": "keine Warnungen oder Fehler des Mods im Log" }
+  ]
+}

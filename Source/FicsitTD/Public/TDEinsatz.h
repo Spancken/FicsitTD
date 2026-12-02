@@ -183,7 +183,9 @@ public:
 	/** EP ausserhalb der Wellenabrechnung gutschreiben (Beute) */
 	void GibEP(int32 Punkte, const TCHAR* Grund);
 	/** EP fuer etwas anderes als den Laden ausgeben (Turm-Upgrades): nur im Einsatz, ohne bAuchInWelle nur in der Bauphase. Leer = bezahlt, sonst Grund */
-	FString ZahleEP(int32 Preis, const FString& Posten, bool bAuchInWelle = false);
+	FString ZahleEP(int32 Preis, const FString& Posten, bool bAuchInWelle = false, bool bTurmlevel = false);
+	/** 02.12.2026 (Bonus-Karte Ausbau): Level-Gutschrift am Kern, zahlt Turmlevel vor den Coupons (ZahleEP mit bTurmlevel) */
+	int32 LevelGutschrift() const;
 	/** Coupon-Item des Spiels (auch die Waehrung des AWESOME-Shops) */
 	static UClass* CouponKlasse();
 	/** Am Kern wartende Coupons (Kern->mEinsatzPunkte) ins Inventar legen; Rueckgabe: wie viele es geschafft haben */
@@ -247,6 +249,9 @@ public:
 	FString KaufeKorb(const TMap<FString, int32>& Korb);
 	/** Gebaeudesymbol zum Kontingent-Schluessel (aus dem Bau-Rezept) */
 	static class UTexture2D* Symbol(const FString& Key);
+	/** 02.12.2026 (Strombedarf sichtbar): Gebaeudeklasse zum Laden-Schluessel (aus dem Bau-Rezept), nullptr fuer Spieler-Posten;
+	 *  OutBeschreibung: Gebaeude-Beschreibung (Desc_*, Produkt des Bau-Rezepts) */
+	static UClass* BauKlasseFuer(const FString& Key, UClass** OutBeschreibung = nullptr);
 	/** Paketgroesse je Kauf (Mauer 5 ...) */
 	static int32 Paket(const FString& Key);
 	int32 Belegt(const FString& Key);
@@ -306,10 +311,19 @@ public:
 	/** Nach einer Endlos-Bosswelle: Bonuswahl anbieten (Kern-Menue, drei Knoepfe) */
 	void BieteEndlosBonusAn(int32 Welle);
 	bool EndlosBonusOffen() const;
-	/** Bonus 0 Coupons, 1 Kernreparatur, 2 Festplatten; Rueckgabe: Meldung */
+	/** 02.12.2026 (Marius, Entscheidungen 9/10): Karte 0 Coupons, 1 Kern-Karte, 2 Ausbau-Karte der gerade offenen Wahl; Rueckgabe: Meldung */
 	FString WaehleEndlosBonus(int32 Nr);
-	/** Beschriftung der drei Bonus-Knoepfe */
-	static FString EndlosBonusName(int32 Nr);
+	/** Name und Beschreibung der Karte Nr (0..2) der gerade offenen Wahl, in der Sprache dieses Rechners (auch beim Mitspieler) */
+	FString BonusName(int32 Nr) const;
+	FString BonusText(int32 Nr) const;
+	/** Wert der Coupon-Karte nach der Bosswelle Welle: Bonus.Coupons.Basis + JePhase x Phase (Phase = Welle / 10, mindestens 1) */
+	static int32 BonusCoupons(int32 Welle);
+	/** 02.12.: Schadensfaktor der Bonus-Karte Linien-Schwerpunkt fuer eine Turmlinie (1 = kein Bonus) */
+	float LinienFaktor(const FString& Turm) const;
+	/** 02.12.2026 (Marius, Entscheidungen 7/8): Starthilfe vom Spieler an- oder ausschalten (Kern-Menue, /td starthilfe); Rueckgabe: Meldung */
+	FString SchalteStarthilfe(bool bAn);
+	/** Laeuft die Starthilfe in diesem Einsatz noch (an, nicht beendet)? */
+	bool StarthilfeLaeuft() const;
 	/** Ende eines Endlos-Laufs: Bestwert je Kernplatz und Stufe ins Profil melden (UTDProfil, 0.14); Rueckgabe: Satz fuer die Ansage */
 	struct FTDZwei WerteEndlosAus(int32 ErreichteWelle, int32 Stufe);
 	/** 0.14 (Marius 25.11.): Bestwert (erreichte Welle) je Kernplatz und Stufe; gibt es an diesem Platz keinen, der Wert "alle Orte"
@@ -371,8 +385,23 @@ private:
 	bool mMamGemeldet = false;
 	/** 0.13: Aufgabe HUB schon gemeldet (je Spielsitzung; die Stimme sagt TDAda nur einmal je Kern) */
 	bool mHubGemeldet = false;
+	/** 02.12.2026 (Bonus B2): Angebot fuer eine neue offene Wahl festlegen und im Kern speichern */
+	void LegeBonusAngebotFest(ATDDefenseCore* Kern, int32 Welle);
+	/** Die vier Zahlen der gerade offenen Wahl [Welle, Kern-Karte, Ausbau-Karte, Linie]; alte Staende ohne Angebot: Kern 0, Festplatten */
+	void AktuellesAngebot(int32 Out[4]) const;
+	/** Turmlinie mit dem hoechsten Schadensanteil der Wellen Von..Bis (leer = keine) */
+	FString StaerksteLinie(const ATDDefenseCore* Kern, int32 Von, int32 Bis) const;
+	/** gibt es einen erforschbaren MAM-Knoten, der mehr Festplatten kostet, als der Spieler hat? (Ausbau-Karte Festplatten) */
+	bool FestplattenSinnvoll() const;
+	/** 02.12.2026 (Starthilfe): Schritte am Weltzustand abhaken, Zeile fuer die HUD (leer = keine Starthilfe) */
+	struct FTDZwei StarthilfeZeile(int32 Geschafft);
+	/** zuletzt ins Log geschriebener offener Schritt (nur fuer die Logzeile bei Aenderung) */
+	int32 mStarthilfeGemeldet = -1;
 	/** 22.11. (H2): MAM-Rezept nach Einsatz.Mam.AbWelle */
 	void FreigabeMam();
+	/** 02.12. (Marius): +Einsatz.Inventar.Start Inventarplaetze ab Start (statt Laden-Posten). Zaehlt frueher gekaufte Plaetze mit,
+	 *  gibt nie doppelt und nimmt nichts weg (ATDDefenseCore::mInventarPlus). Meldungen: Startmeldung, sonst Chat. */
+	void GibStartInventar(TArray<FString>* Meldungen = nullptr);
 	bool mAktiv = false;
 	bool mFrei = false;
 	TMap<FString, int32> mBelegt;

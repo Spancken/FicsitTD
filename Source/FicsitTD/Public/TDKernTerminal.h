@@ -130,6 +130,9 @@ private:
 	UFUNCTION()
 	void BohrungAbbrechen();
 	void Bohre(int32 Stufe);
+	/** 02.12.2026 (Starthilfe): an/aus ueber den Fernruf (Kern-Stand, gilt fuer alle Spieler) */
+	UFUNCTION()
+	void StarthilfeUmschalten();
 	UFUNCTION()
 	void WaehleBonus0();
 	UFUNCTION()
@@ -277,6 +280,18 @@ private:
 	TObjectPtr<UButton> mBonus1;
 	UPROPERTY()
 	TObjectPtr<UButton> mBonus2;
+	/** 02.12.2026 (Bonus B2): Beschriftung der drei Knoepfe - die Karten wechseln je Boss */
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mBonusText0;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mBonusText1;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mBonusText2;
+	/** 02.12.2026 (Starthilfe, Marius Entscheidungen 7/8): Schalter "Starthilfe an/aus", sichtbar solange sie laeuft */
+	UPROPERTY()
+	TObjectPtr<UButton> mStarthilfeKnopf;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mStarthilfeText;
 	/** 0.12-dev Freies Spiel mit Abwehr: Bohrung am Kern */
 	UPROPERTY()
 	TObjectPtr<UTextBlock> mBohrInfo;

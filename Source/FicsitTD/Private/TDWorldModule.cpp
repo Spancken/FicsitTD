@@ -3,6 +3,7 @@
 #include "TDSpielstand.h"
 #include "TDZustand.h"
 #include "TDSprache.h"
+#include "TDStrom.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "Commands/MauerCommand.h"
@@ -36,8 +37,12 @@ void UTDWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 	{
 		// Balance-Datei bei jedem Spielstart frisch lesen (legt sie beim ersten Mal an)
 		TDBalance::Lade();
+		// 02.12.2026 (Marius, Entscheidung 6): die Strombedarfs-Zeile aus der letzten Welt erst entfernen - die Uebersetzung sucht die
+		// Asset-Texte unveraendert in ihrer Tabelle -, danach in der Spielsprache neu anhaengen (Baumenue, AWESOME-Shop)
+		FTDStrom::ErgaenzeBeschreibungen(true);
 		// 0.85 L1: Asset-Texte bei englischer Spielsprache ersetzen
 		TDSprache::UebersetzeAssets();
+		FTDStrom::ErgaenzeBeschreibungen(false);
 		// 0.12 E4: Preise im CDO leben laenger als eine Welt -> je Welt auf den Grundpreis (Lade/Starte setzen die Staffel)
 		TDShop::SetzeZurueck();
 		// Hooks auf Shop und Schematic-Verwaltung: Spiel-Artikel im Einsatz sperren, Posten des Mods pruefen und wirken

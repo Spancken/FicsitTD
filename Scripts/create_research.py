@@ -86,10 +86,14 @@ BAEUME = [
          (1, 1), ["Assembler"], [], ZEIT, STAHL, f"{P}/SteelIngot/Desc_SteelIngot"),
         ("BandMk3", "Förderband Mk3", "Bänder und Lifte mit 270 Teilen pro Minute (Baumaterial: Stahlträger). Alle Bänder und Lifte werden automatisch aufgerüstet.",
          (3, 1), ["BandMk2"], [], ZEIT, [f"{R}/Buildings/Recipe_ConveyorBeltMk3", f"{R}/Buildings/Recipe_ConveyorLiftMk3"], f"{P}/SteelPlate/Desc_SteelPlate"),
-        ("Raffinerie", "Raffinerie und Öl", "Ölpumpe, Raffinerie und Flüssigkeitspuffer (im Laden kaufbar), Kunststoff und Gummi. Voraussetzung für Flammenwerfer und Treibstoffkraftwerk.",
+        # 02.12. (Marius, Konzept-Livetest-Punkte-2026-12-02 Abschnitt 1): Schweroel ohne Harz (FICSIT-Feldrezept, zuerst in der
+        # Liste, damit die Herstellungskarte des Oelschlick-Felds es nennt), Resttreibstoff des Spiels (Schweroel aus Kunststoff
+        # und Gummi wird Treibstoff) und Pipeline-Pumpe Mk2 (Logistik: kostenlos, ohne Strom)
+        ("Raffinerie", "Raffinerie und Öl", "Ölpumpe, Raffinerie und Flüssigkeitspuffer (im Laden kaufbar), Kunststoff und Gummi. Schwerölrückstand aus Rohöl ohne Nebenprodukt (FICSIT-Feldrezept), Resttreibstoff (Schwerölrückstand wird Treibstoff) und Pipeline-Pumpe Mk2 (kostenlos, ohne Strom). Voraussetzung für Flammenwerfer und Treibstoffkraftwerk.",
          (5, 0), [], [], ZEIT,
-         [f"{R}/Buildings/Recipe_OilPump", f"{R}/Buildings/Recipe_OilRefinery", f"{R}/OilRefinery/Recipe_Plastic", f"{R}/OilRefinery/Recipe_Rubber",
-          f"{R}/Buildings/Recipe_PipeStorageTank", f"{R}/Buildings/Recipe_IndustrialTank"], f"{P}/Plastic/Desc_Plastic"),
+         [f"{R}/Buildings/Recipe_OilPump", f"{R}/Buildings/Recipe_OilRefinery", f"{TDR}/Recipe_TD_Schweroel", f"{R}/OilRefinery/Recipe_Plastic", f"{R}/OilRefinery/Recipe_Rubber",
+          f"{R}/OilRefinery/Recipe_ResidualFuel", f"{R}/Buildings/Recipe_PipeStorageTank", f"{R}/Buildings/Recipe_IndustrialTank",
+          f"{R}/Buildings/Recipe_PipelinePumpMK2"], f"{P}/Plastic/Desc_Plastic"),
         # 0.82 Rohstoff-Knoten (Konzept-Rohstoffe-Tuerme-Bauten-2026-11-07): jede Gabelung der Munition braucht einen davon
         ("Schwefel", "Schwefel", "Schwefel abbauen und Schwarzpulver herstellen (Kohle + Schwefel im Assembler). Schwefel steckt außerdem in Brandmunition, Gas-Nobelisk und Kompaktkohle; diese Rezepte kommen mit den jeweiligen Knoten.",
          (0, 1), [], [], ZEIT, [f"{TDR}/Recipe_TD_Schwarzpulver"], f"{G}/Resource/RawResources/Sulfur/Desc_Sulfur"),
@@ -121,16 +125,19 @@ BAEUME = [
     # 23.11. (Marius, Stromzweig, Konzept-Stromzweig-2026-11-23.md): drei Strom-Linien ohne Sperre. Ausbau ueber bessere Brennstoffe,
     # die jedem Kraftwerk mehr MW geben (TDStrom.cpp, Strom.<Brennstoff>.Faktor). Texte nennen die MW aus TDBalance.cpp (STROM_MW).
     ("Energie", "FICSIT-Abwehr: Energie", "Strom für Fabrik und Türme: Kohle, Öl und nach Welle 50 Kernkraft. Nichts wird ausgeschlossen, Kohle und Öl gehen gleichzeitig. Bessere Brennstoffe geben jedem Kraftwerk mehr Leistung: Wer eine Linie ausbaut, braucht weniger Kraftwerke.", KOHLE, [
-        ("Kohlekraft", "Kohlekraftwerk", f"Kohlekraftwerk ({STROM_MW['Kohle']} MW statt 30 MW), Wasserextraktor und Rohre. Voraussetzung für Teslaspule und Raffinerie.",
+        # 02.12. (Marius): Pipeline-Pumpe Mk1 mit den Rohren (Logistik: kostenlos, ohne Kontingent, ohne Strom)
+        ("Kohlekraft", "Kohlekraftwerk", f"Kohlekraftwerk ({STROM_MW['Kohle']} MW statt 30 MW), Wasserextraktor, Rohre und Pipeline-Pumpe Mk1 (kostenlos, ohne Strom). Voraussetzung für Teslaspule und Raffinerie.",
          (1, 0), [], [], ZEIT,
-         [f"{R}/Buildings/Recipe_GeneratorCoal", f"{R}/Buildings/Recipe_WaterPump", f"{R}/Buildings/Recipe_Pipeline", f"{R}/Buildings/Recipe_PipeSupport", f"{R}/Buildings/Recipe_PipelineJunction_Cross", f"{R}/Buildings/Recipe_PowerStorageMk1"], KOHLE),
+         [f"{R}/Buildings/Recipe_GeneratorCoal", f"{R}/Buildings/Recipe_WaterPump", f"{R}/Buildings/Recipe_Pipeline", f"{R}/Buildings/Recipe_PipeSupport", f"{R}/Buildings/Recipe_PipelineJunction_Cross", f"{R}/Buildings/Recipe_PowerStorageMk1",
+          f"{R}/Buildings/Recipe_PipelinePump"], KOHLE),
         ("Kompaktkohle", "Kompaktkohle-Feuerung", f"Kompaktkohle (5 Kohle + 5 Schwefel im Assembler) im Kohlekraftwerk: {STROM_MW['Kompaktkohle']} statt {STROM_MW['Kohle']} MW je Kraftwerk. Kompaktkohle ist auch die Zutat für Turbotreibstoff.",
          (1, 1), ["Kohlekraft"], [], ZEIT, [f"{TDR}/Recipe_TD_Kompaktkohle"], f"{P}/CompactedCoal/Desc_CompactedCoal"),
-        ("Petrolkoks", "Petrolkoks-Feuerung", f"Petrolkoks aus Schwerölrückstand (Raffinerie) im Kohlekraftwerk: {STROM_MW['Petrolkoks']} MW je Kraftwerk. Verbindet Kohle und Öl: Der Rückstand aus der Kunststoff- und Treibstoffherstellung wird Strom.",
+        ("Petrolkoks", "Petrolkoks-Feuerung", f"Petrolkoks aus Schwerölrückstand (Raffinerie) im Kohlekraftwerk: {STROM_MW['Petrolkoks']} MW je Kraftwerk. Verbindet Kohle und Öl: Der Rückstand aus der Kunststoff- und Gummiherstellung wird Strom.",
          (1, 2), ["Kompaktkohle"], [], ZEIT, [f"{R}/OilRefinery/Recipe_PetroleumCoke"], f"{P}/PetroleumCoke/Desc_PetroleumCoke"),
-        ("Treibstoffkraft", "Treibstoffkraftwerk", f"Treibstoffkraftwerk ({STROM_MW['Treibstoff']} MW, im Laden kaufbar): verbrennt Treibstoff aus der Raffinerie. Hochspannung für die Teslaspule braucht es.",
+        # 02.12. (Marius): FICSIT-Feldrezept Treibstoff ohne Polymerharz ersetzt Recipe_LiquidFuel (alte Staende behalten es)
+        ("Treibstoffkraft", "Treibstoffkraftwerk", f"Treibstoffkraftwerk ({STROM_MW['Treibstoff']} MW, im Laden kaufbar): verbrennt Treibstoff aus der Raffinerie (FICSIT-Feldrezept: Rohöl ohne Polymerharz). Hochspannung für die Teslaspule braucht es.",
          (3, 0), [], [], ZEIT,
-         [f"{R}/Buildings/Recipe_GeneratorFuel", f"{R}/OilRefinery/Recipe_LiquidFuel"], f"{P}/Fuel/Desc_LiquidFuel"),
+         [f"{R}/Buildings/Recipe_GeneratorFuel", f"{TDR}/Recipe_TD_Treibstoff"], f"{P}/Fuel/Desc_LiquidFuel"),
         ("TurboFeuerung", "Turbo-Feuerung", f"Turbotreibstoff (Treibstoff + Kompaktkohle in der Raffinerie) im Treibstoffkraftwerk: {STROM_MW['Turbotreibstoff']} statt {STROM_MW['Treibstoff']} MW je Kraftwerk. Derselbe Turbotreibstoff stärkt auch den Flammenwerfer.",
          (3, 1), ["Treibstoffkraft"], [], ZEIT, [f"{R}/AlternateRecipes/Parts/Recipe_Alternate_Turbofuel", f"{TDR}/Recipe_TD_Kompaktkohle"], f"{P}/Turbofuel/Desc_LiquidTurboFuel"),
         ("RaketenFeuerung", "Raketen-Feuerung", f"Raketentreibstoff (Turbotreibstoff + Salpetersäure im Mischer) im Treibstoffkraftwerk: {STROM_MW['Raketentreibstoff']} MW je Kraftwerk, ionisierter Treibstoff aus der Plasmaflamme sogar {STROM_MW['Ionisiert']} MW.",
@@ -206,9 +213,10 @@ BAEUME = [
         ("Hochspannung", "Hochspannung", "Teslaspulen entladen mit Hochspannung aus dem Treibstoffkraftwerk: 30 % mehr Schaden. Stark gegen Wasserspucker.",
          (1, 3), ["Akkubank"], [], ZEIT, [], f"{P}/HighSpeedConnector/Desc_HighSpeedConnector"),
         # 0.82 (Marius 07.11.): Flamme startet mit Oel, kein Biotreibstoff mehr (Biomasse kommt im Einsatz nicht aus der Fabrik)
-        ("Flammenwerfer", "Flammenwerfer", "Neuer Turm: Flammenkegel mit Nachbrennen, trifft alles im Kegel. Treibstoff aus Rohöl (Ölpumpe, Raffinerie) per Rohr. Level 2 im Turmfenster ist damit freigeschaltet.",
+        # 02.12. (Marius): Feldrezept Treibstoff ohne Polymerharz statt Recipe_LiquidFuel
+        ("Flammenwerfer", "Flammenwerfer", "Neuer Turm: Flammenkegel mit Nachbrennen, trifft alles im Kegel. Treibstoff aus Rohöl (Ölpumpe, Raffinerie, FICSIT-Feldrezept ohne Polymerharz) per Rohr. Level 2 im Turmfenster ist damit freigeschaltet.",
          (4, 0), [], [], ZEIT,
-         [f"{TD}/FlameTurret/Recipe_TD_FlameTurret", f"{TD}/FlameTurret/Recipe_TD_Flame_Fuel", f"{R}/OilRefinery/Recipe_LiquidFuel"], f"{P}/Fuel/Desc_LiquidFuel"),
+         [f"{TD}/FlameTurret/Recipe_TD_FlameTurret", f"{TD}/FlameTurret/Recipe_TD_Flame_Fuel", f"{TDR}/Recipe_TD_Treibstoff"], f"{P}/Fuel/Desc_LiquidFuel"),
         ("Turbotreibstoff", "Turbotreibstoff", "Flammenwerfer Stufe 2: Treibstoff + Kompaktkohle in der Raffinerie, 50 % mehr Schaden. Kompaktkohle: 5 Kohle + 5 Schwefel im Assembler.",
          (4, 3), ["Flammenwerfer"], [], ZEIT,
          [f"{TD}/FlameTurret/Recipe_TD_Flame_Turbo", f"{R}/AlternateRecipes/Parts/Recipe_Alternate_Turbofuel", f"{TDR}/Recipe_TD_Kompaktkohle"], f"{P}/Turbofuel/Desc_LiquidTurboFuel"),
@@ -607,21 +615,37 @@ ORT = {"Build_OilRefinery_C": "in der Raffinerie", "Build_FoundryMk1_C": "in der
 def ort(cls):
     return ORT.get(cls.get_name(), "im " + name_von(cls)) if cls else "?"
 
-# Wer stellt welchen Gegenstand her (alle Rezepte der Baeume), fuer die Zutaten eine Stufe tiefer
+# Wer stellt welchen Gegenstand her (alle Rezepte der Baeume), fuer die Zutaten eine Stufe tiefer.
+# 02.12.: Resteverwertung (Resttreibstoff aus Schweroel) ist ein Nebenweg - die Karte nennt den Hauptweg aus Rohoel
+NEBENWEGE = ("Recipe_ResidualFuel",)
 HERSTELLER = {}
 for _b in BAEUME:
     for _k in _b[4]:
         for _r in _k[7]:
-            if ist_aktion(_r):
+            if ist_aktion(_r) or _r.rsplit("/", 1)[1] in NEBENWEGE:
                 continue
             _d = rezept_daten(_r)
             if _d and _d["maschinen"] and _d["maschinen"][0].get_name() != "BP_BuildGun_C":
                 for _c, _n in _d["produkte"]:
                     HERSTELLER.setdefault(_c.get_name(), (_r, _d, _k[0]))
 
+# 02.12.2026 (Marius, Entscheidung 4: eine Datentabelle fuer Turmfenster, MAM-Karten und Handbuch): Karte "Kette je Turm" je
+# Munitionsrezept des Knotens (Verbrauch, Maschinen und Rohstoffe je Turm, Nutzen und Kosten je Schuss). Erzeugt von
+# Tests/erzeuge_munitionsketten.py aus TDBalance.cpp und den Rezepten; das Englische steht dort schon in uebersetzung_en.json.
+import os as _os
+try:
+    KETTEN = _json.load(_io.open(_os.path.join(r"E:\Modding\SatisfactoryModLoader\Mods\FicsitTD\Scripts", "munitionsketten.json"), encoding="utf-8"))
+except Exception as _e:
+    KETTEN = {}
+    log(f"WARNUNG Scripts/munitionsketten.json nicht lesbar ({_e}) - keine Karten 'Kette je Turm' (python Tests/erzeuge_munitionsketten.py)")
+
 def herstellungs_karten(b_key, k_key, k_name, rezepte, eltern, icon):
     """Infokarten (Name, Text, Icon-Item) fuer Herstellung, Bauen und Vorher erforschen"""
     karten = []
+    for r in rezepte:
+        k = KETTEN.get(r.rsplit("/", 1)[1]) if ist_aktion(r) else None
+        if k:
+            karten.append((k["titel"], k["text"], icon))
     aktionen = [rezept_daten(r) for r in rezepte if ist_aktion(r)]
     munition = []   # (Munitions-Klasse, Turmname)
     for a in aktionen:
@@ -638,6 +662,10 @@ def herstellungs_karten(b_key, k_key, k_name, rezepte, eltern, icon):
         pro_min = prod * 60.0 / d["dauer"] if d["dauer"] else 0
         einheit = f"{pro_min / 1000:g}".replace(".", ",") + " m³" if ist_fluessig(c) else f"{pro_min:.0f}"
         zeilen = [f"{menge_text(d['zutaten'])} ergibt {menge(c, prod)} in {d['dauer']:.0f} s ({einheit} pro Minute) {ort(m)}."]
+        # 02.12. (Konzept-Livetest-Punkte 1.3 Nr. 4): Nebenprodukte nicht verschweigen - sie brauchen einen Abnehmer
+        neben = [(cc, n) for cc, n in d["produkte"] if cc.get_name() != c.get_name()]
+        if neben:
+            zeilen.append(f"Nebenprodukt: {menge_text(neben)}. Es braucht einen Abnehmer, sonst läuft die Maschine voll und steht.")
         for zc, zn in d["zutaten"]:
             zh = HERSTELLER.get(zc.get_name())
             if zh and zh[0] != r:

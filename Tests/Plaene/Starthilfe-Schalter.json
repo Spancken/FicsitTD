@@ -1,0 +1,39 @@
+{
+  "Name": "Starthilfe-Schalter",
+  "_Hinweis": "02.12.2026 (Marius, Entscheidung 8: abschaltbar; Zettel Aenderungen/2026-12-02_starthilfe.md): Gegenprobe. Der Schalter im Kern-Menue (Fernruf Starthilfe) nimmt die Zeile aus der Statusleiste und haekt nichts mehr ab; wieder an zeigt sie wieder. Foto des Kern-Menues mit dem Knopf 'Starthilfe: an/aus' und Pruefung, dass alle Knoepfe im Bild liegen. Zuletzt der Chatbefehl /td starthilfe aus.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 8,
+  "Schritte": [
+    { "pruefe": "Version", "soll": "{VERSION}", "text": "richtige Mod-Version geladen" },
+    { "warteBis": "EinsatzAktiv", "max": 120 },
+    { "warte": 5 },
+    { "pruefe": "Starthilfe", "zeile": true, "ende": false, "text": "Starthilfe laeuft im neuen Einsatz" },
+    { "oeffne": "Kern" },
+    { "warte": 2 },
+    { "foto": "Kern_Starthilfe_Schalter" },
+    { "pruefe": "KnoepfeImBild", "text": "Kern-Menue mit dem Schalter Starthilfe: alle Knoepfe im Bild" },
+    { "schliesse": true },
+    { "fernruf": "Starthilfe", "an": false },
+    { "warte": 4 },
+    { "pruefe": "FernAntwort", "aktion": "Starthilfe", "text": "Server antwortet auf den Schalter" },
+    { "pruefe": "LogEnthaelt", "suche": "Starthilfe: vom Spieler ausgeschaltet", "min": 1, "max": 1, "text": "abgeschaltet" },
+    { "pruefe": "Starthilfe", "zeile": false, "ende": false, "text": "keine Zeile mehr in der Statusleiste" },
+    { "foto": "Starthilfe_HUD_Aus" },
+    { "baue": "HUB", "klasse": "/Game/FactoryGame/Buildable/Factory/TradingPost/Build_TradingPost.Build_TradingPost_C", "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_TradingPost.Recipe_TradingPost_C" },
+    { "warte": 4 },
+    { "pruefe": "LogEnthaelt", "suche": "Starthilfe: Schritt 1 erledigt", "min": 0, "max": 0, "text": "abgeschaltet hakt nichts ab" },
+    { "fernruf": "Starthilfe", "an": true },
+    { "warte": 4 },
+    { "pruefe": "LogEnthaelt", "suche": "Starthilfe: Schritt 1 erledigt", "min": 1, "max": 1, "text": "wieder an: HUB wird abgehakt" },
+    { "pruefe": "Starthilfe", "erledigt": 1, "zeile": true, "text": "Zeile wieder da" },
+    { "befehl": "td starthilfe aus" },
+    { "warte": 4 },
+    { "pruefe": "Starthilfe", "zeile": false, "text": "Chatbefehl schaltet ab" },
+    { "pruefe": "KeineWarnungen", "text": "keine Warnungen oder Fehler des Mods im Log" }
+  ]
+}

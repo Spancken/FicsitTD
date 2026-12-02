@@ -148,7 +148,8 @@ public:
 	/** 0.78.1 Pruefstand-Diagnose: worauf zielt der Turm gerade */
 	AFGCreature* GetAktuellesZiel() const { return mAktuellesZiel.Get(); }
 	/** 0.75 Selbsttest (UTDAutotest, Pruefung TurmWert): SchadenBonus, TaktBonus, Uebertakt, NennDPS, LevelPreis, LevelMax, Level,
-	 *  Doktrin (0/1), KannUebertakten (0/1), SplitterPlaetze, StromLaden (MW beim Aufladen/Produzieren); unbekannt = -1 */
+	 *  Doktrin (0/1), KannUebertakten (0/1), SplitterPlaetze, StromLaden (MW beim Aufladen/Produzieren); 02.12.: VerbrauchMin (Stueck
+	 *  bzw. m3 pro Minute), TuermeJeBand (erforschte Band-/Rohrstufe), KettenFaktor, LetzteWelle, LetzteMenge, LinienFaktor; unbekannt = -1 */
 	float TestWert(const FString& Name) const;
 	/** 0.83 Selbsttest: Messwerte der Bauten (Geschluckt, Schlaege, Gebremst ...), -1 = unbekannt */
 	virtual float ZusatzTestWert(const FString& Name) const { return -1.f; }
@@ -219,6 +220,21 @@ public:
 	 *  Grundlage der Abwehrkapazitaet K in der Druckquote Q */
 	virtual float NennDPS() const { return 0.f; }
 	void StarteBilanz() { mBilanz = FBilanz(); mBilanz.Schuesse = -mSchuesse; mDiagFabrikDt = 0.f; mDiagProduktionDt = 0.f; mDiagFabrikTicks = 0; mDiagZyklen = 0; }
+	/** 02.12.2026 (Marius, Entscheidung 5: "letzte Welle gemessen"): am Wellenende verbrauchte Munition (Zyklen x Menge je Zyklus,
+	 *  Fluessigkeit in m3), Zeit mit Ziel ohne Munition und Wellendauer merken - das Turmfenster zeigt sie bis zur naechsten Welle */
+	void MerkeLetzteWelle(int32 Welle, float Sekunden);
+	/** Messung der letzten Welle (Welle 0 = noch keine); Menge in Stueck bzw. m3 */
+	int32 mLetzteWelle = 0;
+	float mLetzteMenge = 0.f;
+	float mLetzteHungrig = 0.f;
+	float mLetzteSekunden = 0.f;
+	bool mLetzteFluessig = false;
+	/** 02.12.2026 (Transparenz): hoechste erforschte Bandstufe (Fluessigkeit: Rohrstufe) und was sie je Minute traegt */
+	void TraegerStufe(bool bFluessig, int32& OutMk, float& OutJeMinute) const;
+	/** Kette je Turm aus der erzeugten Tabelle (TDMunitionsketten.inl), auf den echten Verbrauch umgerechnet; leer = keine Zeile */
+	FString KettenText(float VerbrauchEinheiten) const;
+	/** Verhaeltnis echter Verbrauch / Tabellenwert (Level 1, Dauerfeuer); -1 = Rezept nicht in der Tabelle */
+	float KettenFaktor() const;
 	/** Eine Logzeile: Schuesse, Treffer, Schaden, Schaden/s, je Gegnerart mit wirksamem Faktor */
 	FString BilanzText(float Sekunden) const;
 
@@ -277,6 +293,9 @@ public:
 	float VerbrauchProMinute() const;
 	/** Hat der Turm Munition fuer den naechsten Zyklus? (Teslaspule: immer) */
 	virtual bool HatMunition() const { return GetAmmo() > 0; }
+	/** 02.12.2026 (Marius, Entscheidung 6: Strombedarf sichtbar): zieht der Bau seinen Strom nur in der Welle (Produktion nur mit
+	 *  Ziel/Arbeit)? Dauer-Bauten (Funkmast, Schildgenerator) produzieren immer und ziehen ihn auch in der Bauphase. */
+	virtual bool StromNurInWelle() const { return true; }
 	/** 0.10.0 (Marius 14.11.: Rolle sichtbar machen): Pionier-Faehigkeit am Turm zeigen.
 	 *  Art 0 = Feldreparatur (gruener Strahl von Von), 1 = Bollwerk (helles Aufblitzen). Uebersteuern und Sammelbefehl zeigt der Turm selbst. */
 	void ZeigeFaehigkeit(int32 Art, const FVector& Von);

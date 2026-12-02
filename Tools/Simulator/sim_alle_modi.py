@@ -72,7 +72,7 @@ def pruefe_modell(B, A, K, katalog, phasen):
     pflicht += [f"Endlos.{s}.{w}" for s in STUFEN for w in ("ErsteWelle", "Abstand")]
     pflicht += ["Endlos.MinPause", "Endlos.UeberlaufPause", "Endlos.BossPause", "Endlos.AbstandMin", "Endlos.AbstandJeWelle",
                 "Endlos.NachschubTakt", "Endlos.NachschubPaket", "Endlos.StromAnteil", "Endlos.VorziehSekundenJeCoupon",
-                "Endlos.Bonus.Coupons", "Endlos.Bonus.Kern", "Endlos.BudgetFaktor", "Endlos.LPWachstum", "Endlos.LPWachstumAbWelle", "Tuerme.Level.Preis2", "Tuerme.Level.Preis5",
+                "Bonus.Coupons.Basis", "Bonus.Coupons.JePhase", "Einsatz.Bonus.KernMax", "Endlos.BudgetFaktor", "Endlos.LPWachstum", "Endlos.LPWachstumAbWelle", "Tuerme.Level.Preis2", "Tuerme.Level.Preis5",
                 "Einsatz.EP.Grund", "Einsatz.EP.JeWelle", "Einsatz.FP.JeWelle", "Wellen.LPJeWelle", "Wellen.LPJeWelleAb31"]
     pflicht += [f"Bohrung.{s}.{w}" for s in sm.BOHR_STUFEN for w in ("VonWelle", "BisWelle", "LP")]
     fehler += [f"Balance-Schluessel fehlt in TDBalance.cpp: {k}" for k in pflicht if k not in B]

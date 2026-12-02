@@ -13,7 +13,7 @@ MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOK = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Doku", "Spielregeln.md")
 ANFANG, ENDE = "<!-- ZAHLEN-ANFANG -->", "<!-- ZAHLEN-ENDE -->"
 # Gestrichen (0.9.3 bzw. frueher): Balance-Schluessel bleiben fuer alte Spielstaende, in den Tabellen nicht zeigen
-GESTRICHEN = {"Reparaturstation", "Dimensionslager", "Panzersperre"}
+GESTRICHEN = {"Reparaturstation", "Dimensionslager", "Panzersperre", "Inventarplätze"}   # 02.12.: Inventarplaetze ab Start statt im Laden
 
 
 def zahl(v):

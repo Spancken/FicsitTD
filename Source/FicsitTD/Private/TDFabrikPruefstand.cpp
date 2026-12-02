@@ -1135,8 +1135,8 @@ namespace
 {
 	/**
 	 * 17.11. (P11, Marius: Treibstoff-Strom mit einbauen, laengere Wege wie im echten Spiel). Wie ein Spieler am Oelfeld:
-	 * Oelpumpe auf dem naechsten freien Oelknoten (bis 5 km), Rohr ueber eine Kreuzung zu den Raffinerien (Rezept Treibstoff,
-	 * 60 Oel -> 40 Treibstoff + 30 Harz), Harz per Band in je ein Lager, Treibstoff ueber Kreuzungen zu den Kraftwerken
+	 * Oelpumpe auf dem naechsten freien Oelknoten (bis 5 km), Rohr ueber eine Kreuzung zu den Raffinerien (seit 02.12. Feldrezept
+	 * Treibstoff, 60 Oel -> 40 Treibstoff ohne Harz; vorher Spielrezept + 30 Harz per Band in je ein Lager), Treibstoff ueber Kreuzungen zu den Kraftwerken
 	 * (20 m3/min je Kraftwerk), lange Leitung mit Zwischenmasten ans vorhandene Netz (Anlaufstrom fuer Pumpe und Raffinerie).
 	 */
 	bool BaueTreibstoff(UWorld* World, ATDDefenseCore* Kern, int32 Anzahl, TArray<TWeakObjectPtr<AFGBuildable>>& InOutBauten, TArray<FString>& OutBericht)
@@ -1149,12 +1149,24 @@ namespace
 		UClass* KreuzKlasse = LoadClass<AFGBuildable>(nullptr, TEXT("/Game/FactoryGame/Buildable/Factory/PipeJunction/Build_PipelineJunction_Cross.Build_PipelineJunction_Cross_C"));
 		UClass* LagerKlasse = LoadClass<AFGBuildable>(nullptr, Lager);
 		UClass* Band = LoadClass<AFGBuildable>(nullptr, TEXT("/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk1/Build_ConveyorBeltMk1.Build_ConveyorBeltMk1_C"));
-		UClass* Rezept = LoadClass<UFGRecipe>(nullptr, TEXT("/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidFuel.Recipe_LiquidFuel_C"));
+		// 02.12. (Marius, Konzept-Livetest-Punkte 1.4): wie der Spieler das FICSIT-Feldrezept Treibstoff ohne Polymerharz, das
+		// Spielrezept nur, wenn das Feldrezept fehlt (alter Pak). Harzlager nur, wenn das Rezept ein festes Nebenprodukt hat.
+		UClass* Rezept = LoadClass<UFGRecipe>(nullptr, TEXT("/FicsitTD/Recipes/Recipe_TD_Treibstoff.Recipe_TD_Treibstoff_C"));
+		if (!Rezept)
+		{
+			Rezept = LoadClass<UFGRecipe>(nullptr, TEXT("/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidFuel.Recipe_LiquidFuel_C"));
+		}
 		if (!PumpKlasse || !RaffKlasse || !GenKlasse || !RohrKlasse || !KreuzKlasse || !LagerKlasse || !Band || !Rezept)
 		{
 			OutBericht.Add(TEXT("Strom Treibstoff: Klassen fehlen"));
 			return false;
 		}
+		bool bHarz = false;
+		for (const FItemAmount& Produkt : UFGRecipe::GetProducts(Rezept))
+		{
+			bHarz |= Produkt.ItemClass && UFGItemDescriptor::GetForm(Produkt.ItemClass) == EResourceForm::RF_SOLID;
+		}
+		UE_LOG(LogFicsitTD, Log, TEXT("Fabrik: Treibstoff mit %s (%s)"), *Rezept->GetName(), bHarz ? TEXT("Harz ins Lager") : TEXT("ohne Nebenprodukt"));
 		float Weg = 0.f;
 		AFGResourceNode* Knoten = FreierKnoten(World, TEXT("Desc_LiquidOil"), KernOrt, 500000.f, Weg);   // Test Fenster1117: auf Grass Fields kein Oel bis 2 km
 		if (!Knoten)
@@ -1231,8 +1243,8 @@ namespace
 			RaffListe.Add(R);
 			InOutBauten.Add(R);
 			Rohr(OelKreuz, R);
-			// Harz wie beim Spieler ins Lager (sonst laeuft die Raffinerie voll und steht)
-			if (AFGBuildable* L = Setze(World, LagerKlasse, FTransform(Dreh, Reihe(4000.f, k, Raffinerien, 1400.f)), [](AFGBuildable*) {}))
+			// Harz wie beim Spieler ins Lager (sonst laeuft die Raffinerie voll und steht); mit dem Feldrezept entfaellt es
+			if (AFGBuildable* L = !bHarz ? nullptr : Setze(World, LagerKlasse, FTransform(Dreh, Reihe(4000.f, k, Raffinerien, 1400.f)), [](AFGBuildable*) {}))
 			{
 				InOutBauten.Add(L);
 				++LagerZahl;

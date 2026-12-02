@@ -1,4 +1,5 @@
 #include "TDKernTerminal.h"
+#include "TDStrom.h"
 #include "TDFernruf.h"
 #include "TDNetz.h"
 #include "TDZustand.h"
@@ -537,15 +538,24 @@ void UTDKernTerminal::BaueOberflaeche()
 	mBohrAbbruch->OnClicked.AddDynamic(this, &UTDKernTerminal::BohrungAbbrechen);
 	Aktion(mBohrAbbruch);
 	// 0.11 Endlos (Marius 15.11.): nach der Bosswelle einer von drei Boni
-	mBonus0 = NeuerKnopf(UTDEinsatzSubsystem::EndlosBonusName(0), Knopftext, true);
+	// 02.12.2026 (Bonus B2): die Karten wechseln je Boss - Beschriftung setzt Aktualisiere aus dem Angebot am Kern
+	mBonus0 = NeuerKnopf(TDT(TEXT("Bonus"), TEXT("Bonus")), Knopftext, true);
+	mBonusText0 = Knopftext;
 	mBonus0->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus0);
 	Aktion(mBonus0);
-	mBonus1 = NeuerKnopf(UTDEinsatzSubsystem::EndlosBonusName(1), Knopftext, true);
+	mBonus1 = NeuerKnopf(TDT(TEXT("Bonus"), TEXT("Bonus")), Knopftext, true);
+	mBonusText1 = Knopftext;
 	mBonus1->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus1);
 	Aktion(mBonus1);
-	mBonus2 = NeuerKnopf(UTDEinsatzSubsystem::EndlosBonusName(2), Knopftext, true);
+	mBonus2 = NeuerKnopf(TDT(TEXT("Bonus"), TEXT("Bonus")), Knopftext, true);
+	mBonusText2 = Knopftext;
 	mBonus2->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus2);
 	Aktion(mBonus2);
+	// 02.12.2026 (Starthilfe, Marius Entscheidungen 7/8): abschaltbar, sichtbar solange die Starthilfe laeuft
+	mStarthilfeKnopf = NeuerKnopf(TDT(TEXT("Starthilfe: aus"), TEXT("Getting started: off")), Knopftext);
+	mStarthilfeText = Knopftext;
+	mStarthilfeKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::StarthilfeUmschalten);
+	Aktion(mStarthilfeKnopf);
 	UButton* WegeKnopf = NeuerKnopf(TDT(TEXT("Wegvorschau an"), TEXT("Path preview on")), Knopftext);
 	mWegeText = Knopftext;
 	WegeKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::WegeUmschalten);
@@ -906,6 +916,22 @@ void UTDKernTerminal::Aktualisiere()
 			mBonus0->SetVisibility(Sicht);
 			mBonus1->SetVisibility(Sicht);
 			mBonus2->SetVisibility(Sicht);
+			// 02.12.2026 (Bonus B2): Karten der gerade offenen Wahl (Angebot am Kern, beim Mitspieler ueber den Zustand)
+			if (Sicht == ESlateVisibility::Visible && mBonusText0 && mBonusText1 && mBonusText2)
+			{
+				mBonusText0->SetText(FText::FromString(Einsatz->BonusName(0)));
+				mBonusText1->SetText(FText::FromString(Einsatz->BonusName(1)));
+				mBonusText2->SetText(FText::FromString(Einsatz->BonusName(2)));
+			}
+		}
+		if (mStarthilfeKnopf && mStarthilfeText)
+		{
+			// 02.12.2026 (Starthilfe): Schalter nur, solange die Starthilfe in diesem Einsatz noch etwas zeigen kann
+			const ATDDefenseCore* KS = Einsatz->GetKern();
+			const bool bZeigen = !Ende && KS && !KS->mStarthilfeEnde && TDBalance::Wert(TEXT("Einsatz.Starthilfe"), 1.f) >= 1.f && Einsatz->IstAktiv();
+			mStarthilfeKnopf->SetVisibility(bZeigen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+			mStarthilfeText->SetText(FText::FromString(KS && KS->mStarthilfeAus ? TDT(TEXT("Starthilfe: aus"), TEXT("Getting started: off"))
+				: TDT(TEXT("Starthilfe: an"), TEXT("Getting started: on"))));
 		}
 		if (mEndeWiederholen)
 		{
@@ -1184,6 +1210,26 @@ void UTDKernTerminal::BaueMelden()
 	Abschnitt(Arten, 10.f);
 	// Text
 	mMeldeText = WidgetTree->ConstructWidget<UMultiLineEditableTextBox>();
+	{
+		// 02.12. (Live-Test A5, Marius: "Grau auf Grau im Melde-Fenster"): der Standardstil der Engine ist ein hellgraues Feld mit grauem
+		// Hinweistext - unlesbar. Jetzt eingelassenes dunkles Feld mit heller Schrift wie die uebrigen Felder (Style Guide: Feld #161616)
+		FEditableTextBoxStyle& Stil = mMeldeText->WidgetStyle;
+		const FSlateRoundedBoxBrush Grund(TDUI::Feld, 3.f, TDUI::Reiter, 1.f);
+		const FSlateRoundedBoxBrush Aktiv(TDUI::Feld, 3.f, TDUI::Akzent, 1.f);
+		Stil.SetBackgroundImageNormal(Grund);
+		Stil.SetBackgroundImageHovered(Grund);
+		Stil.SetBackgroundImageFocused(Aktiv);
+		Stil.SetBackgroundImageReadOnly(Grund);
+		Stil.SetBackgroundColor(FSlateColor(FLinearColor::White));
+		Stil.SetForegroundColor(FSlateColor(TDUI::Hell));
+		Stil.SetFocusedForegroundColor(FSlateColor(TDUI::Hell));
+		Stil.SetReadOnlyForegroundColor(FSlateColor(TDUI::Grau));
+		Stil.SetPadding(FMargin(8.f, 6.f));
+		FTextBlockStyle Schrift = Stil.TextStyle;
+		Schrift.SetFont(TDUI::Schrift(14, false));
+		Schrift.SetColorAndOpacity(FSlateColor(TDUI::Hell));
+		Stil.SetTextStyle(Schrift);
+	}
 	mMeldeText->SetHintText(mMeldeArt == 0
 		? TDTX(TEXT("Was ist passiert? Was hast du davor gemacht? Was hättest du erwartet?"), TEXT("What happened? What did you do before? What did you expect?"))
 		: TDTX(TEXT("Was möchtest du ändern oder neu haben, und warum?"), TEXT("What would you like to change or add, and why?")));
@@ -2272,6 +2318,12 @@ void UTDKernTerminal::BaueListen()
 					? TDF(TEXT("  für +%d %s (%d/%d)"), TEXT("  for +%d %s (%d/%d)"), Z.Paket, *Einheit, Z.Gekauft, Z.Max)
 					: TDF(TEXT("  für +%d %s"), TEXT("  for +%d %s"), Z.Paket, *Einheit), 13, TDUI::KarteGrau));
 				Texte->AddChildToVerticalBox(Unter);
+				// 02.12.2026 (Marius, Entscheidung 6): Strombedarf in der Welle am Kontingent (Akku: ruht in der Bauphase)
+				const FString Strom = FTDStrom::LadenText(Z.Key);
+				if (!Strom.IsEmpty())
+				{
+					Texte->AddChildToVerticalBox(NeuerText(Strom, 12, TDUI::KarteGrau));
+				}
 			}
 			else
 			{
@@ -2516,6 +2568,16 @@ void UTDKernTerminal::BohrungAbbrechen()
 	}
 }
 
+void UTDKernTerminal::StarthilfeUmschalten()
+{
+	const UTDEinsatzSubsystem* Einsatz = GetWorld() ? GetWorld()->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
+	const ATDDefenseCore* K = Einsatz ? Einsatz->GetKern() : nullptr;
+	if (UTDFernruf* Ruf = Fernruf())
+	{
+		Ruf->Server_Starthilfe(K && K->mStarthilfeAus);
+	}
+}
+
 void UTDKernTerminal::WaehleBonus0() { WaehleBonus(0); }
 void UTDKernTerminal::WaehleBonus1() { WaehleBonus(1); }
 void UTDKernTerminal::WaehleBonus2() { WaehleBonus(2); }
@@ -2673,6 +2735,7 @@ void UTDKernTerminal::FernAntwort(ETDAktion Aktion, const FString& Text, bool bO
 	case ETDAktion::BonusWaehlen:
 	case ETDAktion::FreiUmschalten:
 	case ETDAktion::Wege:
+	case ETDAktion::Starthilfe:
 		Aktualisiere();
 		break;
 	default:
@@ -2792,7 +2855,9 @@ void UTDTurmInfo::FuelleUpgrades()
 	}
 	// Turmlevel (0.63): Kaestchen = erreichte Level, daneben was das naechste bringt, Knopf mit Preis
 	const UTDEinsatzSubsystem* Einsatz = GetWorld() ? GetWorld()->GetSubsystem<UTDEinsatzSubsystem>() : nullptr;
-	const int32 Konto = Einsatz ? Einsatz->Konto() : 0;
+	// 02.12.2026 (Bonus-Karte Ausbau): eine Level-Gutschrift zahlt Turmlevel zuerst
+	const int32 Gutschrift = Einsatz ? Einsatz->LevelGutschrift() : 0;
+	const int32 Konto = Einsatz ? Einsatz->Konto() + Gutschrift : 0;
 	const int32 Level = Turm->GetLevel();
 	const int32 Preis = Turm->LevelPreis();
 	const FString Sperre = Turm->LevelSperre();
@@ -2800,7 +2865,8 @@ void UTDTurmInfo::FuelleUpgrades()
 	mUpgradeReihe->SetVisibility(ESlateVisibility::Visible);
 	if (mUpgradeTexte.IsValidIndex(0) && mUpgradeKnoepfe.IsValidIndex(0))
 	{
-		mUpgradeTexte[0]->SetText(FText::FromString(bMax ? FString(TEXT("max")) : Sperre.IsEmpty() ? FString::Printf(TEXT("%d Coupons"), Preis) : TDT(TEXT("gesperrt"), TEXT("locked"))));
+		mUpgradeTexte[0]->SetText(FText::FromString(bMax ? FString(TEXT("max")) : !Sperre.IsEmpty() ? TDT(TEXT("gesperrt"), TEXT("locked"))
+			: Gutschrift > 0 ? TDF(TEXT("%d Coupons (Gutschrift %d)"), TEXT("%d Coupons (credit %d)"), Preis, Gutschrift) : FString::Printf(TEXT("%d Coupons"), Preis)));
 		mUpgradeKnoepfe[0]->SetIsEnabled(!bMax && Sperre.IsEmpty() && Preis > 0 && Preis <= Konto);
 	}
 	for (int32 k = 0; k < mUpgradeStufenMax; ++k)
@@ -4843,7 +4909,11 @@ TSharedRef<SWidget> UTDBonusFenster::RebuildWidget()
 				Inhalt->AddChildToVerticalBox(T);
 			}
 		}
-		UTextBlock* Hinweis = TDUI::Text(WidgetTree, TDT(TEXT("Dazu gibt es einen Talentpunkt (Kern-Menü, Reiter Pionier)."), TEXT("You also get a Talent Point (Core Menu, Pioneer tab).")), 14, TDUI::Grau);
+		// 02.12.2026 (Nebenfund Konzept-Livetest-Punkte): seit 23.11. zwei Talentpunkte je Boss (Pionier.PunkteJeBoss) - Zahl aus der Balance
+		const int32 Punkte = TDBalance::Ganz(TEXT("Pionier.PunkteJeBoss"), 2);
+		UTextBlock* Hinweis = TDUI::Text(WidgetTree, Punkte == 1
+			? TDT(TEXT("Dazu gibt es einen Talentpunkt (Kern-Menü, Reiter Pionier)."), TEXT("You also get a Talent Point (Core Menu, Pioneer tab)."))
+			: TDF(TEXT("Dazu gibt es %d Talentpunkte (Kern-Menü, Reiter Pionier)."), TEXT("You also get %d Talent Points (Core Menu, Pioneer tab)."), Punkte), 14, TDUI::Grau);
 		if (UVerticalBoxSlot* S = Inhalt->AddChildToVerticalBox(Hinweis))
 		{
 			S->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
@@ -4857,8 +4927,9 @@ TSharedRef<SWidget> UTDBonusFenster::RebuildWidget()
 			Knopf->OnClicked.AddDynamic(K, &UTDBonusKlick::Klick);
 			mKlicks.Add(K);
 		};
-		static const TCHAR* TexteDe[] = { TEXT("Sofort mehr Geld für Kontingente und Ausrüstung."), TEXT("Der Kern hält dauerhaft mehr aus."), TEXT("Mehr Forschung im MAM.") };
-		static const TCHAR* TexteEn[] = { TEXT("More money right away for quotas and gear."), TEXT("The Core permanently takes more damage."), TEXT("More research in the MAM.") };
+		// 02.12.2026 (Marius, Entscheidungen 9/10): drei Kategorien - Coupons, Kern, Ausbau; Karten und Texte aus dem Angebot am Kern
+		static const TCHAR* KategorieDe[] = { TEXT("COUPONS"), TEXT("KERN"), TEXT("AUSBAU") };
+		static const TCHAR* KategorieEn[] = { TEXT("COUPONS"), TEXT("CORE"), TEXT("UPGRADE") };
 		UHorizontalBox* Karten = WidgetTree->ConstructWidget<UHorizontalBox>();
 		if (UVerticalBoxSlot* S = Inhalt->AddChildToVerticalBox(Karten))
 		{
@@ -4875,10 +4946,20 @@ TSharedRef<SWidget> UTDBonusFenster::RebuildWidget()
 			Stil.SetPressedPadding(FMargin(0.f));
 			Knopf->SetStyle(Stil);
 			UVerticalBox* Karte = WidgetTree->ConstructWidget<UVerticalBox>();
-			UTextBlock* Name = TDUI::Text(WidgetTree, UTDEinsatzSubsystem::EndlosBonusName(Nr), 20, TDUI::Hell, true);
+			// Plakette wie im Spiel: hellgraue Platte, dunkle Versalien (Style Guide "Plakette/Label")
+			UBorder* Marke = WidgetTree->ConstructWidget<UBorder>();
+			Marke->SetBrush(FSlateRoundedBoxBrush(TDUI::C(200, 200, 200), 2.f));
+			Marke->SetPadding(FMargin(6.f, 1.f));
+			Marke->AddChild(TDUI::Text(WidgetTree, TDT(KategorieDe[Nr], KategorieEn[Nr]), 11, TDUI::DunkelText, true));
+			if (UVerticalBoxSlot* S = Karte->AddChildToVerticalBox(Marke))
+			{
+				S->SetHorizontalAlignment(HAlign_Left);
+				S->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+			}
+			UTextBlock* Name = TDUI::Text(WidgetTree, Einsatz ? Einsatz->BonusName(Nr) : FString(), 20, TDUI::Hell, true);
 			Name->SetAutoWrapText(true);
 			Karte->AddChildToVerticalBox(Name);
-			UTextBlock* Text = TDUI::Text(WidgetTree, TDT(TexteDe[Nr], TexteEn[Nr]), 14, TDUI::C(210, 210, 210));
+			UTextBlock* Text = TDUI::Text(WidgetTree, Einsatz ? Einsatz->BonusText(Nr) : FString(), 14, TDUI::C(210, 210, 210));
 			Text->SetAutoWrapText(true);
 			if (UVerticalBoxSlot* S = Karte->AddChildToVerticalBox(Text))
 			{

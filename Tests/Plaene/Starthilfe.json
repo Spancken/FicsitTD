@@ -1,0 +1,253 @@
+{
+  "Name": "Starthilfe",
+  "_Hinweis": "02.12.2026 (Marius, Entscheidungen 7/8; Zettel Aenderungen/2026-12-02_starthilfe.md; Konzept-Livetest-Punkte 4.6): neuer Einsatz, die Statusleiste zeigt die Schrittliste, jeder Schritt hakt sich am Weltzustand ab. HUB per 'baue', Bolzen-Linie mit Miner auf Eisen, Schmelzofen, Konstruktoren, Turm und Band per 'fabrik' (Kosten frei), Strom per Biomasse-Brenner und Netz -> Schritte 1-6. Welle starten -> 7. Danach zum sicheren Durchkommen Freies Bauen mit 6 Tuermen (Strom frei, Versorgung). Shop nach Welle 1 bauen und einen Bolzenturm kaufen -> 8, 9; MAM nach Welle 2 -> 10; eine Forschung -> 11, alle erledigt -> 'Starthilfe beendet'. Fotos der HUD-Zeile am Anfang und mitten drin.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 25,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 1 offen (0/11 erledigt)",
+      "min": 1,
+      "text": "Starthilfe beginnt mit Schritt 1"
+    },
+    {
+      "pruefe": "Starthilfe",
+      "erledigt": 0,
+      "ende": false,
+      "zeile": true,
+      "text": "Schrittliste in der HUD-Zeile"
+    },
+    {
+      "foto": "Starthilfe_HUD_Start"
+    },
+    {
+      "baue": "HUB",
+      "klasse": "/Game/FactoryGame/Buildable/Factory/TradingPost/Build_TradingPost.Build_TradingPost_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_TradingPost.Recipe_TradingPost_C",
+      "winkel": 270,
+      "abstand": 80,
+      "_Hinweis": "fest 80 m vom Kern wie im Spiel (mindestens 60 m); ohne winkel landete sie auf der Plattform und nahm dem Kern das Netz (Lauf 02.12. 13:40)"
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 1 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "HUB steht"
+    },
+    {
+      "kosten": "frei"
+    },
+    {
+      "fabrik": "Bolzen",
+      "tuerme": 1,
+      "level": 1,
+      "band": 1
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C",
+      "anzahl": 400
+    },
+    {
+      "strom": "Biomasse",
+      "anzahl": 1
+    },
+    {
+      "netz": true
+    },
+    {
+      "warte": 30,
+      "_text": "Miner foerdert, Barren und Bolzen laufen ein, der Turm hat Strom"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 2 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "Miner auf Eisenerz"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 3 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "Schmelzofen auf Eisenbarren"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 4 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "Konstruktor auf Armierungsbolzen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 5 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "Bolzenturm per Band verbunden"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 6 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "Strom am Bolzenturm"
+    },
+    {
+      "pruefe": "Starthilfe",
+      "erledigt": 6,
+      "ende": false,
+      "zeile": true,
+      "text": "sechs Schritte erledigt, Zeile zeigt Schritt 7"
+    },
+    {
+      "foto": "Starthilfe_HUD_Schritt7"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 150
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 6,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td einsatz frei aus"
+    },
+    {
+      "wellenlauf": 1,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 7 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "Welle gestartet"
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/ResourceSinkCoupon/Desc_ResourceSinkCoupon.Desc_ResourceSinkCoupon_C",
+      "anzahl": 100
+    },
+    {
+      "baue": "Shop",
+      "klasse": "/Game/FactoryGame/Buildable/Factory/ResourceSinkShop/Build_ResourceSinkShop.Build_ResourceSinkShop_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_ResourceSinkShop.Recipe_ResourceSinkShop_C"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "shopkauf": "Bolzenturm",
+      "text": "zweiten Bolzenturm im Shop kaufen"
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 8 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "AWESOME-Shop steht"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 9 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "Kauf im Shop"
+    },
+    {
+      "wellenlauf": 2,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "baue": "MAM",
+      "klasse": "/Game/FactoryGame/Buildable/Factory/Mam/Build_Mam.Build_Mam_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_Mam.Recipe_Mam_C"
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 10 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "MAM steht"
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe: Schritt 11 erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "erste Forschung"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Starthilfe beendet: 11 von 11 Schritten erledigt",
+      "min": 1,
+      "max": 1,
+      "text": "alle Schritte erledigt, Starthilfe endet"
+    },
+    {
+      "pruefe": "Starthilfe",
+      "erledigt": 11,
+      "ende": true,
+      "zeile": false,
+      "text": "Zeile verschwunden"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

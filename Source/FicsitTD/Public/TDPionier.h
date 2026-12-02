@@ -41,6 +41,8 @@ public:
 	static constexpr int32 Jaeger = 3;
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	/** 02.12. (A7): Timer, der eigene Munition in neu angelegte Spielerwaffen eintraegt */
+	FTimerHandle mMunitionTimer;
 
 	int32 GetXP() const;
 	int32 GetRang() const;

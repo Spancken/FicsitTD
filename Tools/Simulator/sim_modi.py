@@ -123,14 +123,17 @@ def spiele_endlos(s, wellen, B, Z, K, gabeln, tw, wi, stufe, max_wellen, rng, vo
         if boss:
             L.talent_vergeben()   # 23.11.2026: Talentpunkt je Bosswelle (nur mit SpielerAktiv)
             # Bonuswahl (Annahme): Kern-Bonus, wenn der Kern unter EndlosBonusKernUnter steht, sonst Coupons.
-            # 23.11. (Gegencheck Konzept, Anhang): im Spiel hebt der Bonus das Kern-Maximum dauerhaft um Einsatz.Bonus.KernMax (+10 %,
-            # TDDefenseCore.cpp:149) und heilt nicht - vorher heilte das Modell 30 % (Endlos.Bonus.Kern, im Code ungenutzt)
+            # 02.12.2026 (Marius, Entscheidungen 9/10, TDEinsatz.cpp LegeBonusAngebotFest): drei Karten je Boss - Coupons steigend
+            # (Bonus.Coupons.Basis + JePhase x Phase), eine Kern-Karte (meist "voll heilen + Maximum Einsatz.Bonus.KernMax", ohne
+            # Forschung Kern-Schild auch "Schild bis zum naechsten Boss") und eine Ausbau-Karte. Das Modell nimmt weiter Kern oder
+            # Coupons; Schild- und Ausbau-Karten (Gutschriften, Splitter, Linien-Schwerpunkt, Festplatten) sind NICHT modelliert.
+            # Vorher (bis 01.12.): Kern-Maximum +10 % ohne Heilung, Coupons fest Endlos.Bonus.Coupons 80.
             if L.kern < Z["EndlosBonusKernUnter"]:
-                plus = B.get("Einsatz.Bonus.KernMax", 0.1)
+                plus = B.get("Einsatz.Bonus.KernMax", 0.15)
                 L.kern_lp *= 1 + plus
-                L.kern = L.kern / (1 + plus)
+                L.kern = 100.0   # 02.12.: die Kern-Karte heilt voll
             else:
-                L.ep += B.get("Endlos.Bonus.Coupons", 80)
+                L.ep += B.get("Bonus.Coupons.Basis", 60) + B.get("Bonus.Coupons.JePhase", 20) * max(1, n // 10)
         if vorziehen and not boss and not ueberlauf and ungenutzt > 0 and q < Z["EndlosVorziehenUnterQ"] and L.kern >= 90:
             # Wer nichts mehr zu bauen hat, zieht die naechste Welle vor und bekommt Coupons fuer die Restzeit
             spar = min(pause, ungenutzt)

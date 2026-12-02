@@ -1,0 +1,83 @@
+{
+  "Name": "Inventar-Start",
+  "_Hinweis": "02.12.2026 (Marius: Inventar +30 ab Start, Inventarplaetze raus aus dem Shop, noch in 0.14; Zettel Aenderungen/2026-12-02_inventar-ab-start.md). Erwartet: neuer Einsatz gibt +30 Inventarplaetze (Kern merkt mInventarPlus 30), der Posten fehlt im Kern-Laden und im AWESOME-Shop und der Kauf wird abgelehnt; Handplatz bleibt im Laden. Nach Speichern und Laden +0 und nichts doppelt. Der Fall 'Ziel hoeher als gegeben' laesst sich nicht ueber den Pruefstand pruefen: die Balance wird beim Laden neu eingelesen (Lauf 02.12. 13:15, Ziel 40 nach dem Laden wieder 30). Ein echter alter Stand mit gekauften Plaetzen ist nicht im Plan (keine Spielstand-Vorlage).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Einsatz: Startinventar +30 Plaetze",
+      "min": 1,
+      "max": 1,
+      "text": "Einsatzstart gibt einmal +30 Inventarplaetze"
+    },
+    {
+      "pruefe": "InventarPlaetze",
+      "plus": 30,
+      "min": 31,
+      "text": "Spiel fuehrt die zusaetzlichen Plaetze, Kern merkt 30"
+    },
+    {
+      "pruefe": "LadenPosten",
+      "schluessel": "Inventarplätze",
+      "erwartet": false,
+      "text": "Inventarplaetze weder im Kern-Laden noch im AWESOME-Shop (Kauf abgelehnt)"
+    },
+    {
+      "pruefe": "LadenPosten",
+      "schluessel": "Handplatz",
+      "erwartet": true,
+      "text": "Handplatz bleibt im Laden"
+    },
+    {
+      "befehl": "td laden",
+      "text": "Textliste des Ladens (Inventarplaetze fehlen)"
+    },
+    {
+      "speichere": "Autotest_InventarStart"
+    },
+    {
+      "lade": "Autotest_InventarStart"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Einsatz: Startinventar +0 Plaetze",
+      "min": 1,
+      "text": "nach dem Laden nichts dazu"
+    },
+    {
+      "pruefe": "InventarPlaetze",
+      "plus": 30,
+      "min": 31,
+      "text": "nach dem Laden weiter +30, nicht doppelt"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

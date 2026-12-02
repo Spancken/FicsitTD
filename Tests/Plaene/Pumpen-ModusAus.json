@@ -1,0 +1,17 @@
+{
+  "Name": "Pumpen-ModusAus",
+  "_Hinweis": "02.12.2026 (Gegenstueck zu Pumpen, Zettel Aenderungen/2026-12-02_pumpen-logistik.md): Im Modus Aus gilt das Spiel - die Pipeline-Pumpen kosten wieder Material und brauchen 4 bzw. 8 MW. Belegt, dass der Mod die am CDO gesetzten Werte zurueckstellt (TDPumpenStromZurueck), auch wenn vorher im selben Prozess ein Einsatz lief (im Paket nach Pumpen laufen lassen).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 0
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 8,
+  "Schritte": [
+    { "pruefe": "Version", "soll": "{VERSION}", "text": "richtige Mod-Version geladen" },
+    { "warte": 10 },
+    { "pruefe": "Pumpen", "erwartet": false, "text": "Modus Aus: Pumpen mit Kosten und Strombedarf wie im Spiel" },
+    { "pruefe": "KeineWarnungen", "text": "keine Warnungen oder Fehler des Mods im Log" }
+  ]
+}

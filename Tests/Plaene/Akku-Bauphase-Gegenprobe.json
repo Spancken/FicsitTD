@@ -1,0 +1,89 @@
+{
+  "Name": "Akku-Bauphase-Gegenprobe",
+  "_Hinweis": "02.12.2026 (Entscheidung 11): Gegenprobe zu Akku-Bauphase mit Strom.AkkuNurInWelle 0 (Akku wie im Spiel). Gleicher Aufbau: 2 Biomassebrenner (60 MW), 1 Akku, 1 Teslaspule (15 MW Grundlast). Erwartet: in der Bauphase bleibt der Akku aktiv und lädt aus dem Überschuss - so belegt der Plan, dass der Aufbau überhaupt laden kann und die Ruhe in Akku-Bauphase vom Mod kommt.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 10,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "balance": {
+        "Strom.AkkuNurInWelle": 0
+      }
+    },
+    {
+      "gib": "/Game/FactoryGame/Resource/Parts/GenericBiomass/Desc_GenericBiomass.Desc_GenericBiomass_C",
+      "anzahl": 800
+    },
+    {
+      "kosten": "frei"
+    },
+    {
+      "strom": "Biomasse",
+      "anzahl": 2
+    },
+    {
+      "baue": "Akku",
+      "anzahl": 1,
+      "klasse": "/Game/FactoryGame/Buildable/Factory/PowerStorage/Build_PowerStorageMk1.Build_PowerStorageMk1_C",
+      "baurezept": "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerStorageMk1.Recipe_PowerStorageMk1_C",
+      "winkel": 90,
+      "abstand": 70,
+      "fabrikListe": true
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "ring": "innen"
+    },
+    {
+      "netz": true
+    },
+    {
+      "warte": 10
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": true,
+      "merke": true,
+      "text": "Gegenprobe Bauphase: Akku aktiv (Regel aus)"
+    },
+    {
+      "warte": 60
+    },
+    {
+      "pruefe": "AkkuStand",
+      "aktiv": true,
+      "ladung": "mehr",
+      "text": "Gegenprobe Bauphase: Akku lädt aus dem Überschuss"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Akku: ruht in der Bauphase",
+      "min": 0,
+      "max": 0,
+      "text": "Regel aus: keine Ruhe-Logzeile"
+    },
+    {
+      "balance": {
+        "Strom.AkkuNurInWelle": 1
+      }
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

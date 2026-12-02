@@ -105,8 +105,11 @@
 #include "TDWellenStatistik.h"
 #include "FGPowerInfoComponent.h"
 #include "Buildables/FGBuildableGeneratorFuel.h"
+#include "Buildables/FGBuildablePowerStorage.h"
 #include "FGResourceSinkSubsystem.h"
 #include "TDFlieger.h"
+#include "Buildables/FGBuildablePipelinePump.h"
+#include "FGUnlockSubsystem.h"
 
 /** erster Turm eines Typs (Anzeigename, z. B. Gewehrturm) */
 static ATDTurretBase* TDTestTurm(UWorld* World, const FString& Typ)
@@ -1093,6 +1096,11 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				Neu->SetBuiltWithRecipe(BauRezept);
 				Neu->FinishSpawning(T);
 				++Gebaut;   // 0.81: auch Bauten ohne Turmlogik (Tor) zaehlen
+				// 02.12.2026 (Akku-Bauphase): "fabrikListe": true - Spielgebaeude (z. B. Akku) in die Pruefstand-Liste, damit "netz" es anschliesst
+				if (S->HasField(TEXT("fabrikListe")) && S->GetBoolField(TEXT("fabrikListe")))
+				{
+					mFabrik.Add(Neu);
+				}
 				if (ATDTurretBase* Turm = Cast<ATDTurretBase>(Neu))
 				{
 					if (Munition)
@@ -1615,6 +1623,8 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			else if (Wort == TEXT("WelleErzwingen")) { Ruf->Server_WelleErzwingen(); }
 			else if (Wort == TEXT("TalentLernen")) { Ruf->Server_TalentLernen(S->HasField(TEXT("zweig")) ? static_cast<int32>(S->GetNumberField(TEXT("zweig"))) : 0); }
 			else if (Wort == TEXT("TalenteNeu")) { Ruf->Server_TalenteNeu(); }
+			// 02.12.2026 (Starthilfe): "an" true/false wie der Schalter im Kern-Menue
+			else if (Wort == TEXT("Starthilfe")) { Ruf->Server_Starthilfe(!S->HasField(TEXT("an")) || S->GetBoolField(TEXT("an"))); }
 			else if (Wort == TEXT("TurmZielwahl") || Wort == TEXT("TurmLevel"))
 			{
 				ATDTurretBase* FernTurm = TDTestTurm(World, S->HasField(TEXT("turm")) ? S->GetStringField(TEXT("turm")) : FString(TEXT("*")));
@@ -3153,6 +3163,148 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		OutIst = !Rezept ? FString(TEXT("Rezept nicht gefunden")) : FString::Printf(TEXT("%s %s"), *Rezept->GetName(), bFrei ? TEXT("frei") : TEXT("nicht frei"));
 		return Rezept && bFrei == bSoll;
 	}
+	if (Name == TEXT("Pumpen"))
+	{
+		// 02.12. (Marius): Pipeline-Pumpe Mk1/Mk2 als Logistik - Baurezept ohne Zutaten, kein Strombedarf (Klasse und jede Pumpe in
+		// der Welt), kein Kontingent, im Ring baubar (das prueft "Bausperre"). "erwartet" true (Standard) = Einsatz-Regel,
+		// false = Spielregel (Modus Aus: Kosten und Strom wie im Spiel)
+		const bool bSoll = !S->HasField(TEXT("erwartet")) || S->GetBoolField(TEXT("erwartet"));
+		static const TCHAR* Paare[][2] = {
+			{ TEXT("/Game/FactoryGame/Buildable/Factory/PipePump/Build_PipelinePump.Build_PipelinePump_C"),
+			  TEXT("/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePump.Recipe_PipelinePump_C") },
+			{ TEXT("/Game/FactoryGame/Buildable/Factory/PipePumpMk2/Build_PipelinePumpMK2.Build_PipelinePumpMK2_C"),
+			  TEXT("/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePumpMK2.Recipe_PipelinePumpMK2_C") },
+		};
+		TArray<FString> Teile;
+		bool bOk = true;
+		for (const auto& Paar : Paare)
+		{
+			UClass* Bau = LoadClass<AFGBuildable>(nullptr, Paar[0]);
+			UClass* Rezept = LoadClass<UFGRecipe>(nullptr, Paar[1]);
+			const AFGBuildableFactory* CDO = Bau ? Cast<AFGBuildableFactory>(Bau->GetDefaultObject()) : nullptr;
+			if (!CDO || !Rezept)
+			{
+				Teile.Add(FString::Printf(TEXT("%s fehlt"), Paar[0]));
+				bOk = false;
+				continue;
+			}
+			const bool bOhneStrom = !CDO->RunsOnPower();
+			const bool bGratis = UFGRecipe::GetIngredients(World, Rezept).Num() == 0;
+			const bool bLogistik = UTDEinsatzSubsystem::IstLogistik(Bau);
+			const bool bOhneKontingent = UTDEinsatzSubsystem::Schluessel(Bau).IsEmpty();
+			Teile.Add(FString::Printf(TEXT("%s: Strom %s, Kosten %s, Logistik %s, Kontingent %s"), *Bau->GetName(),
+				bOhneStrom ? TEXT("keiner") : TEXT("ja"), bGratis ? TEXT("keine") : TEXT("ja"), bLogistik ? TEXT("ja") : TEXT("nein"),
+				bOhneKontingent ? TEXT("keins") : *UTDEinsatzSubsystem::Schluessel(Bau)));
+			bOk &= bLogistik && bOhneKontingent && (bSoll ? (bOhneStrom && bGratis) : (!bOhneStrom && !bGratis));
+		}
+		int32 Pumpen = 0, MitStrom = 0;
+		for (TActorIterator<AFGBuildablePipelinePump> It(World); It; ++It)
+		{
+			if (It->GetClass()->GetName().Contains(TEXT("PipelinePump")))
+			{
+				++Pumpen;
+				MitStrom += It->RunsOnPower() ? 1 : 0;
+			}
+		}
+		Teile.Add(FString::Printf(TEXT("%d Pumpen in der Welt, %d davon mit Strombedarf"), Pumpen, MitStrom));
+		OutIst = FString::Join(Teile, TEXT("; "));
+		return bOk && (bSoll ? MitStrom == 0 : MitStrom == Pumpen);
+	}
+	if (Name == TEXT("Bonus"))
+	{
+		// 02.12.2026 (Marius, Entscheidungen 9/10): Bonus nach dem Boss - offene Wahlen, festgeschriebenes Angebot, Gutschriften.
+		// "offen" (Soll offene Wahlen), "angebote" (Soll Gruppen im Kern), "gutschriftLevel"/"gutschriftKontingent"/"schildBis" (mindestens),
+		// "linie" (Turmlinie mit mindestens einer Stufe Linien-Schwerpunkt)
+		const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		const ATDDefenseCore* Kern = Einsatz ? Einsatz->GetKern() : nullptr;
+		if (!Kern)
+		{
+			OutIst = TEXT("kein Kern");
+			return false;
+		}
+		TArray<FString> Gruppen, Linien;
+		for (int32 i = 0; i + 3 < Kern->mBonusAngebot.Num(); i += 4)
+		{
+			Gruppen.Add(FString::Printf(TEXT("W%d K%d A%d L%d"), Kern->mBonusAngebot[i], Kern->mBonusAngebot[i + 1], Kern->mBonusAngebot[i + 2], Kern->mBonusAngebot[i + 3]));
+		}
+		for (const TPair<FString, int32>& P : Kern->mLinienBonus)
+		{
+			Linien.Add(FString::Printf(TEXT("%s %d"), *P.Key, P.Value));
+		}
+		const FString Karten = Einsatz->EndlosBonusOffen() ? FString::Printf(TEXT("%s | %s | %s"), *Einsatz->BonusName(0), *Einsatz->BonusName(1), *Einsatz->BonusName(2)) : FString(TEXT("-"));
+		OutIst = FString::Printf(TEXT("offen %d, Angebote %d [%s], Karten %s, Gutschrift Level %d, Kontingent %d, Schild bis W%d, Linien [%s], Kern-Stufen %d"),
+			Kern->mBonusOffen, Gruppen.Num(), *FString::Join(Gruppen, TEXT(", ")), *Karten, Kern->mGutschriftLevel, Kern->mGutschriftKontingent,
+			Kern->mBonusSchildBisWelle, *FString::Join(Linien, TEXT(", ")), Kern->mKernBonusStufen);
+		bool bOk = true;
+		if (S->HasField(TEXT("offen"))) { bOk &= Kern->mBonusOffen == int32(S->GetNumberField(TEXT("offen"))); }
+		if (S->HasField(TEXT("angebote"))) { bOk &= Gruppen.Num() == int32(S->GetNumberField(TEXT("angebote"))); }
+		if (S->HasField(TEXT("gutschriftLevel"))) { bOk &= Kern->mGutschriftLevel >= int32(S->GetNumberField(TEXT("gutschriftLevel"))); }
+		if (S->HasField(TEXT("gutschriftKontingent"))) { bOk &= Kern->mGutschriftKontingent >= int32(S->GetNumberField(TEXT("gutschriftKontingent"))); }
+		if (S->HasField(TEXT("schildBis"))) { bOk &= Kern->mBonusSchildBisWelle >= int32(S->GetNumberField(TEXT("schildBis"))); }
+		if (S->HasField(TEXT("linie"))) { bOk &= Kern->mLinienBonus.FindRef(S->GetStringField(TEXT("linie"))) > 0; }
+		return bOk;
+	}
+	if (Name == TEXT("Starthilfe"))
+	{
+		// 02.12.2026 (Marius, Entscheidungen 7/8): erledigte Schritte ("erledigt" mindestens), beendet ("ende" true/false),
+		// steht sie in der HUD-Zeile ("zeile" true/false)
+		const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		const ATDDefenseCore* Kern = Einsatz ? Einsatz->GetKern() : nullptr;
+		if (!Kern)
+		{
+			OutIst = TEXT("kein Kern");
+			return false;
+		}
+		int32 Erledigt = 0;
+		for (int32 i = 0; i < 11; ++i)
+		{
+			Erledigt += (Kern->mStarthilfe >> i) & 1;
+		}
+		const bool bZeile = Einsatz->GetHudZeileDe().Contains(TEXT("STARTHILFE"));
+		OutIst = FString::Printf(TEXT("%d von 11 erledigt (Bits %d), beendet %d, aus %d, HUD-Zeile %s"), Erledigt, Kern->mStarthilfe, Kern->mStarthilfeEnde ? 1 : 0, Kern->mStarthilfeAus ? 1 : 0,
+			*Einsatz->GetHudZeileDe().Replace(TEXT("\n"), TEXT(" / ")).Left(200));
+		bool bOk = true;
+		if (S->HasField(TEXT("erledigt"))) { bOk &= Erledigt >= int32(S->GetNumberField(TEXT("erledigt"))); }
+		if (S->HasField(TEXT("ende"))) { bOk &= Kern->mStarthilfeEnde == S->GetBoolField(TEXT("ende")); }
+		if (S->HasField(TEXT("zeile"))) { bOk &= bZeile == S->GetBoolField(TEXT("zeile")); }
+		return bOk;
+	}
+	if (Name == TEXT("InventarPlaetze"))
+	{
+		// 02.12. (Marius: Inventar +30 ab Start): Inventarplaetze des Spiels (fuer jeden Spieler gleich, AFGUnlockSubsystem) und
+		// die Groesse des Inventars des ersten Spielers gegen "min"/"max"; dazu der Merker am Kern (mInventarPlus)
+		const AFGUnlockSubsystem* Freischaltung = AFGUnlockSubsystem::Get(World);
+		const APlayerController* PC = World->GetFirstPlayerController();
+		const AFGCharacterPlayer* Spieler = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+		const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		const ATDDefenseCore* Kern = Einsatz ? Einsatz->GetKern() : nullptr;
+		const int32 Plaetze = Freischaltung ? Freischaltung->GetNumTotalInventorySlots() : -1;
+		const int32 Groesse = Spieler && Spieler->GetInventory() ? Spieler->GetInventory()->GetSizeLinear() : -1;
+		OutIst = FString::Printf(TEXT("%d Plaetze (Spiel), Inventar des Spielers %d, vom Mod gegeben %d"), Plaetze, Groesse, Kern ? Kern->mInventarPlus : -1);
+		const int32 Min = S->HasField(TEXT("min")) ? int32(S->GetNumberField(TEXT("min"))) : 0;
+		const int32 Max = S->HasField(TEXT("max")) ? int32(S->GetNumberField(TEXT("max"))) : MAX_int32;
+		const int32 PlusSoll = S->HasField(TEXT("plus")) ? int32(S->GetNumberField(TEXT("plus"))) : -1;
+		return Plaetze >= Min && Plaetze <= Max && (PlusSoll < 0 || (Kern && Kern->mInventarPlus == PlusSoll));
+	}
+	if (Name == TEXT("LadenPosten"))
+	{
+		// 02.12.: steht ein Posten im Kern-Laden (LadenZeilen) bzw. im AWESOME-Shop (ShopSichtbar)? "schluessel", "erwartet" (Standard true)
+		const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+		const FString Key = S->GetStringField(TEXT("schluessel"));
+		const bool bSoll = !S->HasField(TEXT("erwartet")) || S->GetBoolField(TEXT("erwartet"));
+		if (!Einsatz)
+		{
+			OutIst = TEXT("kein Einsatz-Subsystem");
+			return false;
+		}
+		const bool bKern = Einsatz->LadenZeilen().ContainsByPredicate([&Key](const FTDLadenZeile& Z) { return Z.Key == Key; });
+		const bool bShop = Einsatz->ShopSichtbar(Key);
+		FString Grund;
+		const bool bKauf = Einsatz->KaufErlaubt(Key, Grund);
+		OutIst = FString::Printf(TEXT("%s: Kern-Laden %s, AWESOME-Shop %s, Kauf %s%s"), *Key, bKern ? TEXT("ja") : TEXT("nein"),
+			bShop ? TEXT("ja") : TEXT("nein"), bKauf ? TEXT("erlaubt") : TEXT("abgelehnt"), Grund.IsEmpty() ? TEXT("") : *(TEXT(" (") + Grund + TEXT(")")));
+		return bKern == bSoll && bShop == bSoll;
+	}
 	if (Name == TEXT("Sichtlinie"))
 	{
 		// 0.77: von jedem Turm 16 Richtungen in 20 m auf Bodenhoehe (+1 m) pruefen; Anteil freier Linien gegen "min"
@@ -3693,6 +3845,46 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 			Draussen.Num() ? *(TEXT(": ") + FString::Join(TArray<FString>(Draussen.GetData(), FMath::Min(6, Draussen.Num())), TEXT(" | "))) : TEXT(""));
 		UE_LOG(LogFicsitTD, Log, TEXT("Autotest: Knoepfe im Bild: %s"), *OutIst);
 		return Draussen.Num() == 0 && Gesehen.Num() >= Min;
+	}
+	if (Name == TEXT("AkkuStand"))
+	{
+		// 02.12.2026 (Marius, Entscheidung 11: Akku ruht in der Bauphase): Akkus der Welt pruefen. "setze": Ladung je Akku in MWh (Aufbau),
+		// "merke": true merkt die Summe der Ladung, "ladung": "gleich" | "mehr" | "weniger" vergleicht mit dem Gemerkten (0,01 MWh),
+		// "aktiv": true/false = alle bzw. kein Akku im Netz aktiv (UFGBatteryInfo::IsActive), "min": so viele Akkus mindestens (Standard 1)
+		static float GTDAkkuGemerkt = -1.f;
+		if (S->HasField(TEXT("setze")))
+		{
+			const float Soll = float(S->GetNumberField(TEXT("setze")));
+			for (TActorIterator<AFGBuildablePowerStorage> It(World); It; ++It)
+			{
+				UFGPowerInfoComponent* Info = It->GetPowerInfo();
+				if (UFGBatteryInfo* Akku = Info ? Info->GetBatteryInfo() : nullptr)
+				{
+					Akku->SetPowerStore(FMath::Clamp(Soll, 0.f, It->GetPowerStoreCapacity()));
+				}
+			}
+		}
+		int32 Zahl = 0, Aktiv = 0;
+		float Speicher = 0.f;
+		const FString Bericht = FTDStrom::AkkuBericht(World, &Zahl, &Aktiv, &Speicher);
+		bool bOk = Zahl >= (S->HasField(TEXT("min")) ? int32(S->GetNumberField(TEXT("min"))) : 1);
+		if (S->HasField(TEXT("aktiv")))
+		{
+			bOk &= S->GetBoolField(TEXT("aktiv")) ? Aktiv == Zahl : Aktiv == 0;
+		}
+		if (S->HasField(TEXT("ladung")))
+		{
+			const FString Soll = S->GetStringField(TEXT("ladung"));
+			const float D = Speicher - GTDAkkuGemerkt;
+			bOk &= GTDAkkuGemerkt >= 0.f && (Soll == TEXT("mehr") ? D > 0.01f : Soll == TEXT("weniger") ? D < -0.01f : FMath::Abs(D) <= 0.01f);
+		}
+		if (S->HasField(TEXT("merke")) && S->GetBoolField(TEXT("merke")))
+		{
+			GTDAkkuGemerkt = Speicher;
+		}
+		OutIst = FString::Printf(TEXT("%s, gemerkt %.3f MWh"), *Bericht, GTDAkkuGemerkt);
+		UE_LOG(LogFicsitTD, Log, TEXT("Autotest: AkkuStand %s"), *OutIst);
+		return bOk;
 	}
 	if (Name == TEXT("KeineWarnungen"))
 	{

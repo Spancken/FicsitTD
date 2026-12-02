@@ -60,6 +60,19 @@ NEU_EN = {
     "Im Laden: Teilchenbeschleuniger": "In the Shop: Particle Accelerator", "Teilchenbeschleuniger": "Particle Accelerator",
     "Kompaktkohle-Feuerung": "Compacted Coal Firing", "Petrolkoks-Feuerung": "Petroleum Coke Firing", "Turbo-Feuerung": "Turbofuel Firing",
     "Raketen-Feuerung": "Rocket Fuel Firing", "Kernkraft": "Nuclear Power", "Plutonium-Brennstab": "Plutonium Fuel Rod",
+    # 02.12. (Marius, Konzept-Livetest-Punkte Abschnitt 1): Oel ohne Nebenprodukt, Resttreibstoff, Pipeline-Pumpen
+    "Ölpumpe, Raffinerie und Flüssigkeitspuffer (im Laden kaufbar), Kunststoff und Gummi. Schwerölrückstand aus Rohöl ohne Nebenprodukt (FICSIT-Feldrezept), Resttreibstoff (Schwerölrückstand wird Treibstoff) und Pipeline-Pumpe Mk2 (kostenlos, ohne Strom). Voraussetzung für Flammenwerfer und Treibstoffkraftwerk.":
+        "Oil Extractor, Refinery and Fluid Buffer (available in the Shop), Plastic and Rubber. Heavy Oil Residue from Crude Oil without by-product (FICSIT field recipe), Residual Fuel (Heavy Oil Residue becomes Fuel) and Pipeline Pump Mk.2 (free, no power). Prerequisite for the Flamethrower and Fuel Power.",
+    "Kohlekraftwerk (75 MW statt 30 MW), Wasserextraktor, Rohre und Pipeline-Pumpe Mk1 (kostenlos, ohne Strom). Voraussetzung für Teslaspule und Raffinerie.":
+        "Coal-Powered Generator (75 MW instead of 30 MW), Water Extractor, pipes and Pipeline Pump Mk.1 (free, no power). Prerequisite for the Tesla Coil and the Refinery.",
+    "Petrolkoks aus Schwerölrückstand (Raffinerie) im Kohlekraftwerk: 125 MW je Kraftwerk. Verbindet Kohle und Öl: Der Rückstand aus der Kunststoff- und Gummiherstellung wird Strom.":
+        "Petroleum Coke from Heavy Oil Residue (Refinery) in the Coal-Powered Generator: 125 MW per generator. Links coal and oil: the residue from plastic and rubber production becomes power.",
+    "Treibstoffkraftwerk (250 MW, im Laden kaufbar): verbrennt Treibstoff aus der Raffinerie (FICSIT-Feldrezept: Rohöl ohne Polymerharz). Hochspannung für die Teslaspule braucht es.":
+        "Fuel-Powered Generator (250 MW, available in the Shop): burns Fuel from the Refinery (FICSIT field recipe: Crude Oil without Polymer Resin). High Voltage for the Tesla Coil requires it.",
+    "Neuer Turm: Flammenkegel mit Nachbrennen, trifft alles im Kegel. Treibstoff aus Rohöl (Ölpumpe, Raffinerie, FICSIT-Feldrezept ohne Polymerharz) per Rohr. Level 2 im Turmfenster ist damit freigeschaltet.":
+        "New turret: flame cone with afterburn, hits everything in the cone. Fuel from Crude Oil (Oil Extractor, Refinery, FICSIT field recipe without Polymer Resin) by pipe. This also unlocks Level 2 in the turret window.",
+    "Treibstoff (FICSIT-Feldrezept)": "Fuel (FICSIT field recipe)",
+    "Schwerölrückstand (FICSIT-Feldrezept)": "Heavy Oil Residue (FICSIT field recipe)",
 }
 
 # 23.11. (Gegencheck 0.13, Fund 6): Kurztexte der Knoten (Kartentitel im MAM, Handbuch-Planer) auf Englisch

@@ -72,6 +72,11 @@ void ATDZustand::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(ATDZustand, mKernBonusStufen);
 	DOREPLIFETIME(ATDZustand, mLaufEndWelle);
 	DOREPLIFETIME(ATDZustand, mBonusOffenZahl);
+	DOREPLIFETIME(ATDZustand, mBonusAngebot);   // 02.12.2026 (Bonus B2)
+	DOREPLIFETIME(ATDZustand, mGutschriftLevel);
+	DOREPLIFETIME(ATDZustand, mGutschriftKontingent);
+	DOREPLIFETIME(ATDZustand, mStarthilfeAus);   // 02.12.2026 (Starthilfe)
+	DOREPLIFETIME(ATDZustand, mStarthilfeEnde);
 	DOREPLIFETIME(ATDZustand, mPionierXP);
 	DOREPLIFETIME(ATDZustand, mPionierBonusPunkte);
 	DOREPLIFETIME(ATDZustand, mLaufPlatz);

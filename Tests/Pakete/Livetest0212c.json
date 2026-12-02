@@ -1,0 +1,8 @@
+{
+  "Name": "Livetest0212c",
+  "_Hinweis": "02.12.2026: Nachlauf Akku - Akku deckt nach Wellenende die laufende Spitze zu Ende (Strom.Akku.Nachlauf), Ladeleistung im AkkuStand.",
+  "Plaene": [
+    "Akku-Bauphase",
+    "Akku-Bauphase-Gegenprobe"
+  ]
+}

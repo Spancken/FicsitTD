@@ -75,6 +75,8 @@ public:
 	/** Faktor auf die Reichweite eines Turms (1 ohne Funkmast in Reichweite) */
 	static float ReichweitenFaktor(const AActor* Turm);
 	virtual float ZusatzTestWert(const FString& Name) const override { return Name == TEXT("Sendet") ? (IsProducing() ? 1.f : 0.f) : -1.f; }
+	/** 02.12.2026: sendet dauernd (BereitZumProduzieren immer) - Strom auch in der Bauphase */
+	virtual bool StromNurInWelle() const override { return false; }
 protected:
 	virtual bool BereitZumProduzieren(AFGCreature* Ziel) const override { return true; }
 	virtual void Animieren(float DeltaSeconds, AFGCreature* Ziel) override;
@@ -113,6 +115,8 @@ public:
 	/** Schaden an Ziel durch die Schilde in Reichweite fuehren; liefert, was durchkommt */
 	static float Schlucke(const UWorld* Welt, const AActor* Ziel, float Schaden);
 	virtual float ZusatzTestWert(const FString& Name) const override { return Name == TEXT("Geschluckt") ? mGeschluckt : Name == TEXT("Schild") ? mSchild : -1.f; }
+	/** 02.12.2026: Schild steht dauernd (BereitZumProduzieren immer) - Strom auch in der Bauphase */
+	virtual bool StromNurInWelle() const override { return false; }
 protected:
 	virtual bool BereitZumProduzieren(AFGCreature* Ziel) const override { return true; }
 	virtual void Animieren(float DeltaSeconds, AFGCreature* Ziel) override;

@@ -67,6 +67,17 @@ struct FICSITTD_API FTDNetzTurm
 	float UeberBis = -1.f;
 	UPROPERTY()
 	float UeberPauseBis = -1.f;
+	/** 02.12.2026 (Transparenz): Messung der letzten Welle (ATDTurretBase::MerkeLetzteWelle) fuer das Turmfenster */
+	UPROPERTY()
+	int32 LetzteWelle = 0;
+	UPROPERTY()
+	float LetzteMenge = 0.f;
+	UPROPERTY()
+	float LetzteHungrig = 0.f;
+	UPROPERTY()
+	float LetzteSekunden = 0.f;
+	UPROPERTY()
+	bool LetzteFluessig = false;
 };
 
 /** 0.14 (E4): Rolle eines Wellengegners (Tags eines Actors werden nicht uebertragen): 1 Elite, 2 Boss */
@@ -207,6 +218,18 @@ public:
 	int32 mLaufEndWelle = 0;
 	UPROPERTY(Replicated)
 	int32 mBonusOffenZahl = 0;
+	/** 02.12.2026 (Bonus B2): Angebot der offenen Wahlen (ATDDefenseCore::mBonusAngebot) - der Mitspieler sieht dieselben Karten */
+	UPROPERTY(Replicated)
+	TArray<int32> mBonusAngebot;
+	UPROPERTY(Replicated)
+	int32 mGutschriftLevel = 0;
+	UPROPERTY(Replicated)
+	int32 mGutschriftKontingent = 0;
+	/** 02.12.2026 (Starthilfe): Schalter im Kern-Menue beim Mitspieler */
+	UPROPERTY(Replicated)
+	bool mStarthilfeAus = false;
+	UPROPERTY(Replicated)
+	bool mStarthilfeEnde = false;
 	UPROPERTY(Replicated)
 	int32 mPionierXP = 0;
 	UPROPERTY(Replicated)

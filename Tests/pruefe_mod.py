@@ -182,6 +182,13 @@ def main():
         erzeuge_spielregeln.main()
     except Exception as e:
         HINWEIS(f"Spielregeln.md: Zahlen nicht erzeugt ({e})")
+    # 02.12.2026 (Marius, Entscheidung 4): Tabelle "Munitionsketten" fuer Turmfenster, MAM-Karten, Handbuch und Spielregeln erneuern.
+    # Aendert sich die Tabelle, braucht das Turmfenster einen Editor-Build und die MAM-Karte create_research.py.
+    try:
+        import erzeuge_munitionsketten
+        erzeuge_munitionsketten.main()
+    except (Exception, SystemExit) as e:
+        FEHLER(f"Munitionsketten: nicht erzeugt ({e})")
     # 22.11.2026: Forschungsbaum und Planer im Handbuch (docs/baeume-daten.js) ebenso aus dem Code erneuern
     try:
         if SKRIPTE not in sys.path:
