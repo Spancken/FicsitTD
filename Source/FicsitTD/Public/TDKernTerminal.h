@@ -280,6 +280,17 @@ private:
 	TObjectPtr<UButton> mBonus1;
 	UPROPERTY()
 	TObjectPtr<UButton> mBonus2;
+	/** 04.12.2026 (Marius, Testfenster 3): offene Bonuswahl als eigenes Feld unter der Kopfzeile statt drei Knoepfe in der Aktionsleiste */
+	UPROPERTY()
+	TObjectPtr<UBorder> mBonusFeld;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mBonusTitel;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mBonusInfo0;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mBonusInfo1;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mBonusInfo2;
 	/** 02.12.2026 (Bonus B2): Beschriftung der drei Knoepfe - die Karten wechseln je Boss */
 	UPROPERTY()
 	TObjectPtr<UTextBlock> mBonusText0;

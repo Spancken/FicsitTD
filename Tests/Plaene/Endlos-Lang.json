@@ -332,6 +332,12 @@
     },
     {
       "pruefe": "LogEnthaelt",
+      "suche": "Fusssperre Front 1:",
+      "min": 1,
+      "text": "Fusssperre: Spawnfeld von Front 1 (Fels-S8 Nordwest) auf Klippenfuss abgegangen (seit 04.12., Zahl der Kaesten im Log)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
       "suche": "Endlos: Welle 30 abgewehrt",
       "min": 1,
       "text": "Endlos: Welle 30 erreicht und abgewehrt"

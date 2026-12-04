@@ -2375,9 +2375,39 @@ static ANavigationData* NetzFuerAgent(UNavigationSystemV1* Nav, const FNavAgentP
 	return Eigenes && Eigenes->IsRegistered() && Eigenes->GetConfig().AgentRadius > Std->GetConfig().AgentRadius ? Eigenes : nullptr;
 }
 
-int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anzahl, const FVector& Mitte, const FVector& FrontOrt, float LPFaktor, int32 Elite, bool bBoss,
-	const TArray<FVector>* VorWeg)
+const AFGCreature* UTDWaveSubsystem::GedraengeBei(const FVector& P, float Radius, float HalbeHoehe, float Luecke, float* OutAbstand) const
 {
+	for (const FTDWellenGegner& G : mGegner)
+	{
+		const AFGCreature* K = G.Kreatur.Get();
+		if (!K || !K->IsAliveAndWell())
+		{
+			continue;
+		}
+		const UCapsuleComponent* C = K->GetCapsuleComponent();
+		const float R = C ? C->GetScaledCapsuleRadius() : 100.f;
+		const float H = C ? C->GetScaledCapsuleHalfHeight() : 100.f;
+		const FVector O = K->GetActorLocation();
+		const float D = FVector::Dist2D(O, P);
+		if (D < Radius + R + Luecke && FMath::Abs(O.Z - P.Z) < HalbeHoehe + H + Luecke)
+		{
+			if (OutAbstand)
+			{
+				*OutAbstand = D;
+			}
+			return K;
+		}
+	}
+	return nullptr;
+}
+
+int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anzahl, const FVector& Mitte, const FVector& FrontOrt, float LPFaktor, int32 Elite, bool bBoss,
+	const TArray<FVector>* VorWeg, bool* OutKeinPlatz, bool bErzwingen)
+{
+	if (OutKeinPlatz)
+	{
+		*OutKeinPlatz = false;
+	}
 	// Elite (T3: im Wellenplan festgelegt): die ersten Elite der Gruppe sind groesser und haben 2,5-fache Lebenspunkte
 	UWorld* World = GetWorld();
 	if (!World || !Klasse)
@@ -2396,8 +2426,19 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	int32 KlippeAbgelehnt = 0;
 	int32 NachSpawnGeprueft = 0, NachSpawnUmgesetzt = 0, NachSpawnOhne = 0;
 	const ANavigationData* GenutztesNetz = nullptr;
+	// 03.12. (V1, Fels-S8 Nordwest, Flieger-Gegenprobe 02.12.: ein Alpha-Spitter stand 48 s 5 m vom Frontstart "steckt JA in
+	// Char_NuclearHog_C", 1 m ueber dem Fuss, bis ihn das Sicherheitsnetz versetzte): Spawnpunkte wurden nie gegen die schon
+	// gespawnten Gegner geprueft, und AdjustIfPossibleButAlwaysSpawn stellt den neuen notfalls in oder auf den alten. Ein Punkt
+	// braucht jetzt Abstand zu jedem lebenden Wellengegner (Kapsel + Wellen.SpawnLuecke m, 0 = aus wie vor 0.15).
+	const float Luecke = TDBalance::Wert(TEXT("Wellen.SpawnLuecke"), 0.5f) * 100.f;
+	const ACharacter* KlassenVorlage = Cast<ACharacter>(Klasse->GetDefaultObject());
+	const UCapsuleComponent* VorlageKapsel = KlassenVorlage ? KlassenVorlage->GetCapsuleComponent() : nullptr;
+	const float EigenRadius = VorlageKapsel ? VorlageKapsel->GetScaledCapsuleRadius() : 100.f;
+	const float EigenHalb = VorlageKapsel ? VorlageKapsel->GetScaledCapsuleHalfHeight() : 100.f;
+	auto Kapselmitte = [EigenHalb](const FVector& Fuss) { return Fuss + FVector(0.f, 0.f, EigenHalb); };
 	for (int32 i = 0; i < Anzahl; ++i)
 	{
+		int32 HierGedraenge = 0;
 		// Spawnfeld: quer zur Angriffsrichtung verteilt (Wellen.SpawnBreite, Marius 03.11.2026), bevorzugt ein erreichbarer Punkt des Netzes
 		FVector Ort;
 		FNavLocation NavOrt;
@@ -2432,6 +2473,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 				bTrocken = false;
 				++KlippeAbgelehnt;
 			}
+			if (bTrocken && Luecke > 0.f && !bErzwingen && GedraengeBei(Kapselmitte(NavOrt.Location), EigenRadius, EigenHalb, Luecke))
+			{
+				bTrocken = false;
+				++HierGedraenge;
+			}
 			// 0.84.3 Ursache der Nachzuegler am Frontstart (Pruefung0842, Hirn-Diagnose: 85 von 479 standen am Start der Front
 			// Suedosten mit "Weg VERSPERRT", Rest wenige Meter): "erreichbar" galt nur vom seitlich versetzten Suchpunkt aus. Lag der
 			// auf einem abgeschnittenen Stueck Netz (Felsabsatz), erschien der Gegner dort und kam nie vom Fleck. Jetzt muss der
@@ -2455,6 +2501,13 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			GenutztesNetz = NavDaten;
 		}
 		}
+		mSpawnVerworfen += HierGedraenge;
+		if (!bTrocken && HierGedraenge > 0 && OutKeinPlatz)
+		{
+			// Platz am Start belegt: nicht an die Front selbst ausweichen (dort steht es am dichtesten), der Nachschub wartet
+			*OutKeinPlatz = true;
+			break;
+		}
 		if (bTrocken)
 		{
 			Ort = NavOrt.Location + FVector(0, 0, 150.f);
@@ -2473,6 +2526,18 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			if (World->LineTraceSingleByChannel(Hit, Ort + FVector(0, 0, 20000.f), Ort - FVector(0, 0, 40000.f), ECC_Visibility, Query))
 			{
 				Ort = Hit.ImpactPoint + FVector(0, 0, 150.f);
+			}
+		}
+		// 03.12. (V1): Gedraenge beim Spawn zaehlen (Kapseln beruehren sich) - mit Spawnabstand nur nach Wellen.SpawnWarteMax oder
+		// ohne Nachschub-Warteschlange; Ziel 0, die Gegenprobe (Wellen.SpawnLuecke 0) zeigt, wie oft es vorher geschah
+		{
+			float Abstand = 0.f;
+			if (const AFGCreature* Nachbar = GedraengeBei(Kapselmitte(Ort - FVector(0.f, 0.f, 150.f)), EigenRadius, EigenHalb, 0.f, &Abstand))
+			{
+				++mSpawnGedraengt;
+				TDNetz::MeldeHilfe(TDNetz::EHilfe::SpawnGedraenge);
+				UE_LOG(LogFicsitTD, Log, TEXT("Spawnabstand: %s im Gedraenge gespawnt bei %s neben %s (%.1f m)%s"), *Klasse->GetName(), *Ort.ToString(),
+					*Nachbar->GetClass()->GetName(), Abstand / 100.f, bErzwingen ? TEXT(", nach Wartezeit erzwungen") : TEXT(""));
 			}
 		}
 		const bool bElite = i < Elite;
@@ -2963,6 +3028,7 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 		if (bVoll)
 		{
 			ProbeWegKlippen(Probe, i + 1);
+			SperreFussAmStart(i);
 			// 30.11. (Gegencheck 0.14 L16): eine ungepruefte Front (Weg 0, z. B. aus einem alten Spielstand) blieb ungeprueft, auch wenn
 			// die Pruefung vor der Welle jetzt einen vollen Weg fand - nur die Wegvorschau schrieb die Laenge nach
 			if (mFronten[i].Weg <= 0.f && Probe.Num() > 1)
@@ -3126,6 +3192,8 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 	mNachschub.Reset();
 	mNachschubIndex = 0;
 	mNachschubTakt = 0.f;
+	mSpawnWartet = mSpawnLaengste = 0.f;
+	mSpawnVerworfen = mSpawnGewartet = mSpawnGedraengt = 0;
 	mNachschubMitte = Mitte;
 	mNachschubOrte = Orte;
 	mNachschubWege.Reset();
@@ -3914,13 +3982,26 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 			int32 Frei = FMath::Min(Gleichzeitig - Lebend, Paket);
 			while (Frei-- > 0 && mNachschubIndex < mNachschub.Num())
 			{
-				const FTDNachschub& N = mNachschub[mNachschubIndex++];
+				const FTDNachschub& N = mNachschub[mNachschubIndex];
 				const int32 F = mNachschubOrte.IsValidIndex(N.Front) ? N.Front : 0;
 				if (mNachschubOrte.IsValidIndex(F))
 				{
+					// 03.12. (V1): ist am Start kein Platz frei, wartet der vorderste Nachschub (und alle hinter ihm) einen Takt;
+					// nach Wellen.SpawnWarteMax s kommt er trotzdem (gezaehlt als Hilfe "Spawn im Gedraenge", Ziel 0)
+					bool bKeinPlatz = false;
+					const bool bErzwingen = mSpawnWartet >= TDBalance::Wert(TEXT("Wellen.SpawnWarteMax"), 10.f);
 					SpawneGruppe(N.Klasse, 1, mNachschubMitte, mNachschubOrte[F], N.LP, N.bElite ? 1 : 0, N.bBoss,
-						mNachschubWege.IsValidIndex(F) ? &mNachschubWege[F] : nullptr);
+						mNachschubWege.IsValidIndex(F) ? &mNachschubWege[F] : nullptr, &bKeinPlatz, bErzwingen);
+					if (bKeinPlatz)
+					{
+						mSpawnWartet += mNachschubTakt;
+						mSpawnLaengste = FMath::Max(mSpawnLaengste, mSpawnWartet);
+						++mSpawnGewartet;
+						break;
+					}
+					mSpawnWartet = 0.f;
 				}
+				++mNachschubIndex;
 			}
 		}
 		// 16.11. (Nachpruefung N1): im Endlos-Modus laeuft die Uhr auch, solange Nachschub aussteht - sonst hielten
@@ -3944,6 +4025,9 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 	}
 	const ATDDefenseCore* Kern = mKern.Get();
 	const float Anteil = 100.f * Kern->GetTDHealth() / FMath::Max(Kern->GetTDMaxHealth(), 1.f);
+	// 03.12. (V1): Spawnabstand der Welle - Pruefgrundlage fuer Fels-S8 Nordwest und die Gegenprobe (Wellen.SpawnLuecke 0)
+	UE_LOG(LogFicsitTD, Log, TEXT("Spawnabstand Welle %d: %d Punkte im Gedraenge verworfen, %d-mal gewartet (laengste Wartezeit %.1f s), %d im Gedraenge gespawnt (Luecke %.1f m)"),
+		mWelle, mSpawnVerworfen, mSpawnGewartet, mSpawnLaengste, mSpawnGedraengt, TDBalance::Wert(TEXT("Wellen.SpawnLuecke"), 0.5f));
 	EntferneWellenLeiste();
 	mLetzterUeberlauf = bUeberlauf;
 	WelleAusgewertet(Anteil);
@@ -4191,7 +4275,9 @@ void UTDWaveSubsystem::EntschaerfeLogistik(const FVector& Mitte)
 		mHindernisMitte = Mitte;
 		mWeltHindernisse.Reset();
 		++mLogistikVersion;
-		static const TCHAR* Namen[] = { TEXT("ResourceDeposit"), TEXT("NodeMeshActor"), TEXT("CrabHatcher"), TEXT("NutBush"), TEXT("BerryBush") };
+		// 04.12. (Testfenster 2, BautenP2 W5/W6: zwei Hogs hingen an einem FICSMAS-Geschenk BP_GiftBundle_C/SM_Gift_01; Entscheidung Marius
+		// 03.12. abends: Gegner laufen durch, das Geschenk bleibt liegen und einsammelbar): Geschenkbuendel wie Nussbuesche behandeln
+		static const TCHAR* Namen[] = { TEXT("ResourceDeposit"), TEXT("NodeMeshActor"), TEXT("CrabHatcher"), TEXT("NutBush"), TEXT("BerryBush"), TEXT("GiftBundle") };
 		const float Radius = TDBalance::Wert(TEXT("Gegner.HindernisRadius"), 400.f) * 100.f;
 		int32 Objekte = 0, Gefunden = 0, KernNahGemeldet = 0;
 		TMap<FString, FString> Uebersprungen;
@@ -4419,6 +4505,125 @@ int32 UTDWaveSubsystem::ZaehleKlippenAmWeg(const TArray<FVector>& Weg, int32& Ou
 	return Stellen.Num();
 }
 
+int32 UTDWaveSubsystem::SperreFussAmStart(int32 Front)
+{
+	// 04.12. (Testfenster 2: nach dem Klippenfuss-Fix hingen auf Fels-S8 Nordwest in vier langen Laeufen noch 3 Gegner 4-12 m vom
+	// Startpunkt am Fuss von CliffPillar_02, "1 m voraus blockiert, 0,3-0,4 m ueber Fuss"): sie spawnen nicht mehr dort, laufen aber
+	// im Spawnfeld daran entlang. Die Klippenprobe faehrt nur den Frontweg ab, und die Klippensperre lehnt den Pfeiler ab, weil der
+	// feste Startpunkt in seinem Kasten liegt. Entscheidung Marius 03.12. abends: nur den flachen Fuss aus dem Netz nehmen, Startpunkt
+	// und Weglaenge bleiben. Einmal je Startpunkt: das Spawnfeld (quer Wellen.SpawnBreite, laengs Gegner.FussSperre.Tiefe) im Raster
+	// abgehen, in Gegner.KlippeFussHoehe waagerecht tasten und an jeder steilen Klippenflaeche einen kleinen Null-Kasten
+	// (Gegner.FussSperre.Radius) setzen - nie ueber dem Startpunkt (Gegner.FussSperre.StartFrei). 0 = aus.
+	UWorld* World = GetWorld();
+	const ATDDefenseCore* Kern = mKern.Get();
+	const float Fuss = TDBalance::Wert(TEXT("Gegner.KlippeFussHoehe"), 0.5f) * 100.f;
+	const float Halb = TDBalance::Wert(TEXT("Gegner.FussSperre.Radius"), 2.f) * 100.f;
+	if (!World || !Kern || !mFronten.IsValidIndex(Front) || Fuss <= 0.f || Halb <= 0.f)
+	{
+		return 0;
+	}
+	const FVector Start = mFronten[Front].Ort;
+	if (mFussGeprueft.ContainsByPredicate([&Start](const FVector& P) { return FVector::Dist2D(P, Start) < 100.f; }))
+	{
+		return 0;
+	}
+	mFussGeprueft.Add(Start);
+	const FVector Mitte = Kern->GetActorLocation();
+	const FVector Vor = (Mitte - Start).GetSafeNormal2D();
+	const FVector Quer = FVector::CrossProduct(-Vor, FVector::UpVector);
+	const float Breite = TDBalance::Wert(TEXT("Wellen.SpawnBreite"), 40.f) * 100.f + 1500.f;
+	const float Tiefe = TDBalance::Wert(TEXT("Gegner.FussSperre.Tiefe"), 15.f) * 100.f;
+	const float Schritt = FMath::Max(100.f, TDBalance::Wert(TEXT("Gegner.FussSperre.Raster"), 4.f) * 100.f);
+	const float StartFrei = TDBalance::Wert(TEXT("Gegner.FussSperre.StartFrei"), 3.f) * 100.f;
+	const float HoeheMax = TDBalance::Wert(TEXT("Wellen.SpawnHoehe"), 4.f) * 100.f + 200.f;
+	const int32 Max = TDBalance::Ganz(TEXT("Gegner.FussSperre.Max"), 64);
+	const float SteilZ = FMath::Cos(FMath::DegreesToRadians(TDBalance::Wert(TEXT("Gegner.KlippenProbe.Neigung"), 45.f)));
+	FCollisionQueryParams Abfrage(TEXT("TDFussSperre"), true);
+	TArray<FVector> Stellen;
+	TArray<AActor*> Klippen;
+	int32 Raster = 0, AmStart = 0, UeberMax = 0;
+	for (float q = -Breite; q <= Breite; q += Schritt)
+	{
+		for (float t = -Tiefe; t <= Tiefe; t += Schritt)
+		{
+			const FVector Oben = Start + Quer * q + Vor * t + FVector(0.f, 0.f, HoeheMax + 1000.f);
+			FHitResult Boden;
+			if (!World->LineTraceSingleByChannel(Boden, Oben, Oben - FVector(0.f, 0.f, 2.f * HoeheMax + 2000.f), ECC_WorldStatic, Abfrage)
+				|| Boden.ImpactNormal.Z < SteilZ || FMath::Abs(Boden.ImpactPoint.Z - Start.Z) > HoeheMax)
+			{
+				continue;
+			}
+			++Raster;
+			const FVector Unten = Boden.ImpactPoint + FVector(0.f, 0.f, Fuss);
+			for (int32 r = 0; r < 8; ++r)
+			{
+				FHitResult Hit;
+				const FVector Ende = Unten + FRotator(0.f, 45.f * r, 0.f).Vector() * Schritt * 0.75f;
+				if (!World->LineTraceSingleByChannel(Hit, Unten, Ende, ECC_WorldStatic, Abfrage) || !Hit.GetActor()
+					|| !Hit.GetActor()->GetClass()->GetName().Contains(TEXT("CliffActor")) || Hit.ImpactNormal.Z >= SteilZ)
+				{
+					continue;
+				}
+				if (FVector::Dist2D(Hit.ImpactPoint, Start) < StartFrei + Halb * 1.42f)
+				{
+					++AmStart;
+					continue;
+				}
+				if (Stellen.ContainsByPredicate([&Hit, Halb](const FVector& P) { return FVector::Dist(P, Hit.ImpactPoint) < Halb; }))
+				{
+					continue;
+				}
+				if (Stellen.Num() >= Max)
+				{
+					++UeberMax;
+					continue;
+				}
+				Stellen.Add(Hit.ImpactPoint);
+				Klippen.Add(Hit.GetActor());
+			}
+		}
+	}
+	TSet<FString> Modelle;
+	for (int32 k = 0; k < Stellen.Num(); ++k)
+	{
+		// wie der Sperrkasten der Klippensperre: dynamisches Hindernis ohne Kollision, gehoert der Klippe, wird nicht gespeichert
+		FActorSpawnParameters P;
+		P.Owner = Klippen[k];
+		AActor* Kasten = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(Stellen[k]), P);
+		UBoxComponent* Box = Kasten ? NewObject<UBoxComponent>(Kasten, TEXT("TDFussKasten")) : nullptr;
+		if (!Box)
+		{
+			continue;
+		}
+		Box->SetBoxExtent(FVector(Halb, Halb, Fuss + 250.f));
+		Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Box->bDynamicObstacle = true;
+		Box->SetAreaClassOverride(UNavArea_Null::StaticClass());
+		Box->SetCanEverAffectNavigation(true);
+		Kasten->SetRootComponent(Box);
+		Box->SetWorldLocation(Stellen[k]);
+		Box->RegisterComponent();
+		if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
+		{
+			NavSys->UpdateComponentInNavOctree(*Box);
+		}
+		Kasten->Tags.Add(TEXT("TDFussKasten"));
+		const UStaticMeshComponent* Netz = Klippen[k]->FindComponentByClass<UStaticMeshComponent>();
+		Modelle.Add(Netz && Netz->GetStaticMesh() ? Netz->GetStaticMesh()->GetName() : Klippen[k]->GetClass()->GetName());
+	}
+	// 04.12. (Testfenster 4): Lage der Kaesten mitloggen - versetzte Stinger im Spawnfeld laufen mit vollem Tempo (NavWalking) und kommen
+	// nicht voran; ob das an Kastenkanten liegt, zeigt erst der Abstand zu diesen Stellen
+	TArray<FString> Orte;
+	for (const FVector& S : Stellen)
+	{
+		Orte.Add(FString::Printf(TEXT("(%.0f, %.0f, %.0f)"), S.X, S.Y, S.Z));
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("Fusssperre Front %d: %d Stellen am Klippenfuss im Spawnfeld gesperrt (Kasten %.1f m, %d Rasterpunkte, %d am Startpunkt frei gelassen, %d ueber Hoechstzahl)%s%s%s%s"),
+		Front + 1, Stellen.Num(), Halb / 50.f, Raster, AmStart, UeberMax, Modelle.Num() ? TEXT(": ") : TEXT(""), *FString::Join(Modelle.Array(), TEXT(", ")),
+		Orte.Num() ? TEXT(" | Stellen ") : TEXT(""), *FString::Join(Orte, TEXT(" ")));
+	return Stellen.Num();
+}
+
 bool UTDWaveSubsystem::KlippeNahBei(const FVector& P, float Radius) const
 {
 	UWorld* World = GetWorld();
@@ -4438,6 +4643,26 @@ bool UTDWaveSubsystem::KlippeNahBei(const FVector& P, float Radius) const
 			&& Hit.GetActor()->GetClass()->GetName().Contains(TEXT("CliffActor")))
 		{
 			return true;
+		}
+	}
+	// 03.12. (Testfenster 1, Endlos-Lang auf Fels-S8: 5 Festgefahrene 6-11 m vom Startpunkt Nordwesten, alle "1 m voraus blockiert
+	// durch CliffPillar_02, 0,4-0,6 m ueber Fuss, Neigung 51-73 Grad"): der Pfeiler laeuft unten flach aus, die Strahlen in 1,5 m
+	// gingen ueber den Fuss hinweg. Zweiter Kranz in Gegner.KlippeFussHoehe (m, 0 = aus wie bis 0.14); dort zaehlt nur eine steile
+	// Flaeche (steiler als Gegner.KlippenProbe.Neigung), damit ansteigender begehbarer Felsboden keinen Punkt sperrt.
+	const float Fuss = TDBalance::Wert(TEXT("Gegner.KlippeFussHoehe"), 0.5f) * 100.f;
+	if (Fuss > 0.f)
+	{
+		const float SteilZ = FMath::Cos(FMath::DegreesToRadians(TDBalance::Wert(TEXT("Gegner.KlippenProbe.Neigung"), 45.f)));
+		const FVector Unten = P + FVector(0.f, 0.f, Fuss);
+		for (int32 r = 0; r < 8; ++r)
+		{
+			FHitResult Hit;
+			const FVector Ende = Unten + FRotator(0.f, 45.f * r, 0.f).Vector() * Radius;
+			if (World->LineTraceSingleByChannel(Hit, Unten, Ende, ECC_WorldStatic, Abfrage) && Hit.GetActor()
+				&& Hit.GetActor()->GetClass()->GetName().Contains(TEXT("CliffActor")) && Hit.ImpactNormal.Z < SteilZ)
+			{
+				return true;
+			}
 		}
 	}
 	return false;

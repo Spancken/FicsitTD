@@ -452,5 +452,33 @@
   "VerlustOverkill": {
     "Wert": 1,
     "Quelle": "24.11.2026: Schuesse ganzzahlig (strategien.Lauf.kampf), Ursache des Einbruchs in W5 (Hog 53 LP gegen Armierungsbolzen 48)"
+  },
+  "VerlustModell": {
+    "Wert": "Durchbruch",
+    "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"
+  },
+  "DurchbruchGrundQ": {
+    "Wert": 47.631,
+    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+  },
+  "DurchbruchGrundP": {
+    "Wert": 1.913,
+    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+  },
+  "DurchbruchSprung": {
+    "Wert": 12.52,
+    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+  },
+  "DurchbruchA": {
+    "Wert": 0.079,
+    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+  },
+  "DurchbruchB": {
+    "Wert": 0.792,
+    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+  },
+  "DurchbruchBreite": {
+    "Wert": 0.005,
+    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
   }
 }

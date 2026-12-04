@@ -1,0 +1,239 @@
+{
+  "Name": "Karten-Probe-Huegel",
+  "_Hinweis": "04.12.2026 (Fahrplan-0.15, nach Testfenster 3): Karten-Probe an der Stelle, an der sie in Fenster 3 halb in einem Felshuegel stand (Mitte -65026/241082). Vorher maß die Bodenmessung die Landschaft unter dem Felsmodell: Eingang S verschuettet, Netz nicht bereit, Gegner auf Bloecken, Hindernis in der Flugachse. Jetzt zaehlt der oberste feste Treffer - die Karte liegt ueber dem Huegel, der Weg muss voll sein. Stapeltiefe nur als Info.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 0
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "befehl": "td karte vorschau Probe bei -65026 241082"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Oberflaechen",
+      "soll": 140,
+      "text": "jede Kartenzelle ausser Gelaende hat ein Fundament (14 x 10)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Plaetze",
+      "soll": 22,
+      "text": "22 Turmplaetze wie in den Daten"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Bruecken",
+      "soll": 1,
+      "text": "Bandbruecke ueber dem Graben gesetzt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Kerne",
+      "soll": 1,
+      "text": "genau ein Kern, im Kernfeld"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NullBereiche",
+      "min": 1,
+      "text": "Null-Bereiche ueber Bloecken, unter und ueber dem Weg gesetzt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Taschen",
+      "text": "Info: Stapel, die ueber dem Boden enden (Huegel unter der Karte)",
+      "min": 0
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Probe: Netz ",
+      "min": 1,
+      "zeit": 260
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NetzBereit",
+      "soll": 1,
+      "text": "Netz traegt den Weg vom Eingang zum Kern (Zeit steht im Log)"
+    },
+    {
+      "befehl": "td karte pruefe"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegeFehlend",
+      "soll": 0,
+      "text": "jedes Netz findet von jedem Eingang einen Weg"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegeTeil",
+      "soll": 0,
+      "text": "alle Wege voll bis zum Kern"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegAusserhalb",
+      "soll": 0,
+      "text": "Weg im Korridor: keine Probe ausserhalb der Wegzellen"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NetzAusserhalb",
+      "soll": 0,
+      "text": "kein Netz auf oder unter Bloecken, unter dem Weg oder auf der Bruecke"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "KapselDecke",
+      "max": 0,
+      "text": "Kapselprobe (groesste Kapsel 1,8 m: Elite-Stinger, Nuklear-Hog) stoesst unter der Bruecke an keine Decke - Graben 5 m (O3, seit 04.12.)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "KapselWand",
+      "min": 0,
+      "text": "Info: Kapsel streift Blockwaende (je Zelle im Log) - Messwert fuer die Kurvenbreite"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "FlugHindernisse",
+      "soll": 0,
+      "text": "Flugachse in Flughoehe frei"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 200,
+      "abstand": 55,
+      "hoehe": 75,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Karten-Probe-Huegel-Oben",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "befehl": "td karte gegner roteralpha 3"
+    },
+    {
+      "warte": 8
+    },
+    {
+      "befehl": "td karte gegner stinger 4"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "befehl": "td karte gegner elitestinger 2"
+    },
+    {
+      "warte": 6
+    },
+    {
+      "befehl": "td karte gegner nuklearhog 4"
+    },
+    {
+      "warte": 30
+    },
+    {
+      "befehl": "td karte pruefe"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 160,
+      "abstand": 30,
+      "hoehe": 30,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 70
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karten-Probe-Huegel-Gegner",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "warte": 60
+    },
+    {
+      "befehl": "td karte pruefe"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerGespawnt",
+      "soll": 13,
+      "text": "alle 13 Probegegner gespawnt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerAufBlock",
+      "soll": 0,
+      "text": "kein Gegner auf Bloecken oder Plaetzen (Stinger an der 4-m-Kante)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerAusserhalb",
+      "soll": 0,
+      "text": "kein Gegner ausserhalb der Karte"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerAmKern",
+      "min": 1,
+      "text": "Gegner erreichen den Kern (Gedraenge im Kernfeld steht im Log)"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 135,
+      "abstand": 25,
+      "hoehe": 22,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 70
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karten-Probe-Huegel-Kernfeld",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -3633,6 +3633,29 @@ void UTDEinsatzSubsystem::LegeBonusAngebotFest(ATDDefenseCore* Kern, int32 Welle
 		BonusCoupons(Welle), KernKarte, AusbauKarte, LinieNr >= 0 ? TDBonusLinien[LinieNr] : TEXT("-"), Kern->mBonusOffen);
 }
 
+// 04.12.2026 (Testfenster 3, Marius' Bild bei W21): offene Wahlen sammeln sich, die aelteste steht vorn. Ein Schild aus dem Angebot von
+// W10, gewaehlt vor W21, galt nur "bis Welle 20" - schon vorbei, die Karte war wertlos. Der Schild zaehlt deshalb ab der Welle, in der
+// gewaehlt wird: bis zur naechsten Bosswelle nach max(Angebotswelle, aktuelle Welle).
+static int32 TDSchildBisWelle(const UWorld* Welt, int32 AngebotWelle)
+{
+	const UTDWaveSubsystem* Waves = Welt ? Welt->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	const int32 Ab = FMath::Max(AngebotWelle, Waves ? Waves->GetWelle() : 0);
+	return (Ab / 10 + 1) * 10;
+}
+
+int32 UTDEinsatzSubsystem::BonusWahlWelle() const
+{
+	int32 A[4];
+	AktuellesAngebot(A);
+	return A[0];
+}
+
+int32 UTDEinsatzSubsystem::BonusWahlenOffen() const
+{
+	const ATDDefenseCore* Kern = mKern.Get();
+	return Kern ? FMath::Max(Kern->mBonusOffen, Kern->mEndlosBonusOffen ? 1 : 0) : 0;
+}
+
 void UTDEinsatzSubsystem::AktuellesAngebot(int32 Out[4]) const
 {
 	const ATDDefenseCore* Kern = mKern.Get();
@@ -3666,7 +3689,7 @@ FString UTDEinsatzSubsystem::BonusName(int32 Nr) const
 	{
 		if (A[1] == 1)
 		{
-			return TDF(TEXT("Kern-Schild %.0f bis Welle %d"), TEXT("Core shield %.0f until wave %d"), TDBalance::Wert(TEXT("Bonus.Kern.Schild"), 2000.f), (Welle / 10 + 1) * 10);
+			return TDF(TEXT("Kern-Schild %.0f bis Welle %d"), TEXT("Core shield %.0f until wave %d"), TDBalance::Wert(TEXT("Bonus.Kern.Schild"), 2000.f), TDSchildBisWelle(GetWorld(), Welle));
 		}
 		return TDF(TEXT("Kern voll heilen, Maximum +%.0f %%"), TEXT("Fully heal the Core, maximum +%.0f %%"), 100.f * TDBalance::Wert(TEXT("Einsatz.Bonus.KernMax"), 0.15f));
 	}
@@ -3763,7 +3786,7 @@ FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 	else if (Nr == 1 && A[1] == 1)
 	{
 		// Schild zu jedem Wellenstart bis einschliesslich der naechsten Bosswelle
-		const int32 Bis = (Welle / 10 + 1) * 10;
+		const int32 Bis = TDSchildBisWelle(GetWorld(), Welle);
 		Kern->mBonusSchildBisWelle = FMath::Max(Kern->mBonusSchildBisWelle, Bis);
 		const float Menge = TDBalance::Wert(TEXT("Bonus.Kern.Schild"), 2000.f);
 		Zeile = TD_ZWEI(TDF(TEXT("Bonus: Kern-Schild %.0f zu jedem Wellenstart bis Welle %d."), TEXT("Bonus: Core shield %.0f at every wave start until wave %d."), Menge, Bis));

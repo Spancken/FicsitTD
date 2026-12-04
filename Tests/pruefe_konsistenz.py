@@ -20,7 +20,7 @@ SIM_STAND = os.path.join(MOD, "Tools", "Simulator", "sim_stand.json")
 PLAENE = os.path.join(MOD, "Tests", "Plaene")
 PFLICHT = ["titel", "typ", "modi", "sichtbar", "doku", "simulation", "tests"]
 TYPEN = {"neu", "geaendert", "behoben", "balance", "intern"}
-MODI = {"alle", "einsatz", "endlos", "abwehr", "aus"}
+MODI = {"alle", "einsatz", "endlos", "abwehr", "aus", "karten"}   # karten: Spielmodus 4 ab 0.15 (03.12.2026)
 
 fehler, hinweise = [], []
 

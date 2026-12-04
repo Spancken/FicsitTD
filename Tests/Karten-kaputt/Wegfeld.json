@@ -1,0 +1,21 @@
+{
+  "_erwartet": "Zeichen 'W' (Wegfeld) ist vorerst nicht genutzt",
+  "_Hinweis": "Fahrplan-0.15 K2: Wegfelder sind am 03.12. zurueckgestellt, das Zeichen W muss abgelehnt werden.",
+  "id": "Wegfeld", "version": 1, "nurEntwickler": true,
+  "name": { "de": "Wegfeld", "en": "Path slot" },
+  "beschreibung": { "de": "Kaputte Testkarte.", "en": "Broken test map." },
+  "ort": null, "wellen": 10, "stufeVorschlag": 1, "wegbreite": 1, "flughoehe": 12, "budgetFaktor": 1.0,
+  "zellen": [
+    "########",
+    "S.W.####",
+    "#TT.####",
+    "###KKKK#",
+    "##TKKKK#",
+    "###KKKK#",
+    "###KKKK#",
+    "########"
+  ],
+  "eingaenge": [ { "zeichen": "S", "abWelle": 1 } ],
+  "werkhof": { "seite": "Sued", "zellen": 4 },
+  "herausforderung": { "art": "maxPlaetze", "wert": 1 }
+}

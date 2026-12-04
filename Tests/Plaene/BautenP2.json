@@ -171,6 +171,13 @@
       "text": "Kampfdrohnen sind geflogen"
     },
     {
+      "pruefe": "LogEnthaelt",
+      "suche": "im Gedraenge gespawnt bei",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner im Gedraenge gespawnt (Fels-S8 Nordwest, 03.12. V1)"
+    },
+    {
       "pruefe": "Sicherheitsnetze",
       "text": "kein Sicherheitsnetz ausgelöst"
     },

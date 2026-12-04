@@ -1,0 +1,48 @@
+{
+  "_Hinweis": "04.12.2026 (Fahrplan-0.15, K10-Entwurf vor K4): Fassung nach Marius' Abnahme 04.12. (Spirale nur eine Runde), Raster erzeugt mit Scripts/entwerfe_karten.py (Wege als Linien, Plaetze schachbrettartig an Weg und Kernfeld). Ort folgt in K4, bis dahin nur Entwickler.",
+  "id": "Spirale",
+  "version": 1,
+  "nurEntwickler": true,
+  "name": {
+    "de": "Spirale",
+    "en": "Spiral"
+  },
+  "beschreibung": {
+    "de": "Der Weg läuft einmal um das Kernfeld herum und dann hinein. Die inneren Plätze sehen Weg und Kern, sind aber nur über den Weg hinweg zu beliefern.",
+    "en": "The road circles the core field once, then turns in. Inner slots see road and core but can only be supplied across the road."
+  },
+  "ort": null,
+  "wellen": 50,
+  "stufeVorschlag": 3,
+  "wegbreite": 1,
+  "flughoehe": 12,
+  "budgetFaktor": 1.0,
+  "zellen": [
+    "#T#T#T#T#T##",
+    "S..........#",
+    "#T#T#T#T#T.T",
+    "T...T#T###.#",
+    "#.#.KKKK#T.T",
+    "T.T#KKKKT#.#",
+    "#.#TKKKK#T.T",
+    "T.T#KKKKT#.#",
+    "#.###T#T#T.T",
+    "T.T#T#T#T#.#",
+    "#..........T",
+    "##T#T#T#T#T#"
+  ],
+  "eingaenge": [
+    {
+      "zeichen": "S",
+      "abWelle": 1
+    }
+  ],
+  "werkhof": {
+    "seite": "Ost",
+    "zellen": 12
+  },
+  "herausforderung": {
+    "art": "maxPlaetze",
+    "wert": 10
+  }
+}

@@ -1186,12 +1186,25 @@ class Lauf:
         # Streckung: mehr Gegner als gleichzeitig erlaubt kommen nacheinander, der Druck verteilt sich über die längere Welle
         # (Messung 06.11.: R² 0,22 -> 0,45 mit Exponent 1,5)
         qv = q / max(1.0, len(gegner) / self.B.get("Wellen.MaxGleichzeitig", 60)) ** Z.get("VerlustStreckung", 0.0)
-        # Kurve statt Gerade (07.11.: Verlust wächst schneller als Q, verlust_fit.py)
-        verlust = Z["VerlustGrund"] + Z["VerlustQ"] * qv ** Z.get("VerlustP", 1.0) + Z["VerlustUeber"] * max(0.0, qv - Z["QKritisch"]) ** 2 * 100
-        # 24.11.2026 (G3-Nachgang, verlust_fit_013.py): wenige Tuerme decken die Ankunft der Gegner schlechter ab als ihr DPS sagt -
-        # im Spiel verlor 1 Bolzenturm bei Q 0,31 29 % Kern, die Kurve sagte 9 %. Faktor 1 + a / Zahl der Tuerme.
-        verlust *= 1.0 + Z.get("VerlustWenigeTuerme", 0.0) / max(1, len(self.tuerme)) ** Z.get("VerlustTurmExponent", 1.0)
-        if Z.get("VerlustStreuung"):
+        durchbruch = Z.get("VerlustModell") == "Durchbruch"
+        if durchbruch:
+            # 04.12.2026 (Spur S, Testfenster 1+2: Q im Modell = Q im Spiel, aber der Kern faellt im Spiel in einer Welle von 80-90 % auf 0):
+            # im Spiel bricht die Welle durch, sobald die Tuerme nicht mehr schneller toeten, als Gegner nachkommen (P12-K1 W5: 29 von
+            # 37 Hogs am Kern, 151 Treffer). Die Schwelle waechst mit der Turmzahl (laengere Strecke im Feuer): Q_krit = a * Tuerme^b.
+            # Darunter waechst der Verlust mit Q^p, darueber kommt ein fester Sprung dazu. Ohne Streckung (MonoBolzen W21: 95 Gegner,
+            # schlimmste Welle) und ohne Faktor fuer wenige Tuerme (steckt in der Schwelle). Eichung: eiche_durchbruch.py.
+            qk = Z["DurchbruchA"] * max(1, len(self.tuerme)) ** Z["DurchbruchB"]
+            x = (q / qk - 1.0) / max(0.005, Z["DurchbruchBreite"])
+            verlust = Z["DurchbruchGrundQ"] * q ** Z["DurchbruchGrundP"] + Z["DurchbruchSprung"] / (1.0 + math.exp(-max(-60.0, min(60.0, x))))
+        else:
+            # Kurve statt Gerade (07.11.: Verlust wächst schneller als Q, verlust_fit.py)
+            verlust = Z["VerlustGrund"] + Z["VerlustQ"] * qv ** Z.get("VerlustP", 1.0) + Z["VerlustUeber"] * max(0.0, qv - Z["QKritisch"]) ** 2 * 100
+            # 24.11.2026 (G3-Nachgang, verlust_fit_013.py): wenige Tuerme decken die Ankunft der Gegner schlechter ab als ihr DPS sagt -
+            # im Spiel verlor 1 Bolzenturm bei Q 0,31 29 % Kern, die Kurve sagte 9 %. Faktor 1 + a / Zahl der Tuerme.
+            verlust *= 1.0 + Z.get("VerlustWenigeTuerme", 0.0) / max(1, len(self.tuerme)) ** Z.get("VerlustTurmExponent", 1.0)
+        if durchbruch:
+            pass   # Streuung und Ausreisser gehoeren zur alten Kurve (gemessen als Verhaeltnis Messung/Grundkurve)
+        elif Z.get("VerlustStreuung"):
             # gemessene Verteilung Verlust / Grundkurve (Dezile, Streuung-Messung)
             # unter hohem Druck streut der Verlust weniger (07.11.: Std. von Messung/Kurve 0,8 bis qv 0,3, 0,56 bei 0,5, 0,38 darüber)
             f = rng.choice(Z["VerlustStreuung"])

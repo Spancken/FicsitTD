@@ -39,6 +39,7 @@ namespace TDNetz
 		FrontVerlegt,   // Wellensystem: Startpunkt einer Front hinter eine Klippe verlegt
 		Rundungsrest,   // Gegnerhirn: Gegner mit Rest unter Treffer.Rundungsrest LP getoetet
 		KlippeOffen,    // Wellensystem: Haengestelle am Frontweg blieb offen, Hoechstzahl der Sperren erreicht (27.11.)
+		SpawnGedraenge, // Wellensystem: Gegner beruehrte beim Spawn einen anderen Wellengegner (03.12., V1 Fels-S8 Nordwest)
 		Anzahl
 	};
 	FICSITTD_API void MeldeHilfe(EHilfe Art);

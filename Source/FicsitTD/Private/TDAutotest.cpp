@@ -54,6 +54,7 @@
 #include "TDNetz.h"
 #include "TDZustand.h"
 #include "TDKernTerminal.h"
+#include "TDKartenProbe.h"
 #include "UObject/UObjectIterator.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDevice.h"
@@ -3654,6 +3655,28 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 			return Wert == static_cast<int32>(S->GetNumberField(TEXT("soll")));
 		}
 		const int32 Min = S->HasField(TEXT("min")) ? static_cast<int32>(S->GetNumberField(TEXT("min"))) : 1;
+		const int32 Max = S->HasField(TEXT("max")) ? static_cast<int32>(S->GetNumberField(TEXT("max"))) : MAX_int32;
+		return Wert >= Min && Wert <= Max;
+	}
+	if (Name == TEXT("Karte"))
+	{
+		// 03.12.2026 (Fahrplan-0.15 K3): Messwert der Kartenprobe (/td karte vorschau, /td karte pruefe). "feld" z. B. Oberflaechen,
+		// Plaetze, NullBereiche, Bruecken, Kern, NetzBereit, NetzSekunden, Wege, WegeTeil, WegAusserhalb, NetzAusserhalb,
+		// NetzAufBlock, NetzAufBruecke, KapselHaenger, FlugHindernisse, GegnerAufBlock, GegnerAusserhalb; dazu "soll" oder "min"/"max"
+		const FString Feld = S->GetStringField(TEXT("feld"));
+		int32 Wert = 0;
+		FString Grund;
+		if (!TDKartenProbe::Feld(Feld, Wert, Grund))
+		{
+			OutIst = Grund;
+			return false;
+		}
+		OutIst = FString::Printf(TEXT("%s = %d"), *Feld, Wert);
+		if (S->HasField(TEXT("soll")))
+		{
+			return Wert == static_cast<int32>(S->GetNumberField(TEXT("soll")));
+		}
+		const int32 Min = S->HasField(TEXT("min")) ? static_cast<int32>(S->GetNumberField(TEXT("min"))) : MIN_int32;
 		const int32 Max = S->HasField(TEXT("max")) ? static_cast<int32>(S->GetNumberField(TEXT("max"))) : MAX_int32;
 		return Wert >= Min && Wert <= Max;
 	}

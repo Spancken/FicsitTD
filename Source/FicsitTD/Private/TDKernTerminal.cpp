@@ -478,16 +478,79 @@ void UTDKernTerminal::BaueOberflaeche()
 	}
 	Zeile(Status, 12.f);
 
-	// Aktionen
-	UHorizontalBox* Aktionen = WidgetTree->ConstructWidget<UHorizontalBox>();
+	// 04.12.2026 (Marius, Testfenster 3): offene Bonuswahl als eigenes Feld unter der Kopfzeile. Vorher standen die drei Karten als
+	// orange Knoepfe in der Aktionsleiste, die damit aus dem Fenster lief, und sahen wie aktive Boni aus. Gleiche Karten wie im
+	// Bonusfenster nach dem Boss (Plakette, Name, Erklaerung), nur kleiner; sichtbar, solange eine Wahl offen ist.
+	UTextBlock* Knopftext = nullptr;
+	{
+		mBonusFeld = NeuesFeld(TDUI::NeuFeld, FMargin(18.f, 12.f));
+		UVerticalBox* BonusSpalte = WidgetTree->ConstructWidget<UVerticalBox>();
+		mBonusFeld->AddChild(BonusSpalte);
+		mBonusTitel = NeuerText(TDT(TEXT("Offene Bonuswahl – wähle eine Karte"), TEXT("Open bonus choice – pick one card")), 15, TDUI::Akzent, true);
+		BonusSpalte->AddChildToVerticalBox(mBonusTitel);
+		UHorizontalBox* Karten = WidgetTree->ConstructWidget<UHorizontalBox>();
+		if (UVerticalBoxSlot* S = BonusSpalte->AddChildToVerticalBox(Karten))
+		{
+			S->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
+		}
+		static const TCHAR* KategorieDe[] = { TEXT("COUPONS"), TEXT("KERN"), TEXT("AUSBAU") };
+		static const TCHAR* KategorieEn[] = { TEXT("COUPONS"), TEXT("CORE"), TEXT("UPGRADE") };
+		for (int32 Nr = 0; Nr < 3; ++Nr)
+		{
+			UButton* Knopf = WidgetTree->ConstructWidget<UButton>();
+			FButtonStyle Stil;
+			Stil.SetNormal(FSlateRoundedBoxBrush(TDUI::C(255, 255, 255, 14), 4.f));
+			Stil.SetHovered(FSlateRoundedBoxBrush(TDUI::C(250, 149, 73, 90), 4.f));
+			Stil.SetPressed(FSlateRoundedBoxBrush(TDUI::C(250, 149, 73, 150), 4.f));
+			Stil.SetNormalPadding(FMargin(12.f, 8.f));
+			Stil.SetPressedPadding(FMargin(12.f, 9.f, 12.f, 7.f));
+			Knopf->SetStyle(Stil);
+			UVerticalBox* Karte = WidgetTree->ConstructWidget<UVerticalBox>();
+			UBorder* Marke = WidgetTree->ConstructWidget<UBorder>();
+			Marke->SetBrush(FSlateRoundedBoxBrush(TDUI::C(200, 200, 200), 2.f));
+			Marke->SetPadding(FMargin(6.f, 1.f));
+			Marke->AddChild(NeuerText(TDT(KategorieDe[Nr], KategorieEn[Nr]), 11, TDUI::DunkelText, true));
+			if (UVerticalBoxSlot* S = Karte->AddChildToVerticalBox(Marke))
+			{
+				S->SetHorizontalAlignment(HAlign_Left);
+				S->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
+			}
+			UTextBlock* Name = NeuerText(TDT(TEXT("Bonus"), TEXT("Bonus")), 15, TDUI::Hell, true);
+			Name->SetAutoWrapText(true);
+			Karte->AddChildToVerticalBox(Name);
+			UTextBlock* Info = NeuerText(TEXT(""), 12, TDUI::C(210, 210, 210));
+			Info->SetAutoWrapText(true);
+			if (UVerticalBoxSlot* S = Karte->AddChildToVerticalBox(Info))
+			{
+				S->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
+			}
+			Knopf->AddChild(Karte);
+			if (UHorizontalBoxSlot* S = Karten->AddChildToHorizontalBox(Knopf))
+			{
+				S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+				S->SetPadding(FMargin(0.f, 0.f, Nr < 2 ? 10.f : 0.f, 0.f));
+				S->SetVerticalAlignment(VAlign_Fill);
+			}
+			(Nr == 0 ? mBonus0 : Nr == 1 ? mBonus1 : mBonus2) = Knopf;
+			(Nr == 0 ? mBonusText0 : Nr == 1 ? mBonusText1 : mBonusText2) = Name;
+			(Nr == 0 ? mBonusInfo0 : Nr == 1 ? mBonusInfo1 : mBonusInfo2) = Info;
+		}
+		mBonus0->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus0);
+		mBonus1->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus1);
+		mBonus2->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus2);
+		mBonusFeld->SetVisibility(ESlateVisibility::Collapsed);
+		Zeile(mBonusFeld, 12.f);
+	}
+
+	// Aktionen - 04.12.2026: bricht in eine zweite Zeile um, statt ueber den Fensterrand zu laufen
+	UWrapBox* Aktionen = WidgetTree->ConstructWidget<UWrapBox>();
 	auto Aktion = [&](UButton* B)
 	{
-		if (UHorizontalBoxSlot* S = Aktionen->AddChildToHorizontalBox(B))
+		if (UWrapBoxSlot* S = Aktionen->AddChildToWrapBox(B))
 		{
-			S->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+			S->SetPadding(FMargin(0.f, 0.f, 8.f, 8.f));
 		}
 	};
-	UTextBlock* Knopftext = nullptr;
 	UButton* WelleKnopf = NeuerKnopf(TDT(TEXT("Welle starten"), TEXT("Start wave")), Knopftext, true);
 	mWelleText = Knopftext;
 	WelleKnopf->OnClicked.AddDynamic(this, &UTDKernTerminal::WelleStarten);
@@ -537,20 +600,7 @@ void UTDKernTerminal::BaueOberflaeche()
 	mBohrAbbruch = NeuerKnopf(TDT(TEXT("Bohrung abbrechen"), TEXT("Abort drilling")), Knopftext);
 	mBohrAbbruch->OnClicked.AddDynamic(this, &UTDKernTerminal::BohrungAbbrechen);
 	Aktion(mBohrAbbruch);
-	// 0.11 Endlos (Marius 15.11.): nach der Bosswelle einer von drei Boni
-	// 02.12.2026 (Bonus B2): die Karten wechseln je Boss - Beschriftung setzt Aktualisiere aus dem Angebot am Kern
-	mBonus0 = NeuerKnopf(TDT(TEXT("Bonus"), TEXT("Bonus")), Knopftext, true);
-	mBonusText0 = Knopftext;
-	mBonus0->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus0);
-	Aktion(mBonus0);
-	mBonus1 = NeuerKnopf(TDT(TEXT("Bonus"), TEXT("Bonus")), Knopftext, true);
-	mBonusText1 = Knopftext;
-	mBonus1->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus1);
-	Aktion(mBonus1);
-	mBonus2 = NeuerKnopf(TDT(TEXT("Bonus"), TEXT("Bonus")), Knopftext, true);
-	mBonusText2 = Knopftext;
-	mBonus2->OnClicked.AddDynamic(this, &UTDKernTerminal::WaehleBonus2);
-	Aktion(mBonus2);
+	// 0.11 Endlos / 02.12. Bonus B2: die drei Bonuskarten stehen seit 04.12. im eigenen Feld mBonusFeld (oben)
 	// 02.12.2026 (Starthilfe, Marius Entscheidungen 7/8): abschaltbar, sichtbar solange die Starthilfe laeuft
 	mStarthilfeKnopf = NeuerKnopf(TDT(TEXT("Starthilfe: aus"), TEXT("Getting started: off")), Knopftext);
 	mStarthilfeText = Knopftext;
@@ -910,18 +960,26 @@ void UTDKernTerminal::Aktualisiere()
 				mBohrInfo->SetText(FText::FromString(FString::Join(const_cast<UTDWaveSubsystem*>(Waves)->BohrInfo(K), TEXT("\n"))));
 			}
 		}
-		if (mBonus0)
+		if (mBonusFeld)
 		{
 			const ESlateVisibility Sicht = !Ende && Einsatz->EndlosBonusOffen() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
-			mBonus0->SetVisibility(Sicht);
-			mBonus1->SetVisibility(Sicht);
-			mBonus2->SetVisibility(Sicht);
+			mBonusFeld->SetVisibility(Sicht);
 			// 02.12.2026 (Bonus B2): Karten der gerade offenen Wahl (Angebot am Kern, beim Mitspieler ueber den Zustand)
-			if (Sicht == ESlateVisibility::Visible && mBonusText0 && mBonusText1 && mBonusText2)
+			if (Sicht == ESlateVisibility::Visible && mBonusText0 && mBonusText1 && mBonusText2 && mBonusInfo0 && mBonusInfo1 && mBonusInfo2 && mBonusTitel)
 			{
+				const int32 Offen = Einsatz->BonusWahlenOffen();
+				FString Titel = TDF(TEXT("Bonus nach Welle %d – wähle eine Karte"), TEXT("Bonus after wave %d – pick one card"), Einsatz->BonusWahlWelle());
+				if (Offen > 1)
+				{
+					Titel += TDF(TEXT(" (noch %d weitere Wahl(en) offen)"), TEXT(" (%d more choice(s) open)"), Offen - 1);
+				}
+				mBonusTitel->SetText(FText::FromString(Titel));
 				mBonusText0->SetText(FText::FromString(Einsatz->BonusName(0)));
 				mBonusText1->SetText(FText::FromString(Einsatz->BonusName(1)));
 				mBonusText2->SetText(FText::FromString(Einsatz->BonusName(2)));
+				mBonusInfo0->SetText(FText::FromString(Einsatz->BonusText(0)));
+				mBonusInfo1->SetText(FText::FromString(Einsatz->BonusText(1)));
+				mBonusInfo2->SetText(FText::FromString(Einsatz->BonusText(2)));
 			}
 		}
 		if (mStarthilfeKnopf && mStarthilfeText)

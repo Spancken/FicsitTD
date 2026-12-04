@@ -1,0 +1,48 @@
+{
+  "_Hinweis": "04.12.2026 (Fahrplan-0.15, K10-Entwurf vor K4): Fassung nach Marius' Abnahme 04.12. (Spirale nur eine Runde), Raster erzeugt mit Scripts/entwerfe_karten.py (Wege als Linien, Plaetze schachbrettartig an Weg und Kernfeld). Ort folgt in K4, bis dahin nur Entwickler.",
+  "id": "Serpentine",
+  "version": 1,
+  "nurEntwickler": true,
+  "name": {
+    "de": "Serpentine",
+    "en": "Switchback"
+  },
+  "beschreibung": {
+    "de": "Ein Eingang, ein langer Weg in drei Schleifen. Die Plätze zwischen zwei Bahnen sehen den Weg doppelt.",
+    "en": "One entrance, one long road in three loops. Slots between two lanes see the road twice."
+  },
+  "ort": null,
+  "wellen": 50,
+  "stufeVorschlag": 1,
+  "wegbreite": 1,
+  "flughoehe": 12,
+  "budgetFaktor": 1.0,
+  "zellen": [
+    "#T#T#T#T#T#T#T#T##",
+    "S...............T#",
+    "#T#T#T#T#T#T#T#.##",
+    "T...............T#",
+    "#.#T#T#T#T#T#T#T##",
+    "T...............T#",
+    "#T#T#T#T#T#T#T#.##",
+    "########KKKK....T#",
+    "#######TKKKK#T#T##",
+    "########KKKKT#####",
+    "#######TKKKK######",
+    "########T#T#######"
+  ],
+  "eingaenge": [
+    {
+      "zeichen": "S",
+      "abWelle": 1
+    }
+  ],
+  "werkhof": {
+    "seite": "Sued",
+    "zellen": 12
+  },
+  "herausforderung": {
+    "art": "maxPlaetze",
+    "wert": 12
+  }
+}

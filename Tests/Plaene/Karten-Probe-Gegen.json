@@ -1,0 +1,23 @@
+{
+  "Name": "Karten-Probe-Gegen",
+  "_Hinweis": "03.12.2026 (Fahrplan-0.15 K3, Testfenster 1): Gegenprobe zu Karten-Probe. Dieselbe Karte ohne Null-Bereiche (/td karte vorschau Probe ohnenull). Die Pruefung 'Kein Netz ausserhalb' muss hier Netz finden (Bloecke, Bruecke) - sonst misst sie nichts. Gruen heisst: die Pruefung schlaegt an.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 0
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 9,
+  "Schritte": [
+    { "pruefe": "Version", "soll": "{VERSION}", "text": "richtige Mod-Version geladen" },
+    { "befehl": "td karte vorschau Probe ohnenull" },
+    { "pruefe": "Karte", "feld": "NullBereiche", "soll": 0, "text": "Gegenprobe: keine Null-Bereiche" },
+    { "pruefe": "Karte", "feld": "Oberflaechen", "soll": 140, "text": "Karte wie in der Probe gebaut" },
+    { "warteBis": "Pruefung", "pruefe": "LogEnthaelt", "suche": "Karte Probe: Netz ", "min": 1, "zeit": 260 },
+    { "befehl": "td karte pruefe" },
+    { "pruefe": "Karte", "feld": "NetzAusserhalb", "min": 1, "text": "ohne Null-Bereiche gibt es Netz ausserhalb des Wegs (die Pruefung schlaegt an)" },
+    { "pruefe": "Karte", "feld": "NetzAufBlock", "min": 0, "text": "Info: Zellen mit Netz auf Bloecken" },
+    { "pruefe": "Karte", "feld": "NetzAufBruecke", "min": 0, "text": "Info: Netz auf der Bruecke" },
+    { "pruefe": "Karte", "feld": "WegAusserhalb", "min": 0, "text": "Info: Proben ausserhalb des Korridors ohne Null-Bereiche" }
+  ]
+}

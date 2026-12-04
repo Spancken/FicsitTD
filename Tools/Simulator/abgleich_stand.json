@@ -1,24 +1,29 @@
 {
-  "datum": "2026-11-25 17:50",
+  "datum": "2026-12-04 11:10",
   "bestanden": false,
-  "laeufe": 4,
-  "annahmen_hash": "6f7a0ce50de0b073ebfb2daaf267756ff69c605992229f20605d964877c66fa0",
+  "laeufe": 13,
+  "annahmen_hash": "928be89cc29be82466dd4d08df1edae20576d4370b8feae0c06cb33f17ec40e6",
   "hinweis": "abgleich.py; sim_alle_modi.py meldet 'Modell nicht bestaetigt', solange bestanden false ist oder der Hash nicht passt",
   "plaene": {
-    "Strat-MonoBolzen": {
-      "ok": false,
-      "fallwelle_differenz": -9.0,
-      "kern_abweichung": 16.1
+    "P12-K1-Bolzen": {
+      "ok": true,
+      "fallwelle_differenz": -1.0,
+      "kern_abweichung": 10.6
     },
     "Strat-Gewehr-Tesla": {
-      "ok": false,
-      "fallwelle_differenz": -2.5,
-      "kern_abweichung": 13.0
+      "ok": true,
+      "fallwelle_differenz": -2.0,
+      "kern_abweichung": 5.8
     },
-    "P12-K1-Bolzen": {
+    "Strat-MonoBolzen": {
       "ok": false,
-      "fallwelle_differenz": -2.5,
-      "kern_abweichung": 20.4
+      "fallwelle_differenz": -2.0,
+      "kern_abweichung": 18.8
+    },
+    "Strat-MonoTesla-Vor-W50": {
+      "ok": false,
+      "fallwelle_differenz": -1.0,
+      "kern_abweichung": 16.6
     }
   }
 }

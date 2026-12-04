@@ -1,0 +1,96 @@
+{
+  "Name": "Flieger-Spawn-Gegenprobe",
+  "_Hinweis": "03.12.2026 (Fahrplan-0.15 V1, Fels-S8 Nordwest): Gegenprobe zum Spawnabstand. Wie Flieger (Welle 45, 117 Gegner, Fels-S8), aber ohne Fotos und mit Wellen.SpawnLuecke 0 - die Spawnpunkte werden wie bis 0.14 nicht gegen die schon gespawnten Gegner geprueft. Erwartet: mindestens ein Gegner im Gedraenge gespawnt (sonst beweist die Pruefung in Flieger nichts). Festgefahrene und Sicherheitsnetze nur als Info. Am Ende wird der Schalter zurueckgesetzt.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert",
+    "Modus": 1
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 15,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 200,
+        "Himmelsturm": 200
+      }
+    },
+    {
+      "baue": "Himmelsturm",
+      "anzahl": 3,
+      "level": 2,
+      "rezept": "Recipe_TD_Flak_Shoot",
+      "ring": "innen"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 8,
+      "level": 3,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 0.02,
+        "Flieger.Manta.LP": 20000,
+        "Flieger.Manta.Anzahl": 2,
+        "Wellen.SpawnLuecke": 0
+      },
+      "text": "wie Flieger, dazu Spawnabstand aus (Stand bis 0.14)"
+    },
+    {
+      "befehl": "td kern springe 45"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "wellenlauf": 45,
+      "zeitraffer": 2,
+      "max": 400
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Spawnabstand Welle 45:",
+      "min": 1,
+      "text": "Spawnabstand gemessen (Luecke 0.0 m in der Zeile)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "im Gedraenge gespawnt bei",
+      "min": 1,
+      "text": "Gegenprobe: ohne Spawnabstand erscheinen Gegner im Gedraenge"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "festgefahren bei",
+      "min": 0,
+      "text": "Festgefahrene (nur Info)"
+    },
+    {
+      "balance": {
+        "Stufen.Normal.GegnerLP": 1.25,
+        "Flieger.Manta.LP": 1500,
+        "Flieger.Manta.Anzahl": 1,
+        "Wellen.SpawnLuecke": 0.5
+      }
+    }
+  ]
+}

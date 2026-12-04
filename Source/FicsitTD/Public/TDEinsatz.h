@@ -316,6 +316,9 @@ public:
 	/** Name und Beschreibung der Karte Nr (0..2) der gerade offenen Wahl, in der Sprache dieses Rechners (auch beim Mitspieler) */
 	FString BonusName(int32 Nr) const;
 	FString BonusText(int32 Nr) const;
+	/** 04.12.2026: Bosswelle der gerade offenen (aeltesten) Wahl und Zahl der offenen Wahlen (0 = unbekannt, z. B. beim Mitspieler) */
+	int32 BonusWahlWelle() const;
+	int32 BonusWahlenOffen() const;
 	/** Wert der Coupon-Karte nach der Bosswelle Welle: Bonus.Coupons.Basis + JePhase x Phase (Phase = Welle / 10, mindestens 1) */
 	static int32 BonusCoupons(int32 Welle);
 	/** 02.12.: Schadensfaktor der Bonus-Karte Linien-Schwerpunkt fuer eine Turmlinie (1 = kein Bonus) */

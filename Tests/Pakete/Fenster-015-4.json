@@ -1,0 +1,14 @@
+{
+  "Name": "Fenster-015-4",
+  "_Hinweis": "04.12.2026 mittags (Fahrplan-0.15, Testfenster 4, Nachtest zu Fenster 3): Karten-Probe an fester Stelle und an der Huegelstelle mit der neuen Bodenmessung (oberster fester Treffer), Gegenprobe; Bonusfeld im Kern-Menue mit spaet gewaehltem Schild (Bonus-Schild-Spaet), Bonus-Kern-Schild und Fenster-im-Bild als Regression der Bonus- und Menueaenderung; Endlos-Lang zweimal fuer die versetzten Stinger an CliffPillar_01.",
+  "Plaene": [
+    "Karten-Probe",
+    "Karten-Probe-Huegel",
+    "Karten-Probe-Gegen",
+    "Bonus-Schild-Spaet",
+    "Bonus-Kern-Schild",
+    "Fenster-im-Bild",
+    "Endlos-Lang",
+    "Endlos-Lang"
+  ]
+}

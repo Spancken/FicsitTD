@@ -1,0 +1,8 @@
+{
+  "Name": "Karten",
+  "_Hinweis": "03.12.2026 (Fahrplan-0.15, Abschnitt 3): Paket des Karten-Modus, waechst mit jedem Schritt K3-K11 und laeuft ab dem Release in G2. Stand K3: Probe im Entwicklermodus und ihre Gegenprobe.",
+  "Plaene": [
+    "Karten-Probe",
+    "Karten-Probe-Gegen"
+  ]
+}

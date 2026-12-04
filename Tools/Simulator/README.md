@@ -4,6 +4,19 @@ Rechnet ohne Spiel, wie viel Gegnerdruck auf wie viel Abwehr trifft, für alle S
 
 ## Ablauf seit 24.11.2026: messen, abgleichen, eichen, rechnen
 
+> **Stand 04.12.2026: Modell fast bestätigt** (`abgleich.py` ab 03.12. 11:00: 3 von 4 Plänen ok, alle Fallwellen ±2; Mono-Bolzen
+> Kern 18 statt ≤ 15 Punkte). Die Bänder bleiben gesperrt, bis alle vier Pläne bestehen.
+>
+> - **Durchbruch-Modell (Spur S, 04.12.):** Q im Modell traf Q im Spiel, die alte Kurve `VerlustQ · Q'^p` aber nicht (0 von 4,
+>   MonoTesla fiel im Modell erst W51 statt W37). Im Spiel bleibt der Verlust klein, bis die Türme nicht mehr nachkommen; dann bricht
+>   die Welle durch (P12-K1 W5: 29 von 37 Hogs am Kern). Die Schwelle wächst mit der Turmzahl. Seitdem
+>   (`VerlustModell` „Durchbruch“): Verlust = `DurchbruchGrundQ` · Q^`DurchbruchGrundP` + `DurchbruchSprung` / (1 + e^−(Q/Q_krit − 1)/`DurchbruchBreite`),
+>   Q_krit = `DurchbruchA` · Türme^`DurchbruchB`, geeicht mit `eiche_durchbruch.py` (147 Wellen, 47,6 · Q^1,91 + 12,5 · Stufe bei
+>   0,079 · Türme^0,79). Streuung und Ausreißer der alten Kurve entfallen. Die Breite läuft an die Untergrenze: Die Daten zeigen eine Stufe.
+> - **Was noch fehlt:** Mono-Bolzen W5–8 (6 Türme) verliert im Spiel 10–16 % je Welle, das Modell 4–10 %; W9–12 (10 Türme) verliert
+>   im Spiel 0 %, das Modell 4–10 %. Eine Schwelle über die Turmzahl kann beides nicht treffen; Gewichtung je Plan ändert nichts.
+>   Ein weiterer Term braucht mehr Läufe (Testfenster 3), sonst passt er nur diese zwei.
+
 > **Stand 24.11.2026 abends: Modell nicht bestätigt** (`abgleich.py`: Gewehr-Tesla ok, Mono-Bolzen und K1 nicht).
 > Bis der Abgleich besteht, stellt der Simulator keine Balance ein (Marius 24.11.: „Simulation sauber aufsetzen“).
 >
@@ -41,7 +54,8 @@ Läufe in Welle 6. Jede Stufe davor hatte dem Modell vertraut. Deshalb gilt jetz
 | `balance_kreislauf.py` | fester Ausbau im Modell (`FesterLauf`), alter Kreislauf |
 | `verlust_fit.py` | alte Eichung der Verlustkurve (07.11.), wird durch die Eichung an `messungen.py` ersetzt |
 | `messungen.py` | Spielmessungen, eine Quelle für alle |
-| `eiche_verlust.py` | Verlustkurve an `messungen.py` eichen (Overkill-bereinigt, kleinste Quadrate), danach `abgleich.py` |
+| `eiche_verlust.py` | alte Verlustkurve (bis 03.12.) an `messungen.py` eichen (Overkill-bereinigt, kleinste Quadrate), danach `abgleich.py` |
+| `eiche_durchbruch.py` | Durchbruch-Verlust an `messungen.py` eichen (seit 04.12., `--ab`, `--schreiben`), danach `abgleich.py` |
 | `abgleich.py` | Pflichtprüfung Modell gegen Spiel |
 
 ## Stand 23.11.2026 (Code 0.13.0: Strom, aktiver Spieler, Talente; davor 16.11. Turmlevel, Coupons, Festplatten)

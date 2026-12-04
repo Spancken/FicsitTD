@@ -1,0 +1,132 @@
+{
+  "Name": "Bonus-Schild-Spaet",
+  "_Hinweis": "04.12.2026 (Marius, Testfenster 3; Zettel Aenderungen/2026-12-04_bonusfeld.md): offene Bonuswahl als eigenes Feld im Kern-Menue statt Knoepfe in der Aktionsleiste (lief aus dem Fenster), Aktionsleiste bricht um. Dazu: Schild-Karte aus einem alten Angebot (W10), erst vor W21 gewaehlt, gilt bis W30 statt bis W20. Aufbau wie Bonus-Kern-Schild.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 1,
+    "Stufe": 2
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 24,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "balance": {
+        "Test.Bonus.Kern": 1,
+        "Test.Bonus.Ausbau": 3
+      },
+      "_Hinweis": "Karten erzwingen: Kern-Schild, Linien-Schwerpunkt"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 150
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 12,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td einsatz frei aus"
+    },
+    {
+      "befehl": "td kern springe 10"
+    },
+    {
+      "zeitraffer": 4
+    },
+    {
+      "wellenlauf": 10
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bonusangebot W10: Karten Coupons 80, Kern 1, Ausbau 3",
+      "min": 1,
+      "max": 1,
+      "text": "Angebot W10 mit Schild-Karte"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "schliesse": true,
+      "_Hinweis": "Bonusfenster: spaeter waehlen"
+    },
+    {
+      "befehl": "td kern springe 21",
+      "_Hinweis": "wie Marius' Bild 04.12.: Wahl von W10 bleibt offen bis vor W21 (W11-20 zaehlen als geschafft)"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "pruefe": "Bonus",
+      "schildBis": 0,
+      "text": "Stand vor der Wahl (offene Wahlen, Angebote, Karten) ins Protokoll"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "kernansicht": 0
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "text": "Kern-Menü mit offener Bonuswahl: Bonusfeld und Aktionsleiste ganz im Bild"
+    },
+    {
+      "foto": "Kern_Bonusfeld_Spaet"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "fernruf": "BonusWaehlen",
+      "nr": 1
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bonus 1 gewaehlt: Kern-Schild 2000 bis Welle 30",
+      "min": 1,
+      "text": "spaet gewaehlter Schild zaehlt ab jetzt bis zur naechsten Bosswelle (vorher: bis Welle 20, schon vorbei)"
+    },
+    {
+      "pruefe": "Bonus",
+      "schildBis": 30,
+      "text": "Schild bis Welle 30"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

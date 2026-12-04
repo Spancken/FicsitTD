@@ -1,0 +1,15 @@
+{
+  "Name": "V1-Fels-S8",
+  "_Hinweis": "03.12.2026 (Fahrplan-0.15 V1, Testfenster 1): Spawnabstand auf Fels-S8. Flieger und BautenP2 je dreimal (Z1: 0 Festgefahrene, 0 Sicherheitsnetze, kein Spawn im Gedraenge), Erkundung und Fronten auf Fels-S8, Gegenprobe ohne Spawnabstand (muss Gedraenge zeigen).",
+  "Plaene": [
+    "Flieger",
+    "Flieger",
+    "Flieger",
+    "BautenP2",
+    "BautenP2",
+    "BautenP2",
+    "Fels-S8-Erkundung",
+    "Fronten-Fels-S8",
+    "Flieger-Spawn-Gegenprobe"
+  ]
+}

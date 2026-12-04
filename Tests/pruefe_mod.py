@@ -197,6 +197,18 @@ def main():
         erzeuge_doku_baeume.main()
     except (Exception, SystemExit) as e:
         FEHLER(f"docs/baeume-daten.js: nicht erzeugt ({e})")
+    # 03.12.2026 (Fahrplan-0.15 K2): Karten statisch pruefen und TDKarten.inl erneuern; die kaputten Testkarten
+    # in Tests/Karten-kaputt muessen alle an ihrem erwarteten Fehler scheitern, sonst ist die Pruefung selbst kaputt.
+    try:
+        if SKRIPTE not in sys.path:
+            sys.path.insert(0, SKRIPTE)
+        import erzeuge_karten
+        if erzeuge_karten.main() != 0:
+            FEHLER("Karten: Fehler in Karten/*.json, TDKarten.inl nicht erzeugt (python Scripts\\erzeuge_karten.py)")
+        if erzeuge_karten.selbsttest() != 0:
+            FEHLER("Karten: Selbsttest der Kartenpruefung gescheitert (python Scripts\\erzeuge_karten.py --selbsttest)")
+    except (Exception, SystemExit) as e:
+        FEHLER(f"Karten: nicht geprueft ({e})")
     for h in hinweise:
         print("HINWEIS", h)
     for f in fehler:

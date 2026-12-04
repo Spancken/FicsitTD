@@ -1,0 +1,10 @@
+{
+  "Name": "Fenster-015-5",
+  "_Hinweis": "04.12.2026 nachmittags (Fahrplan-0.15, Testfenster 5, Diagnose nach Fenster 4): Karten-Probe an der festen Stelle mit Logzeile 'Boden: hoechster Punkt ... von <Objekt>' (Ursache der 21 Taschen), Huegel-Probe als Gegenstueck; Endlos-Lang zweimal mit Lage der Fusssperre-Kaesten im Log (versetzte Stinger ohne Fortschritt).",
+  "Plaene": [
+    "Karten-Probe",
+    "Karten-Probe-Huegel",
+    "Endlos-Lang",
+    "Endlos-Lang"
+  ]
+}

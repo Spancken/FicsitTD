@@ -1,0 +1,21 @@
+{
+  "_erwartet": "Raster nicht rechteckig",
+  "_Hinweis": "Fahrplan-0.15 K2: Zeile 2 ist eine Zelle zu kurz.",
+  "id": "NichtRechteckig", "version": 1, "nurEntwickler": true,
+  "name": { "de": "Nicht rechteckig", "en": "Not rectangular" },
+  "beschreibung": { "de": "Kaputte Testkarte.", "en": "Broken test map." },
+  "ort": null, "wellen": 10, "stufeVorschlag": 1, "wegbreite": 1, "flughoehe": 12, "budgetFaktor": 1.0,
+  "zellen": [
+    "########",
+    "S...####",
+    "#TT.###",
+    "###KKKK#",
+    "##TKKKK#",
+    "###KKKK#",
+    "###KKKK#",
+    "########"
+  ],
+  "eingaenge": [ { "zeichen": "S", "abWelle": 1 } ],
+  "werkhof": { "seite": "Sued", "zellen": 4 },
+  "herausforderung": { "art": "maxPlaetze", "wert": 1 }
+}

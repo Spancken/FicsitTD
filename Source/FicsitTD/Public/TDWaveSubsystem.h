@@ -395,8 +395,13 @@ private:
 	void SteuereKreaturen();
 	void LaufTick(float DeltaTime);
 	void SpawneKernWelle(int32 Nummer);
+	/** 03.12. (V1): OutKeinPlatz gesetzt = alle Spawnpunkte lagen im Gedraenge anderer Wellengegner, nichts gespawnt (der Nachschub
+	 *  wartet einen Takt); bErzwingen = trotzdem spawnen (nach Wellen.SpawnWarteMax). Ohne OutKeinPlatz wie vor 0.15. */
 	int32 SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anzahl, const FVector& Mitte, const FVector& Ort, float LPFaktor, int32 Elite = 0, bool bBoss = false,
-		const TArray<FVector>* VorWeg = nullptr);
+		const TArray<FVector>* VorWeg = nullptr, bool* OutKeinPlatz = nullptr, bool bErzwingen = false);
+	/** 03.12. (V1, Fels-S8 Nordwest): lebender Wellengegner, dessen Kapsel eine Kapsel (Radius, halbe Hoehe) mit Mittelpunkt P
+	 *  beruehren wuerde (Luecke in cm dazu); nullptr = frei */
+	const AFGCreature* GedraengeBei(const FVector& P, float Radius, float HalbeHoehe, float Luecke, float* OutAbstand = nullptr) const;
 	/** T4: leuchtende Huelle (Overlay-Material M_TD_Huelle) je Gegnerart und Rolle (Optik.<Familie>.Elite/Boss.* in der Balance) */
 	class UMaterialInstanceDynamic* Huelle(const UClass* Klasse, bool bBoss);
 	/** T4c: Haut toenen (mitlaufende Kopie des Modells mit M_TD_Toenung, Leader-Pose) und Fell faerben (HairColor) */
@@ -434,6 +439,13 @@ private:
 	TArray<FTDNachschub> mNachschub;
 	int32 mNachschubIndex = 0;
 	float mNachschubTakt = 0.f;
+	/** 03.12. (V1): Spawnabstand je Welle - wie lange der vorderste Nachschub schon auf einen freien Platz wartet, Zaehler fuer die
+	 *  Zeile "Spawnabstand Welle N" am Wellenende */
+	float mSpawnWartet = 0.f;
+	float mSpawnLaengste = 0.f;
+	int32 mSpawnVerworfen = 0;
+	int32 mSpawnGewartet = 0;
+	int32 mSpawnGedraengt = 0;
 	FVector mNachschubMitte = FVector::ZeroVector;
 	TArray<FVector> mNachschubOrte;
 	/** Weg je Front einmal je Welle (statt je Gegner) */
@@ -475,7 +487,12 @@ public:
 	/** 0.11 (Felspfeiler-Rest in G2, 15.11.: jeder Lauf 1x "Festgefahren" am selben CliffPillar_02_Top): vor der Welle den Frontweg
 	 *  mit einer Gegner-Kapsel abfahren; Klippen mit steiler Flaeche, an denen sie haengt, vorab sperren. Liefert die Zahl der Sperren. */
 	int32 ProbeWegKlippen(const TArray<FVector>& Weg, int32 Front);
+	/** 04.12. (Testfenster 2, Fels-S8 Nordwest): den flachen Klippenfuss im Spawnfeld um den Startpunkt der Front aus dem Netz nehmen
+	 *  (kleine Null-Kaesten, nie ueber dem Startpunkt), einmal je Startpunkt. Liefert die Zahl der Kaesten. */
+	int32 SperreFussAmStart(int32 Front);
 private:
+	/** Startpunkte, deren Spawnfeld SperreFussAmStart schon abgegangen ist */
+	TArray<FVector> mFussGeprueft;
 	/** 27.11. (Testfenster 5, Plan Bohrung: 22 bis 50 Festgefahrene im zweiten Lauf, jeder hoechstens 10 m neben einer Haengestelle,
 	 *  die die Probe gefunden hatte; gesperrt wurde nicht, weil der Startpunkt der Front an der Klippenwand lag): die Frontwahl
 	 *  prueft ihre Kandidaten selbst. KlippenTreffer faehrt den Weg wie die Probe ab und meldet jede steile Klippenflaeche,
