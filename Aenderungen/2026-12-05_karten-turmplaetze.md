@@ -18,7 +18,7 @@ experiment:
 - **Kartengebiet:** Abwehrmauern, Sperren, Tore, Dimensionslager und Spiel-Fundamente, -Wände und -Rampen sind im Kartengebiet (+ `Karte.GebietRand`) gesperrt, weil sie den Weg im Graben verändern würden (`UTDCDKarteNurTuerme`). Logistik (Bänder, Masten, Leitungen) bleibt erlaubt, auch auf den Blöcken. Fabrikgebäude regelt weiter K5 (`UTDCDKartengebiet`).
 - **Platzmarken:** Im Baumodus leuchten an jedem freien Platz vier grüne Lampen in den Ecken (Lampenkopf der Statuslampe, `Karte.MarkenGroesse`, `Karte.MarkenEcke`), belegte Plätze sind ausgeblendet. Sie ersetzen auf Karten die Ringsignale. Schalter `Karte.Marken`; für Tests zeigt `Einsatz.Ring.SignaleImmer` sie dauerhaft.
 
-**Annahme (Marius bestätigt oder ändert):** Der Fahrplan nennt „Mauern, Sperren, Tore, Zäune“. Spiel-Fundamente, -Wände und -Rampen im Kartengebiet sind mitgesperrt, weil sie im Graben den Weg genauso verändern würden.
+**Annahme (von Marius am 05.12. bestätigt):** Der Fahrplan nennt „Mauern, Sperren, Tore, Zäune“. Spiel-Fundamente, -Wände und -Rampen im Kartengebiet sind mitgesperrt, weil sie im Graben den Weg genauso verändern würden.
 
 **Warum:** Konzept-Karten-Modus, Entscheidungen 5 und 6; Fahrplan-0.15 K6.
 
