@@ -55,6 +55,7 @@
 #include "TDZustand.h"
 #include "TDKernTerminal.h"
 #include "TDKartenProbe.h"
+#include "TDKartenPlaetze.h"
 #include "UObject/UObjectIterator.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDevice.h"
@@ -1038,6 +1039,14 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		{
 			FVector Ort = Kern->GetActorLocation() + FVector(Raster[FMath::Min(Platz, Plaetze - 1)].X * 100.f, Raster[FMath::Min(Platz, Plaetze - 1)].Y * 100.f, 0.f);
 			FRotator Dreh = FRotator::ZeroRotator;
+			// 05.12. (K6): "zelle": [x, y] setzt den Bau auf die Mitte dieses Kartenplatzes (Blockhoehe)
+			const TArray<TSharedPtr<FJsonValue>>* BauZelle = nullptr;
+			if (S->TryGetArrayField(TEXT("zelle"), BauZelle) && BauZelle->Num() == 2)
+			{
+				Ort = TDKartenPlaetze::Mitte(Kern, FIntPoint(int32((*BauZelle)[0]->AsNumber()), int32((*BauZelle)[1]->AsNumber())));
+				UE_LOG(LogFicsitTD, Log, TEXT("Autotest: %s auf Kartenzelle (%d, %d)"), *Wort, int32((*BauZelle)[0]->AsNumber()), int32((*BauZelle)[1]->AsNumber()));
+			}
+			else
 			// 30.11. (Koop-E5: "ring": "weg" baute 0 - der Spielstand hat vor der Welle keinen Frontweg): "winkel" (Grad) + "abstand" (m)
 			// setzen den Bau fest um den Kern, Hoehe vom Boden (z. B. Shop ausserhalb des Rings "instabiler Boden")
 			if (!bWeg && S->HasField(TEXT("winkel")))
@@ -1115,6 +1124,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				}
 			}
 		}
+		TDKartenPlaetze::Veraltet();
 		Ergebnis(TEXT("Pruefstand"), FString::Printf(TEXT("baue %d %s (Level %d)"), Anzahl, *Wort, Level), Gebaut == Anzahl,
 			FString::Printf(TEXT("%d gebaut%s"), Gebaut, Munition || !S->HasField(TEXT("rezept")) ? TEXT("") : TEXT(", Rezept nicht gefunden")));
 		return true;
@@ -2288,7 +2298,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		if (Rezept && KernH && BesitzerH)
 		{
 			const float Winkel = S->HasField(TEXT("winkel")) ? static_cast<float>(S->GetNumberField(TEXT("winkel"))) : 0.f;
-			const float Abstand = static_cast<float>(S->GetNumberField(TEXT("abstand"))) * 100.f;
+			const float Abstand = S->HasField(TEXT("abstand")) ? static_cast<float>(S->GetNumberField(TEXT("abstand"))) * 100.f : 0.f;
 			FVector Ort = KernH->GetActorLocation() + FRotator(0.f, Winkel, 0.f).Vector() * Abstand;
 			FHitResult Boden;
 			if (World->LineTraceSingleByObjectType(Boden, Ort + FVector(0.f, 0.f, 4000.f), Ort - FVector(0.f, 0.f, 4000.f), FCollisionObjectQueryParams(ECC_WorldStatic)))
@@ -2296,9 +2306,41 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				Ort.Z = Boden.ImpactPoint.Z;
 			}
 			const float Drehung = S->HasField(TEXT("drehung")) ? static_cast<float>(S->GetNumberField(TEXT("drehung"))) : Winkel + 90.f;
+			// 05.12. (K6): "zelle": [x, y] der Karte (Mitte auf Blockhoehe), "versatz": [dx, dy] m daneben. "einrasten": true setzt das
+			// Hologramm wie die Bau-Pistole ueber einen Bodentreffer und prueft danach, ob es auf der Platzmitte steht (90-Grad-Drehung).
+			const TArray<TSharedPtr<FJsonValue>>* ZelleFeld = nullptr;
+			const bool bZelle = S->TryGetArrayField(TEXT("zelle"), ZelleFeld) && ZelleFeld->Num() == 2;
+			FIntPoint HZelle(0, 0);
+			FVector Platzmitte = FVector::ZeroVector;
+			if (bZelle)
+			{
+				HZelle = FIntPoint(int32((*ZelleFeld)[0]->AsNumber()), int32((*ZelleFeld)[1]->AsNumber()));
+				Platzmitte = TDKartenPlaetze::Mitte(KernH, HZelle);
+				Ort = Platzmitte;
+				const TArray<TSharedPtr<FJsonValue>>* Versatz = nullptr;
+				if (S->TryGetArrayField(TEXT("versatz"), Versatz) && Versatz->Num() == 2)
+				{
+					Ort += FVector((*Versatz)[0]->AsNumber() * 100.f, (*Versatz)[1]->AsNumber() * 100.f, 0.f);
+				}
+				Boden = FHitResult();
+				if (World->LineTraceSingleByObjectType(Boden, Ort + FVector(0.f, 0.f, 3000.f), Ort - FVector(0.f, 0.f, 3000.f), FCollisionObjectQueryParams(ECC_WorldStatic)))
+				{
+					Ort.Z = Boden.ImpactPoint.Z;
+				}
+			}
+			const bool bEinrasten = bZelle && S->HasField(TEXT("einrasten")) && S->GetBoolField(TEXT("einrasten"));
 			if (AFGHologram* Holo = AFGHologram::SpawnHologramFromRecipe(Rezept, BesitzerH, Ort, FigurH))
 			{
 				Holo->SetActorLocationAndRotation(Ort, FRotator(0.f, Drehung, 0.f));
+				if (bEinrasten && Boden.bBlockingHit)
+				{
+					Holo->SetHologramLocationAndRotation(Boden);
+					const FVector Jetzt = Holo->GetActorLocation();
+					const float Gier = FMath::Fmod(FMath::Abs(Holo->GetActorRotation().Yaw) + 0.5f, 90.f);
+					const bool bMitte = FVector::Dist2D(Jetzt, Platzmitte) < 10.f && FMath::Abs(Jetzt.Z - Platzmitte.Z) < 10.f && Gier < 1.f;
+					Gruende.Add(bMitte ? TEXT("eingerastet") : FString::Printf(TEXT("nicht eingerastet (%.0f cm von der Mitte, Drehung %.0f)"),
+						FVector::Dist(Jetzt, Platzmitte), Holo->GetActorRotation().Yaw));
+				}
 				Holo->ValidatePlacementAndCost(SpielerH ? SpielerH->GetInventory() : nullptr);
 				TArray<TSubclassOf<UFGConstructDisqualifier>> Liste;
 				Holo->GetConstructDisqualifiers(Liste);
@@ -2312,7 +2354,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		}
 		const FString Erwartet = S->HasField(TEXT("erwartet")) ? S->GetStringField(TEXT("erwartet")) : FString();
 		const FString Liste = FString::Join(Gruende, TEXT(", "));
-		const bool bOk = bDa && (Erwartet.IsEmpty() ? !Liste.Contains(TEXT("TDCD")) : Liste.Contains(Erwartet));
+		const bool bOk = bDa && (Erwartet.IsEmpty() ? !Liste.Contains(TEXT("TDCD")) : Liste.Contains(Erwartet)) && !Liste.Contains(TEXT("nicht eingerastet"));
 		UE_LOG(LogFicsitTD, Log, TEXT("Autotest: Hologramm %s: Gruende [%s]"), *Wort, *Liste);
 		Ergebnis(TEXT("Hologramm"), S->HasField(TEXT("text")) ? S->GetStringField(TEXT("text")) : Wort, bOk,
 			!bDa ? FString(TEXT("kein Hologramm")) : Liste.IsEmpty() ? FString(TEXT("keine Gruende")) : Liste);
@@ -2363,6 +2405,32 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			Nav->AddDirtyArea(FBox::BuildAABB(NetzKern->GetActorLocation(), FVector(Umkreis, Umkreis, 3000.f)), ENavigationDirtyFlag::All);
 		}
 		Ergebnis(TEXT("Netz"), FString::Printf(TEXT("neu erzeugen %.0f m"), Umkreis / 100.f), Nav && NetzKern, NetzKern ? TEXT("Kacheln angestossen") : TEXT("kein Kern"));
+		return true;
+	}
+	if (S->HasField(TEXT("raeume")))
+	{
+		// 05.12. (K6): Turm auf dem Kartenplatz "raeume": [x, y] zerstoeren, wie wenn er im Kampf faellt (Platz wird frei)
+		const TArray<TSharedPtr<FJsonValue>>* RZelle = nullptr;
+		ATDDefenseCore* KernR = nullptr;
+		for (TActorIterator<ATDDefenseCore> It(World); It && !KernR; ++It) { KernR = *It; }
+		AFGBuildable* Turm = nullptr;
+		if (KernR && S->TryGetArrayField(TEXT("raeume"), RZelle) && RZelle->Num() == 2)
+		{
+			TDKartenPlaetze::Veraltet();
+			Turm = TDKartenPlaetze::TurmAuf(KernR, FIntPoint(int32((*RZelle)[0]->AsNumber()), int32((*RZelle)[1]->AsNumber())));
+		}
+		const FString Name = GetNameSafe(Turm);
+		if (ATDTurretBase* TB = Cast<ATDTurretBase>(Turm))
+		{
+			TB->TurnOffAndDestroy();
+		}
+		else if (Turm)
+		{
+			Turm->Destroy();
+		}
+		TDKartenPlaetze::Veraltet();
+		Ergebnis(TEXT("Pruefstand"), S->HasField(TEXT("text")) ? S->GetStringField(TEXT("text")) : FString(TEXT("Platz raeumen")), Turm != nullptr,
+			Turm ? FString::Printf(TEXT("%s zerstoert"), *Name) : FString(TEXT("kein Turm auf dem Platz")));
 		return true;
 	}
 	if (S->TryGetStringField(TEXT("entferne"), Wort))
@@ -3403,6 +3471,20 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 		OutIst = FString::Printf(TEXT("%d Lampen, %s"), Zahl, bSichtbar ? TEXT("sichtbar") : TEXT("ausgeblendet"));
 		const int32 Min = S->HasField(TEXT("min")) ? int32(S->GetNumberField(TEXT("min"))) : 1;
 		return Zahl >= Min && (!S->HasField(TEXT("sichtbar")) || S->GetBoolField(TEXT("sichtbar")) == bSichtbar);
+	}
+	if (Name == TEXT("Turmplaetze"))
+	{
+		// 05.12. (K6): Turmplaetze der Karte - "belegt" (soll), "frei" = sichtbare Platzmarken (soll), "plaetze" (soll)
+		const ATDDefenseCore* KernT = nullptr;
+		for (TActorIterator<ATDDefenseCore> It(World); It && !KernT; ++It) { KernT = *It; }
+		int32 Plaetze = 0, Belegt = 0;
+		TDKartenPlaetze::Veraltet();
+		TDKartenPlaetze::Zaehle(KernT, Plaetze, Belegt);
+		const int32 Marken = TDKartenPlaetze::SichtbareMarken();
+		OutIst = FString::Printf(TEXT("%d Plaetze, %d belegt, %d Platzmarken sichtbar"), Plaetze, Belegt, Marken);
+		return Plaetze > 0 && (!S->HasField(TEXT("plaetze")) || int32(S->GetNumberField(TEXT("plaetze"))) == Plaetze)
+			&& (!S->HasField(TEXT("belegt")) || int32(S->GetNumberField(TEXT("belegt"))) == Belegt)
+			&& (!S->HasField(TEXT("frei")) || int32(S->GetNumberField(TEXT("frei"))) == Marken);
 	}
 	if (Name == TEXT("Wegpruefung"))
 	{

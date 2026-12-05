@@ -114,6 +114,42 @@ public:
 	UTDCDKartengebiet();
 };
 
+/** 05.12. (Fahrplan 0.15 K6): Kampfturm auf einer Karte nicht ueber einem Turmplatz */
+UCLASS()
+class FICSITTD_API UTDCDNurTurmplatz : public UFGConstructDisqualifier
+{
+	GENERATED_BODY()
+public:
+	UTDCDNurTurmplatz();
+};
+
+/** 05.12. (K6): Turmplatz schon belegt (ein Turm je Platz) */
+UCLASS()
+class FICSITTD_API UTDCDPlatzBelegt : public UFGConstructDisqualifier
+{
+	GENERATED_BODY()
+public:
+	UTDCDPlatzBelegt();
+};
+
+/** 05.12. (K6, Konzept Entscheidung 6): Stuetzbau auf Karten vorerst gesperrt */
+UCLASS()
+class FICSITTD_API UTDCDKarteGesperrt : public UFGConstructDisqualifier
+{
+	GENERATED_BODY()
+public:
+	UTDCDKarteGesperrt();
+};
+
+/** 05.12. (K6): Mauer, Sperre, Tor oder Fundament im Kartengebiet (wuerde den Weg veraendern) */
+UCLASS()
+class FICSITTD_API UTDCDKarteNurTuerme : public UFGConstructDisqualifier
+{
+	GENERATED_BODY()
+public:
+	UTDCDKarteNurTuerme();
+};
+
 /** 23.11. (Gegencheck 0.13): MAM vor Einsatz.Mam.AbWelle (statt "Kontingent erschoepft") */
 UCLASS()
 class FICSITTD_API UTDCDMamFrueh : public UFGConstructDisqualifier

@@ -8,6 +8,7 @@
 #include "TDBalance.h"
 #include "TDEinsatz.h"
 #include "TDDefenseCore.h"
+#include "TDKartenPlaetze.h"
 #include "FicsitTDModule.h"
 #include "FGCharacterPlayer.h"
 #include "Equipment/FGBuildGun.h"
@@ -94,6 +95,8 @@ void UTDWaveSubsystem::PflegeRingSignale(float DeltaTime)
 	}
 	mRingSignalUhr = 0.25f;
 	const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
+	// 05.12. (K6): auf einer Karte statt der Ringsignale die Platzmarken (freie Turmplaetze im Baumodus)
+	TDKartenPlaetze::PflegeMarken(World, Kern, Kern && Kern->IstKartenKern() && Einsatz && Einsatz->IstAktiv() && !Einsatz->IstFrei());
 	// 05.12. (K5): auf einer Karte gibt es keinen Ring, dort gilt das Kartengebiet
 	const bool bRing = Kern && !Kern->IstKartenKern() && Einsatz && Einsatz->IstAktiv() && !Einsatz->IstFrei() && TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f
 		&& TDBalance::Wert(TEXT("Einsatz.Ring.Signale"), 1.f) > 0.f;

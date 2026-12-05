@@ -1,6 +1,8 @@
 #include "FicsitTDModule.h"
 #include "TDPionier.h"
 #include "TDKernplatz.h"
+#include "TDKartenPlaetze.h"
+#include "Hologram/FGFactoryHologram.h"
 #include "AI/FGCreatureController.h"
 #include "Patching/NativeHookManager.h"
 #include "Misc/CommandLine.h"
@@ -736,6 +738,12 @@ void FFicsitTDModule::StartupModule()
 		{
 			Waves->PruefeHologrammZugang(Self);
 		}
+	});
+	// 05.12. (Fahrplan 0.15 K6): auf einer Karte rastet das Hologramm eines Kampfturms auf die Mitte des Turmplatzes ein,
+	// Drehung in 90-Grad-Schritten. Turmhologramme sind Fabrik-Hologramme (Kopien des Konstruktors).
+	SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGFactoryHologram::SetHologramLocationAndRotation, GetMutableDefault<AFGFactoryHologram>(), [](AFGFactoryHologram* Self, const FHitResult& Treffer)
+	{
+		TDKartenPlaetze::Einrasten(Self);
 	});
 	// Logistik, HUB und MAM kostenlos: seit 0.27.1 ueber leere Rezeptzutaten (UTDEinsatzSubsystem::AktualisiereGratisRezepte).
 	// Die frueheren Hooks auf GetNoBuildCost und GetDismantleRefund_Implementation sind entfernt: der virtuelle Hook auf die

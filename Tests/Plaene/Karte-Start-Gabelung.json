@@ -161,10 +161,24 @@
     },
     {
       "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
-      "winkel": 270,
-      "abstand": 20,
+      "zelle": [
+        1,
+        0
+      ],
+      "versatz": [
+        2.5,
+        -1.5
+      ],
+      "einrasten": true,
       "erwartet": "",
-      "text": "Bolzenturm auf der Karte: keine Kartengebiet-Sperre"
+      "text": "Bolzenturm neben Turmplatz (1,0): rastet ein, keine Sperre"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "winkel": 96,
+      "abstand": 72,
+      "erwartet": "TDCDNurTurmplatz",
+      "text": "Bolzenturm im Werkhof: rot (nur auf Turmplaetzen)"
     },
     {
       "kamera": "frei",

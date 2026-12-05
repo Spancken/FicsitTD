@@ -1,0 +1,239 @@
+{
+  "Name": "Karte-Plaetze",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K6): Turmplaetze auf der Serpentine ueber das Hologramm. Erwartet: Turm rastet auf freiem Platz ein, neben dem Platz (Block, Weg, Werkhof) rot, belegter Platz rot, Turm faellt -> Platz frei; Stuetzbau ueberall rot, Mauer und Fundament im Kartengebiet rot, Bandmast auf dem Block erlaubt; Platzmarken fuer freie Plaetze. Zellen: (1,0) und (3,0) Platz, (2,0) Block, (5,1) Weg.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Karte": "Serpentine"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte gebaut, Netz bereit"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "plaetze": 42,
+      "belegt": 0,
+      "text": "42 Turmplaetze, alle frei"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "zelle": [
+        1,
+        0
+      ],
+      "versatz": [
+        2.5,
+        -1.5
+      ],
+      "einrasten": true,
+      "erwartet": "",
+      "text": "Bolzenturm 2,5 m neben der Platzmitte: rastet auf die Mitte ein, kein Grund"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "zelle": [
+        2,
+        0
+      ],
+      "erwartet": "TDCDNurTurmplatz",
+      "text": "Bolzenturm auf einem Block ohne Platz: rot (nur auf Turmplaetzen)"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "zelle": [
+        5,
+        1
+      ],
+      "erwartet": "TDCDNurTurmplatz",
+      "text": "Bolzenturm im Graben auf dem Weg: rot (nur auf Turmplaetzen)"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "winkel": 96,
+      "abstand": 72,
+      "erwartet": "TDCDNurTurmplatz",
+      "text": "Bolzenturm im Werkhof: rot (nur auf Turmplaetzen)"
+    },
+    {
+      "baue": "Bolzenturm",
+      "zelle": [
+        1,
+        0
+      ]
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "belegt": 1,
+      "text": "Platz (1,0) belegt"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "zelle": [
+        1,
+        0
+      ],
+      "erwartet": "TDCDPlatzBelegt",
+      "text": "zweiter Turm, auf den stehenden Turm gezielt: rastet auf die Platzmitte ein, rot (Platz belegt)",
+      "einrasten": true
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/RadioMast/Recipe_TD_RadioMast.Recipe_TD_RadioMast_C",
+      "winkel": 96,
+      "abstand": 72,
+      "erwartet": "TDCDKarteGesperrt",
+      "text": "Funkmast im Werkhof: rot (Stuetzbau auf Karten gesperrt)"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/RadioMast/Recipe_TD_RadioMast.Recipe_TD_RadioMast_C",
+      "zelle": [
+        3,
+        0
+      ],
+      "erwartet": "TDCDKarteGesperrt",
+      "text": "Funkmast auf einem freien Platz: rot (Stuetzbau auf Karten gesperrt)"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/DefenseWall/Recipe_TD_DefenseWall.Recipe_TD_DefenseWall_C",
+      "zelle": [
+        5,
+        1
+      ],
+      "erwartet": "TDCDKarteNurTuerme",
+      "text": "Abwehrmauer im Graben: rot (Kartengebiet nur Tuerme und Logistik)"
+    },
+    {
+      "hologramm": "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x4_01.Recipe_Foundation_8x4_01_C",
+      "zelle": [
+        5,
+        1
+      ],
+      "erwartet": "TDCDKarteNurTuerme",
+      "text": "Fundament im Graben: rot (Kartengebiet nur Tuerme und Logistik)"
+    },
+    {
+      "hologramm": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorPole.Recipe_ConveyorPole_C",
+      "zelle": [
+        2,
+        0
+      ],
+      "erwartet": "",
+      "text": "Bandmast auf einem Block: kein TD-Grund (Logistik erlaubt)"
+    },
+    {
+      "balance": {
+        "Einsatz.Ring.SignaleImmer": 1
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "frei": 41,
+      "text": "Platzmarken an 41 freien Plaetzen, der belegte ausgeblendet"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 180,
+      "abstand": 40,
+      "hoehe": 170,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 80
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "Karte-Plaetze-Marken"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 200,
+      "abstand": 30,
+      "hoehe": 22,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 80
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Karte-Plaetze-Nah"
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "raeume": [
+        1,
+        0
+      ],
+      "text": "Turm auf Platz (1,0) faellt"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "belegt": 0,
+      "frei": 42,
+      "text": "Platz (1,0) wieder frei, Marke wieder sichtbar"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "zelle": [
+        1,
+        0
+      ],
+      "erwartet": "",
+      "text": "nach dem Fall: neuer Turm auf Platz (1,0) erlaubt"
+    },
+    {
+      "balance": {
+        "Einsatz.Ring.SignaleImmer": 0
+      }
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Platzmarken: Karte Serpentine, 42 Plaetze",
+      "min": 1,
+      "max": 1,
+      "text": "Platzmarken einmal angelegt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "steht trotz Regel",
+      "min": 0,
+      "max": 0,
+      "text": "keine Bauregel-Verstoesse in der Nachpruefung"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

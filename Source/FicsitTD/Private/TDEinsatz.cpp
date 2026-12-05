@@ -4,6 +4,7 @@
 #include "FGGameState.h"
 #include "TDSpielstand.h"
 #include "TDKernplatz.h"
+#include "TDKartenPlaetze.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonReader.h"
 #include "Dom/JsonObject.h"
@@ -456,6 +457,48 @@ UTDCDKartengebiet::UTDCDKartengebiet()
 	mDisqfualifyingText = TDTextKartengebiet();
 }
 
+// 05.12. (Fahrplan 0.15 K6, Konzept-Karten-Modus Entscheidungen 5 und 6): Turmplaetze
+static FText TDTextNurTurmplatz()
+{
+	return TDTX(TEXT("Türme stehen auf Karten nur auf Turmplätzen: Im Baumodus leuchten die freien Plätze grün."),
+		TEXT("On maps, turrets only go on turret spots: free spots glow green in build mode."));
+}
+static FText TDTextPlatzBelegt()
+{
+	return TDTX(TEXT("Auf diesem Turmplatz steht schon ein Turm: ein Turm je Platz. Aufwerten geht im Turmfenster."),
+		TEXT("This turret spot is taken: one turret per spot. Upgrade it in the turret window."));
+}
+static FText TDTextKarteGesperrt()
+{
+	return TDTX(TEXT("Auf Karten vorerst gesperrt: Hier zählen Türme, Fabrik und Strom."),
+		TEXT("Locked on maps for now: here it is about turrets, factory and power."));
+}
+static FText TDTextKarteNurTuerme()
+{
+	return TDTX(TEXT("Im Kartengebiet nur Türme auf Turmplätzen und Logistik: Mauern, Sperren, Tore und Fundamente würden den Weg verändern."),
+		TEXT("Inside the map area only turrets on spots and logistics: walls, barriers, gates and foundations would change the path."));
+}
+
+UTDCDNurTurmplatz::UTDCDNurTurmplatz()
+{
+	mDisqfualifyingText = TDTextNurTurmplatz();
+}
+
+UTDCDPlatzBelegt::UTDCDPlatzBelegt()
+{
+	mDisqfualifyingText = TDTextPlatzBelegt();
+}
+
+UTDCDKarteGesperrt::UTDCDKarteGesperrt()
+{
+	mDisqfualifyingText = TDTextKarteGesperrt();
+}
+
+UTDCDKarteNurTuerme::UTDCDKarteNurTuerme()
+{
+	mDisqfualifyingText = TDTextKarteNurTuerme();
+}
+
 /** 05.12. (K5): Liegt der Kasten (Hologramm oder Gebaeude) im gesperrten Gebiet um den Kern? Kartenkern: Kartengebiet plus
  *  Karte.GebietRand; sonst der Ring "instabiler Boden" (naechster Punkt des Kastens naeher als Einsatz.Ring.Radius am Kern). */
 static bool TDImSperrgebiet(const ATDDefenseCore* Kern, const FBox& Kasten)
@@ -605,6 +648,10 @@ static void TDAktualisiereSperrTexte()
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDPlattform>(), TDTextPlattform());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDBodenInstabil>(), TDTextBodenInstabil());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDKartengebiet>(), TDTextKartengebiet());
+	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDNurTurmplatz>(), TDTextNurTurmplatz());
+	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDPlatzBelegt>(), TDTextPlatzBelegt());
+	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDKarteGesperrt>(), TDTextKarteGesperrt());
+	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDKarteNurTuerme>(), TDTextKarteNurTuerme());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDMamFrueh>(), TDTextMamFrueh());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDKernAbriegelung>(), TDTextKernAbriegelung());
 }
@@ -2948,6 +2995,22 @@ void UTDEinsatzSubsystem::PruefeHologramm(AFGHologram* Hologramm)
 			TDAda::Sage(this, mKern.Get(), TEXT("RingInstabil"));
 		}
 	}
+	else if (Grund == TEXT("NurPlatz"))
+	{
+		Hologramm->AddConstructDisqualifier(UTDCDNurTurmplatz::StaticClass());
+	}
+	else if (Grund == TEXT("PlatzBelegt"))
+	{
+		Hologramm->AddConstructDisqualifier(UTDCDPlatzBelegt::StaticClass());
+	}
+	else if (Grund == TEXT("KarteGesperrt"))
+	{
+		Hologramm->AddConstructDisqualifier(UTDCDKarteGesperrt::StaticClass());
+	}
+	else if (Grund == TEXT("KarteNurTuerme"))
+	{
+		Hologramm->AddConstructDisqualifier(UTDCDKarteNurTuerme::StaticClass());
+	}
 	else if (Grund == TEXT("Sink"))
 	{
 		Hologramm->AddConstructDisqualifier(UTDCDSinkGesperrt::StaticClass());
@@ -2974,6 +3037,16 @@ FString UTDEinsatzSubsystem::SperrGrund(UClass* BauKlasse, const FVector& Ort, i
 		&& TDImSperrgebiet(RingKern, FBox(Ort, Ort)))
 	{
 		return TEXT("Boden");
+	}
+	// 05.12. (Fahrplan 0.15 K6): auf einer Karte Turmplaetze (Kampfturm nur auf freiem Platz), Stuetzbauten gesperrt,
+	// Mauern/Sperren/Tore/Fundamente nicht im Kartengebiet. Vor dem Kontingent: der Platz ist der erste Grund, den der Spieler sieht.
+	if (const ATDDefenseCore* KartenKern = mKern.Get(); KartenKern && KartenKern->IstKartenKern())
+	{
+		const FString KartenGrund = TDKartenPlaetze::Grund(KartenKern, BauKlasse, Ort);
+		if (!KartenGrund.IsEmpty())
+		{
+			return KartenGrund;
+		}
 	}
 	const FString Key = Schluessel(BauKlasse);
 	if (Key.IsEmpty())
@@ -3053,6 +3126,12 @@ void UTDEinsatzSubsystem::GebaeudeGebaut(AFGBuildable* Gebaeude)
 		else if (!Key.IsEmpty() && Waves && Waves->LaeuftWelle() && !Waves->IstEndlos() && Abstand < EinsatzFeldRadius)
 		{
 			Verstoss = TEXT("Welle");
+		}
+		else if (Kern->IstKartenKern())
+		{
+			// 05.12. (K6): Platzregel auf dem Server nachpruefen (der neue Bau belegt seinen eigenen Platz nicht)
+			TDKartenPlaetze::Veraltet();
+			Verstoss = TDKartenPlaetze::Grund(Kern, Gebaeude->GetClass(), Gebaeude->GetActorLocation(), Gebaeude);
 		}
 		if (!Verstoss.IsEmpty())
 		{

@@ -320,7 +320,7 @@ namespace TDBalanceIntern
 		// 03.12. (Fahrplan-0.15 K3, Probe Karten-Modus /td karte): Abstand der Karte vor dem Spieler (m), hoechste Fundamentlagen je Zelle,
 		// Kapsel der Kapselprobe (cm, Standard roter Alpha-Spucker), Kugel der Flugachse (cm), laengste Wartezeit auf das Netz (s)
 		{ TEXT("Karte.Abstand"), 20.f }, { TEXT("Karte.MaxLagen"), 10.f }, { TEXT("Karte.KapselRadius"), 180.f }, { TEXT("Karte.KapselHalbhoehe"), 180.f }, /* 04.12. O3 */ { TEXT("Karte.GrabenTiefe"), 5.f },
-		{ TEXT("Karte.FlugRadius"), 200.f }, { TEXT("Karte.NetzWarteMax"), 240.f }, /* 05.12. K4 Ortsuche */ { TEXT("Karte.OrtHubMax"), 16.f }, { TEXT("Karte.WerkhofHubMax"), 12.f }, { TEXT("Karte.OrtRand"), 60.f }, /* 05.12. K5 Modus Karten */ { TEXT("Karte.BauWarte"), 8.f }, { TEXT("Karte.BewuchsRand"), 60.f }, { TEXT("Karte.GebietRand"), 4.f },
+		{ TEXT("Karte.FlugRadius"), 200.f }, { TEXT("Karte.NetzWarteMax"), 240.f }, /* 05.12. K4 Ortsuche */ { TEXT("Karte.OrtHubMax"), 16.f }, { TEXT("Karte.WerkhofHubMax"), 12.f }, { TEXT("Karte.OrtRand"), 60.f }, /* 05.12. K5 Modus Karten */ { TEXT("Karte.BauWarte"), 8.f }, { TEXT("Karte.BewuchsRand"), 60.f }, { TEXT("Karte.GebietRand"), 4.f }, /* 05.12. K6 Turmplaetze */ { TEXT("Karte.PlatzHoehe"), 2.f }, { TEXT("Karte.Einrasten"), 1.f }, { TEXT("Karte.Marken"), 1.f }, { TEXT("Karte.MarkenGroesse"), 4.f }, { TEXT("Karte.MarkenEcke"), 3.f },
 		// Spielstand vor und nach jeder Welle (FicsitTD_W05_Start / _Ende), 0 = aus
 		{ TEXT("Lauf.Spielstaende"), 1.f },
 		// Abstand von der Kernmitte (m), ab dem ein Gegner zusaetzlich zur eigenen Reichweite den Kern angreift (Tiefbohrer 0.61: Sockel 4,1 m)
