@@ -1,8 +1,8 @@
 {
-  "datum": "2026-12-04 17:39",
+  "datum": "2026-12-05 07:15",
   "hinweis": "SHA-256 der Quelldateien, gegen die sim_alle_modi.py zuletzt gerechnet hat",
   "code_stand": {
-    "Source/FicsitTD/Private/TDBalance.cpp": "2af14690b695b8fd064e6442298391e637ed9b574ac192f3bc3681ca69e9c15b",
+    "Source/FicsitTD/Private/TDBalance.cpp": "f9662054af81a0947c1e84672c4d1f16ae4e746ddf30f9842928b51a60b4b273",
     "Source/FicsitTD/Private/TDWaveSubsystem.cpp": "c728c2df3e061f5f4956414e31fbb84e7cb60145267d922c6ddea9acedd4d8e7",
     "Source/FicsitTD/Private/TDEinsatz.cpp": "9b23570a4b6751f99ff6a87640622960c7dcbed4485071993f2d84898411775a",
     "Source/FicsitTD/Private/TDBohrung.cpp": "0c4106c77d1884268228e269b0a41484560c6caf9bcb57853d23f1f5b3b83176",

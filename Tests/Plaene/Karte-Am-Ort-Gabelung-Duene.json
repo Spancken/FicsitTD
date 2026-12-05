@@ -1,0 +1,214 @@
+{
+  "Name": "Karte-Am-Ort-Gabelung-Duene",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K4/O4): Gabelung am besten Ort der Ortsuche in Duenenwueste bauen (Wasser jetzt ueber AFGWaterVolume). Gemessen wie die Karten-Probe, dazu Fotos von oben und schraeg fuer Marius' Abnahme und 8 Probegegner. Ein Plan je Karte und Biom, weil die Probe nur einmal je Welt baut.",
+  "NeuesSpiel": {
+    "Startort": "Dune Desert",
+    "Modus": 0
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 19,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "befehl": "td karte ortsuche duenen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karten-Ortsuche Duenenwueste fertig",
+      "min": 1,
+      "zeit": 420,
+      "text": "Ortsuche im Biom abgeschlossen (mit Wasser-Fix)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karten-Ortsuche Duenenwueste: ",
+      "min": 1,
+      "text": "Info: Messpunkte, davon im Wasser (Wasser-Fix)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karten-Ortsuche Duenenwueste Gabelung O1:",
+      "min": 1,
+      "text": "bester Ort fuer Gabelung gefunden"
+    },
+    {
+      "befehl": "td karte ort Gabelung 1"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td karte vorschau Gabelung bei ort 1"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Oberflaechen",
+      "soll": 240,
+      "text": "jede Kartenzelle hat ein Fundament (240)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Plaetze",
+      "soll": 41,
+      "text": "41 Turmplaetze wie in den Daten"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Kerne",
+      "soll": 1,
+      "text": "genau ein Kern, im Kernfeld"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Taschen",
+      "soll": 0,
+      "text": "alle Stapel reichen bis zum Boden (Ort eben genug)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "StapelMax",
+      "min": 0,
+      "text": "Info: tiefster Stapel in Lagen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Gabelung: Netz ",
+      "min": 1,
+      "zeit": 280
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NetzBereit",
+      "soll": 1,
+      "text": "Netz traegt den Weg vom Eingang zum Kern"
+    },
+    {
+      "befehl": "td karte pruefe"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegeFehlend",
+      "soll": 0,
+      "text": "jedes Netz findet von jedem Eingang einen Weg"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegeTeil",
+      "soll": 0,
+      "text": "alle Wege voll bis zum Kern"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegAusserhalb",
+      "soll": 0,
+      "text": "Weg im Korridor"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NetzAusserhalb",
+      "soll": 0,
+      "text": "kein Netz auf oder unter Bloecken"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "FlugHindernisse",
+      "soll": 0,
+      "text": "Flugachse frei"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 180,
+      "abstand": 40,
+      "hoehe": 170,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 80
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "Am-Ort-Duene-Gabelung-Oben",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 210,
+      "abstand": 130,
+      "hoehe": 70,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Am-Ort-Duene-Gabelung-Schraeg",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "befehl": "td karte gegner hog 3"
+    },
+    {
+      "warte": 6
+    },
+    {
+      "befehl": "td karte gegner stinger 3"
+    },
+    {
+      "warte": 6
+    },
+    {
+      "befehl": "td karte gegner nuklearhog 2"
+    },
+    {
+      "warte": 110
+    },
+    {
+      "befehl": "td karte pruefe"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerGespawnt",
+      "soll": 8,
+      "text": "alle 8 Probegegner gespawnt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerAufBlock",
+      "soll": 0,
+      "text": "kein Gegner auf Bloecken"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerAusserhalb",
+      "soll": 0,
+      "text": "kein Gegner ausserhalb der Karte"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "GegnerAmKern",
+      "min": 0,
+      "text": "Info: Gegner am Kern nach 2 min (langer Weg)"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

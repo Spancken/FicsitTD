@@ -1,0 +1,15 @@
+{
+  "Name": "Karten-Am-Ort",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K4/O4): jede Karte am besten Ort in Grasfeldern, Felsenwueste und Duenen gebaut und fotografiert - Grundlage fuer Marius' Wahl je Karte.",
+  "Plaene": [
+    "Karte-Am-Ort-Serpentine-Gras",
+    "Karte-Am-Ort-Gabelung-Gras",
+    "Karte-Am-Ort-Spirale-Gras",
+    "Karte-Am-Ort-Serpentine-Fels",
+    "Karte-Am-Ort-Gabelung-Fels",
+    "Karte-Am-Ort-Spirale-Fels",
+    "Karte-Am-Ort-Serpentine-Duene",
+    "Karte-Am-Ort-Gabelung-Duene",
+    "Karte-Am-Ort-Spirale-Duene"
+  ]
+}

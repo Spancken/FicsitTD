@@ -993,6 +993,19 @@ namespace TDKartenProbe
 				{
 					bNull = false;
 				}
+				else if (Args[i].Equals(TEXT("bei"), ESearchCase::IgnoreCase) && i + 2 < Args.Num() && Args[i + 1].Equals(TEXT("ort"), ESearchCase::IgnoreCase) && Args[i + 2].IsNumeric())
+				{
+					// 0.15 K4: bei ort <Rang> - Treffer der letzten Kartenortsuche fuer diese Karte
+					FVector Mitte;
+					if (!UTDKernplatz::KartenOrt(K->Id, FCString::Atoi(*Args[i + 2]), Mitte))
+					{
+						Out.Add(TDF(TEXT("Kein Ort O%s für %s - erst /td karte ortsuche <Biom>."), TEXT("No site O%s for %s - run /td karte ortsuche <biome> first."), *Args[i + 2], K->Id));
+						return;
+					}
+					Bei = FVector2D(Mitte.X, Mitte.Y);
+					bBei = true;
+					i += 2;
+				}
 				else if (Args[i].Equals(TEXT("bei"), ESearchCase::IgnoreCase) && i + 2 < Args.Num() && Args[i + 1].IsNumeric() && Args[i + 2].IsNumeric())
 				{
 					Bei = FVector2D(FCString::Atof(*Args[i + 1]), FCString::Atof(*Args[i + 2]));
@@ -1006,6 +1019,31 @@ namespace TDKartenProbe
 		if (Was == TEXT("pruefe") || Was == TEXT("prüfe"))
 		{
 			D::Pruefe(World, Out);
+			return;
+		}
+		// 0.15 K4: Orte fuer die Karten suchen (Scan des Bioms) und ansehen
+		if (Was == TEXT("ortsuche"))
+		{
+			UTDKernplatz* Platz = UTDKernplatz::Get(World);
+			const FString Ziel = Args.Num() > 1 ? Args[1] : FString();
+			if (Platz)
+			{
+				Out.Add(Ziel.Equals(TEXT("stop"), ESearchCase::IgnoreCase) ? Platz->StoppeScan() : Platz->StarteScan(Ziel, Spieler, true));
+			}
+			return;
+		}
+		if (Was == TEXT("ort"))
+		{
+			UTDKernplatz* Platz = UTDKernplatz::Get(World);
+			const FTDKartenDaten* K = Args.Num() > 1 ? TDKarten::Finde(Args[1]) : nullptr;
+			if (Platz && K)
+			{
+				Out.Add(Platz->ZeigeKartenOrt(K->Id, Args.Num() > 2 ? FCString::Atoi(*Args[2]) : 1, Spieler));
+			}
+			else
+			{
+				Out.Add(TDT(TEXT("/td karte ort <Karte> <1-5>"), TEXT("/td karte ort <map> <1-5>")));
+			}
 			return;
 		}
 		if (Was == TEXT("gegner"))

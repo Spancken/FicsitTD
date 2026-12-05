@@ -35,7 +35,7 @@ struct FTDKartenDaten
 	const TCHAR* HerausforderungArt;
 	float HerausforderungWert;
 	bool bOrtFest;          // false: noch kein Ort (nur Entwicklerkarten, /td karte vorschau setzt sie vor den Spieler)
-	FVector Ort;
+	FVector Ort;             // Mitte der Kartenflaeche (Welt, cm), Z = Weg-Oberkante wie im Probebau gemessen (O4, 05.12.)
 	float Drehung;
 	int32 Plaetze;
 	int32 Wegzellen;

@@ -1,0 +1,213 @@
+{
+  "Name": "Karten-Ort-Gras",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K4): Kartenortsuche im Biom Grasfelder. Der Scan misst das 16-m-Raster und bewertet jede Ecke fuer Serpentine, Gabelung und Spirale (Kartenflaeche, Werkhof mit Eisen Pflicht, Kupfer/Kalk/Kohle, Rand 60 m, Nester, Weltrand). Danach je Karte die zwei besten Orte von oben fotografiert (ohne Bau, nur Gelaende) - Vorauswahl fuer O4. Fehlt ein Ort, ist das kein Fehler, nur ein Befund.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 0
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "befehl": "td karte ortsuche grasfelder"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karten-Ortsuche Grasfelder fertig",
+      "min": 1,
+      "zeit": 300,
+      "text": "Scan des Bioms abgeschlossen, Bewertung je Karte im Log und in Saved/FicsitTD/Karten-Ortsuche-*.csv"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karten-Ortsuche Grasfelder Serpentine O1:",
+      "min": 0,
+      "text": "Info: Orte fuer Serpentine (0 = keiner in diesem Biom, Gruende in der Zeile 'Ecken moeglich')"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karten-Ortsuche Grasfelder Gabelung O1:",
+      "min": 0,
+      "text": "Info: Orte fuer Gabelung (0 = keiner in diesem Biom, Gruende in der Zeile 'Ecken moeglich')"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karten-Ortsuche Grasfelder Spirale O1:",
+      "min": 0,
+      "text": "Info: Orte fuer Spirale (0 = keiner in diesem Biom, Gruende in der Zeile 'Ecken moeglich')"
+    },
+    {
+      "befehl": "td karte ort Serpentine 1"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "kamera": "frei",
+      "ort": "spieler",
+      "richtung": 180,
+      "abstand": 70,
+      "hoehe": 130,
+      "blick": "spieler",
+      "blickhoehe": -40,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Ort-Gras-Serpentine-O1",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "befehl": "td karte ort Serpentine 2"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "kamera": "frei",
+      "ort": "spieler",
+      "richtung": 180,
+      "abstand": 70,
+      "hoehe": 130,
+      "blick": "spieler",
+      "blickhoehe": -40,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Ort-Gras-Serpentine-O2",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "befehl": "td karte ort Gabelung 1"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "kamera": "frei",
+      "ort": "spieler",
+      "richtung": 180,
+      "abstand": 70,
+      "hoehe": 130,
+      "blick": "spieler",
+      "blickhoehe": -40,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Ort-Gras-Gabelung-O1",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "befehl": "td karte ort Gabelung 2"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "kamera": "frei",
+      "ort": "spieler",
+      "richtung": 180,
+      "abstand": 70,
+      "hoehe": 130,
+      "blick": "spieler",
+      "blickhoehe": -40,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Ort-Gras-Gabelung-O2",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "befehl": "td karte ort Spirale 1"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "kamera": "frei",
+      "ort": "spieler",
+      "richtung": 180,
+      "abstand": 70,
+      "hoehe": 130,
+      "blick": "spieler",
+      "blickhoehe": -40,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Ort-Gras-Spirale-O1",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "befehl": "td karte ort Spirale 2"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "kamera": "frei",
+      "ort": "spieler",
+      "richtung": 180,
+      "abstand": 70,
+      "hoehe": 130,
+      "blick": "spieler",
+      "blickhoehe": -40,
+      "anheben": 0,
+      "fov": 75
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Ort-Gras-Spirale-O2",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ static const FTDKartenDaten TDKartenTabelle[] = {
 		20, 12, TEXT("#T#T#T#T#####T#T#T##S.......T###.......N#T#T#T#.###T.T#T#T##T.......T###.......##.#T#T#T#T#T#T#T#T.TT..................##T#T#T#T#.#T#T#T#T##########KKKKT##############TKKKK################KKKKT##############TKKKK################T#T#########"),
 		50, 2, 1, 12.0f, 1.00f,
 		TEXT("Sued"), 12, TEXT("maxPlaetze"), 14.0f,
-		false, FVector(0.0f, 0.0f, 0.0f), 0.0f,
+		true, FVector(-257600.0f, -54400.0f, 149.0f), 0.0f,
 		41, 69, 130, FIntRect(8, 7, 12, 11),
 		0, 2, 0, 0
 	},
@@ -49,7 +49,7 @@ static const FTDKartenDaten TDKartenTabelle[] = {
 		18, 12, TEXT("#T#T#T#T#T#T#T#T##S...............T##T#T#T#T#T#T#T#.##T...............T##.#T#T#T#T#T#T#T##T...............T##T#T#T#T#T#T#T#.##########KKKK....T########TKKKK#T#T##########KKKKT############TKKKK##############T#T#######"),
 		50, 1, 1, 12.0f, 1.00f,
 		TEXT("Sued"), 12, TEXT("maxPlaetze"), 12.0f,
-		false, FVector(0.0f, 0.0f, 0.0f), 0.0f,
+		true, FVector(-88800.0f, 195200.0f, 2372.0f), 0.0f,
 		42, 69, 105, FIntRect(8, 7, 12, 11),
 		3, 1, 1, 0
 	},
@@ -61,7 +61,7 @@ static const FTDKartenDaten TDKartenTabelle[] = {
 		12, 12, TEXT("#T#T#T#T#T##S..........##T#T#T#T#T.TT...T#T###.##.#.KKKK#T.TT.T#KKKKT#.##.#TKKKK#T.TT.T#KKKKT#.##.###T#T#T.TT.T#T#T#T#.##..........T##T#T#T#T#T#"),
 		50, 3, 1, 12.0f, 1.00f,
 		TEXT("Ost"), 12, TEXT("maxPlaetze"), 10.0f,
-		false, FVector(0.0f, 0.0f, 0.0f), 0.0f,
+		true, FVector(281600.0f, -134400.0f, 4967.0f), 0.0f,
 		40, 55, 49, FIntRect(4, 4, 8, 8),
 		4, 1, 1, 0
 	},

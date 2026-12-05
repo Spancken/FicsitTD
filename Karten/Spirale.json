@@ -11,7 +11,7 @@
     "de": "Der Weg läuft einmal um das Kernfeld herum und dann hinein. Die inneren Plätze sehen Weg und Kern, sind aber nur über den Weg hinweg zu beliefern.",
     "en": "The road circles the core field once, then turns in. Inner slots see road and core but can only be supplied across the road."
   },
-  "ort": null,
+  "ort": { "x": 281600, "y": -134400, "z": 4967, "drehung": 0 },
   "wellen": 50,
   "stufeVorschlag": 3,
   "wegbreite": 1,

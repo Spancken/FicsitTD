@@ -88,8 +88,13 @@ public:
 	/** Gespeicherte Plaetze als Text */
 	TArray<FString> Gemerkt() const;
 	/** 0.68 (Marius: selbst nach Plaetzen suchen): Biom im Raster abfliegen, freie ebene Flaechen bewerten, die besten mit Fronten pruefen */
-	FString StarteScan(const FString& Biom, class APawn* Spieler);
+	FString StarteScan(const FString& Biom, class APawn* Spieler, bool bKarten = false);
 	FString StoppeScan();
+	/** 0.15 K4 (Fahrplan-0.15, Konzept-Karten-Modus 5 B): Treffer der letzten Kartenortsuche dieser Sitzung (Rang ab 1) -
+	 *  Mitte der Karte (X/Y) und Bodenhoehe; false, wenn es keinen gibt. TDKartenOrt.cpp */
+	static bool KartenOrt(const FString& KarteId, int32 Rang, FVector& OutMitte);
+	/** 0.15 K4: Spieler schwebend ueber einen Treffer der Kartenortsuche bringen (fuer Fotos und die Probe dort) */
+	FString ZeigeKartenOrt(const FString& KarteId, int32 Rang, class APawn* Spieler);
 	/** 0.69 (S3): festen Platz des Bioms (zufaellig oder Nr) anfliegen, Plattform aus Fundamenten und Kern bauen, Einsatz starten */
 	FString BauePlatz(const FString& Biom, const FString& Nr, class APawn* Spieler);
 	/** 0.83.1 (Analyse 07.11.: Kernplatz je Selbsttest-Lauf zufaellig, Laeufe nicht vergleichbar): Platz-Nr. fuer den naechsten
@@ -143,11 +148,13 @@ private:
 	TWeakObjectPtr<AActor> mInvoker;
 
 	// ---- Scan (0.68) ----
-	struct FScanPunkt { float Z = 0.f; bool bHindernis = false; bool bWasser = false; };
+	struct FScanPunkt { float Z = 0.f; bool bHindernis = false; bool bWasser = false; bool bFest = false; /* 0.15 K4: Hindernis ist kein Bewuchs (Fels, Klippe) */ };
 	struct FScanTreffer { FVector Ort; float Hub = 0.f; int32 Hindernisse = 0; float Frei = 0.f; float Eben = 0.f; float Rau = 0.f; float Wert = 0.f; int32 Richtungen = -1; FString Fronten; };
 	void ScanSchritt();
 	void ScanMessen();
 	void ScanBewerten();
+	/** 0.15 K4: statt Kernplaetzen Orte fuer jede Karte (Kartenflaeche, Werkhof mit Knoten, Rand) bewerten - TDKartenOrt.cpp */
+	void ScanBewertenKarten();
 	/** Phase 2: naechsten Treffer mit voller Pruefung (Netz, Fronten) ansehen */
 	void ScanNaechstePruefung();
 	bool mScanLaeuft = false;
@@ -160,6 +167,11 @@ private:
 	float mScanZ = 0.f;
 	double mScanStart = 0.0;
 	TMap<FIntPoint, FScanPunkt> mScanKarte;
+	/** 0.15 K4: Kartenortsuche statt Kernplatz-Scan; Knoten und Nester werden beim Abfliegen gesammelt (geladen ist nur die Naehe) */
+	bool mScanKarten = false;
+	struct FScanKnoten { FVector Ort; FString Art; bool bRein = false; };
+	TMap<FString, FScanKnoten> mScanKnoten;
+	TMap<FString, FVector> mScanNester;
 	TArray<FScanTreffer> mScanTreffer;
 	int32 mScanPruefIndex = 0;
 	FTimerHandle mScanTimer;

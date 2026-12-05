@@ -20,6 +20,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Resources/FGResourceNode.h"
 #include "Resources/FGItemDescriptor.h"
+#include "Creature/FGCreatureSpawner.h"
+#include "FGWaterVolume.h"
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Variant.h"
@@ -107,7 +109,7 @@ static FString TDBiomAnzeige(int32 Stufe)
 static constexpr int32 TDPlatzHalbe = 3;
 static constexpr float TDPlatzRaster = 800.f;
 /** Weltrand-Pruefung, unten beim Scan definiert */
-static bool TDInnerhalbWeltrand(const FVector2D& P, float Abstand);
+bool TDInnerhalbWeltrand(const FVector2D& P, float Abstand);
 
 UTDKernplatz* UTDKernplatz::Get(const UObject* WorldContext)
 {
@@ -772,7 +774,7 @@ static const FVector2D TDWeltrand[] = {
 };
 
 /** Liegt der Punkt innerhalb des Weltrands und mindestens Abstand cm davon entfernt? */
-static bool TDInnerhalbWeltrand(const FVector2D& P, float Abstand)
+bool TDInnerhalbWeltrand(const FVector2D& P, float Abstand)
 {
 	const int32 N = UE_ARRAY_COUNT(TDWeltrand);
 	bool bInnen = false;
@@ -793,13 +795,14 @@ static bool TDInnerhalbWeltrand(const FVector2D& P, float Abstand)
 	return bInnen && MinDist >= Abstand;
 }
 
-FString UTDKernplatz::StarteScan(const FString& Biom, APawn* Spieler)
+FString UTDKernplatz::StarteScan(const FString& Biom, APawn* Spieler, bool bKarten)
 {
 	FString Name;
 	const int32 Stufe = BiomAus(Biom, Name);
 	if (Stufe < 0)
 	{
-		return TEXT("Biom angeben: /td platz scan <grasfelder|felsenwueste|wald|duenen>");
+		return bKarten ? TEXT("Biom angeben: /td karte ortsuche <grasfelder|felsenwueste|wald|duenen>")
+			: TEXT("Biom angeben: /td platz scan <grasfelder|felsenwueste|wald|duenen>");
 	}
 	if (!Spieler)
 	{
@@ -842,6 +845,9 @@ FString UTDKernplatz::StarteScan(const FString& Biom, APawn* Spieler)
 	mScanZ = Spieler->GetActorLocation().Z;
 	mScanKarte.Reset();
 	mScanTreffer.Reset();
+	mScanKarten = bKarten;
+	mScanKnoten.Reset();
+	mScanNester.Reset();
 	mScanStart = FPlatformTime::Seconds();
 	if (ACharacter* Figur = Cast<ACharacter>(Spieler))
 	{
@@ -849,8 +855,9 @@ FString UTDKernplatz::StarteScan(const FString& Biom, APawn* Spieler)
 		Figur->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
 	}
 	GetWorld()->GetTimerManager().SetTimer(mScanTimer, this, &UTDKernplatz::ScanSchritt, 0.5f, true, 0.1f);
-	return FString::Printf(TEXT("Scan %s: %d Stationen im Abstand von 300 m, etwa %d min. Du fliegst mit - nicht steuern. Abbrechen: /td platz scan stop"),
-		*Name, mScanStationen.Num(), FMath::Max(1, FMath::RoundToInt(mScanStationen.Num() * 4.f / 60.f)) + 4);
+	return FString::Printf(TEXT("%s %s: %d Stationen im Abstand von 300 m, etwa %d min. Du fliegst mit - nicht steuern. Abbrechen: %s"),
+		bKarten ? TEXT("Karten-Ortsuche") : TEXT("Scan"), *Name, mScanStationen.Num(), FMath::Max(1, FMath::RoundToInt(mScanStationen.Num() * 4.f / 60.f)) + (bKarten ? 1 : 4),
+		bKarten ? TEXT("/td karte ortsuche stop") : TEXT("/td platz scan stop"));
 }
 
 FString UTDKernplatz::StoppeScan()
@@ -921,6 +928,37 @@ void UTDKernplatz::ScanMessen()
 	const FVector2D S = mScanStationen[mScanIndex];
 	const int32 MX = FMath::RoundToInt(S.X / TDScanRaster), MY = FMath::RoundToInt(S.Y / TDScanRaster);
 	FCollisionQueryParams Wasserfrage(TEXT("TDKernplatzWasser"), false);
+	if (mScanKarten)
+	{
+		// 0.15 K4: Knoten und Nester im Umkreis der Station merken - geladen ist nur die Naehe des Spielers
+		const float Umkreis = (TDScanHalb + 4) * TDScanRaster;
+		for (TActorIterator<AFGResourceNode> It(GetWorld()); It; ++It)
+		{
+			if (It->GetResourceClass() && FVector::Dist2D(It->GetActorLocation(), FVector(S.X, S.Y, 0.f)) <= Umkreis)
+			{
+				mScanKnoten.Add(It->GetName(), { It->GetActorLocation(), It->GetResourceClass()->GetName(), It->GetResourcePurity() == RP_Pure });
+			}
+		}
+		for (TActorIterator<AFGCreatureSpawner> It(GetWorld()); It; ++It)
+		{
+			if (FVector::Dist2D(It->GetActorLocation(), FVector(S.X, S.Y, 0.f)) <= Umkreis)
+			{
+				mScanNester.Add(It->GetName(), It->GetActorLocation());
+			}
+		}
+	}
+	// 05.12. (Fenster Karten-Orte: Spirale-Ort halb im Meer, Randwasser ueberall 0 %): Wasser ist ein Volumen (AFGWaterVolume),
+	// den Sichtstrahl trifft es nicht. Jetzt zaehlt ein Messpunkt als Wasser, wenn 1 m ueber dem Boden in einem Wasservolumen liegt.
+	TArray<AFGWaterVolume*> Wasserkoerper;
+	const FBox Stationsbox(FVector(S.X - (TDScanHalb + 1) * TDScanRaster, S.Y - (TDScanHalb + 1) * TDScanRaster, -1.0e6f),
+		FVector(S.X + (TDScanHalb + 1) * TDScanRaster, S.Y + (TDScanHalb + 1) * TDScanRaster, 1.0e6f));
+	for (TActorIterator<AFGWaterVolume> It(GetWorld()); It; ++It)
+	{
+		if (It->GetComponentsBoundingBox(true).Intersect(Stationsbox))
+		{
+			Wasserkoerper.Add(*It);
+		}
+	}
 	for (int32 dx = -TDScanHalb; dx <= TDScanHalb; ++dx)
 	{
 		for (int32 dy = -TDScanHalb; dy <= TDScanHalb; ++dy)
@@ -940,11 +978,20 @@ void UTDKernplatz::ScanMessen()
 			FScanPunkt Pkt;
 			Pkt.Z = P.Z;
 			Pkt.bHindernis = bHindernis && !Was.Contains(TEXT("Character"));
+			// 0.15 K4: Bewuchs raeumt der Kartenbau, Fels und Klippen bleiben
+			Pkt.bFest = Pkt.bHindernis && !Was.Contains(TEXT("Foliage"));
 			// Wasser wie bei der Frontsuche: Sichtstrahl trifft einen Wasser-Actor
 			FHitResult Hit;
 			if (GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0.f, 0.f, 3000.f), P - FVector(0.f, 0.f, 100.f), ECC_Visibility, Wasserfrage))
 			{
 				Pkt.bWasser = Hit.GetActor() && Hit.GetActor()->GetClass()->GetName().Contains(TEXT("Water"));
+			}
+			for (AFGWaterVolume* Wasser : Wasserkoerper)
+			{
+				if (!Pkt.bWasser && Wasser->EncompassesPoint(P + FVector(0.f, 0.f, 100.f)))
+				{
+					Pkt.bWasser = true;
+				}
 			}
 			mScanKarte.Add(K, Pkt);
 		}
@@ -953,6 +1000,11 @@ void UTDKernplatz::ScanMessen()
 
 void UTDKernplatz::ScanBewerten()
 {
+	if (mScanKarten)
+	{
+		ScanBewertenKarten();
+		return;
+	}
 	mScanTreffer.Reset();
 	TArray<FScanTreffer> Alle;
 	for (const TPair<FIntPoint, FScanPunkt>& E : mScanKarte)

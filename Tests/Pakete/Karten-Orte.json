@@ -1,0 +1,10 @@
+{
+  "Name": "Karten-Orte",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K4): Kartenortsuche in allen vier Bioms mit Fotos der besten Orte. Nur fuer K4, nicht im Release-Paket.",
+  "Plaene": [
+    "Karten-Ort-Gras",
+    "Karten-Ort-Fels",
+    "Karten-Ort-Wald",
+    "Karten-Ort-Duene"
+  ]
+}

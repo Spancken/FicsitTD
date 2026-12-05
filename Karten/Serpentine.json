@@ -11,7 +11,7 @@
     "de": "Ein Eingang, ein langer Weg in drei Schleifen. Die Plätze zwischen zwei Bahnen sehen den Weg doppelt.",
     "en": "One entrance, one long road in three loops. Slots between two lanes see the road twice."
   },
-  "ort": null,
+  "ort": { "x": -88800, "y": 195200, "z": 2372, "drehung": 0 },
   "wellen": 50,
   "stufeVorschlag": 1,
   "wegbreite": 1,

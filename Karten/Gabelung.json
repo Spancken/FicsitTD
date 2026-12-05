@@ -11,7 +11,7 @@
     "de": "Zwei Eingänge, ab Welle 11 kommt der zweite dazu. Beide Wege treffen sich vor dem Kern an einer Engstelle.",
     "en": "Two entrances, the second one opens from wave 11. Both roads meet at a choke point in front of the core."
   },
-  "ort": null,
+  "ort": { "x": -257600, "y": -54400, "z": 149, "drehung": 0 },
   "wellen": 50,
   "stufeVorschlag": 2,
   "wegbreite": 1,
