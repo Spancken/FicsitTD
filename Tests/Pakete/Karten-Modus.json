@@ -1,0 +1,10 @@
+{
+  "Name": "Karten-Modus",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K5): Spielmodus 4 Karten - Start je Karte (mit Fabrikregel) und Laden.",
+  "Plaene": [
+    "Karte-Start-Serpentine",
+    "Karte-Start-Gabelung",
+    "Karte-Start-Spirale",
+    "Karte-Laden"
+  ]
+}

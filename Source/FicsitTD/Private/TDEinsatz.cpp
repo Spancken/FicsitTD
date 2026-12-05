@@ -444,6 +444,38 @@ UTDCDBodenInstabil::UTDCDBodenInstabil()
 	mDisqfualifyingText = TDTextBodenInstabil();
 }
 
+// 05.12. (Fahrplan 0.15 K5, Konzept-Karten-Modus 8): auf einer Karte ersetzt das Kartengebiet den Ring - Fabrik daneben im Werkhof
+static FText TDTextKartengebiet()
+{
+	return TDTX(TEXT("Im Kartengebiet stehen keine Fabrikgebäude: Die Fabrik gehört in den Werkhof neben der Karte. Bänder und Türme gehen."),
+		TEXT("No factory buildings inside the map area: the factory belongs in the yard next to the map. Belts and turrets are fine."));
+}
+
+UTDCDKartengebiet::UTDCDKartengebiet()
+{
+	mDisqfualifyingText = TDTextKartengebiet();
+}
+
+/** 05.12. (K5): Liegt der Kasten (Hologramm oder Gebaeude) im gesperrten Gebiet um den Kern? Kartenkern: Kartengebiet plus
+ *  Karte.GebietRand; sonst der Ring "instabiler Boden" (naechster Punkt des Kastens naeher als Einsatz.Ring.Radius am Kern). */
+static bool TDImSperrgebiet(const ATDDefenseCore* Kern, const FBox& Kasten)
+{
+	if (!Kern || !Kasten.IsValid)
+	{
+		return false;
+	}
+	if (Kern->IstKartenKern())
+	{
+		const FBox Gebiet = Kern->KartenGebiet();
+		const float Rand = TDBalance::Wert(TEXT("Karte.GebietRand"), 4.f) * 100.f;
+		return Gebiet.IsValid && Kasten.Max.X > Gebiet.Min.X - Rand && Kasten.Min.X < Gebiet.Max.X + Rand
+			&& Kasten.Max.Y > Gebiet.Min.Y - Rand && Kasten.Min.Y < Gebiet.Max.Y + Rand;
+	}
+	const FVector KernOrt = Kern->GetActorLocation();
+	const FVector Naechster = Kasten.GetClosestPointTo(FVector(KernOrt.X, KernOrt.Y, Kasten.GetCenter().Z));
+	return FVector::Dist2D(Naechster, KernOrt) < TDBalance::Wert(TEXT("Einsatz.Ring.Radius"), 60.f) * 100.f;
+}
+
 // 23.11. (Gegencheck 0.13): MAM vor Welle 2
 static FText TDTextMamFrueh()
 {
@@ -535,6 +567,12 @@ bool TDPlattformAbrissGesperrtAn(UWorld* World, const UClass* Klasse, const FVec
 	{
 		return false;
 	}
+	// 05.12. (K5): auf einer Karte das ganze Kartengebiet (Fundamente bis zum Boden, Bloecke, Weg)
+	if (Kern->IstKartenKern())
+	{
+		const FBox Gebiet = Kern->KartenGebiet();
+		return Gebiet.IsValid && Gebiet.ExpandBy(FVector(100.f, 100.f, 0.f)).IsInsideOrOn(Ort);
+	}
 	// 6 x 6 Fundamente (48 m) plus Rampenring und Ecken: bis 36 m von der Kernmitte, hoechstens 12 m Hoehenunterschied
 	const FVector D = Ort - Kern->GetActorLocation();
 	return FVector2D(D.X, D.Y).Size() <= TDBalance::Wert(TEXT("Einsatz.Plattform.Radius"), 3600.f) && FMath::Abs(D.Z) <= 1200.f;
@@ -566,6 +604,7 @@ static void TDAktualisiereSperrTexte()
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDBlaupause>(), TDTextBlaupause());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDPlattform>(), TDTextPlattform());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDBodenInstabil>(), TDTextBodenInstabil());
+	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDKartengebiet>(), TDTextKartengebiet());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDMamFrueh>(), TDTextMamFrueh());
 	Feld->SetPropertyValue_InContainer(GetMutableDefault<UTDCDKernAbriegelung>(), TDTextKernAbriegelung());
 }
@@ -2266,6 +2305,8 @@ void UTDEinsatzSubsystem::SetzeEinkauf(UFGShoppingListComponent* Liste, UClass* 
 	}
 }
 
+static FString TDBauortHinweis(bool bKarte);   // 05.12.2026 (K5), unten bei der Starthilfe
+
 void UTDEinsatzSubsystem::FreigabeShop()
 {
 	TD_NUR_SERVER()
@@ -2286,8 +2327,9 @@ void UTDEinsatzSubsystem::FreigabeShop()
 	Rezepte->AddAvailableRecipe(Rezept);
 	UE_LOG(LogFicsitTD, Log, TEXT("Einstieg: AWESOME-Shop freigegeben nach Welle %d"), Geschafft);
 	TDAda::Sage(this, mKern.Get(), TEXT("AufgabeShop"));   // 0.12 E5: ADA mit Stimme, einmal je Kern (mAdaGesagt)
-	Melde(TD_ZWEI(TDT(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Dort kaufst du ab jetzt Kontingente, Ausrüstung und Festplatten. Der Kern verkauft nur noch, bis dein Shop steht."),
-		TEXT("TASK: Build the AWESOME Shop (free, build menu Special, at least 60 m from the Core). From now on you buy quotas, gear and Hard Drives there. The Core only sells until your Shop is built."))));
+	const bool bKarte = mKern.IsValid() && mKern->IstKartenKern();
+	Melde(TD_ZWEI(TDF(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos, Baumenü Spezial, %s). Dort kaufst du ab jetzt Kontingente, Ausrüstung und Festplatten. Der Kern verkauft nur noch, bis dein Shop steht."),
+		TEXT("TASK: Build the AWESOME Shop (free, build menu Special, %s). From now on you buy quotas, gear and Hard Drives there. The Core only sells until your Shop is built."), *TDBauortHinweis(bKarte))));
 }
 
 void UTDEinsatzSubsystem::FreigabeMam()
@@ -2359,21 +2401,27 @@ void UTDEinsatzSubsystem::GibStartInventar(TArray<FString>* Meldungen)
 
 static const int32 TDStarthilfeSchritte = 11;
 
+/** 05.12.2026 (K5): wo HUB, Shop und MAM stehen duerfen - im Einsatz ausserhalb des Rings, auf einer Karte neben der Karte */
+static FString TDBauortHinweis(bool bKarte)
+{
+	return bKarte ? TDT(TEXT("neben der Karte"), TEXT("next to the map")) : TDT(TEXT("mindestens 60 m vom Kern"), TEXT("at least 60 m from the Core"));
+}
+
 /** Text eines Schritts (1..11) in der gerade geltenden Sprache */
-static FString TDStarthilfeText(int32 Schritt)
+static FString TDStarthilfeText(int32 Schritt, bool bKarte)
 {
 	switch (Schritt)
 	{
-	case 1: return TDT(TEXT("HUB bauen (Baumenü Spezial, kostenlos, mindestens 60 m vom Kern)"), TEXT("Build the HUB (build menu Special, free, at least 60 m from the Core)"));
+	case 1: return TDF(TEXT("HUB bauen (Baumenü Spezial, kostenlos, %s)"), TEXT("Build the HUB (build menu Special, free, %s)"), *TDBauortHinweis(bKarte));
 	case 2: return TDT(TEXT("Miner auf ein Eisenerz-Vorkommen setzen"), TEXT("Place a Miner on an Iron Ore node"));
 	case 3: return TDT(TEXT("Schmelzofen bauen und Eisenbarren wählen"), TEXT("Build a Smelter and select Iron Ingot"));
 	case 4: return TDT(TEXT("Konstruktor bauen und Rohbolzen wählen (macht Armierungsbolzen)"), TEXT("Build a Constructor and select Crude Bolt (makes Rebar Bolts)"));
 	case 5: return TDT(TEXT("Bolzenturm per Förderband mit dem Konstruktor verbinden"), TEXT("Connect the Bolt Turret to the Constructor with a conveyor belt"));
 	case 6: return TDT(TEXT("Strom an den Bolzenturm (Biomasse-Brenner der HUB oder Generator)"), TEXT("Connect power to the Bolt Turret (HUB biomass burners or a generator)"));
 	case 7: return TDT(TEXT("Welle starten: E am Kern, „Welle starten“"), TEXT("Start the wave: E at the Core, \"Start wave\""));
-	case 8: return TDT(TEXT("AWESOME-Shop bauen (kostenlos, mindestens 60 m vom Kern)"), TEXT("Build the AWESOME Shop (free, at least 60 m from the Core)"));
+	case 8: return TDF(TEXT("AWESOME-Shop bauen (kostenlos, %s)"), TEXT("Build the AWESOME Shop (free, %s)"), *TDBauortHinweis(bKarte));
 	case 9: return TDT(TEXT("Im Shop einen zweiten Bolzenturm oder Miner kaufen"), TEXT("Buy a second Bolt Turret or Miner in the Shop"));
-	case 10: return TDT(TEXT("MAM bauen (kostenlos, mindestens 60 m vom Kern)"), TEXT("Build the MAM (free, at least 60 m from the Core)"));
+	case 10: return TDF(TEXT("MAM bauen (kostenlos, %s)"), TEXT("Build the MAM (free, %s)"), *TDBauortHinweis(bKarte));
 	default: return TDT(TEXT("Erste Forschung im MAM (z. B. Kohlekraftwerk, Durchschlagbolzen oder Teslaspule)"), TEXT("First research in the MAM (e.g. Coal Power, Piercing Bolts or Tesla Coil)"));
 	}
 }
@@ -2434,6 +2482,7 @@ FTDZwei UTDEinsatzSubsystem::StarthilfeZeile(int32 Geschafft)
 		return FTDZwei();
 	}
 	const int32 BisWelle = TDBalance::Ganz(TEXT("Einsatz.Starthilfe.BisWelle"), 3);
+	const bool bKarte = Kern->IstKartenKern();   // 05.12.2026 (K5): Bauort-Hinweis auf Karten
 	if (Kern->mStarthilfeAus)
 	{
 		// abgeschaltet: nichts abhaken, keine Zeile - endet trotzdem nach BisWelle (dann verschwindet auch der Schalter)
@@ -2498,7 +2547,7 @@ FTDZwei UTDEinsatzSubsystem::StarthilfeZeile(int32 Geschafft)
 		if (Erfuellt[Schritt] && !(Kern->mStarthilfe & Bit))
 		{
 			Kern->mStarthilfe |= Bit;
-			UE_LOG(LogFicsitTD, Log, TEXT("Starthilfe: Schritt %d erledigt (%s)"), Schritt, *TDStarthilfeText(Schritt));
+			UE_LOG(LogFicsitTD, Log, TEXT("Starthilfe: Schritt %d erledigt (%s)"), Schritt, *TDStarthilfeText(Schritt, mKern.IsValid() && mKern->IstKartenKern()));
 		}
 		Erledigt += (Kern->mStarthilfe & Bit) ? 1 : 0;
 	}
@@ -2534,11 +2583,11 @@ FTDZwei UTDEinsatzSubsystem::StarthilfeZeile(int32 Geschafft)
 	// nur lesen (TD_ZWEI wertet zweimal aus)
 	return TD_ZWEI(Geschafft < Ab
 		? TDF(TEXT("STARTHILFE %d/%d: Wehre Welle %d ab - danach: %s"), TEXT("GETTING STARTED %d/%d: Clear wave %d - then: %s"), Erledigt, TDStarthilfeSchritte, Ab,
-			*TDStarthilfeText(Offen))
+			*TDStarthilfeText(Offen, bKarte))
 		: Danach
-		? TDF(TEXT("STARTHILFE %d/%d: %s  ·  danach: %s"), TEXT("GETTING STARTED %d/%d: %s  ·  next: %s"), Erledigt, TDStarthilfeSchritte, *TDStarthilfeText(Offen),
-			*TDStarthilfeText(Danach))
-		: TDF(TEXT("STARTHILFE %d/%d: %s"), TEXT("GETTING STARTED %d/%d: %s"), Erledigt, TDStarthilfeSchritte, *TDStarthilfeText(Offen)));
+		? TDF(TEXT("STARTHILFE %d/%d: %s  ·  danach: %s"), TEXT("GETTING STARTED %d/%d: %s  ·  next: %s"), Erledigt, TDStarthilfeSchritte, *TDStarthilfeText(Offen, bKarte),
+			*TDStarthilfeText(Danach, bKarte))
+		: TDF(TEXT("STARTHILFE %d/%d: %s"), TEXT("GETTING STARTED %d/%d: %s"), Erledigt, TDStarthilfeSchritte, *TDStarthilfeText(Offen, bKarte)));
 }
 
 void UTDEinsatzSubsystem::AktualisiereToDo()
@@ -2672,13 +2721,14 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			break;
 		}
 		const bool bHubAufgabe = !mFrei && !bHubSteht;
+		const bool bKarteOrt = mKern.IsValid() && mKern->IstKartenKern();   // 05.12.2026 (K5): Bauort-Hinweis auf Karten
 		if (bHubAufgabe && !mHubGemeldet)
 		{
 			mHubGemeldet = true;
 			UE_LOG(LogFicsitTD, Log, TEXT("Einstieg: Aufgabe HUB zu Beginn (Welle %d geschafft)"), Geschafft);
 			TDAda::Sage(this, mKern.Get(), TEXT("AufgabeHub"));
-			Melde(TD_ZWEI(TDT(TEXT("AUFGABE: Baue die HUB (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Ihre Biomasse-Brenner liefern Strom, und sie ist dein Wiedereinstiegspunkt."),
-				TEXT("TASK: Build the HUB (free, build menu Special, at least 60 m from the Core). Its biomass burners provide power, and it is your respawn point."))));
+			Melde(TD_ZWEI(TDF(TEXT("AUFGABE: Baue die HUB (kostenlos, Baumenü Spezial, %s). Ihre Biomasse-Brenner liefern Strom, und sie ist dein Wiedereinstiegspunkt."),
+				TEXT("TASK: Build the HUB (free, build menu Special, %s). Its biomass burners provide power, and it is your respawn point."), *TDBauortHinweis(bKarteOrt))));
 		}
 		bool bMamSteht = false;
 		for (TActorIterator<AFGBuildableMAM> It(GetWorld()); It; ++It)
@@ -2692,8 +2742,8 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			mMamGemeldet = true;
 			UE_LOG(LogFicsitTD, Log, TEXT("Einstieg: Aufgabe MAM nach Welle %d"), Geschafft);
 			TDAda::Sage(this, mKern.Get(), TEXT("AufgabeMam"));
-			Melde(TD_ZWEI(TDT(TEXT("AUFGABE: Baue das MAM (kostenlos, Baumenü Spezial, mindestens 60 m vom Kern). Dort setzt du Festplatten für neue Technik ein."),
-				TEXT("TASK: Build the MAM (free, build menu Special, at least 60 m from the Core). Spend Hard Drives there on new technology."))));
+			Melde(TD_ZWEI(TDF(TEXT("AUFGABE: Baue das MAM (kostenlos, Baumenü Spezial, %s). Dort setzt du Festplatten für neue Technik ein."),
+				TEXT("TASK: Build the MAM (free, build menu Special, %s). Spend Hard Drives there on new technology."), *TDBauortHinweis(bKarteOrt))));
 		}
 		// 30.11. (Live-Test, Marius: "gekauftes Material landet bei vollem Inventar unbemerkt im Kern, man kann nicht weiterbauen"): solange
 		// Baumaterial am Kern liegt, steht es vorn in der zweiten Statuszeile. Die Chatzeile beim Kauf ging im Shop-Fenster unter.
@@ -2725,7 +2775,7 @@ void UTDEinsatzSubsystem::AktualisiereToDo()
 			const FString Kontingent = mFrei ? TDT(TEXT("Freies Bauen: keine Kontingente"), TEXT("Free Build: no quotas"))
 				: OffenNamen.Num() ? TDT(TEXT("Noch baubar: "), TEXT("Still buildable: ")) + FString::Join(OffenNamen, TEXT(", "))
 				: TDT(TEXT("Kontingent ausgeschöpft - mehr im Laden"), TEXT("Quota used up - more in the Shop"));
-			FString Zeile = Aufgaben.Num() > 1 ? TDF(TEXT("AUFGABEN: Baue %s (kostenlos, mindestens 60 m vom Kern)"), TEXT("TASKS: Build %s (free, at least 60 m from the Core)"), *FString::Join(Aufgaben, TEXT(", ")))
+			FString Zeile = Aufgaben.Num() > 1 ? TDF(TEXT("AUFGABEN: Baue %s (kostenlos, %s)"), TEXT("TASKS: Build %s (free, %s)"), *FString::Join(Aufgaben, TEXT(", ")), *TDBauortHinweis(bKarteOrt))
 				: bHubAufgabe ? TDT(TEXT("AUFGABE: Baue die HUB (kostenlos) - Strom und Wiedereinstieg"), TEXT("TASK: Build the HUB (free) - power and respawn point"))
 				: bShopAufgabe ? TDT(TEXT("AUFGABE: Baue den AWESOME-Shop (kostenlos) - dort kaufst du ab jetzt"), TEXT("TASK: Build the AWESOME Shop (free) - buy there from now on"))
 				: bMamAufgabe ? TDT(TEXT("AUFGABE: Baue das MAM (kostenlos) - dort setzt du Festplatten ein"), TEXT("TASK: Build the MAM (free) - spend Hard Drives there"))
@@ -2860,10 +2910,7 @@ void UTDEinsatzSubsystem::PruefeHologramm(AFGHologram* Hologramm)
 	// 23.11. (Gegencheck 0.13): Ring am Umriss des Gebaeudes, nicht nur am Mittelpunkt (sichtbare Modellteile wie bei der Wegpruefung)
 	if (Grund != TEXT("Boden") && !mFrei && mKern.IsValid() && TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f && IstFabrikgebaeude(Hologramm->GetBuildClass()))
 	{
-		const FBox Kasten = UTDWaveSubsystem::HologrammKasten(Hologramm);
-		const FVector KernOrt = mKern->GetActorLocation();
-		const FVector Naechster = Kasten.GetClosestPointTo(FVector(KernOrt.X, KernOrt.Y, Kasten.GetCenter().Z));
-		if (Kasten.IsValid && FVector::Dist2D(Naechster, KernOrt) < TDBalance::Wert(TEXT("Einsatz.Ring.Radius"), 60.f) * 100.f)
+		if (TDImSperrgebiet(mKern.Get(), UTDWaveSubsystem::HologrammKasten(Hologramm)))
 		{
 			Grund = TEXT("Boden");
 		}
@@ -2886,6 +2933,10 @@ void UTDEinsatzSubsystem::PruefeHologramm(AFGHologram* Hologramm)
 	if (Grund == TEXT("Welle"))
 	{
 		Hologramm->AddConstructDisqualifier(UTDCDWellenSperre::StaticClass());
+	}
+	else if (Grund == TEXT("Boden") && mKern.IsValid() && mKern->IstKartenKern())
+	{
+		Hologramm->AddConstructDisqualifier(UTDCDKartengebiet::StaticClass());
 	}
 	else if (Grund == TEXT("Boden"))
 	{
@@ -2920,7 +2971,7 @@ FString UTDEinsatzSubsystem::SperrGrund(UClass* BauKlasse, const FVector& Ort, i
 	// 0.13 K2 (Marius 21.11.): Ring "instabiler Boden" - Fabrikgebaeude nicht naeher als Einsatz.Ring.Radius am Kern (Einsatz und
 	// Endlos; Bestand bleibt stehen, gesperrt ist nur der Neubau). Vor dem Kontingent, weil nicht jedes Fabrikgebaeude einen Schluessel hat.
 	if (const ATDDefenseCore* RingKern = mKern.Get(); RingKern && TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f && IstFabrikgebaeude(BauKlasse)
-		&& FVector::Dist2D(Ort, RingKern->GetActorLocation()) < TDBalance::Wert(TEXT("Einsatz.Ring.Radius"), 60.f) * 100.f)
+		&& TDImSperrgebiet(RingKern, FBox(Ort, Ort)))
 	{
 		return TEXT("Boden");
 	}
@@ -2994,7 +3045,8 @@ void UTDEinsatzSubsystem::GebaeudeGebaut(AFGBuildable* Gebaeude)
 		const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 		const float Abstand = FVector::Dist2D(Gebaeude->GetActorLocation(), Kern->GetActorLocation());
 		FString Verstoss;
-		if (TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f && IstFabrikgebaeude(Gebaeude->GetClass()) && Abstand < TDBalance::Wert(TEXT("Einsatz.Ring.Radius"), 60.f) * 100.f)
+		if (TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f && IstFabrikgebaeude(Gebaeude->GetClass())
+			&& TDImSperrgebiet(Kern, FBox(Gebaeude->GetActorLocation(), Gebaeude->GetActorLocation())))
 		{
 			Verstoss = TEXT("Boden");
 		}
@@ -3863,6 +3915,13 @@ FString UTDEinsatzSubsystem::WaehleEndlosBonus(int32 Nr)
 // 0.14 (Fahrplan E2, Marius 25.11.2026): Bestwerte liegen im Profil des Spielers (UTDProfil, Saved/FicsitTD/<Konto>/Profil.json).
 // Spielerzahl fuer die Wertung: bis Koop steht immer 1 (eigene Wertung je Spielerzahl ist entschieden, das Feld gibt es schon).
 // 0.14 (E6): eigene Wertung je Spielerzahl - es zaehlen die beim Ende verbundenen Spieler.
+/** 05.12. (K5): Modus-Schluessel im Profil - Endlos, Karten (Kern eines Karten-Laufs) oder Einsatz */
+static const TCHAR* TDLaufModus(const UTDEinsatzSubsystem* Einsatz, bool bEndlos)
+{
+	const ATDDefenseCore* Kern = Einsatz ? Einsatz->GetKern() : nullptr;
+	return bEndlos ? TEXT("Endlos") : (Kern && Kern->IstKartenKern()) ? TEXT("Karten") : TEXT("Einsatz");
+}
+
 static int32 TDWertungSpieler(const UObject* Kontext)
 {
 	return FMath::Max(1, TDNetz::SpielerZahl(Kontext));
@@ -3961,7 +4020,7 @@ FString UTDEinsatzSubsystem::BestwertHierText() const
 	}
 	const bool bEndlos = Waves->IstEndlos();
 	const FString Platz = Kern->mLaufPlatz.IsEmpty() ? FString(TEXT("Platz")) : Kern->mLaufPlatz;
-	const int32 Best = Profil->BesteWelle(bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), Platz, FMath::Clamp(Waves->GetLaufStufe(), 0, 3), TDWertungSpieler(this));
+	const int32 Best = Profil->BesteWelle(TDLaufModus(this, bEndlos), Platz, FMath::Clamp(Waves->GetLaufStufe(), 0, 3), TDWertungSpieler(this));
 	return Best > 0 ? TDF(TEXT("Bestwert hier: Welle %d"), TEXT("Best here: wave %d"), Best) : FString();
 }
 
@@ -3981,13 +4040,13 @@ void UTDEinsatzSubsystem::PruefeBestwertUeberschritten(int32 GeschaffteWelle)
 	}
 	const bool bEndlos = Waves->IstEndlos();
 	const FString Platz = Kern->mLaufPlatz.IsEmpty() ? FString(TEXT("Platz")) : Kern->mLaufPlatz;
-	const int32 Vorher = Profil->BesteWelle(bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), Platz, FMath::Clamp(Waves->GetLaufStufe(), 0, 3), TDWertungSpieler(this));
+	const int32 Vorher = Profil->BesteWelle(TDLaufModus(this, bEndlos), Platz, FMath::Clamp(Waves->GetLaufStufe(), 0, 3), TDWertungSpieler(this));
 	if (Vorher <= 0 || GeschaffteWelle <= Vorher)
 	{
 		return;
 	}
 	Kern->mBestwertGemeldet = true;
-	UE_LOG(LogFicsitTD, Log, TEXT("Bestwert ueberschritten: %s %s, Welle %d geschafft (bisher %d) - einmalige Meldung"), bEndlos ? TEXT("Endlos") : TEXT("Einsatz"), *Platz, GeschaffteWelle, Vorher);
+	UE_LOG(LogFicsitTD, Log, TEXT("Bestwert ueberschritten: %s %s, Welle %d geschafft (bisher %d) - einmalige Meldung"), TDLaufModus(this, bEndlos), *Platz, GeschaffteWelle, Vorher);
 	Melde(TD_ZWEI(TDF(TEXT("NEUER BESTWERT an diesem Kernplatz: Welle %d geschafft (bisher %d)."), TEXT("NEW BEST at this core site: wave %d cleared (before %d)."), GeschaffteWelle, Vorher)));
 	TDAda::Sage(this, Kern, TEXT("Bestwert"));
 }
@@ -4111,7 +4170,7 @@ FTDZwei UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	// 0.14 (E6): jedes Ende geht an alle Rechner (Abschlussfenster, eigenes Profil der Mitspieler) - auch ohne Wertung
 	mLetzteAntwort = FTDProfilAntwort();
 	bool bGewertetE6 = false;
-	ON_SCOPE_EXIT { SendeLaufEnde(TEXT("Einsatz"), Platz, Stufe, Erreicht, bSieg ? FMath::Clamp(FMath::RoundToInt(KernAnteil), 1, 100) : 0, bSieg, bGewertetE6); };
+	ON_SCOPE_EXIT { SendeLaufEnde(TDLaufModus(this, false), Platz, Stufe, Erreicht, bSieg ? FMath::Clamp(FMath::RoundToInt(KernAnteil), 1, 100) : 0, bSieg, bGewertetE6); };
 	TDAda::Sage(this, Kern, bSieg ? TEXT("Sieg") : TEXT("Niederlage"));
 	// 16.11. (Nachpruefung E3, Marius): erweiterte Spieleinstellungen des Spiels machen den Lauf zum Lauf ohne Wertung
 	if (const AFGGameState* Spiel = GetWorld()->GetGameState<AFGGameState>())
@@ -4129,7 +4188,7 @@ FTDZwei UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	}
 	// 0.14 (E2): ins Profil melden statt in Saved/FicsitTD/Bestwerte.json zu schreiben
 	FTDProfilEreignis E;
-	E.Modus = TEXT("Einsatz");
+	E.Modus = TDLaufModus(this, false);
 	E.Platz = Platz;
 	E.Stufe = Stufe;
 	E.Spieler = TDWertungSpieler(this);

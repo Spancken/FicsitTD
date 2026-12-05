@@ -66,6 +66,7 @@ namespace TDKartenProbeDetail
 		float Unten = 0.f;
 		bool bNull = true;
 		double GebautUm = 0.0;
+		float ZuletztAufgefrischt = 0.f;
 		TMap<FString, int32> Werte;
 		TArray<TWeakObjectPtr<AActor>> NullAktoren;
 		TWeakObjectPtr<ATDDefenseCore> Kern;
@@ -141,6 +142,14 @@ namespace TDKartenProbeDetail
 		X = FMath::FloorToInt((P.X - S.Ursprung.X) / Zelle);
 		Y = FMath::FloorToInt((P.Y - S.Ursprung.Y) / Zelle);
 		return S.Karte && X >= 0 && Y >= 0 && X < S.Karte->Breite && Y < S.Karte->Hoehe;
+	}
+
+	/** Kartengebiet samt 16 m Rand fuer die Netz-Neuerzeugung */
+	static FBox Gebiet()
+	{
+		const FStand& S = Stand();
+		const FTDKartenDaten& K = *S.Karte;
+		return FBox(FVector(S.Ursprung.X - 1600.f, S.Ursprung.Y - 1600.f, S.Unten), FVector(S.Ursprung.X + K.Breite * Zelle + 1600.f, S.Ursprung.Y + K.Hoehe * Zelle + 1600.f, S.BlockOben + 3000.f));
 	}
 
 	static FVector KernfeldMitte()
@@ -371,6 +380,7 @@ namespace TDKartenProbeDetail
 			{
 				S.Werte.Add(TEXT("NetzSekunden"), FMath::RoundToInt(Sekunden));
 				S.Werte.Add(TEXT("NetzBereit"), 1);
+				S.Werte.Add(TEXT("NetzGemessen"), 1);
 				Logge(FString::Printf(TEXT("Netz bereit nach %.0f s (voller Weg im Standardnetz vom Eingang %c zum Kern, %d Punkte, endet %.1f m vor dem Zielpunkt)"),
 					Sekunden, Eing[0].Zeichen, W.Punkte.Num(), W.LueckeKern));
 				World->GetTimerManager().ClearTimer(S.NetzUhr);
@@ -380,9 +390,73 @@ namespace TDKartenProbeDetail
 		if (Sekunden > TDBalance::Wert(TEXT("Karte.NetzWarteMax"), 240.f))
 		{
 			S.Werte.Add(TEXT("NetzBereit"), 0);
+			S.Werte.Add(TEXT("NetzGemessen"), 1);
 			Logge(FString::Printf(TEXT("Netz nach %.0f s nicht bereit (kein voller Weg vom ersten Eingang zum Kern)"), Sekunden));
 			World->GetTimerManager().ClearTimer(S.NetzUhr);
+			return;
 		}
+		// 05.12. (K5): im Karten-Lauf wie beim Kernplatz alle Kernplatz.NetzAuffrischTakt s das Gebiet neu erzeugen lassen, solange kein
+		// voller Weg da ist (die Probe hat bisher immer nach 2-4 s gemeldet; das ist die Rueckfallebene fuer einen spaeten Netzaufbau)
+		const float Takt = FMath::Max(2.f, TDBalance::Wert(TEXT("Kernplatz.NetzAuffrischTakt"), 20.f));
+		if (S.Kern.IsValid() && S.Kern->IstKartenKern() && Sekunden - S.ZuletztAufgefrischt >= Takt)
+		{
+			S.ZuletztAufgefrischt = Sekunden;
+			if (Nav)
+			{
+				Nav->AddDirtyArea(Gebiet(), ENavigationDirtyFlag::All);
+			}
+			Logge(FString::Printf(TEXT("noch kein voller Weg nach %.0f s - Netz im Kartengebiet wird neu erzeugt"), Sekunden));
+		}
+	}
+
+	/** 6) Null-Bereiche (Konzept 7.1): je Zeile zusammenhaengende Bloecke vom Boden bis ueber die Blockoberkante; Wegzellen
+	 *  darunter (Taschen unter dem Weg) und ab 3 m ueber dem Weg (Bandbruecken). 05.12. (K5) eigene Funktion: der Karten-Lauf setzt
+	 *  sie nach dem Laden neu (gespawnte Aktoren landen nicht im Spielstand). */
+	static int32 SetzeNullBereiche(UWorld* World)
+	{
+		FStand& S = Stand();
+		const FTDKartenDaten& K = *S.Karte;
+		int32 Nullen = 0;
+		for (int32 y = 0; y < K.Hoehe; ++y)
+		{
+			int32 x = 0;
+			while (x < K.Breite)
+			{
+				const TCHAR C = Art(x, y);
+				const int32 Sorte = C == TEXT(' ') ? 0 : IstBlock(C) ? 1 : 2;
+				int32 Ende = x;
+				while (Ende + 1 < K.Breite)
+				{
+					const TCHAR N = Art(Ende + 1, y);
+					if ((N == TEXT(' ') ? 0 : IstBlock(N) ? 1 : 2) != Sorte)
+					{
+						break;
+					}
+					++Ende;
+				}
+				const float X0 = S.Ursprung.X + x * Zelle, X1 = S.Ursprung.X + (Ende + 1) * Zelle;
+				const float Y0 = S.Ursprung.Y + y * Zelle, Y1 = S.Ursprung.Y + (y + 1) * Zelle;
+				auto Box = [&](float Z0, float Z1)
+				{
+					if (AActor* A = SetzeNull(World, FBox(FVector(X0, Y0, Z0), FVector(X1, Y1, Z1))))
+					{
+						S.NullAktoren.Add(A);
+						++Nullen;
+					}
+				};
+				if (Sorte == 1)
+				{
+					Box(S.Unten, S.BlockOben + 200.f);
+				}
+				else if (Sorte == 2)
+				{
+					Box(S.Unten, S.WegOben - 60.f);
+					Box(S.WegOben + 300.f, S.BlockOben + 1500.f);
+				}
+				x = Ende + 1;
+			}
+		}
+		return Nullen;
 	}
 
 	static void Vorschau(UWorld* World, APawn* Spieler, const FTDKartenDaten& K, bool bNull, const FVector2D* Bei, TArray<FString>& Out)
@@ -418,8 +492,8 @@ namespace TDKartenProbeDetail
 		}
 		const FVector Gebietsmitte(S.Ursprung.X + 0.5f * BreiteCm, S.Ursprung.Y + 0.5f * HoeheCm, ZBezug);
 
-		// 1) Bewuchs im Kartengebiet und 20 m darum raeumen (vor der Bodenmessung, damit kein Baum im Graben steht)
-		const int32 Geraeumt = TDRaeumeBewuchs(World, Gebietsmitte, 0.5f * FMath::Sqrt(BreiteCm * BreiteCm + HoeheCm * HoeheCm) + 2000.f);
+		// 1) Bewuchs im Kartengebiet und Karte.BewuchsRand darum raeumen (vor der Bodenmessung, damit kein Baum im Graben steht)
+		const int32 Geraeumt = TDRaeumeBewuchs(World, Gebietsmitte, 0.5f * FMath::Sqrt(BreiteCm * BreiteCm + HoeheCm * HoeheCm) + TDBalance::Wert(TEXT("Karte.BewuchsRand"), 60.f) * 100.f);   // 05.12. K5: Karte + 60 m (Fahrplan), vorher 20 m
 
 		// 2) Boden je Zelle: Mitte und vier Ecken; der Weg liegt 50 cm ueber dem hoechsten Bodenpunkt der Wegzellen, damit nirgends
 		//    Gelaende in den Graben ragt (Probe: lieber tiefere Stapel als eine Gelaendekante im Weg). Blockzellen brauchen den Boden
@@ -543,58 +617,14 @@ namespace TDKartenProbeDetail
 			bKernGesetzt = S.Kern.IsValid();
 		}
 
-		// 6) Null-Bereiche (Konzept 7.1): je Zeile zusammenhaengende Bloecke vom Boden bis ueber die Blockoberkante; Wegzellen
-		//    darunter (Taschen unter dem Weg) und ab 3 m ueber dem Weg (Bandbruecken). Gegenprobe "ohnenull" setzt keine.
-		int32 Nullen = 0;
-		if (bNull)
-		{
-			for (int32 y = 0; y < K.Hoehe; ++y)
-			{
-				int32 x = 0;
-				while (x < K.Breite)
-				{
-					const TCHAR C = Art(x, y);
-					const int32 Sorte = C == TEXT(' ') ? 0 : IstBlock(C) ? 1 : 2;
-					int32 Ende = x;
-					while (Ende + 1 < K.Breite)
-					{
-						const TCHAR N = Art(Ende + 1, y);
-						if ((N == TEXT(' ') ? 0 : IstBlock(N) ? 1 : 2) != Sorte)
-						{
-							break;
-						}
-						++Ende;
-					}
-					const float X0 = S.Ursprung.X + x * Zelle, X1 = S.Ursprung.X + (Ende + 1) * Zelle;
-					const float Y0 = S.Ursprung.Y + y * Zelle, Y1 = S.Ursprung.Y + (y + 1) * Zelle;
-					auto Box = [&](float Z0, float Z1)
-					{
-						if (AActor* A = SetzeNull(World, FBox(FVector(X0, Y0, Z0), FVector(X1, Y1, Z1))))
-						{
-							S.NullAktoren.Add(A);
-							++Nullen;
-						}
-					};
-					if (Sorte == 1)
-					{
-						Box(S.Unten, S.BlockOben + 200.f);
-					}
-					else if (Sorte == 2)
-					{
-						Box(S.Unten, S.WegOben - 60.f);
-						Box(S.WegOben + 300.f, S.BlockOben + 1500.f);
-					}
-					x = Ende + 1;
-				}
-			}
-		}
+		// 6) Null-Bereiche (Konzept 7.1), Gegenprobe "ohnenull" setzt keine
+		const int32 Nullen = bNull ? SetzeNullBereiche(World) : 0;
 
 		// 7) Netz im Gebiet neu erzeugen lassen (Code-Spawns, Merkzettel Navigationsnetz) und den Aufbau messen
 		UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
-		const FBox Gebiet(FVector(S.Ursprung.X - 1600.f, S.Ursprung.Y - 1600.f, S.Unten), FVector(S.Ursprung.X + BreiteCm + 1600.f, S.Ursprung.Y + HoeheCm + 1600.f, S.BlockOben + 3000.f));
 		if (Nav)
 		{
-			Nav->AddDirtyArea(Gebiet, ENavigationDirtyFlag::All);
+			Nav->AddDirtyArea(Gebiet(), ENavigationDirtyFlag::All);
 		}
 		S.GebautUm = FPlatformTime::Seconds();
 		S.Werte.Add(TEXT("Fundamente"), Gesetzt);
@@ -608,6 +638,7 @@ namespace TDKartenProbeDetail
 		S.Werte.Add(TEXT("StapelMax"), Stapel);
 		S.Werte.Add(TEXT("Taschen"), Taschen);
 		S.Werte.Add(TEXT("NetzBereit"), 0);
+		S.Werte.Add(TEXT("NetzGemessen"), 0);
 		const TWeakObjectPtr<UWorld> Weak(World);
 		World->GetTimerManager().SetTimer(S.NetzUhr, FTimerDelegate::CreateLambda([Weak]() { PruefeNetz(Weak); }), 2.f, true, 2.f);
 
@@ -1081,6 +1112,101 @@ namespace TDKartenProbe
 			return;
 		}
 		Out.Add(TDT(TEXT("/td karte liste | vorschau <Id> [ohnenull] [bei X Y] | pruefe | gegner <Art> [n]"), TEXT("/td karte liste | vorschau <Id> [ohnenull] [bei X Y] | pruefe | gegner <type> [n]")));
+	}
+
+	ATDDefenseCore* BaueFuerSpiel(UWorld* World, APawn* Spieler, const FTDKartenDaten& K, const FVector& Mitte, TArray<FString>& Out)
+	{
+		const FVector2D Bei(Mitte.X, Mitte.Y);
+		D::Vorschau(World, Spieler, K, true, &Bei, Out);
+		D::FStand& S = D::Stand();
+		ATDDefenseCore* Kern = D::Gueltig(World) && S.Karte == &K ? S.Kern.Get() : nullptr;
+		if (!Kern)
+		{
+			return nullptr;
+		}
+		Kern->mLaufKarte = K.Id;
+		Kern->mLaufKarteVersion = K.Version;
+		Kern->mKarteUrsprung = FVector(S.Ursprung.X, S.Ursprung.Y, S.Unten);
+		Kern->mKarteWegOben = S.WegOben;
+		Kern->mKarteBlockOben = S.BlockOben;
+		return Kern;
+	}
+
+	FString StelleWiederHer(ATDDefenseCore* Kern)
+	{
+		UWorld* World = Kern ? Kern->GetWorld() : nullptr;
+		const FTDKartenDaten* K = Kern ? TDKarten::Finde(Kern->mLaufKarte) : nullptr;
+		if (!World || !K)
+		{
+			return TEXT("Karte unbekannt - keine Null-Bereiche");
+		}
+		D::FStand& S = D::Stand();
+		if (D::Gueltig(World))
+		{
+			return TEXT("schon wiederhergestellt");
+		}
+		S = D::FStand();
+		S.Karte = K;
+		S.Welt = World;
+		S.Ursprung = FVector2D(Kern->mKarteUrsprung.X, Kern->mKarteUrsprung.Y);
+		S.Unten = Kern->mKarteUrsprung.Z;
+		S.WegOben = Kern->mKarteWegOben;
+		S.BlockOben = Kern->mKarteBlockOben;
+		S.Kern = Kern;
+		S.GebautUm = FPlatformTime::Seconds();
+		const int32 Nullen = D::SetzeNullBereiche(World);
+		if (UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
+		{
+			Nav->AddDirtyArea(D::Gebiet(), ENavigationDirtyFlag::All);
+		}
+		S.Werte.Add(TEXT("NullBereiche"), Nullen);
+		S.Werte.Add(TEXT("Kern"), 1);
+		S.Werte.Add(TEXT("Wiederhergestellt"), 1);
+		S.Werte.Add(TEXT("NetzBereit"), 0);
+		S.Werte.Add(TEXT("NetzGemessen"), 0);
+		const TWeakObjectPtr<UWorld> Weak(World);
+		World->GetTimerManager().SetTimer(S.NetzUhr, FTimerDelegate::CreateLambda([Weak]() { D::PruefeNetz(Weak); }), 2.f, true, 2.f);
+		const FString Text = FString::Printf(TEXT("%d Null-Bereiche neu gesetzt (Version gebaut %d, Daten %d%s)"), Nullen, Kern->mLaufKarteVersion, K->Version,
+			Kern->mLaufKarteVersion != K->Version ? TEXT(", Karte geaendert - der Stand wird nicht umgebaut") : TEXT(""));
+		D::Logge(Text);
+		return Text;
+	}
+
+	int32 NetzStand(UWorld* World)
+	{
+		const D::FStand& S = D::Stand();
+		if (!World || !D::Gueltig(World))
+		{
+			return 0;
+		}
+		const int32* Gemessen = S.Werte.Find(TEXT("NetzGemessen"));
+		const int32* Bereit = S.Werte.Find(TEXT("NetzBereit"));
+		if (!Gemessen || *Gemessen == 0)
+		{
+			return -1;
+		}
+		return Bereit && *Bereit == 1 ? 1 : 0;
+	}
+
+	bool Startpunkte(UWorld* World, TArray<FVector>& OutOrte, TArray<int32>& OutAbWelle, TArray<TCHAR>& OutZeichen)
+	{
+		const D::FStand& S = D::Stand();
+		if (!World || !D::Gueltig(World))
+		{
+			return false;
+		}
+		const TMap<FIntPoint, int32> Ab = D::Abstaende();
+		for (const FTDKartenEingang& E : TDKarten::Eingaenge(*S.Karte))
+		{
+			FIntPoint Start;
+			if (D::StartZelle(E.Zeichen, Ab, Start))
+			{
+				OutOrte.Add(D::Mitte(Start.X, Start.Y, S.WegOben + 50.f));
+				OutAbWelle.Add(E.AbWelle);
+				OutZeichen.Add(E.Zeichen);
+			}
+		}
+		return OutOrte.Num() > 0;
 	}
 
 	bool Feld(const FString& Name, int32& OutWert, FString& OutText)

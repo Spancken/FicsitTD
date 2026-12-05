@@ -24,4 +24,14 @@ namespace TDKartenProbe
 
 	/** Messwert fuer den Selbsttest; false und Grund in OutText, wenn das Feld unbekannt oder noch nicht gemessen ist. */
 	FICSITTD_API bool Feld(const FString& Name, int32& OutWert, FString& OutText);
+
+	/** 05.12. (Fahrplan 0.15 K5): Karte fuer den Spielmodus 4 bauen - derselbe Bau wie die Probe (Fundamente, Null-Bereiche, Kern im
+	 *  Kernfeld, Netzmessung), Mitte = Mitte der Kartenflaeche. Traegt Karte, Version und Lage am Kern ein. nullptr = nicht gebaut. */
+	FICSITTD_API class ATDDefenseCore* BaueFuerSpiel(UWorld* World, class APawn* Spieler, const struct FTDKartenDaten& K, const FVector& Mitte, TArray<FString>& Out);
+	/** Nach dem Laden: Null-Bereiche aus den Daten am Kern neu setzen (baut keine Fundamente). Rueckgabe fuer den Log. */
+	FICSITTD_API FString StelleWiederHer(class ATDDefenseCore* Kern);
+	/** Netzaufbau der gebauten Karte: -1 wird noch gemessen, 0 nicht bereit (oder keine Karte), 1 voller Weg vom ersten Eingang */
+	FICSITTD_API int32 NetzStand(UWorld* World);
+	/** Startpunkte der Eingaenge (Wegzelle am weitesten vom Kernfeld, auf Weghoehe) mit "ab Welle"; false ohne gebaute Karte */
+	FICSITTD_API bool Startpunkte(UWorld* World, TArray<FVector>& OutOrte, TArray<int32>& OutAbWelle, TArray<TCHAR>& OutZeichen);
 }

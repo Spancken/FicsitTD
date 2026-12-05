@@ -1,0 +1,186 @@
+{
+  "Name": "Karte-Start-Serpentine",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K5): neues Spiel im Modus 4 Karten mit der Karte Serpentine. Erwartet: Karte am festen Ort gebaut, Netz bereit, danach Einsatz, Fronten = Karteneingaenge, kein Ring, Fabrikgebaeude im Kartengebiet rot und im Werkhof erlaubt (Karte-Fabrik). Startort egal.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Karte": "Serpentine"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte am festen Ort gebaut, Netz traegt den Weg vom ersten Eingang zum Kern"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz: Spielmodus Karten ohne Kern, baue die Karte Serpentine",
+      "min": 1,
+      "max": 1,
+      "text": "Modus 4 baut die gewaehlte Karte (einmal)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Oberflaechen",
+      "soll": 216,
+      "text": "jede Kartenzelle hat ein Fundament (216)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Plaetze",
+      "soll": 42,
+      "text": "42 Turmplaetze wie in den Daten"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Kerne",
+      "soll": 1,
+      "text": "genau ein Kern, im Kernfeld"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Taschen",
+      "soll": 0,
+      "text": "alle Stapel reichen bis zum Boden"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "text": "Einsatz erst nach vollem Weg gestartet"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Ringsignale:",
+      "min": 0,
+      "max": 0,
+      "text": "kein Ring 'instabiler Boden' auf einer Karte"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Front 1 = Eingang S ab Welle 1",
+      "min": 1,
+      "zeit": 60,
+      "text": "Front 1 ist der Karteneingang S (ab Welle 1)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "AUFGABE: Baue die HUB (kostenlos, Baumenü Spezial, neben der Karte)",
+      "min": 1,
+      "text": "HUB-Aufgabe nennt den Bauort neben der Karte"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "60 m vom Kern",
+      "min": 0,
+      "max": 0,
+      "text": "kein Ring-Abstand in Aufgaben auf einer Karte"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "ADA-Begruessung: auf Karten ausgelassen",
+      "min": 1,
+      "text": "keine Einsatz-Begrüßung auf Karten (eigene Ansage in K11)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "ADA-Begruessung abgespielt",
+      "min": 0,
+      "max": 0,
+      "text": "der Satz zum Bohrbeben kommt auf Karten nicht"
+    },
+    {
+      "pruefe": "Starthilfe",
+      "zeile": true,
+      "text": "Starthilfe-Zeile steht (Text im Ist)"
+    },
+    {
+      "befehl": "td karte pruefe"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegeFehlend",
+      "soll": 0,
+      "text": "jedes Netz findet von jedem Eingang einen Weg"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegeTeil",
+      "soll": 0,
+      "text": "alle Wege voll bis zum Kern"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegAusserhalb",
+      "soll": 0,
+      "text": "Weg im Korridor"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NetzAusserhalb",
+      "soll": 0,
+      "text": "kein Netz auf oder unter Bloecken"
+    },
+    {
+      "hologramm": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConstructorMk1.Recipe_ConstructorMk1_C",
+      "winkel": 180,
+      "abstand": 20,
+      "erwartet": "TDCDKartengebiet",
+      "text": "Konstruktor 20 m vom Kern auf der Karte: rot (Kartengebiet)"
+    },
+    {
+      "hologramm": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConstructorMk1.Recipe_ConstructorMk1_C",
+      "winkel": 96,
+      "abstand": 72,
+      "erwartet": "",
+      "text": "Konstruktor in der Werkhof-Mitte (72 m): kein TD-Grund"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "winkel": 180,
+      "abstand": 20,
+      "erwartet": "",
+      "text": "Bolzenturm auf der Karte: keine Kartengebiet-Sperre"
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 180,
+      "abstand": 40,
+      "hoehe": 170,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 80
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "Karte-Start-Serpentine-Oben"
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -147,7 +147,7 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 	}
 	// 0.11 (Modus Aus, Marius 15.11.: nur der Spielmodus zaehlt): alte Staende, in denen der Einsatz ohne Spielmodus "Einsatz"
 	// lief (Start per /td oder Kern-Menue), stellen den Modus einmal nach. Ohne Argument: aktuellen Modus zeigen.
-	// 18.11.: /td startfenster - Startfenster oeffnen (Selbsttest, Foto); /td startfenster waehle <modus 0-3> <stufe 0-4>
+	// 18.11.: /td startfenster - Startfenster oeffnen (Selbsttest, Foto); /td startfenster waehle <modus 0-4> <stufe 0-4> [karte]
 	if (Arguments[0].Equals(TEXT("startfenster"), ESearchCase::IgnoreCase))
 	{
 		UTDKernplatz* Platz = GetWorld() ? GetWorld()->GetSubsystem<UTDKernplatz>() : nullptr;
@@ -157,7 +157,7 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 		}
 		if (Arguments.Num() >= 4 && Arguments[1].Equals(TEXT("waehle"), ESearchCase::IgnoreCase))
 		{
-			Platz->StartfensterGewaehlt(FCString::Atoi(*Arguments[2]), FCString::Atoi(*Arguments[3]));
+			Platz->StartfensterGewaehlt(FCString::Atoi(*Arguments[2]), FCString::Atoi(*Arguments[3]), Arguments.Num() >= 5 ? Arguments[4] : FString());
 			Antwort(Sender, TEXT("Startfenster: Wahl uebernommen."));
 		}
 		else
@@ -176,6 +176,11 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 		if (Arguments.Num() > 1 && Arguments[1].Equals(TEXT("abwehr"), ESearchCase::IgnoreCase) && ModusEinsatz && ModusEinsatz->IstAktiv() && !bEndlosSpiel)
 		{
 			Antwort(Sender, TDT(TEXT("In diesem Spiel läuft ein Einsatz - erst im Kern-Menü beenden, dann /td modus abwehr."), TEXT("An operation is running in this game - end it in the Core menu first, then /td modus abwehr.")));
+		}
+		else if (Arguments.Num() > 1 && (Arguments[1].Equals(TEXT("einsatz"), ESearchCase::IgnoreCase) || Arguments[1].Equals(TEXT("abwehr"), ESearchCase::IgnoreCase)) && UTDKernplatz::IstKarten(this))
+		{
+			// 05.12. (K5): ein Karten-Spiel bleibt eins (Kern und Karte stehen an festem Ort)
+			Antwort(Sender, TDT(TEXT("Dieses Spiel läuft im Spielmodus \"Karten\" - es bleibt dabei."), TEXT("This game runs in Game Mode \"Maps\" - it stays that way.")));
 		}
 		else if (Arguments.Num() > 1 && (Arguments[1].Equals(TEXT("einsatz"), ESearchCase::IgnoreCase) || Arguments[1].Equals(TEXT("abwehr"), ESearchCase::IgnoreCase)) && bEndlosSpiel)
 		{
@@ -212,10 +217,10 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 		}
 		else
 		{
-			const int32 Aktuell = bEndlosSpiel ? 2 : UTDKernplatz::IstAbwehr(this) ? 3 : UTDKernplatz::TowerDefenseAn(this) ? 1 : 0;
+			const int32 Aktuell = UTDKernplatz::IstKarten(this) ? 4 : bEndlosSpiel ? 2 : UTDKernplatz::IstAbwehr(this) ? 3 : UTDKernplatz::TowerDefenseAn(this) ? 1 : 0;
 			UE_LOG(LogFicsitTD, Log, TEXT("Spielmodus aktuell: %d"), Aktuell);
 			Antwort(Sender, TDF(TEXT("Spielmodus: %s. Alte Stände ohne Modus: /td modus einsatz oder /td modus abwehr"), TEXT("Game Mode: %s. Old saves without a mode: /td modus einsatz or /td modus abwehr"),
-				Aktuell == 3 ? *TDT(TEXT("Freies Spiel mit Abwehr"), TEXT("Free play with defense")) : Aktuell == 2 ? *TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves")) : Aktuell == 1 ? *TDT(TEXT("Einsatz"), TEXT("Operation")) : *TDT(TEXT("Aus"), TEXT("Off"))));
+				Aktuell == 4 ? *TDT(TEXT("Karten"), TEXT("Maps")) : Aktuell == 3 ? *TDT(TEXT("Freies Spiel mit Abwehr"), TEXT("Free play with defense")) : Aktuell == 2 ? *TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves")) : Aktuell == 1 ? *TDT(TEXT("Einsatz"), TEXT("Operation")) : *TDT(TEXT("Aus"), TEXT("Off"))));
 		}
 		return EExecutionStatus::COMPLETED;
 	}

@@ -11,6 +11,7 @@
 #include "TDEinsatz.h"
 #include "TDShop.h"
 #include "TDKernplatz.h"
+#include "TDKarten.h"
 #include "TDProfil.h"
 #include "TDDienstakte.h"
 #include "TDTurretBase.h"
@@ -4326,6 +4327,8 @@ static FString AuswahlBeschreibung(const FString& Id, int32 Wert)
 			TEXT("Defense Core at a fixed site, 50 waves in five phases. Your factory makes the ammo."));
 		case ETDModus::Endlos: return TDT(TEXT("Wie Einsatz, aber Wellen auf Zeit aus einer Richtung, ohne Ende. Wie weit kommst du?"),
 			TEXT("Like Operation, but timed waves from one direction that never stop. How far can you get?"));
+		case ETDModus::Karten: return TDT(TEXT("Eine gebaute Karte mit festem Weg und Turmplätzen, 50 Wellen. Die Karte wählst du nach der Landung."),
+			TEXT("A built map with a fixed path and turret slots, 50 waves. You pick the map after landing."));
 		case ETDModus::Abwehr: return TDT(TEXT("Normales Satisfactory mit Türmen. Gekämpft wird nur, wenn du an einem Rohstoffknoten eine Bohrung startest."),
 			TEXT("Regular Satisfactory with turrets. You only fight when you start a drilling at a resource node."));
 		default: return FString();
@@ -4466,7 +4469,7 @@ void UTDAuswahlKarten::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 // ---------------------------------------------------------------------------------------------------------------------------
 // 18.11.: Startfenster nach der Landung
 
-static const int32 GTDStartModi[] = { ETDModus::Einsatz, ETDModus::Endlos, ETDModus::Abwehr, ETDModus::Aus };
+static const int32 GTDStartModi[] = { ETDModus::Einsatz, ETDModus::Endlos, ETDModus::Karten, ETDModus::Abwehr, ETDModus::Aus };
 
 static FString StartModusName(int32 Modus)
 {
@@ -4474,6 +4477,7 @@ static FString StartModusName(int32 Modus)
 	{
 	case ETDModus::Einsatz: return TDT(TEXT("Einsatz"), TEXT("Operation"));
 	case ETDModus::Endlos: return TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves"));
+	case ETDModus::Karten: return TDT(TEXT("Karten"), TEXT("Maps"));
 	case ETDModus::Abwehr: return TDT(TEXT("Freies Spiel mit Abwehr"), TEXT("Free play with defense"));
 	default: return TDT(TEXT("Aus"), TEXT("Off"));
 	}
@@ -4487,17 +4491,19 @@ static FString StartModusText(int32 Modus)
 		TEXT("Your Defense Core stands at a fixed site. 50 waves in five phases with bosses. Your factory makes the ammo, buildings cost quota, research happens in the MAM."));
 	case ETDModus::Endlos: return TDT(TEXT("Wie Einsatz, aber die Wellen kommen auf Zeit und hören nie auf, immer aus einer Richtung. Wie weit kommst du?"),
 		TEXT("Like Operation, but the waves come on a timer and never stop, always from one direction. How far can you get?"));
+	case ETDModus::Karten: return TDT(TEXT("Eine gebaute Karte mit festem Weg und Turmplätzen, 50 Wellen. Deine Fabrik steht im Werkhof daneben und liefert die Munition."),
+		TEXT("A built map with a fixed path and turret slots, 50 waves. Your factory stands in the yard next to it and makes the ammo."));
 	case ETDModus::Abwehr: return TDT(TEXT("Normales Satisfactory mit HUB und Meilensteinen, dazu Türme und Abwehr-Forschung. Gekämpft wird nur, wenn du an einem Rohstoffknoten eine Bohrung startest."),
 		TEXT("Regular Satisfactory with HUB and milestones, plus turrets and defense research. You only fight when you start a drilling at a resource node."));
 	default: return TDT(TEXT("Normales Satisfactory, der Mod greift nicht ein."), TEXT("Regular Satisfactory, the mod stays out of the way."));
 	}
 }
 
-static FString StartStufeName(int32 Stufe)
+static FString StartStufeName(int32 Stufe, bool bKarten = false)
 {
 	switch (Stufe)
 	{
-	case 0: return TDT(TEXT("Nach Startort"), TEXT("By start location"));
+	case 0: return bKarten ? TDT(TEXT("Nach Karte"), TEXT("By map")) : TDT(TEXT("Nach Startort"), TEXT("By start location"));
 	case 1: return TDT(TEXT("Erkundung"), TEXT("Exploration"));
 	case 2: return TDT(TEXT("Normal"), TEXT("Normal"));
 	case 3: return TDT(TEXT("Hart"), TEXT("Hard"));
@@ -4618,6 +4624,54 @@ TSharedRef<SWidget> UTDStartfenster::RebuildWidget()
 			mModusNamen.Add(Name);
 		}
 
+		// 05.12. (K5): Kartenwahl, nur im Modus Karten sichtbar
+		UVerticalBox* KartenBox = WidgetTree->ConstructWidget<UVerticalBox>();
+		mKartenBereich = KartenBox;
+		if (UVerticalBoxSlot* S = Inhalt->AddChildToVerticalBox(KartenBox))
+		{
+			S->SetPadding(FMargin(0.f, 18.f, 0.f, 0.f));
+		}
+		KartenBox->AddChildToVerticalBox(TDUI::Text(WidgetTree, TDT(TEXT("Karte"), TEXT("Map")), 16, TDUI::Akzent, true));
+		UHorizontalBox* KartenZeile = WidgetTree->ConstructWidget<UHorizontalBox>();
+		if (UVerticalBoxSlot* S = KartenBox->AddChildToVerticalBox(KartenZeile))
+		{
+			S->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+		}
+		mKartenIds.Reset();
+		for (int32 i = 0; i < TDKarten::Anzahl(); ++i)
+		{
+			const FTDKartenDaten* K = TDKarten::Nach(i);
+			if (!K || !K->bOrtFest || K->bNurEntwickler)
+			{
+				continue;
+			}
+			UButton* Knopf = WidgetTree->ConstructWidget<UButton>();
+			Knopf->SetStyle(LeererStil());
+			UBorder* Feld = WidgetTree->ConstructWidget<UBorder>();
+			Feld->SetPadding(FMargin(16.f, 6.f));
+			UTextBlock* Name = TDUI::Text(WidgetTree, TDKarten::Name(*K), 16, TDUI::Hell, true);
+			Feld->AddChild(Name);
+			Knopf->AddChild(Feld);
+			if (UHorizontalBoxSlot* S = KartenZeile->AddChildToHorizontalBox(Knopf))
+			{
+				S->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+			}
+			NeuerKlick(Knopf, 3, mKartenIds.Num());
+			mKartenIds.Add(K->Id);
+			mKartenFelder.Add(Feld);
+			mKartenNamen.Add(Name);
+		}
+		if (mKartenIds.Num() && !mKartenIds.Contains(mKarte))
+		{
+			mKarte = mKartenIds[0];
+		}
+		mKartenText = TDUI::Text(WidgetTree, FString(), 13, TDUI::Grau);
+		mKartenText->SetAutoWrapText(true);
+		if (UVerticalBoxSlot* S = KartenBox->AddChildToVerticalBox(mKartenText))
+		{
+			S->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+		}
+
 		// Stufe
 		UVerticalBox* StufenBox = WidgetTree->ConstructWidget<UVerticalBox>();
 		mStufenBereich = StufenBox;
@@ -4678,9 +4732,30 @@ void UTDStartfenster::Zeige()
 		mModusFelder[i]->SetBrush(bGewaehlt ? FSlateRoundedBoxBrush(TDUI::C(64, 46, 30), 4.f, TDUI::Akzent, 3.f) : FSlateRoundedBoxBrush(TDUI::Feld, 4.f, TDUI::C(70, 70, 70), 1.f));
 		mModusNamen[i]->SetColorAndOpacity(FSlateColor(bGewaehlt ? TDUI::Akzent : TDUI::Hell));
 	}
+	// 05.12. (K5): Kartenwahl
+	const bool bKarten = mModus == ETDModus::Karten;
+	for (int32 i = 0; i < mKartenFelder.Num(); ++i)
+	{
+		const bool bGewaehlt = mKartenIds.IsValidIndex(i) && mKartenIds[i] == mKarte;
+		mKartenFelder[i]->SetBrush(FSlateRoundedBoxBrush(bGewaehlt ? TDUI::Akzent : TDUI::Reiter, 3.f));
+		mKartenNamen[i]->SetColorAndOpacity(FSlateColor(bGewaehlt ? TDUI::DunkelText : TDUI::Hell));
+	}
+	if (mKartenBereich)
+	{
+		mKartenBereich->SetVisibility(bKarten ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	if (mKartenText)
+	{
+		const FTDKartenDaten* K = TDKarten::Finde(mKarte);
+		mKartenText->SetText(FText::FromString(K
+			? TDF(TEXT("%s\n%d Turmplätze, %d Eingänge, %d Wellen, Vorschlag %s."), TEXT("%s\n%d turret slots, %d entrances, %d waves, suggested %s."),
+				*TDKarten::Beschreibung(*K), K->Plaetze, K->AnzahlEingaenge, K->Wellen, *StartStufeName(FMath::Clamp(K->StufeVorschlag, 0, 3) + 1))
+			: TDT(TEXT("Noch keine Karte mit festem Ort vorhanden."), TEXT("No map with a fixed site available yet."))));
+	}
 	// 0.14 (E6): Stufen-Sperre - Knopf i: 0 "Nach Startort", 1..4 = Stufe 0..3. Gesperrtes bleibt sichtbar, grau, mit Grund darunter.
+	// 05.12. (K5): Karten haben eine eigene Sperre (Profil-Modus "Karten")
 	bool bNotausgang = false;
-	int32 Frei = UTDKernplatz::FreieStufe(this, &bNotausgang);
+	int32 Frei = UTDKernplatz::FreieStufeFuer(this, bKarten, &bNotausgang);
 	// 30.11. (Gegencheck 0.14 L11): gespielt wird mit der Sperre des Hosts - der Mitspieler sah seine eigene
 	if (TDNetz::IstClient(this))
 	{
@@ -4699,22 +4774,33 @@ void UTDStartfenster::Zeige()
 		const bool bGesperrt = i >= 1 && i - 1 > Frei;
 		mStufenFelder[i]->SetBrush(FSlateRoundedBoxBrush(bGewaehlt ? TDUI::Akzent : (bGesperrt ? TDUI::Feld : TDUI::Reiter), 3.f));
 		mStufenNamen[i]->SetColorAndOpacity(FSlateColor(bGewaehlt ? TDUI::DunkelText : (bGesperrt ? TDUI::Grau : TDUI::Hell)));
-		mStufenNamen[i]->SetText(FText::FromString(bGesperrt ? TDF(TEXT("%s – gesperrt"), TEXT("%s – locked"), *StartStufeName(i)) : StartStufeName(i)));
+		mStufenNamen[i]->SetText(FText::FromString(bGesperrt ? TDF(TEXT("%s – gesperrt"), TEXT("%s – locked"), *StartStufeName(i, bKarten)) : StartStufeName(i, bKarten)));
 	}
-	// Stufe nur fuer Einsatz und Endlos
-	const bool bStufe = mModus == ETDModus::Einsatz || mModus == ETDModus::Endlos;
+	// Stufe nur fuer Einsatz, Endlos und Karten
+	const bool bStufe = mModus == ETDModus::Einsatz || mModus == ETDModus::Endlos || bKarten;
 	if (mStufenBereich)
 	{
 		mStufenBereich->SetVisibility(bStufe ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
 	if (mStufenText)
 	{
-		FString Text = AuswahlBeschreibung(UTDGameInstanceModule::StufeId, mStufe);
+		FString Text = bKarten && mStufe == 0
+			? TDT(TEXT("Die Karte schlägt eine Stufe vor."), TEXT("The map suggests a difficulty."))
+			: AuswahlBeschreibung(UTDGameInstanceModule::StufeId, mStufe);
 		// Geschafftes und Gesperrtes aus dem Profil dieses Rechners
 		FString Sperre;
 		if (bNotausgang)
 		{
 			Sperre = TDT(TEXT("Alle Stufen sind freigegeben (Sitzungseinstellung „Stufen-Sperre“)."), TEXT("All difficulties are unlocked (session setting \"Difficulty lock\")."));
+		}
+		else if (bKarten)
+		{
+			// eigene Sperre der Karten: ein Sieg auf irgendeiner Karte zaehlt
+			Sperre = Frei >= 3 ? TDT(TEXT("Geschafft: Karten-Sieg auf Hart – alle Stufen sind frei."), TEXT("Done: map won on Hard – all difficulties are unlocked."))
+				: Frei == 2 ? TDT(TEXT("Geschafft: Karten-Sieg auf Normal – Hart ist frei. Albtraum wird frei nach einem Karten-Sieg auf Hart."),
+					TEXT("Done: map won on Normal – Hard is unlocked. Nightmare unlocks after winning a map on Hard."))
+				: TDT(TEXT("Hart wird frei nach einem Sieg auf einer Karte auf Normal, Albtraum nach einem Sieg auf Hart."),
+					TEXT("Hard unlocks after winning a map on Normal, Nightmare after winning on Hard."));
 		}
 		else if (Frei >= 3)
 		{
@@ -4732,7 +4818,8 @@ void UTDStartfenster::Zeige()
 		}
 		if (mStufe == 0 && Frei < 3)
 		{
-			Sperre += TEXT(" ") + TDF(TEXT("„Nach Startort“ wählt höchstens %s."), TEXT("\"By start location\" picks %s at most."), *StartStufeName(Frei + 1));
+			Sperre += TEXT(" ") + (bKarten ? TDF(TEXT("„Nach Karte“ wählt höchstens %s."), TEXT("\"By map\" picks %s at most."), *StartStufeName(Frei + 1))
+				: TDF(TEXT("„Nach Startort“ wählt höchstens %s."), TEXT("\"By start location\" picks %s at most."), *StartStufeName(Frei + 1)));
 		}
 		mStufenText->SetText(FText::FromString(Text + TEXT("\n") + Sperre));
 	}
@@ -4747,7 +4834,7 @@ void UTDStartfenster::Waehle(int32 Art, int32 Wert)
 	else if (Art == 1)
 	{
 		// 0.14 (E6): eine gesperrte Stufe laesst sich nicht waehlen; der Grund steht unter den Knoepfen
-		if (Wert >= 1 && Wert - 1 > UTDKernplatz::FreieStufe(this))
+		if (Wert >= 1 && Wert - 1 > UTDKernplatz::FreieStufeFuer(this, mModus == ETDModus::Karten))
 		{
 			UE_LOG(LogFicsitTD, Log, TEXT("Startfenster: Stufe %s ist gesperrt - Auswahl bleibt %s"), *StartStufeName(Wert), *StartStufeName(mStufe));
 			Zeige();
@@ -4755,9 +4842,22 @@ void UTDStartfenster::Waehle(int32 Art, int32 Wert)
 		}
 		mStufe = Wert;
 	}
+	else if (Art == 3)
+	{
+		if (mKartenIds.IsValidIndex(Wert))
+		{
+			mKarte = mKartenIds[Wert];
+		}
+	}
 	else if (mKernplatz)
 	{
-		mKernplatz->StartfensterGewaehlt(mModus, mStufe);
+		// die Sperre haengt am Modus: ein Wechsel nach der Stufenwahl darf keine gesperrte Stufe durchlassen
+		const int32 Frei = UTDKernplatz::FreieStufeFuer(this, mModus == ETDModus::Karten);
+		if (mStufe >= 1 && mStufe - 1 > Frei)
+		{
+			mStufe = Frei + 1;
+		}
+		mKernplatz->StartfensterGewaehlt(mModus, mStufe, mModus == ETDModus::Karten ? mKarte : FString());
 		return;
 	}
 	Zeige();
@@ -5583,7 +5683,7 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		const FTDLaufEndeDaten& D = mDaten;
-		const bool bEinsatz = D.Modus == TEXT("Einsatz");
+		const bool bEinsatz = D.Modus == TEXT("Einsatz") || D.Modus == TEXT("Karten");   // 05.12. K5
 		// 27.11. (Marius: Abschlussfenster nach jeder Bohrung): Platz ist dann der Rohstoff, Stufe 0 Leicht bis 2 Schwer
 		const bool bBohrung = D.Modus == TEXT("Bohrung");
 		FString BohrRohstoff, BohrTitel, BohrHinweis;

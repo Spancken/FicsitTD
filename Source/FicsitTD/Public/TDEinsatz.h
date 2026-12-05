@@ -105,6 +105,15 @@ public:
 	UTDCDBodenInstabil();
 };
 
+/** 05.12. (Fahrplan 0.15 K5): Bau abgelehnt - Fabrikgebaeude im Kartengebiet (Spielmodus Karten, ersetzt dort den Ring) */
+UCLASS()
+class FICSITTD_API UTDCDKartengebiet : public UFGConstructDisqualifier
+{
+	GENERATED_BODY()
+public:
+	UTDCDKartengebiet();
+};
+
 /** 23.11. (Gegencheck 0.13): MAM vor Einsatz.Mam.AbWelle (statt "Kontingent erschoepft") */
 UCLASS()
 class FICSITTD_API UTDCDMamFrueh : public UFGConstructDisqualifier

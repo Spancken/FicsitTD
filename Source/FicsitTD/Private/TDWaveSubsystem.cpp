@@ -1,4 +1,6 @@
 #include "TDWaveSubsystem.h"
+#include "TDKarten.h"
+#include "TDKartenProbe.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TDNetz.h"
 #include "TDStrom.h"
@@ -838,6 +840,19 @@ int32 UTDWaveSubsystem::AktiveFrontenFuer(int32 Welle) const
 	{
 		return FMath::Min(1, mFronten.Num());
 	}
+	// 05.12. (K5): auf einer Karte gehen die Eingaenge nach ihrem "ab Welle" aus den Kartendaten auf (Reihenfolge wie die Fronten)
+	if (const ATDDefenseCore* KartenKern = mKern.Get(); KartenKern && KartenKern->IstKartenKern() && !mBohrung)
+	{
+		if (const FTDKartenDaten* K = TDKarten::Finde(KartenKern->mLaufKarte))
+		{
+			int32 N = 0;
+			for (const FTDKartenEingang& E : TDKarten::Eingaenge(*K))
+			{
+				N += E.AbWelle <= FMath::Max(1, Welle) ? 1 : 0;
+			}
+			return FMath::Clamp(N, FMath::Min(1, mFronten.Num()), mFronten.Num());
+		}
+	}
 	const FTDStufe& S = GetStufe(mStufe);
 	int32 N = S.FrontenStart;
 	N += Welle >= S.NeueFrontAb ? 1 : 0;
@@ -1033,6 +1048,42 @@ void UTDWaveSubsystem::SucheFronten(const FVector& Mitte)
 	// 26.11. (Fund A, Testfenster 4: Spieler 495 m vom Kern, Klippen und Weltobjekte dort nicht geladen - andere Fronten, kuerzere
 	// Wege, Gegner fielen durch Luecken): merken, wenn auf einer unfertigen Umgebung gemessen wird. PflegeKernLadequelle misst neu,
 	// sobald alles geladen ist; der Wellenstart wartet darauf.
+	// 05.12. (Fahrplan 0.15 K5): Kern einer Karte - die Fronten sind die Eingaenge der Karte (Startzelle im Graben, "ab Welle" aus den
+	// Daten), keine Suche. Der Weg ist gebaut und gemessen; hier nur Weg und Laenge fuer Vorschau und Ansage.
+	if (ATDDefenseCore* KartenKern = mKern.Get(); KartenKern && KartenKern->IstKartenKern() && !mBohrung && FVector::Dist2D(KartenKern->GetActorLocation(), Mitte) < 5000.f)
+	{
+		TArray<FVector> Orte;
+		TArray<int32> AbWelle;
+		TArray<TCHAR> Zeichen;
+		if (TDKartenProbe::Startpunkte(World, Orte, AbWelle, Zeichen))
+		{
+			mFronten.Reset();
+			mFrontenUnfertig = false;
+			int32 Voll = 0;
+			for (int32 i = 0; i < Orte.Num(); ++i)
+			{
+				FTDFront F;
+				F.Ort = Orte[i];
+				const FVector D = Orte[i] - KartenKern->GetActorLocation();
+				F.Winkel = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+				bool bVoll = false;
+				F.Punkte = UTDGegnerHirn::BerechneWeg(World, F.Ort, KartenKern, &bVoll);
+				float Laenge = 0.f;
+				for (int32 p = 1; p < F.Punkte.Num(); ++p)
+				{
+					Laenge += FVector::Dist(F.Punkte[p - 1], F.Punkte[p]);
+				}
+				F.Weg = bVoll ? FMath::Max(1.f, Laenge) : 0.f;
+				Voll += bVoll ? 1 : 0;
+				mFronten.Add(F);
+				UE_LOG(LogFicsitTD, Log, TEXT("Karte %s: Front %d = Eingang %c ab Welle %d bei %s, Weg %s (%.0f m, %d Punkte)"), *KartenKern->mLaufKarte, i + 1, Zeichen[i], AbWelle[i],
+					*F.Ort.ToCompactString(), bVoll ? TEXT("voll") : TEXT("NICHT voll"), Laenge / 100.f, F.Punkte.Num());
+			}
+			mGueltigeRichtungen = Voll;
+			return;
+		}
+		UE_LOG(LogFicsitTD, Warning, TEXT("Karte %s: keine Eingaenge gefunden (Karte in dieser Welt nicht gebaut oder nicht wiederhergestellt) - Frontsuche wie im Einsatz"), *KartenKern->mLaufKarte);
+	}
 	mFrontenUnfertig = !KernWeltGeladenBei(Mitte);
 	if (mFrontenUnfertig)
 	{

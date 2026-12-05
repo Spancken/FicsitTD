@@ -75,9 +75,9 @@ void UTDGameInstanceModule::SetzeTexte()
 	// 18.11. (Marius, Screenshot): der lange Text aller vier Modi nahm dem Menue fast die ganze Hoehe, die Einstellungen waren nur noch
 	// ein schmaler Streifen. Kurz wie die Texte des Spiels; die Auswahl nennt jeden Modus schon, Einzelheiten stehen im Handbuch.
 	mModus->ToolTip = FText::FromString(TDT(
-		TEXT("Wie FICSIT Tower Defense dieses Spiel verändert: Aus, Einsatz (50 Wellen), Endlos-Wellen oder Freies Spiel mit Abwehr. "
+		TEXT("Wie FICSIT Tower Defense dieses Spiel verändert: Aus, Einsatz (50 Wellen), Endlos-Wellen, Freies Spiel mit Abwehr oder Karten. "
 			"Einzelheiten im Handbuch: spancken.github.io/FicsitTD"),
-		TEXT("How FICSIT Tower Defense changes this game: Off, Operation (50 waves), Endless waves or Free play with defense. "
+		TEXT("How FICSIT Tower Defense changes this game: Off, Operation (50 waves), Endless waves, Free play with defense or Maps. "
 			"Details in the player guide: spancken.github.io/FicsitTD")));
 	if (UFGUserSetting_IntSelector* Wahl = Cast<UFGUserSetting_IntSelector>(mModus->ValueSelector))
 	{
@@ -97,6 +97,13 @@ void UTDGameInstanceModule::SetzeTexte()
 			Neu.Value = ETDModus::Abwehr;
 			Wahl->IntegerSelectionValues.Add(Neu);
 		}
+		// 0.15 K5: Wert 4 (Karten) ebenso
+		if (!Wahl->IntegerSelectionValues.ContainsByPredicate([](const FIntegerSelection& W) { return W.Value == ETDModus::Karten; }))
+		{
+			FIntegerSelection Neu;
+			Neu.Value = ETDModus::Karten;
+			Wahl->IntegerSelectionValues.Add(Neu);
+		}
 		for (FIntegerSelection& W : Wahl->IntegerSelectionValues)
 		{
 			if (W.Value == ETDModus::Aus)
@@ -114,6 +121,10 @@ void UTDGameInstanceModule::SetzeTexte()
 			else if (W.Value == ETDModus::Abwehr)
 			{
 				W.Name = FText::FromString(TDT(TEXT("Freies Spiel mit Abwehr – HUB, Türme, Bohrung"), TEXT("Free play with defense – HUB, turrets, drilling")));
+			}
+			else if (W.Value == ETDModus::Karten)
+			{
+				W.Name = FText::FromString(TDT(TEXT("Karten – fester Weg, Turmplätze, 50 Wellen"), TEXT("Maps – fixed path, turret slots, 50 waves")));
 			}
 		}
 	}

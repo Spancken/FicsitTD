@@ -42,6 +42,8 @@
 #include "TDGameInstanceModule.h"
 #include "TDZustand.h"
 #include "TDGegnerHirn.h"
+#include "TDKarten.h"
+#include "TDKartenProbe.h"
 #include "AI/Navigation/NavigationTypes.h"
 #include "FGHUD.h"
 #include "Kismet/GameplayStatics.h"
@@ -471,6 +473,15 @@ void UTDKernplatz::SucheBoden()
 		return;
 	}
 	mBodenMitte = Grund;
+	if (mBauen && !mKarte.IsEmpty())
+	{
+		// 05.12. (K5): die Karte ist 100-160 m breit - etwas laenger warten, bis das Gelaende ringsum geladen ist (Probe: 15 s nach dem Anflug)
+		const float Warte = TDBalance::Wert(TEXT("Karte.BauWarte"), 8.f);
+		Melde(TD_ZWEI(TDF(TEXT("%s: Boden gefunden, baue in %.0f s ..."), TEXT("%s: ground found, building in %.0f s ..."), *mId, Warte)));
+		Fortschritt(2);
+		GetWorld()->GetTimerManager().SetTimer(mTimer, this, &UTDKernplatz::BaueKarteJetzt, Warte, false);
+		return;
+	}
 	if (mBauen)
 	{
 		Melde(TD_ZWEI(TDF(TEXT("%s: Boden gefunden, baue in 2 s ..."), TEXT("%s: ground found, building in 2 s ..."), *mId)));
@@ -1515,6 +1526,7 @@ int32 TDRaeumeBewuchs(UWorld* World, const FVector& Mitte, float Radius, bool bA
 }
 
 FString UTDKernplatz::sVorgabePlatz;
+FString UTDKernplatz::sVorgabeKarte;
 
 FString UTDKernplatz::BauePlatz(const FString& Biom, const FString& Nr, APawn* Spieler)
 {
@@ -1541,6 +1553,7 @@ FString UTDKernplatz::BauePlatz(const FString& Biom, const FString& Nr, APawn* S
 	GetWorld()->GetTimerManager().ClearTimer(mTimer);
 	StoppeScan();
 	mSpieler = Spieler;
+	mKarte.Reset();
 	mId = P->Id;
 	mBiom = Name;
 	mStufe = Stufe;
@@ -1557,6 +1570,107 @@ FString UTDKernplatz::BauePlatz(const FString& Biom, const FString& Nr, APawn* S
 	return TDF(TEXT("Baue den Kernplatz %s (%s, Stufe %s, %d von %d Plätzen): fliege hin und warte auf das Gelände ..."),
 		TEXT("Building core site %s (%s, difficulty %s, %d of %d sites): flying there and waiting for the terrain ..."),
 		P->Id, *TDBiomAnzeige(Stufe), *TDStufeAnzeige(GewaehlteStufe(this, Stufe)), Index + 1, Auswahl.Num());   // 16.11. (E7): gewaehlte Stufe
+}
+
+FString UTDKernplatz::BaueKarte(const FString& KarteId, APawn* Spieler)
+{
+	const FTDKartenDaten* K = TDKarten::Finde(KarteId);
+	if (!K || !Spieler)
+	{
+		return TDF(TEXT("Karte %s unbekannt."), TEXT("Map %s unknown."), *KarteId);
+	}
+	if (!K->bOrtFest)
+	{
+		return TDF(TEXT("Karte %s hat noch keinen festen Ort."), TEXT("Map %s has no fixed site yet."), K->Id);
+	}
+	for (TActorIterator<ATDDefenseCore> It(GetWorld()); It; ++It)
+	{
+		return TDT(TEXT("Es steht schon ein Abwehrkern (ein Kern je Welt)."), TEXT("There is already a Defense Core (one core per world)."));
+	}
+	GetWorld()->GetTimerManager().ClearTimer(mTimer);
+	StoppeScan();
+	mSpieler = Spieler;
+	mKarte = K->Id;
+	mId = FString::Printf(TEXT("Karte:%s"), K->Id);
+	mBiom = TDKarten::Name(*K);
+	mStufe = FMath::Clamp(K->StufeVorschlag, 0, 3);
+	mZiel = K->Ort;
+	mVersuche = 0;
+	mBauen = true;
+	Spieler->TeleportTo(mZiel + FVector(0.f, 0.f, 5000.f), Spieler->GetActorRotation(), false, true);
+	if (ACharacter* Figur = Cast<ACharacter>(Spieler))
+	{
+		Figur->GetCharacterMovement()->StopMovementImmediately();
+		Figur->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+	}
+	GetWorld()->GetTimerManager().SetTimer(mTimer, this, &UTDKernplatz::SucheBoden, 1.f, true, 1.f);
+	UE_LOG(LogFicsitTD, Log, TEXT("Karte %s v%d: Start im Modus Karten, fliege zur Mitte (%.0f, %.0f), Stufe gewaehlt %s"), K->Id, K->Version, mZiel.X, mZiel.Y,
+		*TDStufeAnzeige(GewaehlteStufe(this, mStufe)));
+	return TDF(TEXT("Baue die Karte %s (%d Turmplätze, %d Wellen, Stufe %s): fliege hin und warte auf das Gelände ..."),
+		TEXT("Building the map %s (%d turret slots, %d waves, difficulty %s): flying there and waiting for the terrain ..."),
+		*TDKarten::Name(*K), K->Plaetze, K->Wellen, *TDStufeAnzeige(GewaehlteStufe(this, mStufe)));
+}
+
+void UTDKernplatz::BaueKarteJetzt()
+{
+	mBauen = false;
+	UWorld* World = GetWorld();
+	APawn* Spieler = mSpieler.Get();
+	const FTDKartenDaten* K = TDKarten::Finde(mKarte);
+	TArray<FString> Out;
+	ATDDefenseCore* Kern = K ? TDKartenProbe::BaueFuerSpiel(World, Spieler, *K, K->Ort, Out) : nullptr;
+	for (const FString& Z : Out)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Karte %s: %s"), *mKarte, *Z);
+	}
+	if (!Kern)
+	{
+		if (ACharacter* Figur = Cast<ACharacter>(Spieler))
+		{
+			Figur->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+		}
+		Schuetze(false);
+		Melde(TD_ZWEI(TDF(TEXT("Karte %s konnte nicht gebaut werden: %s"), TEXT("Map %s could not be built: %s"), *mKarte, Out.Num() > 0 ? *Out.Last() : TEXT("-"))));
+		return;
+	}
+	// Spieler in den Werkhof (dort entsteht die Fabrik), sonst neben den Kern
+	FVector Ziel = Kern->GetActorLocation() + FVector(0.f, 0.f, 600.f);
+	{
+		const FBox G = Kern->KartenGebiet();
+		const float Tiefe = FMath::Max(1, K->WerkhofZellen) * 800.f;
+		const FString Seite = K->WerkhofSeite;
+		const FVector M = G.GetCenter();
+		const FVector2D W = Seite == TEXT("Nord") ? FVector2D(M.X, G.Min.Y - 0.5f * Tiefe)
+			: Seite == TEXT("Ost") ? FVector2D(G.Max.X + 0.5f * Tiefe, M.Y)
+			: Seite == TEXT("West") ? FVector2D(G.Min.X - 0.5f * Tiefe, M.Y)
+			: FVector2D(M.X, G.Max.Y + 0.5f * Tiefe);
+		FVector Grund;
+		bool bHindernis = false;
+		FString Was;
+		if (Boden(W.X, W.Y, Kern->mKarteWegOben, Grund, bHindernis, Was))
+		{
+			Ziel = Grund + FVector(0.f, 0.f, 300.f);
+		}
+	}
+	if (Spieler)
+	{
+		Spieler->TeleportTo(Ziel, FRotator::ZeroRotator, false, true);
+		if (ACharacter* Figur = Cast<ACharacter>(Spieler))
+		{
+			Figur->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+		}
+	}
+	Schuetze(false);
+	Melde(TD_ZWEI(TDF(TEXT("Karte %s gebaut: %d Turmplätze, der Abwehrkern steht im Kernfeld. Du stehst im Werkhof – hier baust du deine Fabrik."),
+		TEXT("Map %s built: %d turret slots, the Defense Core stands in the core field. You are in the yard – build your factory here."),
+		*TDKarten::Name(*K), K->Plaetze)));
+	mNeuerKern = Kern;
+	mWartetAufNetz = true;
+	mEinsatzWarten = 0;
+	mNetzAufgefrischt = false;
+	Melde(TD_ZWEI(TDT(TEXT("Warte auf das Navigationsnetz im Kartenweg, dann startet der Einsatz ..."), TEXT("Waiting for the navigation mesh along the map path, then the operation starts ..."))));
+	Fortschritt(3);
+	GetWorld()->GetTimerManager().SetTimer(mTimer, this, &UTDKernplatz::WarteNetzFuerEinsatz, 2.f, true, 2.f);
 }
 
 void UTDKernplatz::BaueJetzt()
@@ -1971,18 +2085,31 @@ static FString TDBauteileImNetz(UWorld* World, const FBox& Gebiet, bool bKorrigi
 void UTDKernplatz::WarteNetzFuerEinsatz()
 {
 	ATDDefenseCore* Kern = mNeuerKern.Get();
-	const int32 Auf = NetzPunkte();
+	// 05.12. (K5): auf einer Karte zaehlt nur der Weg im Graben - die Probe misst ihn (voller Weg vom ersten Eingang zum Kern,
+	// Neu-Erzeugung alle Kernplatz.NetzAuffrischTakt s, Abbruch nach Karte.NetzWarteMax). Die 8 Richtungen aus 100 m passen hier nicht.
+	const bool bKarte = Kern && Kern->IstKartenKern();
+	if (bKarte)
+	{
+		const int32 Netz = TDKartenProbe::NetzStand(GetWorld());
+		if (Netz < 0)
+		{
+			++mEinsatzWarten;
+			return;
+		}
+		UE_LOG(LogFicsitTD, Log, TEXT("Karte %s: Netz %s nach %d s, starte Einsatz"), *Kern->mLaufKarte, Netz == 1 ? TEXT("bereit") : TEXT("NICHT bereit"), mEinsatzWarten * 2);
+	}
+	const int32 Auf = bKarte ? 16 : NetzPunkte();
 	// 23.11. (Nachtest Gegencheck: Fels-S8 blieb nach dem Start bis 5 min ohne vollen Weg, erst gebaute Tuerme frischten das Netz auf):
 	// bis zu Kernplatz.NetzWarteSekunden warten (vorher 60 s)
 	const int32 MaxTakte = FMath::Max(1, FMath::RoundToInt(TDBalance::Wert(TEXT("Kernplatz.NetzWarteSekunden"), 120.f) / 2.f));
-	if (Kern && Auf < 14 && ++mEinsatzWarten < MaxTakte)
+	if (!bKarte && Kern && Auf < 14 && ++mEinsatzWarten < MaxTakte)
 	{
 		return;
 	}
 	// 0.9.4 (Selbsttest 09.11.: nach dem Start bis 4 min "0 von 16 Richtungen begehbar", alle Wege teilweise): das Netz liegt draussen,
 	// ist aber noch nicht mit der neuen Plattform verbunden. Erst ein Bau oder der Wellenstart frischt es auf. Darum hier pruefen, ob aus
 	// 100 m ein voller Weg zum Kern fuehrt, sonst das Gebiet um die Plattform einmal neu erzeugen lassen und weiter warten (hoechstens 60 s).
-	if (Kern && mEinsatzWarten < MaxTakte)
+	if (!bKarte && Kern && mEinsatzWarten < MaxTakte)
 	{
 		bool bVerbunden = false;
 		// 27.11. (Befund D, Testfenster 5: Fels-S8 nach 60 s nicht verbunden, in 2 von 2 Release-Laeufen; Ursache offen): je Richtung
@@ -2064,8 +2191,11 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 	if (const int32 Wunsch = GewuenschteStufe(this, mStufe); Wunsch > Stufe)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Stufen-Sperre: %s gewuenscht, frei bis %s - der Lauf startet auf %s"), *TDStufeAnzeige(Wunsch), *TDStufeAnzeige(Stufe), *TDStufeAnzeige(Stufe));
-		Meldungen.Add(TDF(TEXT("Stufe %s ist noch gesperrt (frei nach einem Einsatz-Sieg auf der Stufe darunter): dieser Lauf läuft auf %s."),
-			TEXT("Difficulty %s is still locked (unlocks after winning an Operation on the difficulty below): this run uses %s."), *TDStufeAnzeige(Wunsch), *TDStufeAnzeige(Stufe)));
+		Meldungen.Add(bKarte
+			? TDF(TEXT("Stufe %s ist auf Karten noch gesperrt (frei nach einem Kartensieg auf der Stufe darunter): dieser Lauf läuft auf %s."),
+				TEXT("Difficulty %s is still locked on maps (unlocks after winning a map on the difficulty below): this run uses %s."), *TDStufeAnzeige(Wunsch), *TDStufeAnzeige(Stufe))
+			: TDF(TEXT("Stufe %s ist noch gesperrt (frei nach einem Einsatz-Sieg auf der Stufe darunter): dieser Lauf läuft auf %s."),
+				TEXT("Difficulty %s is still locked (unlocks after winning an Operation on the difficulty below): this run uses %s."), *TDStufeAnzeige(Wunsch), *TDStufeAnzeige(Stufe)));
 	}
 	if (Stufe >= 2)
 	{
@@ -2074,13 +2204,23 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 	}
 	Kern->mLaufPlatz = mId;
 	mWartetAufNetz = false;   // ab jetzt sperrt der laufende Einsatz die Plattform
-	Einsatz->Starte(Kern, Stufe, IstEndlos(this) ? 0 : TDBalance::Ganz(TEXT("Einsatz.WellenStandard"), 50), mSpieler.Get(), Meldungen);
+	const FTDKartenDaten* LaufKarte = bKarte ? TDKarten::Finde(Kern->mLaufKarte) : nullptr;
+	Einsatz->Starte(Kern, Stufe, IstEndlos(this) ? 0 : LaufKarte ? LaufKarte->Wellen : TDBalance::Ganz(TEXT("Einsatz.WellenStandard"), 50), mSpieler.Get(), Meldungen);
 	for (const FString& M : Meldungen)
 	{
 		Melde(M);
 	}
 	Fortschritt(4);
-	SpieleBegruessung(this, mSpieler.Get());
+	// 0.15 K5 (Marius 05.12.: "Bis K11 weglassen"): Die Begruessung ist eine feste Aufnahme mit dem Satz zum Bohrbeben
+	// (60 m ohne Fabrik). Auf Karten stimmt er nicht; eine eigene Karten-Ansage kommt mit den Karten-Ansagen in K11.
+	if (bKarte)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("ADA-Begruessung: auf Karten ausgelassen (eigene Ansage folgt in K11)"));
+	}
+	else
+	{
+		SpieleBegruessung(this, mSpieler.Get());
+	}
 }
 
 bool UTDKernplatz::SpieleBegruessung(const UObject* WorldContext, APawn* Spieler)
@@ -2164,7 +2304,27 @@ bool UTDKernplatz::TowerDefenseAn(const UObject* WorldContext)
 		return false;
 	}
 	const int32 Modus = Einstellungen->GetIntOptionValue(UTDGameInstanceModule::ModusId);
-	return Modus == ETDModus::Einsatz || Modus == ETDModus::Endlos || Einstellungen->GetBoolOptionValue(UTDGameInstanceModule::TowerDefenseId);
+	return Modus == ETDModus::Einsatz || Modus == ETDModus::Endlos || Modus == ETDModus::Karten || Einstellungen->GetBoolOptionValue(UTDGameInstanceModule::TowerDefenseId);
+}
+
+bool UTDKernplatz::IstKarten(const UObject* WorldContext)
+{
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	const USessionSettingsManager* Einstellungen = World ? World->GetSubsystem<USessionSettingsManager>() : nullptr;
+	return Einstellungen && Einstellungen->GetIntOptionValue(UTDGameInstanceModule::ModusId) == ETDModus::Karten;
+}
+
+const FTDKartenDaten* UTDKernplatz::ErsteSpielkarte()
+{
+	for (int32 i = 0; i < TDKarten::Anzahl(); ++i)
+	{
+		const FTDKartenDaten* K = TDKarten::Nach(i);
+		if (K && K->bOrtFest && !K->bNurEntwickler)
+		{
+			return K;
+		}
+	}
+	return nullptr;
 }
 
 bool UTDKernplatz::IstEndlos(const UObject* WorldContext)
@@ -2229,6 +2389,11 @@ int32 UTDKernplatz::GewuenschteStufe(const UObject* WorldContext, int32 OrtStufe
 
 int32 UTDKernplatz::FreieStufe(const UObject* WorldContext, bool* bOutNotausgang)
 {
+	return FreieStufeFuer(WorldContext, IstKarten(WorldContext), bOutNotausgang);
+}
+
+int32 UTDKernplatz::FreieStufeFuer(const UObject* WorldContext, bool bKarten, bool* bOutNotausgang)
+{
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 	const USessionSettingsManager* Einstellungen = World ? World->GetSubsystem<USessionSettingsManager>() : nullptr;
 	const bool bNotausgang = Einstellungen && Einstellungen->GetIntOptionValue(UTDGameInstanceModule::AlleStufenId) == 1;
@@ -2247,7 +2412,8 @@ int32 UTDKernplatz::FreieStufe(const UObject* WorldContext, bool* bOutNotausgang
 	{
 		return 3;
 	}
-	return Profil ? Profil->HoechsteFreieStufe() : 3;   // ohne Profil (kein Spiel-Objekt) nichts sperren
+	// 05.12. (K5, Entscheidung 11a vom 03.12.): Karten haben eine eigene Sperre - Einsatz-Siege schalten dort nichts frei und umgekehrt
+	return Profil ? Profil->HoechsteFreieStufe(bKarten ? TEXT("Karten") : TEXT("Einsatz")) : 3;   // ohne Profil (kein Spiel-Objekt) nichts sperren
 }
 
 int32 UTDKernplatz::GewaehlteStufe(const UObject* WorldContext, int32 OrtStufe)
@@ -2388,6 +2554,34 @@ void UTDKernplatz::PruefeTDStart()
 		return;
 	}
 	World->GetTimerManager().ClearTimer(mStartTimer);
+	// 05.12. (K5): Spielmodus Karten - die gewaehlte Karte an ihrem festen Ort, der Startort des Spiels zaehlt nicht
+	if (IstKarten(this))
+	{
+		FString Id = sVorgabeKarte;
+		sVorgabeKarte.Reset();
+		if (Id.IsEmpty())
+		{
+			if (const ATDSpielstand* Stand = ATDSpielstand::Get(this))
+			{
+				Id = Stand->mKarte;
+			}
+		}
+		const FTDKartenDaten* K = TDKarten::Finde(Id);
+		if (!K || !K->bOrtFest)
+		{
+			K = ErsteSpielkarte();
+		}
+		if (!K)
+		{
+			Melde(TD_ZWEI(TDT(TEXT("Keine Karte mit festem Ort vorhanden."), TEXT("No map with a fixed site available."))));
+			return;
+		}
+		UE_LOG(LogFicsitTD, Log, TEXT("Kernplatz: Spielmodus Karten ohne Kern, baue die Karte %s"), K->Id);
+		Melde(TD_ZWEI(TDT(TEXT("FICSIT Tower Defense: Deine Karte wird vorbereitet ..."), TEXT("FICSIT Tower Defense: preparing your map ..."))));
+		Fortschritt(0);
+		Melde(BaueKarte(K->Id, Spieler));
+		return;
+	}
 	// Startort = naechstes Startgebiet des Spiels
 	static const TCHAR* Biome[] = { TEXT("grasfelder"), TEXT("felsenwueste"), TEXT("wald"), TEXT("duenen") };
 	int32 Bestes = 0;
@@ -2430,7 +2624,7 @@ void UTDKernplatz::OeffneStartfenster(bool bOhnePruefung)
 	}
 }
 
-void UTDKernplatz::StartfensterGewaehlt(int32 Modus, int32 Stufe)
+void UTDKernplatz::StartfensterGewaehlt(int32 Modus, int32 Stufe, const FString& Karte)
 {
 	UWorld* World = GetWorld();
 	if (USessionSettingsManager* Einstellungen = World ? World->GetSubsystem<USessionSettingsManager>() : nullptr)
@@ -2445,6 +2639,7 @@ void UTDKernplatz::StartfensterGewaehlt(int32 Modus, int32 Stufe)
 	if (ATDSpielstand* Stand = ATDSpielstand::Get(this))
 	{
 		Stand->mModusGewaehlt = true;
+		Stand->mKarte = Modus == ETDModus::Karten ? Karte : FString();   // 05.12. (K5)
 	}
 	if (mStartfenster)
 	{
@@ -2452,7 +2647,8 @@ void UTDKernplatz::StartfensterGewaehlt(int32 Modus, int32 Stufe)
 		mStartfenster = nullptr;
 	}
 	mStehtSeit = 3;   // 18.11.: nach der Wahl sofort bauen (der Spieler steht ja schon)
-	UE_LOG(LogFicsitTD, Log, TEXT("Startfenster: Spielmodus %d, Stufe %d gewaehlt"), Modus, Stufe);
+	UE_LOG(LogFicsitTD, Log, TEXT("Startfenster: Spielmodus %d, Stufe %d gewaehlt%s"), Modus, Stufe,
+		Modus == ETDModus::Karten ? *FString::Printf(TEXT(", Karte %s"), Karte.IsEmpty() ? TEXT("(erste)") : *Karte) : TEXT(""));
 	if (Modus == ETDModus::Aus)
 	{
 		Melde(TD_ZWEI(TDT(TEXT("FICSIT Tower Defense ist in diesem Spiel aus. Viel Spaß mit normalem Satisfactory!"), TEXT("FICSIT Tower Defense is off in this game. Enjoy regular Satisfactory!"))));

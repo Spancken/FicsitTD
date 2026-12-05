@@ -52,4 +52,7 @@ public:
 	/** 18.11. (Startfenster): Spielmodus und Stufe wurden im Startfenster gewaehlt - es erscheint nicht noch einmal */
 	UPROPERTY(SaveGame)
 	bool mModusGewaehlt = false;
+	/** 05.12. (Fahrplan 0.15 K5): im Startfenster gewaehlte Karte (Spielmodus Karten), "" = erste spielbare */
+	UPROPERTY(SaveGame)
+	FString mKarte;
 };

@@ -596,7 +596,8 @@ void ATDZustand::VerteileBeimMitspieler()
 
 void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler, int32 Welle, int32 WellenGesamt, int32 KernProzent, bool bSieg, bool bGewertet)
 {
-	const bool bEinsatz = Modus == TEXT("Einsatz");
+	// 05.12. (K5): ein Karten-Lauf wertet wie ein Einsatz (Welle x 1000 + Kern-Rest), nur unter eigenem Modus
+	const bool bEinsatz = Modus == TEXT("Einsatz") || Modus == TEXT("Karten");
 	FTDLaufEndeDaten D;
 	D.Modus = Modus;
 	D.Platz = Platz;
@@ -636,7 +637,7 @@ void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FStri
 	D.bSiegVorher = A.bSiegVorher;
 	D.SiegKernVorher = A.SiegKernVorher;
 	D.FreiVorher = A.FreiVorher;
-	D.FreiJetzt = Profil && bGewertet ? Profil->HoechsteFreieStufe() : A.FreiVorher;
+	D.FreiJetzt = Profil && bGewertet ? Profil->HoechsteFreieStufe(Modus == TEXT("Karten") ? TEXT("Karten") : TEXT("Einsatz")) : A.FreiVorher;
 	UTDAbschlussFenster::Zeige(this, D);
 }
 

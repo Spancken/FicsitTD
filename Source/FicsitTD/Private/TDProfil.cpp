@@ -12,6 +12,12 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 
+/** 05.12. (K5): Karten-Laeufe werten wie Einsaetze (Welle x 1000 + Kern-Rest beim Sieg) */
+static bool TDWieEinsatz(const FString& Modus)
+{
+	return Modus == TEXT("Einsatz") || Modus == TEXT("Karten");
+}
+
 // 0.14 (Fahrplan E2, 25.11.2026): Profil des Spielers ueber alle Spielstaende. Beschreibung in TDProfil.h.
 
 namespace
@@ -376,7 +382,8 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 	}
 	// 27.11. (Marius): "Bohrung" = eine geschaffte Bohrung; Platz ist der Rohstoff (Klassenpfad), Stufe 0 Leicht bis 2 Schwer, Wert 1.
 	// Die Zahl der Erfolge steht in "Laeufe" und "Siege". Fuer die Stufen-Sperre zaehlen nur Einsatz-Siege (HatSieg).
-	if (E.Modus != TEXT("Einsatz") && E.Modus != TEXT("Endlos") && E.Modus != TEXT("Bohrung"))
+	// 05.12. (K5): "Karten" = Lauf im Spielmodus Karten, Platz "Karte:<Id>" (Medaillen und Laufbahn-Abschnitt folgen mit K9)
+	if (E.Modus != TEXT("Einsatz") && E.Modus != TEXT("Endlos") && E.Modus != TEXT("Bohrung") && E.Modus != TEXT("Karten"))
 	{
 		UE_LOG(LogFicsitTD, Warning, TEXT("Profil: LaufEnde mit unbekanntem Modus %s - nicht verarbeitet"), *E.Modus);
 		return Antwort;
@@ -386,7 +393,7 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 	Antwort.Vorher = Bestwert(E.Modus, E.Platz, E.Stufe, E.Spieler);
 	Antwort.AlleOrte = Bestwert(E.Modus, AlleOrte(), E.Stufe, E.Spieler);
 	Antwort.bNeuerBestwert = E.Wert > Antwort.Vorher;
-	Antwort.FreiVorher = HoechsteFreieStufe();
+	Antwort.FreiVorher = HoechsteFreieStufe(E.Modus == TEXT("Karten") ? TEXT("Karten") : TEXT("Einsatz"));
 
 	TSharedPtr<FJsonObject> Eintrag;
 	const TSharedPtr<FJsonObject>* Vorhanden = nullptr;
@@ -411,13 +418,13 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 		Eintrag->TryGetNumberField(TEXT("SiegKern"), SiegKern);
 		Eintrag->TryGetNumberField(TEXT("Wert"), AltWert);
 		Eintrag->TryGetBoolField(TEXT("Sieg"), bAltSieg);
-		const bool bAltWertSieg = E.Modus == TEXT("Einsatz") && FMath::RoundToInt(AltWert) % 1000 > 0;
+		const bool bAltWertSieg = TDWieEinsatz(E.Modus) && FMath::RoundToInt(AltWert) % 1000 > 0;
 		Antwort.bSiegVorher = Siege > 0.0 || bAltSieg || bAltWertSieg;
-		Antwort.SiegKernVorher = FMath::RoundToInt(SiegKern > 0.0 ? SiegKern : (Antwort.bSiegVorher && E.Modus == TEXT("Einsatz") ? FMath::Fmod(AltWert, 1000.0) : 0.0));
+		Antwort.SiegKernVorher = FMath::RoundToInt(SiegKern > 0.0 ? SiegKern : (Antwort.bSiegVorher && TDWieEinsatz(E.Modus) ? FMath::Fmod(AltWert, 1000.0) : 0.0));
 		if (E.bSieg)
 		{
 			Eintrag->SetNumberField(TEXT("Siege"), FMath::RoundToInt(Siege) + 1);
-			Eintrag->SetNumberField(TEXT("SiegKern"), FMath::Max(Antwort.SiegKernVorher, E.Modus == TEXT("Einsatz") ? E.Wert % 1000 : 0));
+			Eintrag->SetNumberField(TEXT("SiegKern"), FMath::Max(Antwort.SiegKernVorher, TDWieEinsatz(E.Modus) ? E.Wert % 1000 : 0));
 		}
 	}
 	if (Antwort.bNeuerBestwert)
@@ -514,7 +521,7 @@ TArray<FTDProfilEintrag> UTDProfil::Eintraege()
 		(*Obj)->TryGetStringField(TEXT("Mod"), E.Mod);
 		E.Wert = FMath::RoundToInt(Wert);
 		E.Laeufe = FMath::RoundToInt(Laeufe);
-		const bool bEinsatz = E.Modus == TEXT("Einsatz");
+		const bool bEinsatz = TDWieEinsatz(E.Modus);
 		E.Welle = bEinsatz ? E.Wert / 1000 : E.Wert;
 		// ein Einsatz-Bestwert mit Kern-Rest in den letzten drei Stellen ist ein Sieg - so zaehlen auch uebernommene Werte von vor 0.14
 		E.bSieg = Siege > 0.0 || bSiegAlt || (bEinsatz && E.Wert % 1000 > 0);
@@ -534,7 +541,7 @@ TArray<FTDProfilEintrag> UTDProfil::Eintraege()
 
 int32 UTDProfil::BesteWelle(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler)
 {
-	const bool bEinsatz = Modus == TEXT("Einsatz");
+	const bool bEinsatz = TDWieEinsatz(Modus);
 	int32 Wert = Bestwert(Modus, Platz, Stufe, Spieler);
 	if (Wert <= 0 && !bEinsatz)
 	{
@@ -543,11 +550,11 @@ int32 UTDProfil::BesteWelle(const FString& Modus, const FString& Platz, int32 St
 	return bEinsatz ? Wert / 1000 : Wert;
 }
 
-bool UTDProfil::HatSieg(int32 AbStufe)
+bool UTDProfil::HatSieg(int32 AbStufe, const TCHAR* Modus)
 {
 	for (const FTDProfilEintrag& E : Eintraege())
 	{
-		if (E.Modus == TEXT("Einsatz") && E.bSieg && E.Stufe >= AbStufe)
+		if (E.Modus == Modus && E.bSieg && E.Stufe >= AbStufe)
 		{
 			return true;
 		}
@@ -555,9 +562,10 @@ bool UTDProfil::HatSieg(int32 AbStufe)
 	return false;
 }
 
-int32 UTDProfil::HoechsteFreieStufe()
+int32 UTDProfil::HoechsteFreieStufe(const TCHAR* Modus)
 {
-	return HatSieg(2) ? 3 : (HatSieg(1) ? 2 : 1);
+	// 05.12. (K5, Entscheidung 11a): "Karten" hat eine eigene Sperre - Kartensiege schalten den Einsatz nicht frei und umgekehrt
+	return HatSieg(2, Modus) ? 3 : (HatSieg(1, Modus) ? 2 : 1);
 }
 
 FString UTDProfil::Zustand()

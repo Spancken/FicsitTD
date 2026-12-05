@@ -2,7 +2,7 @@
   "_Hinweis": "04.12.2026 (Fahrplan-0.15, K10-Entwurf vor K4): Fassung nach Marius' Abnahme 04.12. (Spirale nur eine Runde), Raster erzeugt mit Scripts/entwerfe_karten.py (Wege als Linien, Plaetze schachbrettartig an Weg und Kernfeld). Ort folgt in K4, bis dahin nur Entwickler.",
   "id": "Spirale",
   "version": 1,
-  "nurEntwickler": true,
+  "nurEntwickler": false,
   "name": {
     "de": "Spirale",
     "en": "Spiral"

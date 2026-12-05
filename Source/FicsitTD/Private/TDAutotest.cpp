@@ -550,7 +550,7 @@ void UTDAutotest::StarteNeuesSpiel(UWorld* World)
 	// 0.11 (Gegencheck Einsatz, B12): optional "Stufe" (0 nach Startort, 1..4 Erkundung..Albtraum) als zweite Einstellung,
 	// SML trennt die Einstellungen mit Komma (USessionSettingsManager::SerializeSettingsToString)
 	static const TCHAR* IntWert[] = { TEXT("DgAAAAQAAAAAAAAA"), TEXT("DgAAAAQAAAABAAAA"), TEXT("DgAAAAQAAAACAAAA"), TEXT("DgAAAAQAAAADAAAA"), TEXT("DgAAAAQAAAAEAAAA") };
-	FString Einstellungen = FString::Printf(TEXT("FicsitTD.ModusInt=%s"), IntWert[FMath::Clamp(Modus, 0, 3)]);
+	FString Einstellungen = FString::Printf(TEXT("FicsitTD.ModusInt=%s"), IntWert[FMath::Clamp(Modus, 0, 4)]);
 	if (Neu->HasField(TEXT("Stufe")))
 	{
 		Einstellungen += FString::Printf(TEXT(",FicsitTD.StufeInt=%s"), IntWert[FMath::Clamp(static_cast<int32>(Neu->GetNumberField(TEXT("Stufe"))), 0, 4)]);
@@ -564,7 +564,10 @@ void UTDAutotest::StarteNeuesSpiel(UWorld* World)
 	// Standard 2 (Fels-S8, die meisten Messungen der Kalibrierung); "Kernplatz": "zufall" im Plan erlaubt die Zufallswahl
 	const FString Platz = Neu->HasField(TEXT("Kernplatz")) ? Neu->GetStringField(TEXT("Kernplatz")) : FString(TEXT("2"));
 	UTDKernplatz::sVorgabePlatz = Platz.Equals(TEXT("zufall"), ESearchCase::IgnoreCase) ? FString() : Platz;
-	UE_LOG(LogFicsitTD, Log, TEXT("Autotest: neues Spiel %s, Kernplatz %s"), *Optionen, *Platz);
+	// 05.12. (K5): im Modus Karten gibt "Karte" die Karte vor (sonst die erste spielbare)
+	UTDKernplatz::sVorgabeKarte = Neu->HasField(TEXT("Karte")) ? Neu->GetStringField(TEXT("Karte")) : FString();
+	UE_LOG(LogFicsitTD, Log, TEXT("Autotest: neues Spiel %s, Kernplatz %s%s"), *Optionen, *Platz,
+		UTDKernplatz::sVorgabeKarte.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(", Karte %s"), *UTDKernplatz::sVorgabeKarte));
 	mAlteWelt = TDIstSpielwelt(World) ? World : nullptr;
 	SetzeZeitraffer(World, 1.f);
 	UGameplayStatics::OpenLevel(World, FName(TEXT("/Game/FactoryGame/Map/GameLevel01/Persistent_Level")), true, Optionen);

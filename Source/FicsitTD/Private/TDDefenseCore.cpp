@@ -1,4 +1,6 @@
 ﻿#include "TDDefenseCore.h"
+#include "TDKartenProbe.h"
+#include "TDKarten.h"
 #include "TDGegnerHirn.h"
 #include "FicsitTDModule.h"
 #include "TDDecoy.h"
@@ -125,8 +127,19 @@ void ATDDefenseCore::BeginPlay()
 			UE_LOG(LogFicsitTD, Log, TEXT("Abwehrkern %s: Navigationsnetz-Invoker 320 m registriert"), *GetName());
 		}
 	}
+	// 05.12. (K5): Kern eines Karten-Laufs -> Null-Bereiche der Karte nach dem Laden neu setzen (Spawn-Aktoren werden nicht gespeichert);
+	// keine Plattform-Tasche, die laege unter dem Kernfeld und naehme dem Weg das Netz
+	if (IstKartenKern())
+	{
+		FTimerHandle Einmal;
+		GetWorldTimerManager().SetTimer(Einmal, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			const FString Wie = TDKartenProbe::StelleWiederHer(this);
+			UE_LOG(LogFicsitTD, Log, TEXT("Karte %s: nach dem Laden %s"), *mLaufKarte, *Wie);
+		}), 3.f, false);
+	}
 	// 01.12. (Befund D): Kern auf einer Kernplattform (Lauf mit Kernplatz) -> Sperre unter der Plattform nach dem Laden neu setzen
-	if (!mLaufPlatz.IsEmpty())
+	else if (!mLaufPlatz.IsEmpty())
 	{
 		FTimerHandle Einmal;
 		GetWorldTimerManager().SetTimer(Einmal, FTimerDelegate::CreateWeakLambda(this, [this]()
@@ -153,6 +166,17 @@ void ATDDefenseCore::BeginPlay()
 		}
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Abwehrkern %s: %.0f/%.0f LP"), *GetName(), mHealth, mMaxHealth);
+}
+
+FBox ATDDefenseCore::KartenGebiet() const
+{
+	const FTDKartenDaten* K = IstKartenKern() ? TDKarten::Finde(mLaufKarte) : nullptr;
+	if (!K)
+	{
+		return FBox(ForceInit);
+	}
+	return FBox(FVector(mKarteUrsprung.X, mKarteUrsprung.Y, mKarteUrsprung.Z),
+		FVector(mKarteUrsprung.X + K->Breite * 800.f, mKarteUrsprung.Y + K->Hoehe * 800.f, mKarteBlockOben + 1500.f));
 }
 
 float ATDDefenseCore::GetTDMaxHealth() const

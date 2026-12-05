@@ -48,6 +48,10 @@ public:
 	static bool IstEndlos(const UObject* WorldContext);
 	/** 0.12-dev: Spielmodus 3 "Freies Spiel mit Abwehr" (HUB normal, Tuerme, Bohrung) */
 	static bool IstAbwehr(const UObject* WorldContext);
+	/** 05.12. (Fahrplan 0.15 K5): Spielmodus 4 "Karten" - vorgebaute Karte mit festem Weg, Turmplaetze, Werkhof */
+	static bool IstKarten(const UObject* WorldContext);
+	/** Erste Karte, die Spieler waehlen koennen (fester Ort, nicht nur Entwickler); nullptr, wenn es keine gibt */
+	static const struct FTDKartenDaten* ErsteSpielkarte();
 	/** /td modus abwehr: alte Staende auf Modus 3 stellen (bleibt im Spielstand) */
 	static bool SetzeModusAbwehr(const UObject* WorldContext);
 	/** Entwicklermodus: Saved/FicsitTD/Entwickler.txt oder -TDEntwickler */
@@ -67,6 +71,8 @@ public:
 	/** 0.14 (E6, O1 bis O3, Marius 26.11.): hoechste freie Stufe (1 Normal, 2 Hart, 3 Albtraum) aus dem Profil dieses Rechners -
 	 *  im Koop ist das der Host. Die Sitzungseinstellung "Alle Stufen frei" gibt 3 zurueck (bOutNotausgang = true). */
 	static int32 FreieStufe(const UObject* WorldContext, bool* bOutNotausgang = nullptr);
+	/** 05.12. (K5): wie FreieStufe, aber fuer einen bestimmten Modus (Karten haben eine eigene Sperre, Startfenster vor der Wahl) */
+	static int32 FreieStufeFuer(const UObject* WorldContext, bool bKarten, bool* bOutNotausgang = nullptr);
 	/** Stufe vor der Deckelung (Auswahl im Menue bzw. Startort) - fuer den Satz im Startfenster und im Chat */
 	static int32 GewuenschteStufe(const UObject* WorldContext, int32 OrtStufe);
 	/** 0.11: Spielmodus nachtraeglich auf "Einsatz" stellen (alte Staende ohne Modus 1); true, wenn gesetzt */
@@ -100,6 +106,10 @@ public:
 	/** 0.83.1 (Analyse 07.11.: Kernplatz je Selbsttest-Lauf zufaellig, Laeufe nicht vergleichbar): Platz-Nr. fuer den naechsten
 	 *  automatischen Bau beim neuen Spiel. Leer = zufaellig (normales Spiel); der Selbsttest setzt sie vor dem Neustart. */
 	static FString sVorgabePlatz;
+	/** 05.12. (K5): Karte fuer den naechsten Start im Modus Karten (Selbsttest "NeuesSpiel.Karte"), gilt einmal */
+	static FString sVorgabeKarte;
+	/** 05.12. (K5): Karte an ihrem festen Ort bauen (Spielmodus 4): hinfliegen, auf Boden warten, bauen, Netz abwarten, Einsatz starten */
+	FString BaueKarte(const FString& KarteId, class APawn* Spieler);
 
 private:
 	void SucheBoden();
@@ -118,6 +128,9 @@ private:
 	/** 0.68.2 (Test: in den Duenen Schaden bis zum Tod): waehrend Scan und Pruefung unverwundbar und volle Gesundheit */
 	void Schuetze(bool bAn);
 	void BaueJetzt();
+	void BaueKarteJetzt();
+	/** 05.12. (K5): Karte des laufenden Baus ("" = Kernplatz) */
+	FString mKarte;
 	bool mBauen = false;
 	/** S4: beim ersten Laden eines TD-Spielstands automatisch bauen, sobald der Spieler steht */
 	void PruefeTDStart();
@@ -127,7 +140,7 @@ public:
 	/** 18.11. (Marius: Modus-Wahl im Menue fuer Tester kaum zu finden): Startfenster nach der Landung oeffnen (bOhnePruefung: Befehl /td startfenster) */
 	void OeffneStartfenster(bool bOhnePruefung = false);
 	/** Aus dem Startfenster: Spielmodus und Stufe uebernehmen; Einsatz/Endlos bauen danach den Kernplatz */
-	void StartfensterGewaehlt(int32 Modus, int32 Stufe);
+	void StartfensterGewaehlt(int32 Modus, int32 Stufe, const FString& Karte = FString());
 	UPROPERTY()
 	TObjectPtr<class UTDStartfenster> mStartfenster;
 	/** 18.11. (Marius: nach der Landung und nach der Wahl passiert lange sichtbar nichts): Fortschritt der Vorbereitung zeigen.

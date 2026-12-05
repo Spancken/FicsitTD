@@ -99,9 +99,9 @@ public:
 	/** Datum, an dem ein Eintrag erreicht wurde (leer = nicht erreicht) */
 	FString AkteDatum(const FString& Schluessel);
 	/** ein gewonnener Einsatz auf dieser oder einer hoeheren Stufe, an irgendeinem Kernplatz, mit beliebiger Spielerzahl */
-	bool HatSieg(int32 AbStufe);
+	bool HatSieg(int32 AbStufe, const TCHAR* Modus = TEXT("Einsatz"));
 	/** 1 Normal, 2 Hart (nach einem Sieg auf Normal), 3 Albtraum (nach einem Sieg auf Hart). Erkundung und Normal sind immer frei */
-	int32 HoechsteFreieStufe();
+	int32 HoechsteFreieStufe(const TCHAR* Modus = TEXT("Einsatz"));
 
 	/** Unterordner des Plattformkontos, wie ihn das Spiel fuer die Spielstaende benutzt (Steam-ID, Epic-ID oder "common"); "lokal", wenn es keinen gibt */
 	FString Konto() const;

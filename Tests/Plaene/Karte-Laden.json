@@ -1,0 +1,151 @@
+{
+  "Name": "Karte-Laden",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K5): Serpentine im Modus Karten bauen, speichern, laden. Erwartet: keine neue Karte, der Kern setzt die Null-Bereiche aus seinen gespeicherten Feldern neu, das Netz ist wieder bereit, die Kartengebiet-Sperre gilt weiter.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Karte": "Serpentine"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte am festen Ort gebaut, Netz traegt den Weg vom ersten Eingang zum Kern"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kernplatz: Spielmodus Karten ohne Kern, baue die Karte Serpentine",
+      "min": 1,
+      "max": 1,
+      "text": "Modus 4 baut die gewaehlte Karte (einmal)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Oberflaechen",
+      "soll": 216,
+      "text": "jede Kartenzelle hat ein Fundament (216)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Plaetze",
+      "soll": 42,
+      "text": "42 Turmplaetze wie in den Daten"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Kerne",
+      "soll": 1,
+      "text": "genau ein Kern, im Kernfeld"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Taschen",
+      "soll": 0,
+      "text": "alle Stapel reichen bis zum Boden"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "text": "Einsatz erst nach vollem Weg gestartet"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Ringsignale:",
+      "min": 0,
+      "max": 0,
+      "text": "kein Ring 'instabiler Boden' auf einer Karte"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "speichere": "Autotest_KarteLaden"
+    },
+    {
+      "lade": "Autotest_KarteLaden"
+    },
+    {
+      "warte": 20
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: nach dem Laden",
+      "min": 1,
+      "text": "Kern erkennt den Karten-Lauf nach dem Laden"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Null-Bereiche neu gesetzt (Version gebaut 1, Daten 1)",
+      "min": 1,
+      "text": "Null-Bereiche wiederhergestellt, Version passt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Spielmodus Karten ohne Kern",
+      "max": 1,
+      "text": "nach dem Laden wird keine Karte neu gebaut"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 2,
+      "zeit": 240,
+      "text": "Netz nach dem Laden wieder bereit"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Wiederhergestellt",
+      "soll": 1,
+      "text": "Kartenstand aus dem Kern wiederhergestellt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NullBereiche",
+      "min": 1,
+      "text": "Null-Bereiche gesetzt"
+    },
+    {
+      "befehl": "td karte pruefe"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "WegeTeil",
+      "soll": 0,
+      "text": "alle Wege voll bis zum Kern (nach dem Laden)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "NetzAusserhalb",
+      "soll": 0,
+      "text": "kein Netz auf oder unter Bloecken (nach dem Laden)"
+    },
+    {
+      "hologramm": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConstructorMk1.Recipe_ConstructorMk1_C",
+      "winkel": 180,
+      "abstand": 20,
+      "erwartet": "TDCDKartengebiet",
+      "text": "Kartengebiet-Sperre gilt nach dem Laden"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

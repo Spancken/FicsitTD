@@ -135,6 +135,23 @@ public:
 	/** 0.11 (Gegencheck Einsatz, Marius 16.11.: Bestwert je Kernplatz und Stufe): Kernplatz des Laufs ("" bei alten Staenden) */
 	UPROPERTY(SaveGame)
 	FString mLaufPlatz;
+	/** 05.12. (Fahrplan 0.15 K5, Spielmodus 4 Karten): Karte des Laufs ("" = Kernplatz-Lauf) und ihre Version beim Bau.
+	 *  Laden baut nichts neu; Version und Lage dienen nur der Wiederherstellung der Null-Bereiche und der Kartengebiet-Regel. */
+	UPROPERTY(SaveGame)
+	FString mLaufKarte;
+	UPROPERTY(SaveGame)
+	int32 mLaufKarteVersion = 0;
+	/** Ecke der Zelle (0,0) in X/Y, Z = Unterkante der Null-Bereiche (tiefster Boden - 5 m) */
+	UPROPERTY(SaveGame)
+	FVector mKarteUrsprung = FVector::ZeroVector;
+	UPROPERTY(SaveGame)
+	float mKarteWegOben = 0.f;
+	UPROPERTY(SaveGame)
+	float mKarteBlockOben = 0.f;
+	/** Kern eines Karten-Laufs (Spielmodus 4) */
+	bool IstKartenKern() const { return !mLaufKarte.IsEmpty(); }
+	/** Kartengebiet in Weltkoordinaten (Raster der Karte, ohne Rand); ungueltig ohne Karte */
+	FBox KartenGebiet() const;
 	/** 30.11. (Gegencheck 0.14 F5, Dienstakte "nicht rueckwirkend"): 1 = Lauf unter 0.14 begonnen, die Dienstakte wertet die ganze
 	 *  Laufstatistik. 0 = Lauf aus einem aelteren Stand - nur Ereignisse ab jetzt (diese Welle, dieser Sieg), keine Laufanteile. */
 	UPROPERTY(SaveGame)

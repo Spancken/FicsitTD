@@ -684,6 +684,18 @@ private:
 	void Zeige();
 	int32 mModus = 1;
 	int32 mStufe = 0;
+	/** 05.12. (K5): gewaehlte Karte im Modus Karten (Id), leer = erste spielbare */
+	FString mKarte;
+	/** spielbare Karten in der Reihenfolge der Knoepfe */
+	TArray<FString> mKartenIds;
+	UPROPERTY()
+	TArray<TObjectPtr<class UBorder>> mKartenFelder;
+	UPROPERTY()
+	TArray<TObjectPtr<class UTextBlock>> mKartenNamen;
+	UPROPERTY()
+	TObjectPtr<class UTextBlock> mKartenText;
+	UPROPERTY()
+	TObjectPtr<class UWidget> mKartenBereich;
 	UPROPERTY()
 	TArray<TObjectPtr<class UBorder>> mModusFelder;
 	UPROPERTY()
@@ -740,7 +752,7 @@ public:
 	void Klick() { if (mFenster) { mFenster->Waehle(mNr); } }
 };
 
-/** Klick im Startfenster: Art 0 = Modus, 1 = Stufe, 2 = Los */
+/** Klick im Startfenster: Art 0 = Modus, 1 = Stufe, 2 = Los, 3 = Karte (Wert = Index in mKartenIds) */
 UCLASS()
 class FICSITTD_API UTDStartKlick : public UObject
 {

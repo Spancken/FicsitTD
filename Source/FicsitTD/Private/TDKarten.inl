@@ -18,7 +18,7 @@ static const FIntRect TDKartenBruecken[] = {
 
 static const FTDKartenDaten TDKartenTabelle[] = {
 	{
-		TEXT("Gabelung"), 1, true,
+		TEXT("Gabelung"), 1, false,
 		TEXT("Gabelung"), TEXT("Fork"),
 		TEXT("Zwei Eingänge, ab Welle 11 kommt der zweite dazu. Beide Wege treffen sich vor dem Kern an einer Engstelle."),
 		TEXT("Two entrances, the second one opens from wave 11. Both roads meet at a choke point in front of the core."),
@@ -42,7 +42,7 @@ static const FTDKartenDaten TDKartenTabelle[] = {
 		2, 1, 0, 1
 	},
 	{
-		TEXT("Serpentine"), 1, true,
+		TEXT("Serpentine"), 1, false,
 		TEXT("Serpentine"), TEXT("Switchback"),
 		TEXT("Ein Eingang, ein langer Weg in drei Schleifen. Die Plätze zwischen zwei Bahnen sehen den Weg doppelt."),
 		TEXT("One entrance, one long road in three loops. Slots between two lanes see the road twice."),
@@ -54,7 +54,7 @@ static const FTDKartenDaten TDKartenTabelle[] = {
 		3, 1, 1, 0
 	},
 	{
-		TEXT("Spirale"), 1, true,
+		TEXT("Spirale"), 1, false,
 		TEXT("Spirale"), TEXT("Spiral"),
 		TEXT("Der Weg läuft einmal um das Kernfeld herum und dann hinein. Die inneren Plätze sehen Weg und Kern, sind aber nur über den Weg hinweg zu beliefern."),
 		TEXT("The road circles the core field once, then turns in. Inner slots see road and core but can only be supplied across the road."),

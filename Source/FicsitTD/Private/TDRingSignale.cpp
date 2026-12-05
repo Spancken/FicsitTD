@@ -94,7 +94,8 @@ void UTDWaveSubsystem::PflegeRingSignale(float DeltaTime)
 	}
 	mRingSignalUhr = 0.25f;
 	const UTDEinsatzSubsystem* Einsatz = World->GetSubsystem<UTDEinsatzSubsystem>();
-	const bool bRing = Kern && Einsatz && Einsatz->IstAktiv() && !Einsatz->IstFrei() && TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f
+	// 05.12. (K5): auf einer Karte gibt es keinen Ring, dort gilt das Kartengebiet
+	const bool bRing = Kern && !Kern->IstKartenKern() && Einsatz && Einsatz->IstAktiv() && !Einsatz->IstFrei() && TDBalance::Wert(TEXT("Einsatz.Ring.Aktiv"), 1.f) > 0.f
 		&& TDBalance::Wert(TEXT("Einsatz.Ring.Signale"), 1.f) > 0.f;
 	if (!bRing)
 	{
