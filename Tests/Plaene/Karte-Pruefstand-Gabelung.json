@@ -183,6 +183,30 @@
     },
     {
       "pruefe": "Karte",
+      "feld": "LaufSteigflug",
+      "soll": 0,
+      "text": "Z6: kein Gegner steigt schneller als 10 m/s (Stoss aus Ueberlappung)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufSpawnOhnePlatz",
+      "soll": 0,
+      "text": "Spawn: jeder neu gestellte Gegner fand einen Platz ohne andere Kapsel"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufStauKarte",
+      "min": 0,
+      "text": "Diagnose: Gegner im Stau hinter einem Vordermann (Vorfahrt nach Restweg)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufSprungGekappt",
+      "min": 0,
+      "text": "Diagnose: Spruenge auf der Karte auf Karte.SprungHoehe gekappt"
+    },
+    {
+      "pruefe": "Karte",
       "feld": "LaufGegnerNebenWeg",
       "soll": 0,
       "text": "Z6: kein Gegner neben dem Weg (Pruefung alle 2 s)"

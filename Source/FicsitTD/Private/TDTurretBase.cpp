@@ -2139,35 +2139,42 @@ namespace TDKombo
 		return Z && Z->BolzenBis > Jetzt(Kontext);
 	}
 
+	/** 06.12.: Vergleich ausserhalb der Kette - MSVC 14.38 brach beim Paketieren (Shipping) in Erklaerung mit C1001 ab
+	 *  (FString::operator== x7 inline), vorher fast 2 h im Optimierer. Gleiches Verhalten: ohne Gross/Klein. */
+	static FORCENOINLINE bool IstKombo(const FString& Name, const TCHAR* Wert)
+	{
+		return Name.Equals(Wert, ESearchCase::IgnoreCase);
+	}
+
 	/** Anzeigename (lokalisierbar, Marius 08.11.: Deutsch und Englisch) */
 	static FText Anzeige(const FString& Name)
 	{
-		if (Name == TEXT("Verpuffung")) return TDTX(TEXT("Verpuffung"), TEXT("Deflagration"));
-		if (Name == TEXT("Blitzableiter")) return TDTX(TEXT("Blitzableiter"), TEXT("Lightning Rod"));
-		if (Name == TEXT("Hitzeriss")) return TDTX(TEXT("Hitzeriss"), TEXT("Heat Crack"));
-		if (Name == TEXT("Oelbrand")) return TDTX(TEXT("Ölbrand"), TEXT("Oil Fire"));
-		if (Name == TEXT("Engstelle")) return TDTX(TEXT("Engstelle"), TEXT("Choke Point"));
-		if (Name == TEXT("Sammelpunkt")) return TDTX(TEXT("Sammelpunkt"), TEXT("Rally Point"));
-		if (Name == TEXT("Leiter")) return TDTX(TEXT("Leiter"), TEXT("Conductor"));
+		if (IstKombo(Name, TEXT("Verpuffung"))) return TDTX(TEXT("Verpuffung"), TEXT("Deflagration"));
+		if (IstKombo(Name, TEXT("Blitzableiter"))) return TDTX(TEXT("Blitzableiter"), TEXT("Lightning Rod"));
+		if (IstKombo(Name, TEXT("Hitzeriss"))) return TDTX(TEXT("Hitzeriss"), TEXT("Heat Crack"));
+		if (IstKombo(Name, TEXT("Oelbrand"))) return TDTX(TEXT("Ölbrand"), TEXT("Oil Fire"));
+		if (IstKombo(Name, TEXT("Engstelle"))) return TDTX(TEXT("Engstelle"), TEXT("Choke Point"));
+		if (IstKombo(Name, TEXT("Sammelpunkt"))) return TDTX(TEXT("Sammelpunkt"), TEXT("Rally Point"));
+		if (IstKombo(Name, TEXT("Leiter"))) return TDTX(TEXT("Leiter"), TEXT("Conductor"));
 		return FText::FromString(Name);
 	}
 
 	/** Erklaerung beim ersten Ausloesen je Spielwelt: was ist in der Welt passiert (Transparenz, Marius 08.11.) */
 	static FText Erklaerung(const FString& Name)
 	{
-		if (Name == TEXT("Verpuffung")) return TDTX(TEXT("Kombination Verpuffung: Ein Flammenwerfer hat eine Gaswolke entzündet. Das restliche Gas verbrennt auf einen Schlag."),
+		if (IstKombo(Name, TEXT("Verpuffung"))) return TDTX(TEXT("Kombination Verpuffung: Ein Flammenwerfer hat eine Gaswolke entzündet. Das restliche Gas verbrennt auf einen Schlag."),
 			TEXT("Combo Deflagration: A Flamethrower ignited a gas cloud. The remaining gas burns up all at once."));
-		if (Name == TEXT("Blitzableiter")) return TDTX(TEXT("Kombination Blitzableiter: Im Gegner steckende Bolzen leiten den Tesla-Blitz. Er springt ungeschwächt und einmal weiter."),
+		if (IstKombo(Name, TEXT("Blitzableiter"))) return TDTX(TEXT("Kombination Blitzableiter: Im Gegner steckende Bolzen leiten den Tesla-Blitz. Er springt ungeschwächt und einmal weiter."),
 			TEXT("Combo Lightning Rod: Bolts stuck in an enemy conduct the Tesla lightning. It jumps once more at full strength."));
-		if (Name == TEXT("Hitzeriss")) return TDTX(TEXT("Kombination Hitzeriss: Brennender Panzer wird spröde. Kugeln und Bolzen ignorieren solange die Panzerung."),
+		if (IstKombo(Name, TEXT("Hitzeriss"))) return TDTX(TEXT("Kombination Hitzeriss: Brennender Panzer wird spröde. Kugeln und Bolzen ignorieren solange die Panzerung."),
 			TEXT("Combo Heat Crack: Burning armor turns brittle. Bullets and bolts ignore armor while it burns."));
-		if (Name == TEXT("Oelbrand")) return TDTX(TEXT("Kombination Ölbrand: Feuer hat ein Ölschlick-Feld entzündet. Wer hindurchläuft, brennt danach weiter."),
+		if (IstKombo(Name, TEXT("Oelbrand"))) return TDTX(TEXT("Kombination Ölbrand: Feuer hat ein Ölschlick-Feld entzündet. Wer hindurchläuft, brennt danach weiter."),
 			TEXT("Combo Oil Fire: Fire ignited an Oil Slick Field. Enemies walking through keep burning afterwards."));
-		if (Name == TEXT("Engstelle")) return TDTX(TEXT("Kombination Engstelle: Am Tor laufen die Gegner in einer Reihe. Ein Bolzen durchschlägt einen Gegner mehr."),
+		if (IstKombo(Name, TEXT("Engstelle"))) return TDTX(TEXT("Kombination Engstelle: Am Tor laufen die Gegner in einer Reihe. Ein Bolzen durchschlägt einen Gegner mehr."),
 			TEXT("Combo Choke Point: At the gate enemies line up. A bolt pierces one more enemy."));
-		if (Name == TEXT("Sammelpunkt")) return TDTX(TEXT("Kombination Sammelpunkt: Das Lockfeuer hält Gegner dicht beisammen. Explosionen treffen sie 25 % härter."),
+		if (IstKombo(Name, TEXT("Sammelpunkt"))) return TDTX(TEXT("Kombination Sammelpunkt: Das Lockfeuer hält Gegner dicht beisammen. Explosionen treffen sie 25 % härter."),
 			TEXT("Combo Rally Point: The Lure Fire keeps enemies packed together. Explosions hit them 25 % harder."));
-		if (Name == TEXT("Leiter")) return TDTX(TEXT("Kombination Leiter: Ein Elektrozaun leitet die Entladung der Teslaspule an bis zu drei Gegner, die ihn berühren."),
+		if (IstKombo(Name, TEXT("Leiter"))) return TDTX(TEXT("Kombination Leiter: Ein Elektrozaun leitet die Entladung der Teslaspule an bis zu drei Gegner, die ihn berühren."),
 			TEXT("Combo Conductor: An Electric Fence carries the Tesla Coil discharge to up to three enemies touching it."));
 		return FText::FromString(Name);
 	}

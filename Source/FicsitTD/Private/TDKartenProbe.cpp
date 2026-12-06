@@ -1386,6 +1386,164 @@ namespace TDKartenProbe
 		return Out.Num() > 0;
 	}
 
+	bool Aktiv(UWorld* World)
+	{
+		return World && D::Gueltig(World);
+	}
+
+	float Freiraum(UWorld* World, const FVector& Ort)
+	{
+		if (!World || !D::Gueltig(World))
+		{
+			return -1.f;
+		}
+		const D::FStand& S = D::Stand();
+		const int32 X0 = FMath::FloorToInt((Ort.X - S.Ursprung.X) / D::Zelle);
+		const int32 Y0 = FMath::FloorToInt((Ort.Y - S.Ursprung.Y) / D::Zelle);
+		float Bester = 2.f * D::Zelle;
+		for (int32 y = Y0 - 1; y <= Y0 + 1; ++y)
+		{
+			for (int32 x = X0 - 1; x <= X0 + 1; ++x)
+			{
+				const bool bImRaster = x >= 0 && y >= 0 && x < S.Karte->Breite && y < S.Karte->Hoehe;
+				if (bImRaster && D::IstWeg(D::Art(x, y)))
+				{
+					continue;
+				}
+				const FBox2D Feld(FVector2D(S.Ursprung.X + x * D::Zelle, S.Ursprung.Y + y * D::Zelle), FVector2D(S.Ursprung.X + (x + 1) * D::Zelle, S.Ursprung.Y + (y + 1) * D::Zelle));
+				Bester = FMath::Min(Bester, FMath::Sqrt(Feld.ComputeSquaredDistanceToPoint(FVector2D(Ort.X, Ort.Y))));
+			}
+		}
+		return Bester;
+	}
+
+	bool ZellMitte(UWorld* World, const FVector& Ort, FVector& OutMitte)
+	{
+		int32 X, Y;
+		if (!World || !D::Gueltig(World) || !D::ZelleBei(Ort, X, Y) || !D::IstWeg(D::Art(X, Y)))
+		{
+			return false;
+		}
+		OutMitte = D::Mitte(X, Y, D::Stand().WegOben);
+		return true;
+	}
+
+	bool Gehweg(UWorld* World, const FVector& Ort, const FVector& Ziel, TArray<FVector>& Out)
+	{
+		Out.Reset();
+		int32 X, Y;
+		if (!World || !D::Gueltig(World) || !D::ZelleBei(Ort, X, Y) || !D::IstWeg(D::Art(X, Y)))
+		{
+			return false;
+		}
+		const D::FStand& S = D::Stand();
+		const TMap<FIntPoint, int32> Ab = D::Abstaende();
+		FIntPoint P(X, Y);
+		if (!Ab.Contains(P))
+		{
+			return false;
+		}
+		// Jede Zellmitte, nicht nur die Ecken: der Gegner peilt 6 m voraus auf dem Weg - zwischen zwei weit entfernten Ecken schnitte
+		// er die Innenecke (Simulation 06.12.: Mittellinie mit allen Zellmitten haelt 3,4 m Abstand zur Innenecke, auch in der Kehre)
+		Out.Add(Ort);
+		FIntPoint Richtung(0, 0);
+		while (Ab[P] > 0)
+		{
+			FIntPoint Naechste = P;
+			for (const FIntPoint& Dir : { Richtung, FIntPoint(1, 0), FIntPoint(-1, 0), FIntPoint(0, 1), FIntPoint(0, -1) })
+			{
+				const int32* A = Ab.Find(P + Dir);
+				if (Dir != FIntPoint(0, 0) && A && *A == Ab[P] - 1)
+				{
+					Naechste = P + Dir;
+					break;
+				}
+			}
+			if (Naechste == P)
+			{
+				break;
+			}
+			Richtung = Naechste - P;
+			P = Naechste;
+			Out.Add(D::Mitte(P.X, P.Y, S.WegOben));
+		}
+		Out.Add(FVector(Ziel.X, Ziel.Y, S.WegOben));
+		return Out.Num() >= 2;
+	}
+
+	float Restweg(UWorld* World, const FVector& Ort)
+	{
+		int32 X, Y;
+		if (!World || !D::Gueltig(World) || !D::ZelleBei(Ort, X, Y) || !D::IstWeg(D::Art(X, Y)))
+		{
+			return -1.f;
+		}
+		const TMap<FIntPoint, int32> Ab = D::Abstaende();
+		FIntPoint P(X, Y);
+		const FVector KM = D::KernfeldMitte();
+		if (!Ab.Contains(P))
+		{
+			return -1.f;
+		}
+		if (Ab[P] == 0)
+		{
+			return FVector::Dist2D(Ort, KM);
+		}
+		// vom Punkt zur Mitte der naechsten Zelle, dann je Zelle 8 m bis ins Kernfeld, dann zur Kernfeldmitte
+		float Rest = 0.f;
+		FVector Von = Ort;
+		while (Ab[P] > 0)
+		{
+			FIntPoint Naechste = P;
+			for (const FIntPoint& Dir : { FIntPoint(1, 0), FIntPoint(-1, 0), FIntPoint(0, 1), FIntPoint(0, -1) })
+			{
+				const int32* A = Ab.Find(P + Dir);
+				if (A && *A == Ab[P] - 1)
+				{
+					Naechste = P + Dir;
+					break;
+				}
+			}
+			if (Naechste == P)
+			{
+				return -1.f;
+			}
+			const FVector M = D::Mitte(Naechste.X, Naechste.Y, Ort.Z);
+			Rest += FVector::Dist2D(Von, M);
+			Von = M;
+			P = Naechste;
+		}
+		return Rest + FVector::Dist2D(Von, KM);
+	}
+
+	int32 GeschenkeDurchlaessig(UWorld* World)
+	{
+		if (!World || !D::Gueltig(World))
+		{
+			return 0;
+		}
+		const FBox Gebiet = D::Gebiet();
+		int32 Neu = 0;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (!It->GetClass()->GetName().Contains(TEXT("GiftBundle")) || !Gebiet.IsInsideXY(It->GetActorLocation()))
+			{
+				continue;
+			}
+			TArray<UPrimitiveComponent*> Teile;
+			It->GetComponents<UPrimitiveComponent>(Teile);
+			for (UPrimitiveComponent* Teil : Teile)
+			{
+				if (Teil && Teil->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Ignore)
+				{
+					Teil->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+					++Neu;
+				}
+			}
+		}
+		return Neu;
+	}
+
 	void Zaehle(UWorld* World, const FString& Name, int32 Plus)
 	{
 		if (World && D::Gueltig(World))

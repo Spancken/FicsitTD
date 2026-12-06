@@ -2484,8 +2484,12 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	const float Luecke = TDBalance::Wert(TEXT("Wellen.SpawnLuecke"), 0.5f) * 100.f;
 	const ACharacter* KlassenVorlage = Cast<ACharacter>(Klasse->GetDefaultObject());
 	const UCapsuleComponent* VorlageKapsel = KlassenVorlage ? KlassenVorlage->GetCapsuleComponent() : nullptr;
-	const float EigenRadius = VorlageKapsel ? VorlageKapsel->GetScaledCapsuleRadius() : 100.f;
-	const float EigenHalb = VorlageKapsel ? VorlageKapsel->GetScaledCapsuleHalfHeight() : 100.f;
+	// 06.12. (K8, Z6, Karten-Wellen Lauf 7): die Vorlage nennt nicht die Kapsel im Spiel (Elite-Stinger: im Spiel r 180 h 180, die Vorlage
+	// weniger - wie schon das Netz am 18.11.). Die echte Groesse je Klasse merkt sich jeder Spawn, die naechsten rechnen damit.
+	static TMap<FName, FVector2f> sKapselImSpiel;
+	const FVector2f* Gemessen = sKapselImSpiel.Find(Klasse->GetFName());
+	const float EigenRadius = FMath::Max(VorlageKapsel ? VorlageKapsel->GetScaledCapsuleRadius() : 100.f, Gemessen ? Gemessen->X : 0.f);
+	const float EigenHalb = FMath::Max(VorlageKapsel ? VorlageKapsel->GetScaledCapsuleHalfHeight() : 100.f, Gemessen ? Gemessen->Y : 0.f);
 	auto Kapselmitte = [EigenHalb](const FVector& Fuss) { return Fuss + FVector(0.f, 0.f, EigenHalb); };
 	// 06.12. (K8, Konzept 7.2): auf einer Karte nur in den ersten Wegzellen hinter dem Eingang (Karte.SpawnZellen), nie im 40-m-Feld quer
 	// zur Front - das laege auf den Bloecken oder neben der Karte. Jeder Punkt muss in einer Wegzelle stehen.
@@ -2506,7 +2510,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	// Rand zur Blockwand mindestens Kapselradius + 30 cm (Karten-Wellen Lauf 4: Elite-Stinger, Kapsel r 180, mit 1,5 m Rand 34 cm in der Wand
 	// gespawnt - ohne freien Platz verlaesst die Engine NavWalking nicht, er glitt ohne Kollision an der Blockwand entlang)
 	const float KartenStreuung = FMath::Max(0.f, 400.f - FMath::Max(TDBalance::Wert(TEXT("Karte.SpawnRand"), 1.5f) * 100.f, EigenRadius + 30.f));
-	int32 KartenNeben = 0;
+	int32 KartenNeben = 0, KartenWand = 0, KartenNavWalking = 0, KartenGestellt = 0, KartenOhnePlatz = 0;
+	// 06.12. (K8, Z6, Karten-Wellen Lauf 6: 26 Elite-Stinger direkt nach dem Spawn im NavWalking, auch mit 3,5 m Freiraum zur Wand): der
+	// Spawnpunkt lag 1,5 m ueber dem Netz, die Kapsel hat 1,8 m halbe Hoehe - sie steckte 30 cm im Boden, und ohne freien Platz verlaesst die
+	// Engine NavWalking nicht. Auf einer Karte jetzt halbe Kapselhoehe + 30 cm (mindestens wie bisher 1,5 m).
+	const float SpawnUeber = bKartenSpawn ? FMath::Max(150.f, EigenHalb + 30.f) : 150.f;
 	for (int32 i = 0; i < Anzahl; ++i)
 	{
 		int32 HierGedraenge = 0;
@@ -2536,15 +2544,35 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		for (int32 Versuch = 0; Versuch < 10 && Nav && !bTrocken; ++Versuch)
 		{
 			const FVector& Mittelpunkt = Versuch < 6 ? Teilort : bKartenSpawn ? KartenZellen[Versuch % KartenZellen.Num()] : FrontOrt;
-			// 0.78.2 (Prueflauf 15:31: 507 Nachzuegler am Spawn, beim Versetzen im Median 62 m hoeher): der seitlich versetzte
-			// Suchpunkt rastete auf eine tiefere Ebene des Netzes ein (Senke, Schlucht) - nur Punkte auf Hoehe der Front
-			bTrocken = Nav->GetRandomReachablePointInRadius(Mittelpunkt, bKartenSpawn ? 300.f : Versuch < 6 ? 1000.f : 1500.f, NavOrt, NavDaten, Filter)
-				&& FMath::Abs(NavOrt.Location.Z - FrontOrt.Z) <= TDBalance::Wert(TEXT("Wellen.SpawnHoehe"), 4.f) * 100.f
-				&& !PunktImWasser(World, NavOrt.Location);
+			if (bKartenSpawn)
+			{
+				// 06.12. (K8, Z6, Karten-Wellen Lauf 5: Elite-Stinger mit 1,8 m Kapsel bis 1,25 m in der Blockwand, im NavWalking ohne Kollision):
+				// die Zufallssuche im Umkreis von 3 m legte den Punkt irgendwo aufs Netz der Zelle, bis an die Wand - die Streuung um die
+				// Zellmitte wirkte nicht. Jetzt der gestreute Punkt selbst, nur senkrecht aufs Netz gesetzt; jeder Versuch neu gestreut.
+				const FVector Probe = Versuch == 0 ? Teilort : KartenZellen[FMath::RandRange(0, KartenZellen.Num() - 1)]
+					+ FVector(FMath::FRandRange(-KartenStreuung, KartenStreuung), FMath::FRandRange(-KartenStreuung, KartenStreuung), 0.f);
+				bTrocken = Nav->ProjectPointToNavigation(Probe, NavOrt, FVector(50.f, 50.f, 400.f), NavDaten, Filter)
+					&& FMath::Abs(NavOrt.Location.Z - FrontOrt.Z) <= TDBalance::Wert(TEXT("Wellen.SpawnHoehe"), 4.f) * 100.f
+					&& !PunktImWasser(World, NavOrt.Location);
+			}
+			else
+			{
+				// 0.78.2 (Prueflauf 15:31: 507 Nachzuegler am Spawn, beim Versetzen im Median 62 m hoeher): der seitlich versetzte
+				// Suchpunkt rastete auf eine tiefere Ebene des Netzes ein (Senke, Schlucht) - nur Punkte auf Hoehe der Front
+				bTrocken = Nav->GetRandomReachablePointInRadius(Mittelpunkt, Versuch < 6 ? 1000.f : 1500.f, NavOrt, NavDaten, Filter)
+					&& FMath::Abs(NavOrt.Location.Z - FrontOrt.Z) <= TDBalance::Wert(TEXT("Wellen.SpawnHoehe"), 4.f) * 100.f
+					&& !PunktImWasser(World, NavOrt.Location);
+			}
 			if (bTrocken && bKartenSpawn && !TDKartenProbe::AufWeg(World, NavOrt.Location))
 			{
 				bTrocken = false;
 				++KartenNeben;
+			}
+			// Kapsel ganz im Graben: Abstand zur naechsten Blockzelle mindestens Kapselradius + 30 cm (sonst verlaesst die Engine NavWalking nicht)
+			if (bTrocken && bKartenSpawn && TDKartenProbe::Freiraum(World, NavOrt.Location) < EigenRadius + 30.f)
+			{
+				bTrocken = false;
+				++KartenWand;
 			}
 			if (bTrocken && SpawnFrei > 0.f && KlippeNahBei(NavOrt.Location, SpawnFrei))
 			{
@@ -2593,9 +2621,10 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			{
 				FNavLocation Frei;
 				if (Nav->ProjectPointToNavigation(Z, Frei, FVector(300.f, 300.f, 300.f)) && TDKartenProbe::AufWeg(World, Frei.Location)
+					&& TDKartenProbe::Freiraum(World, Frei.Location) >= EigenRadius + 30.f
 					&& !GedraengeBei(Kapselmitte(Frei.Location), EigenRadius, EigenHalb, Luecke))
 				{
-					Ort = Frei.Location + FVector(0, 0, 150.f);
+					Ort = Frei.Location + FVector(0, 0, SpawnUeber);
 					bAusgewichen = true;
 					++KartenAusgewichen;
 					break;
@@ -2608,12 +2637,12 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		}
 		else if (bTrocken)
 		{
-			Ort = NavOrt.Location + FVector(0, 0, 150.f);
+			Ort = NavOrt.Location + FVector(0, 0, SpawnUeber);
 		}
 		else if (Nav && !PunktImWasser(World, FrontOrt))
 		{
 			// die Front selbst ist bei der Wahl als trocken geprueft (FrontenFuer)
-			Ort = FrontOrt + FVector(0, 0, 150.f);
+			Ort = FrontOrt + FVector(0, 0, SpawnUeber);
 			++AnDerFront;
 		}
 		else
@@ -2623,14 +2652,14 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			FCollisionQueryParams Query(TEXT("FicsitTDGround"), false);
 			if (World->LineTraceSingleByChannel(Hit, Ort + FVector(0, 0, 20000.f), Ort - FVector(0, 0, 40000.f), ECC_Visibility, Query))
 			{
-				Ort = Hit.ImpactPoint + FVector(0, 0, 150.f);
+				Ort = Hit.ImpactPoint + FVector(0, 0, SpawnUeber);
 			}
 		}
 		// 03.12. (V1): Gedraenge beim Spawn zaehlen (Kapseln beruehren sich) - mit Spawnabstand nur nach Wellen.SpawnWarteMax oder
 		// ohne Nachschub-Warteschlange; Ziel 0, die Gegenprobe (Wellen.SpawnLuecke 0) zeigt, wie oft es vorher geschah
 		{
 			float Abstand = 0.f;
-			if (const AFGCreature* Nachbar = GedraengeBei(Kapselmitte(Ort - FVector(0.f, 0.f, 150.f)), EigenRadius, EigenHalb, 0.f, &Abstand))
+			if (const AFGCreature* Nachbar = GedraengeBei(Kapselmitte(Ort - FVector(0.f, 0.f, SpawnUeber)), EigenRadius, EigenHalb, 0.f, &Abstand))
 			{
 				++mSpawnGedraengt;
 				TDNetz::MeldeHilfe(TDNetz::EHilfe::SpawnGedraenge);
@@ -2639,7 +2668,7 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			}
 		}
 		// 06.12. (K8): auf einer Karte zaehlt jeder Spawn ausserhalb der Wegzellen (Ziel 0; verworfene Proben zaehlen nicht)
-		if (bKartenSpawn && !TDKartenProbe::AufWeg(World, Ort - FVector(0.f, 0.f, 150.f)))
+		if (bKartenSpawn && !TDKartenProbe::AufWeg(World, Ort - FVector(0.f, 0.f, SpawnUeber)))
 		{
 			TDKartenProbe::Zaehle(World, TEXT("LaufSpawnNebenWeg"), 1);
 			UE_LOG(LogFicsitTD, Warning, TEXT("Karte: %s neben den Wegzellen gespawnt bei %s"), *Klasse->GetName(), *Ort.ToCompactString());
@@ -2649,6 +2678,98 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		if (!Kreatur)
 		{
 			continue;
+		}
+		if (const UCapsuleComponent* Echt = Kreatur->GetCapsuleComponent())
+		{
+			FVector2f& G = sKapselImSpiel.FindOrAdd(Klasse->GetFName(), FVector2f::ZeroVector);
+			G = FVector2f(FMath::Max(G.X, Echt->GetScaledCapsuleRadius()), FMath::Max(G.Y, Echt->GetScaledCapsuleHalfHeight()));
+			// 06.12. (K8, Z6, Lauf 7: Elite-Stinger mit der echten Kapsel 30 cm im Boden und bis 30 cm zu nah an der Wand - beim ersten Spawn
+			// einer Klasse kennt die Wahl oben nur die Vorlage; Stinger standen 1 s nach dem Spawn auf dem Block, die Engine hatte sie beim
+			// Spawnen aus der Ueberlappung nach oben geschoben): auf einer Karte mit der echten Kapsel an den gewaehlten Punkt stellen -
+			// zur Zellmitte hin, bis die Wand Kapselradius + 30 cm entfernt ist, Fuss auf dem Weg.
+			// 06.12. (K8, Z6, Lauf 8: Stinger in W21 4 s nach dem Spawn 61 m hoch geschleudert): bis Lauf 8 wurde JEDER Gegner neu gestellt
+			// (die Engine verschiebt beim Spawnen immer ein paar cm) und ohne Kollisionspruefung - auch zurueck in die Ueberlappung, aus der
+			// die Engine ihn gerade geschoben hatte. Ineinander steckende Kapseln stoesst die Engine auseinander, ein leichter Stinger flog
+			// dabei auf Blockhoehe und hoeher. Jetzt nur bei echtem Bedarf (groessere Kapsel als gewaehlt, zu nah an der Blockwand, nicht
+			// auf Weghoehe, ausserhalb der Wegzellen, NavWalking) und nur an einen Punkt ohne andere Gegnerkapsel.
+			FVector ZM;
+			const float R = Echt->GetScaledCapsuleRadius(), H = Echt->GetScaledCapsuleHalfHeight();
+			const FVector Fuss = Ort - FVector(0.f, 0.f, SpawnUeber);
+			const FVector Ist = Kreatur->GetActorLocation();
+			const UCharacterMovementComponent* IstB = Kreatur->GetCharacterMovement();
+			if (bKartenSpawn && TDKartenProbe::ZellMitte(World, Fuss, ZM)
+				&& (R > EigenRadius + 1.f || H > EigenHalb + 1.f || TDKartenProbe::Freiraum(World, Ist) < R + 30.f
+					|| !TDKartenProbe::AufWeg(World, Ist - FVector(0.f, 0.f, H)) || FMath::Abs(Ist.Z - H - ZM.Z) > 80.f
+					|| (IstB && IstB->MovementMode == MOVE_NavWalking)))
+			{
+				auto AndereKapsel = [&](const FVector& FussPunkt) -> bool
+				{
+					const FVector M = FussPunkt + FVector(0.f, 0.f, H + 30.f);
+					for (const FTDWellenGegner& G : mGegner)
+					{
+						const AFGCreature* K = G.Kreatur.Get();
+						if (!K || K == Kreatur || !K->IsAliveAndWell())
+						{
+							continue;
+						}
+						const UCapsuleComponent* C = K->GetCapsuleComponent();
+						const float KR = C ? C->GetScaledCapsuleRadius() : 100.f, KH = C ? C->GetScaledCapsuleHalfHeight() : 100.f;
+						if (FVector::Dist2D(K->GetActorLocation(), M) < R + KR + 20.f && FMath::Abs(K->GetActorLocation().Z - M.Z) < H + KH + 20.f)
+						{
+							return true;
+						}
+					}
+					return false;
+				};
+				// Kandidaten: der gewaehlte Punkt (zur Zellmitte hin, bis die Wand Kapselradius + 30 cm entfernt ist), dann Ringe um die Zellmitte
+				FVector Ziel = FVector(Fuss.X, Fuss.Y, ZM.Z);
+				for (float t = 1.f; t >= 0.f && TDKartenProbe::Freiraum(World, Ziel) < R + 30.f; t -= 0.125f)
+				{
+					Ziel = FMath::Lerp(FVector(ZM.X, ZM.Y, ZM.Z), FVector(Fuss.X, Fuss.Y, ZM.Z), FMath::Max(t, 0.f));
+				}
+				bool bFrei = TDKartenProbe::Freiraum(World, Ziel) >= R + 30.f && !AndereKapsel(Ziel);
+				for (int32 Ring = 0; Ring < 3 && !bFrei; ++Ring)
+				{
+					for (int32 w = 0; w < 8 && !bFrei; ++w)
+					{
+						const FVector Kand = ZM + FRotator(0.f, 45.f * w + 22.5f * Ring, 0.f).Vector() * (Ring * 150.f);
+						if (TDKartenProbe::AufWeg(World, Kand) && TDKartenProbe::Freiraum(World, Kand) >= R + 30.f && !AndereKapsel(Kand))
+						{
+							Ziel = Kand;
+							bFrei = true;
+						}
+						if (Ring == 0)
+						{
+							break;   // Ring 0 ist nur die Zellmitte
+						}
+					}
+				}
+				// ohne freien Punkt prueft die Engine selbst (schiebt aus der Ueberlappung) - gezaehlt, Ziel 0
+				Kreatur->TeleportTo(Ziel + FVector(0.f, 0.f, H + 30.f), Kreatur->GetActorRotation(), false, bFrei);
+				if (!bFrei)
+				{
+					++KartenOhnePlatz;
+				}
+				if (UCharacterMovementComponent* B = Kreatur->GetCharacterMovement(); B && B->MovementMode == MOVE_NavWalking)
+				{
+					B->SetMovementMode(MOVE_Walking);
+				}
+				++KartenGestellt;
+			}
+		}
+		// 06.12. (K8, Z6): auf einer Karte muss jeder Gegner nach dem Spawn das NavWalking verlassen haben (das Hirn schaltet auf Walking,
+		// die Engine tut es nur mit freiem Platz). Ziel 0 - ein Gegner im NavWalking hat keine Kollision und gleitet durch die Bloecke.
+		if (bKartenSpawn)
+		{
+			const UCharacterMovementComponent* B = Kreatur->GetCharacterMovement();
+			if (B && B->MovementMode == MOVE_NavWalking)
+			{
+				++KartenNavWalking;
+				const UCapsuleComponent* K = Kreatur->GetCapsuleComponent();
+				UE_LOG(LogFicsitTD, Warning, TEXT("Karte: %s nach dem Spawn bei %s noch im NavWalking - Kapsel r %.0f, Freiraum zur Blockwand %.0f cm"),
+					*Klasse->GetName(), *Kreatur->GetActorLocation().ToCompactString(), K ? K->GetScaledCapsuleRadius() : 0.f,
+					TDKartenProbe::Freiraum(World, Kreatur->GetActorLocation()));
+			}
 		}
 		// 18.11. (B16): mit den echten Agenteneigenschaften pruefen, ob der Gegner in seinem eigenen Netz einen vollen Weg zur Front hat;
 		// sonst auf einen Punkt dieses Netzes mit vollem Weg setzen (bevor er losläuft). Gegner.SpawnEigenesNetz 0 = aus
@@ -2709,10 +2830,14 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnKarte"), Gespawnt);
 		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnVerworfen"), KartenNeben);
 		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnAusweich"), KartenAusgewichen);
-		if (KartenNeben > 0 || KartenAusgewichen > 0)
+		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnWand"), KartenWand);
+		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnNavWalking"), KartenNavWalking);
+		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnGestellt"), KartenGestellt);
+		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnOhnePlatz"), KartenOhnePlatz);
+		if (KartenNeben > 0 || KartenAusgewichen > 0 || KartenWand > 0 || KartenGestellt > 0 || KartenOhnePlatz > 0)
 		{
-			UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe Karte: %s x%d, %d Punkte neben den Wegzellen verworfen, %d auf Ausweichzellen weiter den Weg hinunter"),
-				*Klasse->GetName(), Anzahl, KartenNeben, KartenAusgewichen);
+			UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe Karte: %s x%d, %d Punkte neben den Wegzellen verworfen, %d zu nah an der Blockwand (Kapsel r %.0f h %.0f), %d auf Ausweichzellen weiter den Weg hinunter, %d mit der Kapsel im Spiel neu gestellt (%d ohne freien Platz)"),
+				*Klasse->GetName(), Anzahl, KartenNeben, KartenWand, EigenRadius, EigenHalb, KartenAusgewichen, KartenGestellt, KartenOhnePlatz);
 		}
 	}
 	if (NachSpawnGeprueft > 0)
@@ -3132,9 +3257,14 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 	{
 		// 06.12. (K8): Laufzaehler fuer den Selbsttest anlegen (Pruefung "Karte", Feld), damit ein Lauf ohne Befund 0 liest
 		for (const TCHAR* Feld : { TEXT("LaufWegAusserhalb"), TEXT("LaufWegPruefungen"), TEXT("LaufGegnerNebenWeg"), TEXT("LaufNachzuegler"),
-			TEXT("LaufSpawnNebenWeg"), TEXT("LaufSpawnKarte"), TEXT("LaufSpawnVerworfen"), TEXT("LaufSpawnAusweich"), TEXT("FlugAbstandMax"), TEXT("FlugAmKern"), TEXT("FlugAufBahn") })
+			TEXT("LaufSpawnNebenWeg"), TEXT("LaufSpawnKarte"), TEXT("LaufSpawnVerworfen"), TEXT("LaufSpawnAusweich"), TEXT("LaufSpawnWand"), TEXT("LaufSpawnNavWalking"), TEXT("LaufSpawnGestellt"), TEXT("LaufSpawnOhnePlatz"), TEXT("LaufSteigflug"), TEXT("LaufStauKarte"), TEXT("LaufSprungGekappt"),
+			TEXT("FlugAbstandMax"), TEXT("FlugAmKern"), TEXT("FlugAufBahn") })
 		{
 			TDKartenProbe::Zaehle(GetWorld(), Feld, 0);
+		}
+		if (const int32 Geschenke = TDKartenProbe::GeschenkeDurchlaessig(GetWorld()))
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Karte: %d Teile von Geschenkbuendeln im Kartengebiet fuer Gegner durchlaessig (Gegner laufen durch, das Geschenk bleibt liegen)"), Geschenke);
 		}
 	}
 	// 18.11. (P12-E2 R3): ungepruefte Fronten zuerst neu suchen - sonst sperrt die Klippenprobe unten Klippen am Ersatzweg, und die
@@ -4521,12 +4651,16 @@ void UTDWaveSubsystem::PruefeKartenGegner()
 				++sGemeldet;
 				// Diagnose (Lauf 3: Elite-Stinger 1 m in der Blockzelle, 0,9 m ueber dem Weg): Kapsel, Bewegung, Abstand zur Wegzelle
 				const UCharacterMovementComponent* Bewegung = C->GetCharacterMovement();
-				UE_LOG(LogFicsitTD, Warning, TEXT("Karte: Gegner %s neben dem Weg bei %s (%s) in Welle %d - %.0f cm neben der naechsten Wegzelle, Kapsel r %.0f h %.0f, Bewegung %s, Tempo %s, Kollision %d"),
+				// 06.12. (Z6 Lauf 5): dazu Alter seit dem Spawn, Stand auf (Bewegungsbasis), Stufenhoehe - kam er so aus dem Spawn oder spaeter hinauf?
+				const UPrimitiveComponent* Basis = C->GetMovementBase();
+				UE_LOG(LogFicsitTD, Warning, TEXT("Karte: Gegner %s neben dem Weg bei %s (%s) in Welle %d - %.0f cm neben der naechsten Wegzelle, Kapsel r %.0f h %.0f, Bewegung %s, Tempo %s, Kollision %d, %.0f s nach dem Spawn, steht auf %s, Stufe %.0f"),
 					*C->GetClass()->GetName(), *Fuss.ToCompactString(),
 					bImRaster ? TEXT("im Kartenraster, nicht in einer Wegzelle auf Weghoehe") : TEXT("ausserhalb der Karte"), mWelle,
 					TDKartenProbe::AbstandZumWeg(World, Fuss), Kapsel ? Kapsel->GetScaledCapsuleRadius() : 0.f, Kapsel ? Kapsel->GetScaledCapsuleHalfHeight() : 0.f,
 					Bewegung ? *Bewegung->GetMovementName() : TEXT("-"), Bewegung ? *Bewegung->Velocity.ToCompactString() : TEXT("-"),
-					Kapsel ? int32(Kapsel->GetCollisionEnabled()) : -1);
+					Kapsel ? int32(Kapsel->GetCollisionEnabled()) : -1, C->GetGameTimeSinceCreation(),
+					Basis ? *FString::Printf(TEXT("%s/%s"), Basis->GetOwner() ? *Basis->GetOwner()->GetClass()->GetName() : TEXT("-"), *Basis->GetName()) : TEXT("nichts"),
+					Bewegung ? Bewegung->MaxStepHeight : -1.f);
 			}
 		}
 	}

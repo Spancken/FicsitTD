@@ -3,6 +3,7 @@
 #include "TDLureBeacon.h"
 #include "TDBautenErweitert.h"
 #include "TDKernplatz.h"
+#include "TDKartenProbe.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "TDForschung.h"
 #include "TDPionier.h"
@@ -23,6 +24,8 @@
 #include "AI/FGCreatureController.h"
 #include "BrainComponent.h"
 #include "Animation/AnimMontage.h"
+#include "Animation/AnimInstance.h"
+#include "Engine/OverlapResult.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Creature/FGCreature.h"
@@ -218,6 +221,23 @@ TArray<FVector> UTDGegnerHirn::BerechneWeg(UWorld* World, const FVector& Ort, co
 	{
 		return Weg;
 	}
+	// 06.12. (K8, Z6, Karten-Wellen Lauf 5: 10 Festgefahrene an der Kehre der Gabelung, Nuklear-Hog und Elite-Stinger mit 1,8 m Kapsel
+	// "blockiert durch Fundament" an der Innenecke - das groesste Netz hat Agent-Radius 125, sein Weg fuehrt dichter an die Ecke, als
+	// die Kapsel breit ist): auf einer Karte laeuft jeder Gegner die Mittellinie der Wegzellen ab, 4 m von jeder Wand. Nur fuer Gegner
+	// (Wer); die Pruefungen ohne Gegner (Weg im Korridor, Frontwahl) messen weiter das Netz. Ziel wie bisher der Netzpunkt am Kern.
+	if (Wer && TDKartenProbe::Gehweg(World, Ort, Kern->GetActorLocation(), Weg))
+	{
+		FNavLocation KernNav;
+		if (Nav->ProjectPointToNavigation(Kern->GetActorLocation(), KernNav, FVector(1200.f, 1200.f, 1000.f)))
+		{
+			Weg.Last() = KernNav.Location;
+		}
+		if (bVoll)
+		{
+			*bVoll = true;
+		}
+		return Weg;
+	}
 	// 0.9.5 (Mono-Tesla bis W50: 33 von 46 Festgefahrenen waren Spucker-Alphas mit 2,2 m Kapsel, verkeilt in einer Engstelle):
 	// gesucht wurde immer im Standardnetz, auch fuer grosse Gegner. Das Spiel hat eigene Netze je Groesse (FGAlphaNavMesh,
 	// FGCritterNavMesh) - jetzt das Netz zur Agentengroesse des Gegners; ohne vollen Weg dort zurueck aufs Standardnetz.
@@ -406,6 +426,17 @@ AFGCreature* UTDGegnerHirn::Spawne(UWorld* World, UClass* Klasse, const FVector&
 		{
 			Bewegung->SetMovementMode(MOVE_Walking);
 		}
+		// 06.12. (K8, Z6, Karten-Wellen Lauf 5: Stinger auf der Spirale stand auf der Blockoberkante, 5 m ueber dem Weg; Stufenhoehen der
+		// Spielgegner 310-400 cm, dazu Geschenke und andere Gegner als Zwischenstufe): der Kartenweg ist eben - auf einer Karte steigt kein
+		// Gegner hoeher als 1 m und keiner auf einen anderen
+		if (TDKartenProbe::Aktiv(World))
+		{
+			Bewegung->MaxStepHeight = FMath::Min(Bewegung->MaxStepHeight, 100.f);
+			if (UCapsuleComponent* Kapsel = Kreatur->GetCapsuleComponent())
+			{
+				Kapsel->CanCharacterStepUpOn = ECB_No;
+			}
+		}
 	}
 	Kreatur->bUseControllerRotationYaw = false;
 	if (USkeletalMeshComponent* Koerper = Kreatur->GetMesh())
@@ -451,12 +482,29 @@ AFGCreature* UTDGegnerHirn::Spawne(UWorld* World, UClass* Klasse, const FVector&
 	// Gas aus der Umgebung (Gassaeulen, Sporenblumen) sperrt ein Hook in FicsitTDModule - Gas-Nobelisken wirken weiter
 	Hirn->mMontage = Hirn->mWerte.Montage ? LoadObject<UAnimMontage>(nullptr, Hirn->mWerte.Montage) : nullptr;
 	Hirn->mWeg = Weg;
+	// 06.12. (K8, Z6): auf einer Karte gleich der Gehweg auf der Mittellinie statt des Netzwegs der Gruppe
+	if (TDKartenProbe::Aktiv(World))
+	{
+		TArray<FVector> Gitter = BerechneWeg(World, Kreatur->GetActorLocation(), Kern, nullptr, Kreatur);
+		if (Gitter.Num() >= 2)
+		{
+			Hirn->mWeg = MoveTemp(Gitter);
+		}
+	}
 	// 0.79 Breite Front (Option): Querversatz = seitliche Lage im Spawnfeld relativ zum Frontweg, begrenzt; Tempo leicht gestreut
 	if (TDBalance::Wert(TEXT("Wellen.BreiteFront"), 0.f) > 0.5f && Weg.Num() >= 2)
 	{
 		const FVector Laufrichtung = (Weg[1] - Weg[0]).GetSafeNormal2D();
 		const FVector Quer(-Laufrichtung.Y, Laufrichtung.X, 0.f);
-		const float Grenze = TDBalance::Wert(TEXT("Wellen.BreiteVersatz"), 12.f) * 100.f;
+		float Grenze = TDBalance::Wert(TEXT("Wellen.BreiteVersatz"), 12.f) * 100.f;
+		// 06.12. (K8, Z6, Lauf 9: Nuklear-Hog r 1,8 m an der Innenecke der ersten Spirale-Kurve festgefahren): auf der 8-m-Spur der Karte
+		// hebelte der Querversatz (Lage im Spawnfeld + Zufall, bis 12 m) die Mittellinie aus und schob grosse Kapseln in der Kurve an die
+		// Ecke. Auf einer Karte hoechstens halbe Zellbreite - Kapselradius - Karte.VersatzRand (Startwert 1,5 m).
+		if (TDKartenProbe::Aktiv(World))
+		{
+			const float R = Kreatur->GetCapsuleComponent() ? Kreatur->GetCapsuleComponent()->GetScaledCapsuleRadius() : 100.f;
+			Grenze = FMath::Max(0.f, FMath::Min(Grenze, 400.f - R - TDBalance::Wert(TEXT("Karte.VersatzRand"), 1.5f) * 100.f));
+		}
 		Hirn->mVersatz = FMath::Clamp(FVector::DotProduct(Kreatur->GetActorLocation() - Weg[0], Quer) + FMath::FRandRange(-200.f, 200.f), -Grenze, Grenze);
 		const float Streuung = TDBalance::Wert(TEXT("Wellen.BreiteTempo"), 0.12f);
 		Hirn->mLaufTempo *= 1.f + FMath::FRandRange(-Streuung, Streuung);
@@ -533,6 +581,61 @@ void UTDGegnerHirn::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 			if (Kopie->IsVisible() != bSicht)
 			{
 				Kopie->SetVisibility(bSicht);
+			}
+		}
+	}
+	// 06.12. (K8, Z6, Lauf 8: Stinger auf der Serpentine 61 m hoch, Stinger auf dem Block): auf einer Karte einmal melden, wenn ein Gegner
+	// schneller als 10 m/s steigt - mit allem, was den Stoss ausgeloest haben kann (Bewegungsart, Montage, Betaeubung, Alter, Unterlage)
+	if (mAufKarte < 0)
+	{
+		mAufKarte = TDKartenProbe::Aktiv(GetWorld()) ? 1 : 0;
+	}
+	if (mAufKarte > 0 && !mSprungGemeldet)
+	{
+		const UCharacterMovementComponent* B = Kreatur->GetCharacterMovement();
+		if (B && B->Velocity.Z > 1000.f)
+		{
+			mSprungGemeldet = true;
+			const UAnimInstance* Anim = Kreatur->GetMesh() ? Kreatur->GetMesh()->GetAnimInstance() : nullptr;
+			const UAnimMontage* Montage = Anim ? Anim->GetCurrentActiveMontage() : nullptr;
+			const UPrimitiveComponent* Unter = B->GetMovementBase();
+			UE_LOG(LogFicsitTD, Warning, TEXT("Karte: %s steigt mit %.0f cm/s bei %s, %.1f s nach dem Spawn | Bewegung %d, Montage %s, betaeubt %s, Unterlage %s, Phase %d, Freiraum %.0f cm, auf dem Weg %s"),
+				*Kreatur->GetClass()->GetName(), B->Velocity.Z, *Kreatur->GetActorLocation().ToCompactString(), Kreatur->GetGameTimeSinceCreation(),
+				int32(B->MovementMode.GetValue()), Montage ? *Montage->GetName() : TEXT("keine"), Kreatur->IsStunned() ? TEXT("ja") : TEXT("nein"),
+				Unter && Unter->GetOwner() ? *Unter->GetOwner()->GetClass()->GetName() : TEXT("nichts"), int32(mPhase),
+				TDKartenProbe::Freiraum(GetWorld(), Kreatur->GetActorLocation()),
+				TDKartenProbe::AufWeg(GetWorld(), Kreatur->GetActorLocation() - FVector(0.f, 0.f, Kreatur->GetCapsuleComponent() ? Kreatur->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 100.f)) ? TEXT("ja") : TEXT("nein"));
+			TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufSteigflug"), 1);
+		}
+	}
+	// 06.12. (K8, Z6, Lauf 9: in Welle 30 sprang auf allen drei Karten ein Stinger 1-3 s nach dem Spawn bis 5 m hoch auf einen Block
+	// bzw. ueber die Wegkante; Steigflug > 10 m/s meldete nichts): auf einer Karte springen Gegner hoechstens Karte.SprungHoehe (Startwert
+	// 1,5 m) hoch - wie die Stufenhoehe 1 m eine Regel der Karte, kein Sicherheitsnetz. Gekappt wird die Steiggeschwindigkeit im Sprung.
+	if (mAufKarte > 0)
+	{
+		UCharacterMovementComponent* B = Kreatur->GetCharacterMovement();
+		if (B && B->MovementMode == MOVE_Falling && B->Velocity.Z > 0.f)
+		{
+			const float G = FMath::Max(1.f, -B->GetGravityZ());
+			const float MaxVz = FMath::Sqrt(2.f * G * FMath::Max(0.f, TDBalance::Wert(TEXT("Karte.SprungHoehe"), 1.5f)) * 100.f);
+			if (B->Velocity.Z > MaxVz + 1.f)
+			{
+				if (!mSprungGekappt)
+				{
+					mSprungGekappt = true;
+					TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufSprungGekappt"), 1);
+					static int32 SprungMeldungen = 0;
+					if (SprungMeldungen < 20)
+					{
+						++SprungMeldungen;
+						const UAnimInstance* Anim = Kreatur->GetMesh() ? Kreatur->GetMesh()->GetAnimInstance() : nullptr;
+						const UAnimMontage* Montage = Anim ? Anim->GetCurrentActiveMontage() : nullptr;
+						UE_LOG(LogFicsitTD, Log, TEXT("Karte: Sprung von %s gekappt (%.0f auf %.0f cm/s, Schwerkraft %.0f) bei %s, %.1f s nach dem Spawn, Montage %s, Wurzelbewegung %s"),
+							*Kreatur->GetClass()->GetName(), B->Velocity.Z, MaxVz, G, *Kreatur->GetActorLocation().ToCompactString(), Kreatur->GetGameTimeSinceCreation(),
+							Montage ? *Montage->GetName() : TEXT("keine"), B->HasAnimRootMotion() ? TEXT("ja") : TEXT("nein"));
+					}
+				}
+				B->Velocity.Z = MaxVz;
 			}
 		}
 	}
@@ -953,6 +1056,65 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 	}
 	else if (mStill >= 8.f && GetRestweg() > 4000.f)
 	{
+		// 06.12. (K8, Z6, Karten-Wellen Lauf 8: drei Nuklear-Hogs/Elite-Stinger 41-48 m vor dem Kern an der Einmuendung der Gabelung
+		// versetzt): auf der Karte ist der Weg eine 8-m-Spur, vor dem Kernfeld staut sich die Welle (vorn greifen die Gegner den Kern an).
+		// Die Sonde 2,5 m geradeaus fand den Vordermann nur, wenn er genau vorn stand, und nach Gegner.StauGeduld wurde ohnehin versetzt.
+		// Hier: Stau ist, wenn ein Wellengegner mit kuerzerem Restweg (gleich gemessen ueber die Zellmitten) an der Kapsel steht -
+		// dann wartet er ohne Zeitgrenze. Die Vorfahrt ist eine strenge Reihenfolge, zwei Gegner koennen sich nicht gegenseitig halten;
+		// wer vorn ohne Vordermann haengt, wird weiter versetzt (und gezaehlt).
+		if (mAufKarte > 0)
+		{
+			const FVector Hier = Kreatur->GetActorLocation();
+			const float MeinRest = TDKartenProbe::Restweg(GetWorld(), Hier);
+			const UCapsuleComponent* MeineKapsel = Kreatur->GetCapsuleComponent();
+			const float MeinR = MeineKapsel ? MeineKapsel->GetScaledCapsuleRadius() : 100.f;
+			const AFGCreature* Vorn = nullptr;
+			if (MeinRest >= 0.f)
+			{
+				TArray<FOverlapResult> Nah;
+				FCollisionQueryParams Suche(TEXT("TDKartenStau"), false, Kreatur);
+				// Lauf 10: Luecke bis 3 m (vorher 1,5 m) - im Marsch haelt jeder schon 2,5 m vor dem Vordermann an (Sonde), dazu der Abstand der
+				// Welle; mit 1,5 m galten drei Wartende als festgefahren bzw. Nachzuegler (Gabelung Einmuendung, Spirale Spawnzellen)
+				GetWorld()->OverlapMultiByObjectType(Nah, Hier, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(MeinR + 600.f), Suche);
+				float BesterRest = MeinRest;
+				for (const FOverlapResult& O : Nah)
+				{
+					const AFGCreature* Andere = Cast<AFGCreature>(O.GetActor());
+					if (!Andere || Andere == Kreatur || !Andere->IsAliveAndWell() || !Andere->Tags.Contains(TEXT("FicsitTD")))
+					{
+						continue;
+					}
+					const UCapsuleComponent* K = Andere->GetCapsuleComponent();
+					if (FVector::Dist2D(Andere->GetActorLocation(), Hier) > MeinR + (K ? K->GetScaledCapsuleRadius() : 100.f) + 300.f)
+					{
+						continue;
+					}
+					const float SeinRest = TDKartenProbe::Restweg(GetWorld(), Andere->GetActorLocation());
+					if (SeinRest >= 0.f && (SeinRest < BesterRest || (SeinRest == MeinRest && Andere < Kreatur)))
+					{
+						BesterRest = SeinRest;
+						Vorn = Andere;
+					}
+				}
+			}
+			if (Vorn)
+			{
+				if (mStau <= 0.f)
+				{
+					TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufStauKarte"), 1);
+					static int32 Gemeldet = 0;
+					if (++Gemeldet <= 20)
+					{
+						UE_LOG(LogFicsitTD, Log, TEXT("Hirn: Karte - %s wartet im Stau hinter %s (Restweg %.0f m, Vordermann %.0f m), bei %s"), *Kreatur->GetClass()->GetName(),
+							*Vorn->GetClass()->GetName(), MeinRest / 100.f, TDKartenProbe::Restweg(GetWorld(), Vorn->GetActorLocation()) / 100.f, *Hier.ToCompactString());
+					}
+				}
+				mStau += mStill;
+				mVordermannSumme += mStill;
+				mStill = 0.f;
+				return;
+			}
+		}
 		// Regel 3: haengt er an einer Mauer, wird sie angegriffen statt den Gegner zu versetzen
 		if (ATDDecoy* Mauer = KoederNahe(Kreatur->GetActorLocation(), 600.f, true))
 		{
