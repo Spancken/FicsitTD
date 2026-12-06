@@ -143,6 +143,19 @@ public:
 	/** Restzeit des Uebersteuerns (0 = aus) und bis zur naechsten Bereitschaft */
 	float UebersteuernRest() const;
 	float UebersteuernPause() const;
+	/** 06.12. (K7 Karten-Forschung, Konzept F2): Turmtakt - Schalter im Turmfenster. Gewuenschte Stufe 0-2 ist gespeichert, wirksam
+	 *  nur auf Karten und hoechstens bis zur erforschten Stufe (Turmtakt I/II): +25/+50 % Feuerrate bei 2-/3-fachem Strombedarf */
+	int32 TurmtaktWunsch() const { return mTurmtakt; }
+	int32 TurmtaktErforscht() const;
+	int32 TurmtaktStufe() const { return FMath::Min<int32>(mTurmtakt, TurmtaktErforscht()); }
+	/** Faktor auf den Strombedarf beim Feuern (1 = aus), vom Spiel-Thread fuer den Fabrik-Thread zwischengespeichert */
+	float TurmtaktStrom() const { return mTurmtaktStromCache.load(); }
+	/** Faktor der Stufe auf Feuerrate bzw. Strom aus der Balance (Karte.Turmtakt.Takt1/2, Strom1/2) */
+	static float TurmtaktFaktor(int32 Stufe, bool bStrom);
+	/** Server: naechste Stufe (aus -> I -> II -> aus, nur bis zur erforschten), Meldung fuers Turmfenster */
+	FString SchalteTurmtakt();
+	/** Turmtakt: Strombedarf beim Feuern mal TurmtaktStrom() (Teslaspule rechnet es in ihrer eigenen Fassung ein) */
+	virtual float GetProducingPowerConsumptionBase() const override;
 	/** Koeder des Gebaeudes (0.81: Lockfeuer zieht Gegner auf sie) */
 	const TArray<TObjectPtr<class ATDDecoy>>& GetKoederListe() const { return mDecoys; }
 	/** 0.78.1 Pruefstand-Diagnose: worauf zielt der Turm gerade */
@@ -464,6 +477,9 @@ private:
 	int32 mUpgSchaden = 0;
 	UPROPERTY(SaveGame)
 	int32 mSpezial = 0;
+	/** 06.12. (K7): gewuenschte Turmtakt-Stufe 0-2 (Schalter im Turmfenster) */
+	UPROPERTY(SaveGame)
+	uint8 mTurmtakt = 0;
 	/** Munitionspuffer: fuer welche Munition der Eingang vergroessert wurde */
 	TWeakObjectPtr<UClass> mPufferFuer;
 
@@ -477,6 +493,8 @@ private:
 	/** 0.9.6 (Gesamtreview 12.11., Abschnitt C): TaktBonus vom Spiel-Thread (Spielschritt), GetProductionCycleTime liest nur das.
 	 *  Vorher lief TDBalance::Wert (ohne Sperre) auf dem Fabrik-Thread, parallel zu /td balance neu. */
 	std::atomic<float> mTaktBonusCache{ 1.f };
+	/** 06.12. (K7): Strom-Faktor des Turmtakts, vom Spiel-Thread gesetzt (GetProducingPowerConsumptionBase liest nur das) */
+	std::atomic<float> mTurmtaktStromCache{ 1.f };
 	/** 17.11. (P10): Faktor auf die Rezeptdauer (Ladung = N Aktionen), vom Spiel-Thread gesetzt */
 	std::atomic<float> mZyklusFaktorCache{ 1.f };
 	/** Aktionen je Zyklus und davon im laufenden Zyklus schon ausgefuehrt (Spiel-Thread) */

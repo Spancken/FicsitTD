@@ -73,6 +73,23 @@ NEU_EN = {
         "New turret: flame cone with afterburn, hits everything in the cone. Fuel from Crude Oil (Oil Extractor, Refinery, FICSIT field recipe without Polymer Resin) by pipe. This also unlocks Level 2 in the turret window.",
     "Treibstoff (FICSIT-Feldrezept)": "Fuel (FICSIT field recipe)",
     "Schwerölrückstand (FICSIT-Feldrezept)": "Heavy Oil Residue (FICSIT field recipe)",
+    # 06.12. (K7 Karten-Forschung): Ersatzknoten nur auf Karten
+    "Leitsender": "Guidance Beacon", "Turmtakt I": "Turret Clock I", "Turmtakt II": "Turret Clock II", "Serienfertigung": "Mass Production",
+    "Nur auf Karten: Alle Türme bekommen +10 % Reichweite, ohne Gebäude und ohne Strom. Ersetzt den Funkmast, den es auf Karten nicht gibt.":
+        "Maps only: all turrets get +10% range, with no building and no power. Replaces the Radio Mast, which does not exist on maps.",
+    "Nur auf Karten: Im Turmfenster gibt es einen Schalter „Turmtakt“. Eingeschaltet feuert der Turm 25 % schneller und braucht beim Feuern doppelt so viel Strom. Er gilt je Turm und lässt sich jederzeit umschalten, auch in der Welle.":
+        "Maps only: the turret window gets a \"Turret Clock\" switch. When on, the turret fires 25% faster and draws twice as much power while firing. It applies per turret and can be switched at any time, even during a wave.",
+    "Nur auf Karten: zweite Stufe des Turmtakts. Der Turm feuert 50 % schneller und braucht beim Feuern das Dreifache seines Strombedarfs.":
+        "Maps only: second stage of the Turret Clock. The turret fires 50% faster and draws three times its power while firing.",
+    "Nur auf Karten: Turmkontingente im AWESOME-Shop (Bolzen, Gewehr, Nobelisk, Tesla, Flamme, Himmel, Singularität) kosten 25 % weniger Coupons. Aufschlag und Kaufzähler bleiben, der Grundpreis sinkt.":
+        "Maps only: turret quotas in the AWESOME Shop (bolt, rifle, Nobelisk, Tesla, flame, sky, singularity) cost 25% fewer coupons. The surcharge and purchase counter stay, the base price drops.",
+    "Karten: alle Türme +10 % Reichweite": "Maps: all turrets +10% range",
+    "Karten: Schalter +25 % Feuerrate, 2-facher Strom": "Maps: switch +25% fire rate, 2x power",
+    "Karten: Turmtakt +50 %, 3-facher Strom": "Maps: Turret Clock +50%, 3x power",
+    "Karten: Turmkontingente 25 % billiger": "Maps: turret quotas 25% cheaper",
+    "Gut gegen: Engpässe bei der Feuerrate": "Good against: fire-rate bottlenecks",
+    "Gut gegen: späte Wellen mit viel Strom": "Good against: late waves with plenty of power",
+    "Gut gegen: viele Türme auf Karten": "Good against: many turrets on maps",
 }
 
 # 23.11. (Gegencheck 0.13, Fund 6): Kurztexte der Knoten (Kartentitel im MAM, Handbuch-Planer) auf Englisch

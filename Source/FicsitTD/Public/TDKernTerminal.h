@@ -536,6 +536,13 @@ private:
 	TObjectPtr<UTextBlock> mUeberText;
 	UPROPERTY()
 	TObjectPtr<UTDUpgradeKnopf> mUeberObjekt;
+	/** 06.12. (K7): Schalter Turmtakt unter Uebersteuern (UTDUpgradeKnopf Art 21), sichtbar auf Karten mit Turmtakt I */
+	UPROPERTY()
+	TObjectPtr<UButton> mTaktKnopf;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> mTaktText;
+	UPROPERTY()
+	TObjectPtr<UTDUpgradeKnopf> mTaktObjekt;
 	FString mUpgradeMeldung;
 	float mUpgradeMeldungZeit = 0.f;
 	float mTakt = 0.f;

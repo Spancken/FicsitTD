@@ -79,4 +79,8 @@ static const TCHAR* TDForschungsSchemata[] = {
 	TEXT("/FicsitTD/Research/Befestigung/Research_TD_Funkmast.Research_TD_Funkmast_C"),
 	TEXT("/FicsitTD/Research/Befestigung/Research_TD_Schildgenerator.Research_TD_Schildgenerator_C"),
 	TEXT("/FicsitTD/Research/Befestigung/Research_TD_Stoerfeld.Research_TD_Stoerfeld_C"),
+	TEXT("/FicsitTD/Research/Karte/Research_TD_Leitsender.Research_TD_Leitsender_C"),
+	TEXT("/FicsitTD/Research/Karte/Research_TD_Turmtakt1.Research_TD_Turmtakt1_C"),
+	TEXT("/FicsitTD/Research/Karte/Research_TD_Turmtakt2.Research_TD_Turmtakt2_C"),
+	TEXT("/FicsitTD/Research/Karte/Research_TD_Serienfertigung.Research_TD_Serienfertigung_C"),
 };

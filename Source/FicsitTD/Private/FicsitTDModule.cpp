@@ -294,6 +294,31 @@ static bool MeilensteinGesperrt(const UObject* Kontext, TSubclassOf<UFGSchematic
 	return true;
 }
 
+/** 06.12. (K7): Knoten im Spielmodus gesperrt (auf Karten gesperrt bzw. nur auf Karten)? Sicherung zur MAM-Abhaengigkeit */
+static bool ModusGesperrt(const AFGResearchManager* Forschung, UClass* Schematic)
+{
+	if (!Forschung || !Schematic)
+	{
+		return false;
+	}
+	const FString Pfad = Schematic->GetPathName();
+	for (const FTDForschungKnoten& K : TDForschung::Alle())
+	{
+		if (K.Pfad != Pfad)
+		{
+			continue;
+		}
+		const FString Grund = TDForschung::ModusSperre(Forschung, K.Key);
+		if (Grund.IsEmpty())
+		{
+			return false;
+		}
+		MeldeForschungGesperrt(Forschung, Schematic, TDF(TEXT("%s: %s."), TEXT("%s: %s."), *TDForschung::Basisname(Schematic), *Grund));
+		return true;
+	}
+	return false;
+}
+
 /** Freigabe je Phase (Wellen-Progression 7): Knoten erst ab Welle N (Forschung.<Knoten>.AbWelle), gezaehlt wird die naechste Welle */
 static bool WelleZuFrueh(const AFGResearchManager* Forschung, UClass* Schematic)
 {
@@ -758,7 +783,7 @@ void FFicsitTDModule::StartupModule()
 				Abwehr->SetzeGabelPreise();
 			}
 		}
-		if (AndereSeiteGewaehlt(Self, Schematic) || VoraussetzungFehlt(Self, Schematic) || WelleZuFrueh(Self, Schematic)
+		if (ModusGesperrt(Self, Schematic) || AndereSeiteGewaehlt(Self, Schematic) || VoraussetzungFehlt(Self, Schematic) || WelleZuFrueh(Self, Schematic)
 			|| FremdeFestplattenForschung(Self, Schematic))
 		{
 			Scope.Override(false);

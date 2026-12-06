@@ -317,6 +317,10 @@ namespace TDBalanceIntern
 		// 03.12. (V1 Fels-S8 Nordwest): Abstand eines Spawnpunkts zu lebenden Wellengegnern ueber die Kapseln hinaus (m, 0 = aus wie
 		// vor 0.15), laengstes Warten des Nachschubs auf einen freien Platz (s), danach Spawn im Gedraenge (Hilfe, Ziel 0)
 		{ TEXT("Wellen.SpawnLuecke"), 0.5f }, { TEXT("Wellen.SpawnWarteMax"), 10.f },
+		// 06.12. (K7 Karten-Forschung, Startwerte bis zur Simulator-Messung): Ersatzknoten Serienfertigung (Rabatt auf den Grundpreis
+		// der Turmkontingente), Leitsender (Reichweite), Turmtakt I/II (Feuerrate, Faktor auf den Strombedarf)
+		{ TEXT("Karte.Serienfertigung.Rabatt"), 0.25f }, { TEXT("Karte.Leitsender.Reichweite"), 0.1f },
+		{ TEXT("Karte.Turmtakt.Takt1"), 0.25f }, { TEXT("Karte.Turmtakt.Takt2"), 0.5f }, { TEXT("Karte.Turmtakt.Strom1"), 2.f }, { TEXT("Karte.Turmtakt.Strom2"), 3.f },
 		// 03.12. (Fahrplan-0.15 K3, Probe Karten-Modus /td karte): Abstand der Karte vor dem Spieler (m), hoechste Fundamentlagen je Zelle,
 		// Kapsel der Kapselprobe (cm, Standard roter Alpha-Spucker), Kugel der Flugachse (cm), laengste Wartezeit auf das Netz (s)
 		{ TEXT("Karte.Abstand"), 20.f }, { TEXT("Karte.MaxLagen"), 10.f }, { TEXT("Karte.KapselRadius"), 180.f }, { TEXT("Karte.KapselHalbhoehe"), 180.f }, /* 04.12. O3 */ { TEXT("Karte.GrabenTiefe"), 5.f },
@@ -392,6 +396,8 @@ namespace TDBalanceIntern
 		{ TEXT("Forschung.NobeliskWerfer.AbWelle"), 10.f }, { TEXT("Forschung.GasNobelisk.AbWelle"), 15.f }, { TEXT("Forschung.PulsNobelisk.AbWelle"), 15.f },
 		{ TEXT("Forschung.Kettenblitz.AbWelle"), 6.f }, { TEXT("Forschung.Ueberlast.AbWelle"), 6.f }, { TEXT("Forschung.Panzerbrechend.AbWelle"), 10.f },   // A6 22.11.
 		{ TEXT("Forschung.Turbomunition.AbWelle"), 25.f }, { TEXT("Forschung.Turbotreibstoff.AbWelle"), 25.f }, { TEXT("Forschung.StreuNobelisk.AbWelle"), 25.f },
+		// 06.12. (K7 Karten-Forschung): Ersatzknoten nur auf Karten
+		{ TEXT("Forschung.Leitsender.AbWelle"), 12.f }, { TEXT("Forschung.Turmtakt1.AbWelle"), 15.f }, { TEXT("Forschung.Turmtakt2.AbWelle"), 30.f }, { TEXT("Forschung.Serienfertigung.AbWelle"), 10.f },
 		// Startkontingent je Einsatz
 		{ TEXT("Einsatz.Start.Abwehrkern"), 1.f }, { TEXT("Einsatz.Start.MAM"), 1.f }, { TEXT("Einsatz.Start.AWESOME-Shop"), 1.f }, { TEXT("Einsatz.Start.Miner"), 1.f }, { TEXT("Einsatz.Start.Schmelzofen"), 1.f },
 		{ TEXT("Einsatz.Start.Konstruktor"), 1.f }, { TEXT("Einsatz.Start.Biomassegenerator"), 1.f }, { TEXT("Einsatz.Start.Lager"), 0.f },

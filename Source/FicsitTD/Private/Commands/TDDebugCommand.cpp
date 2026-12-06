@@ -1181,6 +1181,26 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 		Antwort(Sender, FString::Printf(TEXT("%s in %.0f m: Level %d (%s)"), *Bester->GetTurmName(), FMath::Sqrt(BestAbstand) / 100.f, Bester->GetLevel(), *Bester->LevelSumme()));
 		return EExecutionStatus::COMPLETED;
 	}
+	// 06.12. (K7 Karten-Forschung): /td turmtakt - Turmtakt aller Tuerme eine Stufe weiterschalten (wie der Schalter im Turmfenster)
+	if (Arguments[0].Equals(TEXT("turmtakt"), ESearchCase::IgnoreCase))
+	{
+		int32 Anzahl = 0;
+		FString Letzte;
+		for (TActorIterator<ATDTurretBase> It(GetWorld()); It; ++It)
+		{
+			if (It->HatUpgrades())
+			{
+				Letzte = It->SchalteTurmtakt();
+				++Anzahl;
+			}
+		}
+		if (UTDLaufProtokoll* Lauf = UTDLaufProtokoll::Get(this))
+		{
+			Lauf->Eingriff(TEXT("turmtakt"));
+		}
+		Antwort(Sender, FString::Printf(TEXT("Turmtakt an %d Tuermen geschaltet: %s"), Anzahl, *Letzte));
+		return Anzahl > 0 ? EExecutionStatus::COMPLETED : EExecutionStatus::BAD_ARGUMENTS;
+	}
 	// 23.11. (Marius: Oel nah am Kernplatz?): /td oel - Entfernung jedes festen Kernplatzes zum naechsten Rohoel
 	if (Arguments[0].Equals(TEXT("oel"), ESearchCase::IgnoreCase))
 	{

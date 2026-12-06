@@ -52,6 +52,7 @@ const TCHAR* UTDFernruf::Name(ETDAktion Aktion)
 	case ETDAktion::DepotAbheben: return TEXT("DepotAbheben");
 	case ETDAktion::WelleErzwingen: return TEXT("WelleErzwingen");
 	case ETDAktion::Starthilfe: return TEXT("Starthilfe");
+	case ETDAktion::TurmTakt: return TEXT("TurmTakt");
 	}
 	return TEXT("?");
 }
@@ -590,5 +591,16 @@ void UTDFernruf::Server_TurmZielwahl_Implementation(ATDTurretBase* Turm, int32 M
 	{
 		Turm->SetzeZielwahl(Modus, Familie);
 		Antworte(ETDAktion::TurmZielwahl, FString(), true);
+	}
+}
+
+void UTDFernruf::Server_TurmTakt_Implementation(ATDTurretBase* Turm)
+{
+	TD_FERNRUF_KOPF
+	if (Turm)
+	{
+		const int32 Vorher = Turm->TurmtaktWunsch();
+		const FString Text = Turm->SchalteTurmtakt();
+		Antworte(ETDAktion::TurmTakt, Text, Turm->TurmtaktWunsch() != Vorher);
 	}
 }

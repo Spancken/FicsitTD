@@ -39,6 +39,8 @@ enum class ETDAktion : uint8
 	WelleErzwingen,
 	/** 02.12.2026 (Marius, Entscheidungen 7/8): Starthilfe im HUD an/aus (Kern-Menue) */
 	Starthilfe,
+	/** 06.12. (K7 Karten-Forschung): Turmtakt im Turmfenster umschalten */
+	TurmTakt,
 };
 
 /** Ein Posten des Warenkorbs (Unreal uebertraegt keine TMap) */
@@ -147,6 +149,9 @@ public:
 	void Server_TurmUebersteuern(ATDTurretBase* Turm);
 	UFUNCTION(Server, Reliable)
 	void Server_TurmZielwahl(ATDTurretBase* Turm, int32 Modus, const FString& Familie);
+	/** 06.12. (K7): naechste Turmtakt-Stufe (aus -> I -> II -> aus) */
+	UFUNCTION(Server, Reliable)
+	void Server_TurmTakt(ATDTurretBase* Turm);
 
 	/** Antwort des Servers an genau diesen Spieler: Zeile fuer sein Fenster, bOk = die Aktion hat gewirkt */
 	UFUNCTION(Client, Reliable)

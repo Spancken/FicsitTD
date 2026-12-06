@@ -1,11 +1,12 @@
 {
   "Name": "Karten-Modus",
-  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K5/K6): Spielmodus 4 Karten - Start je Karte (mit Fabrikregel), Laden, Turmplaetze.",
+  "_Hinweis": "05.12.2026 (Fahrplan-0.15, K5/K6/K7): Spielmodus 4 Karten - Start je Karte (mit Fabrikregel), Laden, Turmplaetze, Forschung und Laden auf Karten.",
   "Plaene": [
     "Karte-Start-Serpentine",
     "Karte-Start-Gabelung",
     "Karte-Start-Spirale",
     "Karte-Laden",
-    "Karte-Plaetze"
+    "Karte-Plaetze",
+    "Karte-Forschung"
   ]
 }

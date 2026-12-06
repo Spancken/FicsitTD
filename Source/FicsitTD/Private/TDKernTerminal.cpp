@@ -1542,6 +1542,9 @@ void UTDKernTerminal::BaueForschung()
 			Lage = TDT(TEXT("AUSGESCHLOSSEN: andere Seite der Abzweigung gewählt"), TEXT("EXCLUDED: other side of the branch chosen"));
 			LageFarbe = TDUI::Fehler;
 			break;
+		case ETDForschungZustand::ModusGesperrt:   // 06.12. (K7)
+			Lage = TDForschung::ModusSperre(this, Kn.Key).ToUpper();
+			break;
 		default:
 		{
 			TArray<FString> Fehlt;
@@ -2726,7 +2729,7 @@ UTDFernruf* UTDKernTerminal::Fernruf()
 void UTDKernTerminal::FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk)
 {
 	// 0.14 (E3): Antwort des Servers auf eine Aktion dieses Menues. Im Einzelspieler und beim Host kommt sie noch im Klick an.
-	if (Aktion == ETDAktion::TurmLevel || Aktion == ETDAktion::TurmUebersteuern || Aktion == ETDAktion::TurmZielwahl)
+	if (Aktion == ETDAktion::TurmLevel || Aktion == ETDAktion::TurmUebersteuern || Aktion == ETDAktion::TurmZielwahl || Aktion == ETDAktion::TurmTakt)
 	{
 		return;   // gehoert dem Turmfenster
 	}
@@ -2864,6 +2867,10 @@ void UTDTurmInfo::KaufeUpgrade(int32 Art)
 		// 0.9.8 P4: Knopf Uebersteuern
 		Ruf->Server_TurmUebersteuern(Turm);
 	}
+	else if (Art == 21)
+	{
+		Ruf->Server_TurmTakt(Turm);   // 06.12. (K7)
+	}
 	else
 	{
 		Ruf->Server_TurmLevel(Turm);
@@ -2887,7 +2894,7 @@ UTDFernruf* UTDTurmInfo::Fernruf()
 
 void UTDTurmInfo::FernAntwort(ETDAktion Aktion, const FString& Text, bool bOk)
 {
-	if (Aktion == ETDAktion::TurmLevel || Aktion == ETDAktion::TurmUebersteuern)
+	if (Aktion == ETDAktion::TurmLevel || Aktion == ETDAktion::TurmUebersteuern || Aktion == ETDAktion::TurmTakt)
 	{
 		mUpgradeMeldung = Text;
 		mUpgradeMeldungZeit = 6.f;
@@ -3075,6 +3082,22 @@ void UTDTurmInfo::FuelleZielwahl()
 			: Pause > 0.f ? TDF(TEXT("Übersteuern: Pause %.0f s"), TEXT("Overdrive: cooldown %.0f s"), Pause)
 			: TDT(TEXT("Übersteuern (10 s +50 % Takt)"), TEXT("Overdrive (10 s +50 % clock)"))));
 		mUeberKnopf->SetIsEnabled(bKann && Rest <= 0.f && Pause <= 0.f);
+	}
+	// 06.12. (K7): Turmtakt - Text zeigt die gewaehlte Stufe und was der naechste Klick macht
+	if (mTaktKnopf && mTaktText)
+	{
+		const int32 Max = Turm->TurmtaktErforscht();
+		mTaktKnopf->SetVisibility(Max > 0 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		const int32 Stufe = Turm->TurmtaktStufe();
+		auto Wirkung = [](int32 S)
+		{
+			return TDF(TEXT("+%d %% Feuerrate, %.0f-facher Strom"), TEXT("+%d %% fire rate, %.0fx power"),
+				FMath::RoundToInt((ATDTurretBase::TurmtaktFaktor(S, false) - 1.f) * 100.f), ATDTurretBase::TurmtaktFaktor(S, true));
+		};
+		mTaktText->SetText(FText::FromString(Stufe <= 0
+			? TDF(TEXT("Turmtakt: aus (Klick: %s)"), TEXT("Turret Clock: off (click: %s)"), *Wirkung(1))
+			: TDF(TEXT("Turmtakt %s: %s"), TEXT("Turret Clock %s: %s"), Stufe >= 2 ? TEXT("II") : TEXT("I"), *Wirkung(Stufe))));
+		mTaktText->SetColorAndOpacity(Stufe > 0 ? TDUI::KarteOrange : TDUI::Akzent);
 	}
 }
 
@@ -3294,6 +3317,24 @@ TSharedRef<SWidget> UTDTurmInfo::RebuildWidget()
 			if (UVerticalBoxSlot* S = Liste->AddChildToVerticalBox(mUeberKnopf))
 			{
 				S->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
+			}
+		}
+		// 06.12. (K7 Karten-Forschung): Turmtakt-Schalter darunter, nur auf Karten mit erforschtem Turmtakt I
+		{
+			mTaktKnopf = WidgetTree->ConstructWidget<UButton>();
+			mTaktKnopf->SetStyle(TDUI::KartenKnopfStil());
+			mTaktText = TDUI::Text(WidgetTree, TDT(TEXT("Turmtakt"), TEXT("Turret Clock")), 12, TDUI::Akzent, true);
+			mTaktText->SetJustification(ETextJustify::Center);
+			mTaktText->SetAutoWrapText(true);
+			mTaktKnopf->AddChild(mTaktText);
+			mTaktObjekt = NewObject<UTDUpgradeKnopf>(this);
+			mTaktObjekt->Art = 21;
+			mTaktObjekt->Info = this;
+			mTaktKnopf->OnClicked.AddDynamic(mTaktObjekt, &UTDUpgradeKnopf::Geklickt);
+			mTaktKnopf->SetVisibility(ESlateVisibility::Collapsed);
+			if (UVerticalBoxSlot* S = Liste->AddChildToVerticalBox(mTaktKnopf))
+			{
+				S->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 			}
 		}
 		// Klicks neben dem Panel gehen an das Maschinenfenster darunter

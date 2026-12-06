@@ -147,6 +147,7 @@ static const TCHAR* TDZustandName(ETDForschungZustand Z)
 	case ETDForschungZustand::Moeglich: return TEXT("Moeglich");
 	case ETDForschungZustand::ZuFrueh: return TEXT("ZuFrueh");
 	case ETDForschungZustand::Gesperrt: return TEXT("Gesperrt");
+	case ETDForschungZustand::ModusGesperrt: return TEXT("ModusGesperrt");
 	default: return TEXT("Ausgeschlossen");
 	}
 }
@@ -3673,6 +3674,16 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 			Text = FString::Printf(TEXT("%s %d von %d"), *Key, Einsatz->Belegt(Key), Wert);
 		}
 		else if (Feld == TEXT("KontingentBelegt")) { Wert = Einsatz->Belegt(S->HasField(TEXT("key")) ? S->GetStringField(TEXT("key")) : FString(TEXT("Bolzenturm"))); }
+		// 06.12. (K7 Karten-Forschung): Preis des naechsten Kaufs eines Postens (mit Serienfertigung) und ob der Shop ihn zeigt
+		else if (Feld == TEXT("LadenPreis") || Feld == TEXT("LadenSichtbar") || Feld == TEXT("LadenKauf"))
+		{
+			const FString Key = S->HasField(TEXT("key")) ? S->GetStringField(TEXT("key")) : FString(TEXT("Bolzenturm"));
+			FString Grund;
+			const bool bErlaubt = Einsatz->KaufErlaubt(Key, Grund);
+			Wert = Feld == TEXT("LadenPreis") ? Einsatz->PreisFuer(Key, 1) : Feld == TEXT("LadenKauf") ? (bErlaubt ? 1 : 0) : (Einsatz->ShopSichtbar(Key) ? 1 : 0);
+			Text = FString::Printf(TEXT("%s: Preis %d, Grundpreis %d, Shop %s, Kauf %s"), *Key, Einsatz->PreisFuer(Key, 1), UTDEinsatzSubsystem::GrundpreisFuer(Key),
+				Einsatz->ShopSichtbar(Key) ? TEXT("zeigt") : TEXT("verbirgt"), bErlaubt ? TEXT("erlaubt") : *Grund);
+		}
 		else if (Feld == TEXT("LadenZeilen")) { Wert = Einsatz->LadenZeilen().Num(); }
 		else if (Feld == TEXT("Konto")) { Wert = Einsatz->Konto(); }
 		else if (Feld == TEXT("Rang")) { Wert = Pionier ? Pionier->GetRang() : -1; }

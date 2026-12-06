@@ -340,13 +340,33 @@ static const FTDLadenEintrag* LadenFuer(const FString& Key)
 	return nullptr;
 }
 
+/** Laden-Abschnitte Tuerme und Verteidigung (auch fuer K7: Serienfertigung, Karten-Sperre) */
+static const TCHAR* TDLadenTuerme[] = { TEXT("Bolzenturm"), TEXT("Gewehrturm"), TEXT("Teslaspule"), TEXT("Himmelsturm"), TEXT("Flammenturm"), TEXT("Nobelisk-Werfer"), TEXT("Singularitaet") };
+static const TCHAR* TDLadenAbwehr[] = { TEXT("Mauer"), TEXT("Panzersperre"), TEXT("Tor"), TEXT("Lockfeuer"), TEXT("Oelschlick"), TEXT("Elektrozaun"), TEXT("Funkmast"), TEXT("Schildgenerator"), TEXT("Stoerfeld"), TEXT("Drohnenplatz") };
+static bool IstLadenTurm(const FString& Key) { for (const TCHAR* K : TDLadenTuerme) { if (Key == K) return true; } return false; }
+static bool IstLadenAbwehr(const FString& Key) { for (const TCHAR* K : TDLadenAbwehr) { if (Key == K) return true; } return false; }
+/** 06.12. (K7, Konzept-Karten-Forschung F4): auf Karten gibt es den ganzen Abschnitt Verteidigung nicht (Mauern, Tor, Stuetzbauten) */
+static bool LadenAufKartenGesperrt(const UObject* Welt, const FString& Key) { return Welt && IstLadenAbwehr(Key) && UTDKernplatz::IstKarten(Welt); }
+
 /** Ladenwerte aus der Balance-Datei (Einsatz.Laden.<Key>.*); die Tabelle oben ist der Standard */
-static float LadenGrundpreis(const FTDLadenEintrag& E) { return TDBalance::Wert(FString::Printf(TEXT("Einsatz.Laden.%s.Grundpreis"), E.Key), E.Grundpreis); }
+static float LadenGrundpreis(const UObject* Welt, const FTDLadenEintrag& E)
+{
+	float Preis = TDBalance::Wert(FString::Printf(TEXT("Einsatz.Laden.%s.Grundpreis"), E.Key), E.Grundpreis);
+	// 06.12. (K7, F2 Serienfertigung): auf Karten senkt der Knoten den Grundpreis der Turmkontingente; Aufschlag und Kaufzaehler bleiben
+	if (Welt && IstLadenTurm(E.Key) && TDForschung::KartenKnotenAktiv(Welt, TEXT("Serienfertigung")))
+	{
+		Preis *= FMath::Clamp(1.f - TDBalance::Wert(TEXT("Karte.Serienfertigung.Rabatt"), 0.25f), 0.f, 1.f);
+	}
+	return Preis;
+}
 static float LadenAufschlag(const FTDLadenEintrag& E) { return TDBalance::Wert(FString::Printf(TEXT("Einsatz.Laden.%s.Aufschlag"), E.Key), E.Aufschlag); }
 static int32 LadenPaket(const FTDLadenEintrag& E) { return FMath::Max(1, TDBalance::Ganz(FString::Printf(TEXT("Einsatz.Laden.%s.Paket"), E.Key), E.Paket)); }
-static int32 LadenPreis(const FTDLadenEintrag& E, int32 Bisher) { return FMath::RoundToInt(LadenGrundpreis(E) * (1.f + LadenAufschlag(E) * Bisher)); }
-/** Startkontingent aus der Balance-Datei (Einsatz.Start.<Key>) */
-static int32 StartMenge(const TCHAR* Key, int32 Standard) { return TDBalance::Ganz(FString::Printf(TEXT("Einsatz.Start.%s"), Key), Standard); }
+static int32 LadenPreis(const UObject* Welt, const FTDLadenEintrag& E, int32 Bisher) { return FMath::RoundToInt(LadenGrundpreis(Welt, E) * (1.f + LadenAufschlag(E) * Bisher)); }
+/** Startkontingent aus der Balance-Datei (Einsatz.Start.<Key>); 06.12. (K7): auf Karten keine Startmauern */
+static int32 StartMenge(const UObject* Welt, const TCHAR* Key, int32 Standard)
+{
+	return LadenAufKartenGesperrt(Welt, Key) ? 0 : TDBalance::Ganz(FString::Printf(TEXT("Einsatz.Start.%s"), Key), Standard);
+}
 /** 02.12. (Marius): zusaetzliche Inventarplaetze ab Start (Einsatz und Endlos), ersetzt den Laden-Posten "Inventarplätze" */
 static int32 StartInventarPlaetze() { return FMath::Max(0, TDBalance::Ganz(TEXT("Einsatz.Inventar.Start"), 30)); }
 
@@ -1020,7 +1040,7 @@ int32 UTDEinsatzSubsystem::Grenze(const FString& Key) const
 	{
 		if (Key == Eintrag.Key)
 		{
-			Start = StartMenge(Eintrag.Key, Eintrag.Value);
+			Start = StartMenge(GetWorld(), Eintrag.Key, Eintrag.Value);
 		}
 	}
 	const ATDDefenseCore* Kern = mKern.Get();
@@ -1692,12 +1712,10 @@ FString FTDLadenZeile::KategorieName(int32 Index)
 /** 0.9.6 (Marius 11.11.: "je mehr Gebaeude, umso unstrukturierter"): Abschnitt je Laden-Eintrag */
 static int32 LadenKategorie(const FString& Key)
 {
-	static const TCHAR* Tuerme[] = { TEXT("Bolzenturm"), TEXT("Gewehrturm"), TEXT("Teslaspule"), TEXT("Himmelsturm"), TEXT("Flammenturm"), TEXT("Nobelisk-Werfer"), TEXT("Singularitaet") };
-	static const TCHAR* Abwehr[] = { TEXT("Mauer"), TEXT("Panzersperre"), TEXT("Tor"), TEXT("Lockfeuer"), TEXT("Oelschlick"), TEXT("Elektrozaun"), TEXT("Funkmast"), TEXT("Schildgenerator"), TEXT("Stoerfeld"), TEXT("Drohnenplatz") };
 	static const TCHAR* Strom[] = { TEXT("Biomassegenerator"), TEXT("Kohlekraftwerk"), TEXT("Treibstoffkraftwerk"), TEXT("Atomkraftwerk") };
 	static const TCHAR* Logistik[] = { TEXT("Lager"), TEXT("Splitter"), TEXT("Verbinder"), TEXT("Fluessigkeitspuffer") };
-	for (const TCHAR* K : Tuerme)   { if (Key == K) return 0; }
-	for (const TCHAR* K : Abwehr)   { if (Key == K) return 1; }
+	if (IstLadenTurm(Key))   return 0;
+	if (IstLadenAbwehr(Key)) return 1;
 	for (const TCHAR* K : Strom)    { if (Key == K) return 3; }
 	for (const TCHAR* K : Logistik) { if (Key == K) return 4; }
 	return SpielerFuer(Key) ? 5 : 2;   // Spieler-Posten, sonst Produktion (Miner, Oefen, Maschinen, Pumpen)
@@ -1711,7 +1729,8 @@ TArray<FTDLadenZeile> UTDEinsatzSubsystem::LadenZeilen() const
 	{
 		// 0.72.1: Panzersperre entfernt (Eintrag bleibt fuer das Kontingent gebauter Sperren alter Spielstaende)
 		// 0.12 E4: Festplatte nur im AWESOME-Shop
-		if (FCString::Strcmp(E.Key, TEXT("Panzersperre")) == 0 || FCString::Strcmp(E.Key, TEXT("Festplatte")) == 0 || FCString::Strcmp(E.Key, TEXT("Festplattenabgabe")) == 0)
+		if (FCString::Strcmp(E.Key, TEXT("Panzersperre")) == 0 || FCString::Strcmp(E.Key, TEXT("Festplatte")) == 0 || FCString::Strcmp(E.Key, TEXT("Festplattenabgabe")) == 0
+			|| LadenAufKartenGesperrt(GetWorld(), E.Key))   // 06.12. (K7): auf Karten kein Abschnitt Verteidigung
 		{
 			continue;
 		}
@@ -1719,7 +1738,7 @@ TArray<FTDLadenZeile> UTDEinsatzSubsystem::LadenZeilen() const
 		Z.Key = E.Key;
 		Z.Paket = LadenPaket(E);
 		Z.bVerfuegbar = RezeptVerfuegbar(GetWorld(), E.Rezept);
-		Z.Grundpreis = LadenGrundpreis(E);
+		Z.Grundpreis = LadenGrundpreis(GetWorld(), E);
 		Z.Aufschlag = LadenAufschlag(E);
 		Z.Gekauft = Kern ? GekauftKaeufer(E.Key) : 0;   // 30.11. L3: Ausruestung je Spieler
 		Z.Preis = Z.PreisNach(0);
@@ -1905,7 +1924,7 @@ TArray<FString> UTDEinsatzSubsystem::LadenText() const
 	{
 		// gestrichen seit 0.72.1, wie in LadenZeilen ausblenden; 02.12.: Inventarplaetze ebenso (Start +30)
 		const FTDSpielerPosten* Posten = SpielerFuer(E.Key);
-		if (FCString::Strcmp(E.Key, TEXT("Panzersperre")) == 0 || (Posten && Posten->Art == 1))
+		if (FCString::Strcmp(E.Key, TEXT("Panzersperre")) == 0 || (Posten && Posten->Art == 1) || LadenAufKartenGesperrt(GetWorld(), E.Key))
 		{
 			continue;
 		}
@@ -1914,7 +1933,7 @@ TArray<FString> UTDEinsatzSubsystem::LadenText() const
 			Gesperrt.Add(TDAnzeige(E.Key));
 			continue;
 		}
-		const int32 Preis = LadenPreis(E, GekauftKaeufer(E.Key));
+		const int32 Preis = LadenPreis(GetWorld(), E, GekauftKaeufer(E.Key));
 		Kaufbar.Add(FString::Printf(TEXT("%s +%d: %d Coupons"), *TDAnzeige(E.Key), LadenPaket(E), Preis));
 	}
 	Zeilen.Add(FString::Join(Kaufbar, TEXT(", ")));
@@ -1990,7 +2009,7 @@ FString UTDEinsatzSubsystem::Kaufe(const FString& Name, int32 Anzahl)
 		{
 			break;
 		}
-		const int32 Preis = LadenPreis(*E, Bisher + Gekauft);
+		const int32 Preis = LadenPreis(GetWorld(), *E, Bisher + Gekauft);
 		if (Konto() < Kosten + Preis)
 		{
 			break;
@@ -2035,6 +2054,12 @@ bool UTDEinsatzSubsystem::KaufErlaubt(const FString& Key, FString& OutGrund, int
 	if (LadenInWelleZu())
 	{
 		OutGrund = TDT(TEXT("Während der Welle ist der Laden geschlossen."), TEXT("The shop is closed during a wave."));
+		return false;
+	}
+	// 06.12. (K7, F4): auch Fernruf und alte Warenkoerbe - auf Karten keine Mauern und keine Stuetzbauten
+	if (LadenAufKartenGesperrt(GetWorld(), E->Key))
+	{
+		OutGrund = TDF(TEXT("%s gibt es auf Karten nicht (Mauern und Stützbauten sind dort gesperrt)."), TEXT("%s is not available on maps (walls and support buildings are locked there)."), *TDAnzeige(E->Key));
 		return false;
 	}
 	if (!RezeptVerfuegbar(GetWorld(), E->Rezept))
@@ -2100,14 +2125,14 @@ TArray<FString> UTDEinsatzSubsystem::LadenSchluessel()
 int32 UTDEinsatzSubsystem::GrundpreisFuer(const FString& Key)
 {
 	const FTDLadenEintrag* E = LadenFuer(Key);
-	return E ? LadenPreis(*E, 0) : 0;
+	return E ? LadenPreis(nullptr, *E, 0) : 0;
 }
 
 bool UTDEinsatzSubsystem::ShopSichtbar(const FString& Key) const
 {
 	const ATDDefenseCore* Kern = mKern.Get();
 	const FTDLadenEintrag* E = LadenFuer(Key);
-	if (!mAktiv || !Kern || !E || FCString::Strcmp(E->Key, TEXT("Panzersperre")) == 0 || !RezeptVerfuegbar(GetWorld(), E->Rezept))
+	if (!mAktiv || !Kern || !E || FCString::Strcmp(E->Key, TEXT("Panzersperre")) == 0 || !RezeptVerfuegbar(GetWorld(), E->Rezept) || LadenAufKartenGesperrt(GetWorld(), E->Key))
 	{
 		return false;
 	}
@@ -2138,7 +2163,7 @@ int32 UTDEinsatzSubsystem::PreisFuer(const FString& Key, int32 Anzahl) const
 	int32 Summe = 0;
 	for (int32 i = 0; i < FMath::Max(1, Anzahl); ++i)
 	{
-		Summe += LadenPreis(*E, Bisher + i);
+		Summe += LadenPreis(GetWorld(), *E, Bisher + i);
 	}
 	return Summe;
 }
@@ -2170,7 +2195,7 @@ FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 
 	{
 		if (UTDLaufProtokoll* Lauf = UTDLaufProtokoll::Get(this))
 		{
-			Lauf->Kauf(E->Key, LadenPreis(*E, bJeSpieler ? VorKaeufer + i : Bisher));
+			Lauf->Kauf(E->Key, LadenPreis(GetWorld(), *E, bJeSpieler ? VorKaeufer + i : Bisher));
 		}
 		++Bisher;
 	}
@@ -2258,7 +2283,7 @@ FString UTDEinsatzSubsystem::KaufeKorb(const TMap<FString, int32>& Korb)
 		}
 		for (int32 i = 0; i < Posten.Value; ++i)
 		{
-			Summe += LadenPreis(*E, Gekauft + i);
+			Summe += LadenPreis(GetWorld(), *E, Gekauft + i);
 		}
 		Teile.Add(FString::Printf(TEXT("%s +%d"), *TDAnzeige(E->Key), Posten.Value * LadenPaket(*E)));
 	}
@@ -3243,7 +3268,7 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 			const FString Key = Eintrag.Key;
 			if (Key != TEXT("Abwehrkern") && Key != TEXT("MAM"))   // Kern setzt der Einsatz, MAM ist kostenlos
 			{
-				SammleBaumaterial(Key, StartMenge(Eintrag.Key, Eintrag.Value), Kit);
+				SammleBaumaterial(Key, StartMenge(GetWorld(), Eintrag.Key, Eintrag.Value), Kit);
 			}
 		}
 		for (const TPair<const TCHAR*, int32>& R : StartRessourcen)

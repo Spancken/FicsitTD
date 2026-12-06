@@ -284,6 +284,16 @@ BAEUME = [
         ("Stoerfeld", "Störfeld-Projektor", "Neues Gebäude: verbraucht reanimiertes SAM (1 Barren je 60 s), solange Gegner in 15 m sind, und bremst sie alle um 40 %. Braucht Mischtechnik und 80 MW.",
          (4, 7), ["Turmfertigung4"], [], ZEIT, [f"{TD}/FieldProjector/Recipe_TD_FieldProjector", f"{TD}/FieldProjector/Recipe_TD_Feld_SAM", f"{R}/Smelter/Recipe_IngotSAM"], f"{P}/SAMIngot/Desc_SAMIngot"),
         # 0.9.3 (Marius 09.11.2026): Dimensionslager gestrichen (Konzept drahtlose Munition verworfen)
+        # 06.12. (K7, Konzept-Karten-Forschung F2): Ersatzknoten nur fuer den Karten-Modus (in den anderen Modi gesperrt "nur auf Karten").
+        # Turmtakt I und Serienfertigung haengen per Voraussetzung an Turmfertigung II (unter ihr ist im Raster kein Platz frei).
+        ("Leitsender", "Leitsender", "Nur auf Karten: Alle Türme bekommen +10 % Reichweite, ohne Gebäude und ohne Strom. Ersetzt den Funkmast, den es auf Karten nicht gibt.",
+         (4, 2), [], [], ZEIT, [], f"{P}/CrystalOscillator/Desc_CrystalOscillator"),
+        ("Turmtakt1", "Turmtakt I", "Nur auf Karten: Im Turmfenster gibt es einen Schalter „Turmtakt“. Eingeschaltet feuert der Turm 25 % schneller und braucht beim Feuern doppelt so viel Strom. Er gilt je Turm und lässt sich jederzeit umschalten, auch in der Welle.",
+         (5, 2), [], [], ZEIT, [], f"{P}/Stator/Desc_Stator"),
+        ("Turmtakt2", "Turmtakt II", "Nur auf Karten: zweite Stufe des Turmtakts. Der Turm feuert 50 % schneller und braucht beim Feuern das Dreifache seines Strombedarfs.",
+         (5, 3), ["Turmtakt1"], [], ZEIT, [], f"{P}/Motor/Desc_Motor"),
+        ("Serienfertigung", "Serienfertigung", "Nur auf Karten: Turmkontingente im AWESOME-Shop (Bolzen, Gewehr, Nobelisk, Tesla, Flamme, Himmel, Singularität) kosten 25 % weniger Coupons. Aufschlag und Kaufzähler bleiben, der Grundpreis sinkt.",
+         (3, 3), [], [], ZEIT, [], f"{P}/ModularFrame/Desc_ModularFrame"),
     ]),
 ]
 
@@ -299,6 +309,7 @@ for _o, _ks in {
     "Feuer": ["Flammenwerfer", "Turbotreibstoff", "Oelschlick", "Raketentreibstoff", "Plasmaflamme"],
     "Chemie": ["NobeliskWerfer", "GasNobelisk", "PulsNobelisk", "StreuNobelisk", "Himmelsturm", "Singularitaet"],
     "Upgrades": ["Turmfertigung2", "Turmfertigung3", "Turmfertigung4"],
+    "Karte": ["Leitsender", "Turmtakt1", "Turmtakt2", "Serienfertigung"],   # 06.12. (K7) Ersatzknoten Karten-Modus
     "Kern": ["KernPanzer", "KernNotrep", "KernSchild", "KernGeschuetz"],
     "Logistik": ["Munitionspuffer", "BandMk3", "BandMk4", "BandMk5", "MinerMk2", "MinerMk3", "MauerMk2", "Stachelmauer"],
 }.items():
@@ -333,6 +344,8 @@ KURZ = {
     "Elektrozaun": "Mauer mit Stromschlag, leitet Tesla", "Funkmast": "Türme in 30 m +10 % Reichweite", "Schildgenerator": "Kuppel schluckt 3000 Schaden",
     "Stoerfeld": "Bremst alles in 15 m um 40 % (SAM)", "Dimensionslager": "Munition ohne Band in 30 m", "Himmelsturm": "Neuer Turm: Flugabwehr gegen Vögel und Mantas (ab W43)",
     "Singularitaet": "Neuer Turm: Ficsonium-Singularität",
+    "Leitsender": "Karten: alle Türme +10 % Reichweite", "Turmtakt1": "Karten: Schalter +25 % Feuerrate, 2-facher Strom",
+    "Turmtakt2": "Karten: Turmtakt +50 %, 3-facher Strom", "Serienfertigung": "Karten: Turmkontingente 25 % billiger",
 }
 
 # 0.58: einheitlicher Aufbau der Beschreibung (Marius: MAM nicht transparent genug). Laden = was danach im Laden kaufbar ist,
@@ -353,6 +366,7 @@ GEGEN = {
     "NobeliskWerfer": "Gruppen auf Entfernung", "GasNobelisk": "dichte Pulks, Stinger (Gift)", "PulsNobelisk": "Durchbrüche (betäuben)", "StreuNobelisk": "große Wellen",
     "Reparaturdrohnen": "lange Wellen", "Kampfdrohnen": "Fernkämpfer und Durchbrüche", "KernSchild": "Durchbrüche am Kern", "KernGeschuetz": "einzelne Durchbrüche",
     "Stachelmauer": "Gegner an Mauern", "MauerMk2": "Angriffe auf Mauern", "Tor": "eingemauerte Basis", "Lockfeuer": "Wellen auf die Türme lenken", "Oelschlick": "Massen vor Flammenwerfern", "Elektrozaun": "Gegner an Mauern (Strom)", "Funkmast": "Türme mit knapper Reichweite", "Schildgenerator": "Spucker und Durchbrüche an Bauten", "Stoerfeld": "Bosse und Massen", "Dimensionslager": "Türme ohne Bandanschluss", "Himmelsturm": "fliegende Krabben", "Singularitaet": "Endwellen", "Turmfertigung2": "stärkere Wellen", "Turmfertigung3": "späte Wellen", "Turmfertigung4": "Bosse und Endwellen",
+    "Leitsender": "Türme mit knapper Reichweite", "Turmtakt1": "Engpässe bei der Feuerrate", "Turmtakt2": "späte Wellen mit viel Strom", "Serienfertigung": "viele Türme auf Karten",
 }
 
 # 0.72: Preis aus der Phase der effektiven Freigabe-Welle (Konzept-Forschung-2.md 4.1): P1 bis W4, P2 ab W5, P3 ab W15, P4 ab W25, P5 ab W35
@@ -407,6 +421,10 @@ VORAUSSETZUNGEN = {
     ("Elementar", "Raketentreibstoff"): [("Industrie", "Mischtechnik")],
     ("Ballistik", "Himmelsturm"): [("Industrie", "Bauxit"), ("Industrie", "Schwerindustrie"), ("Industrie", "Schwefel")],
     ("Ballistik", "Singularitaet"): [("Festung", "Turmfertigung4")],   # 0.81: als Voraussetzung statt Elternlinie (die Linie liefe durch Notreparatur)
+    # 06.12. (K7 Karten-Forschung): Ersatzknoten
+    ("Festung", "Turmtakt1"): [("Festung", "Turmfertigung2")],
+    ("Festung", "Turmtakt2"): [("Energie", "Treibstoffkraft")],
+    ("Festung", "Serienfertigung"): [("Festung", "Turmfertigung2")],
 }
 
 # Freigabe-Welle (A6 22.11.: Einstieg ab Welle 3, ueberschreibbar mit Forschung.<Knoten>.AbWelle in Balance.json)
@@ -454,6 +472,8 @@ AB_WELLE = {
     ("Festung", "Turmfertigung4"): 30,
     ("Festung", "DoktrinBolzen"): 15, ("Festung", "DoktrinGewehr"): 15, ("Festung", "DoktrinNobelisk"): 15,
     ("Festung", "DoktrinTesla"): 15, ("Festung", "DoktrinFlamme"): 15,
+    # 06.12. (K7 Karten-Forschung): Ersatzknoten; damit greift auch die Modus-Sperre (UTDWellenAbhaengigkeit) - Preise 4/6/8/4 ueber die Phase
+    ("Festung", "Leitsender"): 12, ("Festung", "Turmtakt1"): 15, ("Festung", "Turmtakt2"): 30, ("Festung", "Serienfertigung"): 10,
 }
 
 # Gabelungen (nur eine Seite je Einsatz); dieselben Paare stehen in TDForschungVoraussetzungen.inl (TDForschungAbzweigungen)

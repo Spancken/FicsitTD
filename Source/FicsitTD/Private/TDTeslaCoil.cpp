@@ -285,8 +285,10 @@ float ATDTeslaCoil::GetIdlePowerConsumption() const
 float ATDTeslaCoil::GetProducingPowerConsumptionBase() const
 {
 	// 0.80: Ladestrom aus der Balance (Tuerme.Teslaspule.Ladeverbrauch), Asset-Wert nur noch Ersatz
-	const float Laden = TDBalance::Wert(TEXT("Tuerme.Teslaspule.Ladeverbrauch"), Super::GetProducingPowerConsumptionBase());
-	return FMath::Max(0.f, Laden) * (TDForschung::Hat(this, TEXT("Akkubank")) ? TDBalance::Wert(TEXT("Forschung.Akkubank.Faktor"), 0.5f) : 1.f);
+	// 06.12. (K7): Ersatzwert ohne den Turmtakt von ATDTurretBase (sonst zweimal), der Turmtakt kommt hier am Ende drauf
+	const float Laden = TDBalance::Wert(TEXT("Tuerme.Teslaspule.Ladeverbrauch"), AFGBuildableManufacturer::GetProducingPowerConsumptionBase());
+	return FMath::Max(0.f, Laden) * (TDForschung::Hat(this, TEXT("Akkubank")) ? TDBalance::Wert(TEXT("Forschung.Akkubank.Faktor"), 0.5f) : 1.f)
+		* TurmtaktStrom();
 }
 
 float ATDTeslaCoil::NennDPS() const

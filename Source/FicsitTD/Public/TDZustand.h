@@ -78,6 +78,9 @@ struct FICSITTD_API FTDNetzTurm
 	float LetzteSekunden = 0.f;
 	UPROPERTY()
 	bool LetzteFluessig = false;
+	/** 06.12. (K7): gewuenschte Turmtakt-Stufe fuer das Turmfenster des Mitspielers */
+	UPROPERTY()
+	uint8 Turmtakt = 0;
 };
 
 /** 0.14 (E4): Rolle eines Wellengegners (Tags eines Actors werden nicht uebertragen): 1 Elite, 2 Boss */

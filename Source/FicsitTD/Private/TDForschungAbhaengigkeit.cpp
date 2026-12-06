@@ -2,6 +2,7 @@
 #include "TDBalance.h"
 #include "TDWaveSubsystem.h"
 #include "TDKernplatz.h"
+#include "TDForschung.h"
 #include "FGResearchManager.h"
 #include "FGSchematic.h"
 #include "FGSchematicManager.h"
@@ -14,6 +15,11 @@ bool UTDWellenAbhaengigkeit::AreDependenciesMet(UObject* worldContext) const
 	if (!Waves)
 	{
 		return true;   // ausserhalb einer Spielwelt (Editor, Cook) nicht sperren
+	}
+	// 06.12. (K7): auf Karten gesperrte Knoten bzw. Ersatzknoten ausserhalb der Karten - das MAM zeigt sie gesperrt
+	if (!TDForschung::ModusSperre(World, mSchluessel).IsEmpty())
+	{
+		return false;
 	}
 	// 16.11. (Nachpruefung F1): im Freien Spiel mit Abwehr gibt es keine Wellennummer - die Freigabe "ab Welle" entfaellt
 	// (vorher zaehlte die Welle der Bohrung, Turmfertigung II-IV und spaete Knoten waren kaum oder nie erreichbar)

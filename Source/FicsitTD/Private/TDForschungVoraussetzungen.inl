@@ -49,6 +49,9 @@ static const TPair<const TCHAR*, const TCHAR*> TDForschungVoraussetzungen[] = {
 	{ TEXT("/FicsitTD/Research/Chemie/Research_TD_Himmelsturm.Research_TD_Himmelsturm_C"), TEXT("/FicsitTD/Research/Produktion/Research_TD_Schwerindustrie.Research_TD_Schwerindustrie_C") },
 	{ TEXT("/FicsitTD/Research/Chemie/Research_TD_Himmelsturm.Research_TD_Himmelsturm_C"), TEXT("/FicsitTD/Research/Produktion/Research_TD_Schwefel.Research_TD_Schwefel_C") },
 	{ TEXT("/FicsitTD/Research/Chemie/Research_TD_Singularitaet.Research_TD_Singularitaet_C"), TEXT("/FicsitTD/Research/Upgrades/Research_TD_Turmfertigung4.Research_TD_Turmfertigung4_C") },
+	{ TEXT("/FicsitTD/Research/Karte/Research_TD_Turmtakt1.Research_TD_Turmtakt1_C"), TEXT("/FicsitTD/Research/Upgrades/Research_TD_Turmfertigung2.Research_TD_Turmfertigung2_C") },
+	{ TEXT("/FicsitTD/Research/Karte/Research_TD_Turmtakt2.Research_TD_Turmtakt2_C"), TEXT("/FicsitTD/Research/Energie/Research_TD_Treibstoffkraft.Research_TD_Treibstoffkraft_C") },
+	{ TEXT("/FicsitTD/Research/Karte/Research_TD_Serienfertigung.Research_TD_Serienfertigung_C"), TEXT("/FicsitTD/Research/Upgrades/Research_TD_Turmfertigung2.Research_TD_Turmfertigung2_C") },
 };
 // Freigabe je Phase: Knoten -> (Schluessel fuer Forschung.<Schluessel>.AbWelle, Standardwelle)
 struct FTDForschungAbWelle { const TCHAR* Pfad; const TCHAR* Schluessel; int32 Welle; };
@@ -115,6 +118,10 @@ static const FTDForschungAbWelle TDForschungAbWelle[] = {
 	{ TEXT("/FicsitTD/Research/Doktrin/Research_TD_DoktrinNobelisk.Research_TD_DoktrinNobelisk_C"), TEXT("DoktrinNobelisk"), 15 },
 	{ TEXT("/FicsitTD/Research/Doktrin/Research_TD_DoktrinTesla.Research_TD_DoktrinTesla_C"), TEXT("DoktrinTesla"), 15 },
 	{ TEXT("/FicsitTD/Research/Doktrin/Research_TD_DoktrinFlamme.Research_TD_DoktrinFlamme_C"), TEXT("DoktrinFlamme"), 15 },
+	{ TEXT("/FicsitTD/Research/Karte/Research_TD_Leitsender.Research_TD_Leitsender_C"), TEXT("Leitsender"), 12 },
+	{ TEXT("/FicsitTD/Research/Karte/Research_TD_Turmtakt1.Research_TD_Turmtakt1_C"), TEXT("Turmtakt1"), 15 },
+	{ TEXT("/FicsitTD/Research/Karte/Research_TD_Turmtakt2.Research_TD_Turmtakt2_C"), TEXT("Turmtakt2"), 30 },
+	{ TEXT("/FicsitTD/Research/Karte/Research_TD_Serienfertigung.Research_TD_Serienfertigung_C"), TEXT("Serienfertigung"), 10 },
 };
 // Turm-Aktionen, die der Mod mit dem Knoten freischaltet (nicht im MAM sichtbar): Knoten -> Rezept
 static const TPair<const TCHAR*, const TCHAR*> TDForschungStilleRezepte[] = {

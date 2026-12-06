@@ -29,7 +29,9 @@ enum class ETDForschungZustand : uint8
 	Moeglich,
 	ZuFrueh,
 	Gesperrt,
-	Ausgeschlossen
+	Ausgeschlossen,
+	/** 06.12. (Fahrplan 0.15 K7, Konzept-Karten-Forschung F1/F2): im Spielmodus nicht erforschbar (auf Karten gesperrt oder nur auf Karten) */
+	ModusGesperrt
 };
 
 namespace TDForschung
@@ -39,6 +41,14 @@ namespace TDForschung
 	/** Ist der Knoten erforscht? Schluessel wie im Skript (z. B. KernPanzer) */
 	FICSITTD_API bool Hat(const UObject* WorldContext, const TCHAR* Key);
 	FICSITTD_API int32 AbWelle(const FTDForschungKnoten& K);
+	/** 06.12. (K7): Knoten, die auf Karten nichts bewirken (Mauern, Tor, Elektrozaun, Stuetzbauten): dort grau "auf Karten gesperrt" */
+	FICSITTD_API bool AufKartenGesperrt(const FString& Key);
+	/** 06.12. (K7): Ersatzknoten nur fuer Karten (Leitsender, Turmtakt I/II, Serienfertigung): in anderen Modi grau "nur auf Karten" */
+	FICSITTD_API bool NurAufKarten(const FString& Key);
+	/** Sperre durch den Spielmodus: leer = keine, sonst der Grund (deutsch/englisch nach Spielsprache) */
+	FICSITTD_API FString ModusSperre(const UObject* WorldContext, const FString& Key);
+	/** Ist der Ersatzknoten in diesem Spiel wirksam (Karten-Modus und erforscht)? */
+	FICSITTD_API bool KartenKnotenAktiv(const UObject* WorldContext, const TCHAR* Key);
 	FICSITTD_API ETDForschungZustand Zustand(const UObject* WorldContext, const FTDForschungKnoten& K);
 	/** Schluessel der schon gewaehlten anderen Seite einer Gabelung, sonst leer */
 	FICSITTD_API FString GewaehlteAndere(const UObject* WorldContext, const FTDForschungKnoten& K);

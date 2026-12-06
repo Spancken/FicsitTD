@@ -244,6 +244,12 @@ float ATDTurretBase::TestWert(const FString& Name) const
 	if (Name == TEXT("SplitterPlaetze")) return mPotentialShardSlots;
 	if (Name == TEXT("StromLaden")) return GetProducingPowerConsumptionBase();
 	if (Name == TEXT("FunkFaktor")) return ATDRadioMast::ReichweitenFaktor(this);   // 0.83
+	// 06.12. (K7 Karten-Forschung): Reichweite in m, Turmtakt (wirksame Stufe, gewuenschte, erforschte, Strom-Faktor)
+	if (Name == TEXT("Reichweite")) return GetReichweite() / 100.f;
+	if (Name == TEXT("Turmtakt")) return TurmtaktStufe();
+	if (Name == TEXT("TurmtaktWunsch")) return TurmtaktWunsch();
+	if (Name == TEXT("TurmtaktErforscht")) return TurmtaktErforscht();
+	if (Name == TEXT("TurmtaktStrom")) return TurmtaktStrom();
 	// 02.12.2026 (Transparenz, Bonus): Verbrauch in Stueck bzw. m3 pro Minute, Tuerme je erforschter Band-/Rohrstufe, Kette, Messung
 	if (Name == TEXT("VerbrauchMin") || Name == TEXT("TuermeJeBand"))
 	{
@@ -281,7 +287,67 @@ float ATDTurretBase::TaktBonus() const
 {
 	// 0.9.8 P4 Uebersteuern (Techniker 3 / Kommandant 5): fuer kurze Zeit mehr Takt
 	const float Ueber = UebersteuernRest() > 0.f ? TDBalance::Wert(TEXT("Pionier.Uebersteuern.Takt"), 1.5f) : 1.f;
-	return (1.f + LevelWert(TEXT("Takt"))) * Ueber;
+	// 06.12. (K7, Konzept: Turmtakt multipliziert sich mit Uebersteuern)
+	return (1.f + LevelWert(TEXT("Takt"))) * Ueber * TurmtaktFaktor(TurmtaktStufe(), false);
+}
+
+// ---------------- Turmtakt (06.12., K7 Karten-Forschung) ----------------
+
+int32 ATDTurretBase::TurmtaktErforscht() const
+{
+	if (!HatUpgrades())
+	{
+		return 0;
+	}
+	if (TDForschung::KartenKnotenAktiv(this, TEXT("Turmtakt2")))
+	{
+		return 2;
+	}
+	return TDForschung::KartenKnotenAktiv(this, TEXT("Turmtakt1")) ? 1 : 0;
+}
+
+float ATDTurretBase::TurmtaktFaktor(int32 Stufe, bool bStrom)
+{
+	if (Stufe <= 0)
+	{
+		return 1.f;
+	}
+	const bool bZwei = Stufe >= 2;
+	if (bStrom)
+	{
+		return FMath::Max(1.f, TDBalance::Wert(bZwei ? TEXT("Karte.Turmtakt.Strom2") : TEXT("Karte.Turmtakt.Strom1"), bZwei ? 3.f : 2.f));
+	}
+	return 1.f + FMath::Max(0.f, TDBalance::Wert(bZwei ? TEXT("Karte.Turmtakt.Takt2") : TEXT("Karte.Turmtakt.Takt1"), bZwei ? 0.5f : 0.25f));
+}
+
+FString ATDTurretBase::SchalteTurmtakt()
+{
+	const int32 Max = TurmtaktErforscht();
+	if (Max <= 0)
+	{
+		mTurmtakt = 0;
+		return TDT(TEXT("Turmtakt gibt es nur auf Karten mit erforschtem Turmtakt I."), TEXT("Turret Clock needs a map and the Turret Clock I research."));
+	}
+	// Stand ueber dem Erforschten (alter Spielstand) zaehlt wie die hoechste Stufe: der naechste Klick schaltet aus
+	const int32 Jetzt = FMath::Min<int32>(mTurmtakt, Max);
+	mTurmtakt = static_cast<uint8>(Jetzt >= Max ? 0 : Jetzt + 1);
+	mTaktBonusCache.store(TaktBonus());
+	mTurmtaktStromCache.store(TurmtaktFaktor(TurmtaktStufe(), true));
+	UE_LOG(LogFicsitTD, Log, TEXT("%s %s Turmtakt %d: Takt x%.2f, Strom x%.2f"), *mTurmName, *GetName(), TurmtaktStufe(),
+		TurmtaktFaktor(TurmtaktStufe(), false), TurmtaktStrom());
+	if (mTurmtakt == 0)
+	{
+		return TDT(TEXT("Turmtakt aus."), TEXT("Turret Clock off."));
+	}
+	const int32 Prozent = FMath::RoundToInt((TurmtaktFaktor(mTurmtakt, false) - 1.f) * 100.f);
+	const float Strom = TurmtaktFaktor(mTurmtakt, true);
+	return TDF(TEXT("Turmtakt %s: +%d %% Feuerrate, %.0f-facher Strombedarf."), TEXT("Turret Clock %s: +%d %% fire rate, %.0fx power draw."),
+		mTurmtakt >= 2 ? TEXT("II") : TEXT("I"), Prozent, Strom);
+}
+
+float ATDTurretBase::GetProducingPowerConsumptionBase() const
+{
+	return Super::GetProducingPowerConsumptionBase() * TurmtaktStrom();
 }
 
 bool ATDTurretBase::StarteUebersteuern(float Dauer, float Pause)
@@ -310,8 +376,10 @@ float ATDTurretBase::UebersteuernPause() const
 
 float ATDTurretBase::GetReichweite() const
 {
-	// 0.83 Funkmast: +10 % fuer Tuerme in seinem Sendekreis
-	return TDBalance::Wert(BalanceTurm() + TEXT("Reichweite"), mRange / 100.f) * 100.f * (1.f + LevelWert(TEXT("Reichweite"))) * ATDRadioMast::ReichweitenFaktor(this);
+	// 0.83 Funkmast: +10 % fuer Tuerme in seinem Sendekreis; 06.12. (K7): Leitsender auf Karten (dort gibt es keinen Funkmast)
+	const float Leitsender = TDForschung::KartenKnotenAktiv(this, TEXT("Leitsender")) ? 1.f + TDBalance::Wert(TEXT("Karte.Leitsender.Reichweite"), 0.1f) : 1.f;
+	return TDBalance::Wert(BalanceTurm() + TEXT("Reichweite"), mRange / 100.f) * 100.f * (1.f + LevelWert(TEXT("Reichweite"))) * ATDRadioMast::ReichweitenFaktor(this)
+		* Leitsender;
 }
 
 // ---------------- Turmlevel (0.63, Marius 04.11.2026) ----------------
@@ -619,9 +687,9 @@ FText ATDTurretBase::GetLookAtDecription_Implementation(AFGCharacterPlayer* byCh
 	const FString Boni = Stufe > 1 ? TEXT("   |   ") + LevelSumme() : FString();
 	const FString Zusatz = TDF(TEXT("Schadensart %s%s%s"), TEXT("Damage type %s%s%s"), *TDSchadensartAnzeige(mSchadensart),
 		ZusatzInfo().IsEmpty() ? TEXT("") : TEXT("   |   "), *ZusatzInfo());
-	return FText::FromString(TDF(TEXT("%s\nLevel %d von %d   |   %s\nLebenspunkte %.0f / %.0f   |   Reichweite %.0f m%s%s%s"), TEXT("%s\nLevel %d of %d   |   %s\nHealth %.0f / %.0f   |   Range %.0f m%s%s%s"),
+	return FText::FromString(TDF(TEXT("%s\nLevel %d von %d   |   %s\nLebenspunkte %.0f / %.0f   |   Reichweite %g m%s%s%s"), TEXT("%s\nLevel %d of %d   |   %s\nHealth %.0f / %.0f   |   Range %g m%s%s%s"),
 		*Super::GetLookAtDecription_Implementation(byCharacter, state).ToString(), Stufe, MaxStufe, *Fortschritt,
-		mHealth, GetTDMaxHealth(), GetReichweite() / 100.f, *Boni, Zusatz.IsEmpty() ? TEXT("") : TEXT("\n"), *Zusatz));
+		mHealth, GetTDMaxHealth(), FMath::RoundToFloat(GetReichweite() / 10.f) / 10.f, *Boni, Zusatz.IsEmpty() ? TEXT("") : TEXT("\n"), *Zusatz));
 }
 
 float ATDTurretBase::Zykluszeit() const
@@ -635,7 +703,8 @@ void ATDTurretBase::Kennwerte(TArray<FTDKennwert>& Out) const
 	const int32 Stufe = GetLevel();
 	Out.Add({ TEXT("Level"), TDF(TEXT("%d von %d"), TEXT("%d of %d"), Stufe, MaxLevel()) });
 	Out.Add({ TDT(TEXT("Lebenspunkte"), TEXT("Health")), FString::Printf(TEXT("%.0f / %.0f"), FMath::Max(mHealth, 0.f), GetTDMaxHealth()) });
-	Out.Add({ TDT(TEXT("Reichweite"), TEXT("Range")), FString::Printf(TEXT("%.0f m"), GetReichweite() / 100.f) });
+	// 06.12. (K7): eine Nachkommastelle, sonst verschwindet der Leitsender (+10 % von 45 m = 49,5 m) in der Rundung
+	Out.Add({ TDT(TEXT("Reichweite"), TEXT("Range")), FString::Printf(TEXT("%g m"), FMath::RoundToFloat(GetReichweite() / 10.f) / 10.f) });
 	Out.Add({ TDT(TEXT("Schadensart"), TEXT("Damage type")), TDSchadensartAnzeige(mSchadensart) });
 	Kampfwerte(Out);
 	// 0.84: ausgeloeste Turmkombinationen sichtbar im Turmfenster
@@ -1443,6 +1512,7 @@ void ATDTurretBase::FuelleNetz(FTDNetzTurm& N, float ServerZeit) const
 	N.LetzteHungrig = mLetzteHungrig;
 	N.LetzteSekunden = mLetzteSekunden;
 	N.LetzteFluessig = mLetzteFluessig;
+	N.Turmtakt = mTurmtakt;   // 06.12. (K7)
 	// Uebersteuern als Serverzeit: die Weltzeit zaehlt auf jedem Rechner anders
 	N.UeberBis = mUebersteuernBis > Jetzt ? FMath::RoundToFloat(ServerZeit + (mUebersteuernBis - Jetzt)) : -1.f;
 	N.UeberPauseBis = mUebersteuernPauseBis > Jetzt ? FMath::RoundToFloat(ServerZeit + (mUebersteuernPauseBis - Jetzt)) : -1.f;
@@ -1463,6 +1533,7 @@ void ATDTurretBase::UebernimmNetz(const FTDNetzTurm& N, float ServerZeit)
 	mLetzteHungrig = N.LetzteHungrig;
 	mLetzteSekunden = N.LetzteSekunden;
 	mLetzteFluessig = N.LetzteFluessig;
+	mTurmtakt = N.Turmtakt;   // 06.12. (K7)
 	mHealth = N.LP;
 	mKills = N.Kills;
 	mAktuellesZiel = N.Ziel;
@@ -1623,6 +1694,7 @@ void ATDTurretBase::Spielschritt()
 	TDLeistung::FUhr Uhr(TDLeistung::TurmZyklen);
 	// 0.9.6 (Gesamtreview 12.11., C): Takt-Bonus hier auf dem Spiel-Thread lesen (folgt auch /td balance neu)
 	mTaktBonusCache.store(TaktBonus());
+	mTurmtaktStromCache.store(TurmtaktFaktor(TurmtaktStufe(), true));   // 06.12. (K7)
 	// 17.11. (P10): Ladung je Item fuer den Fabrik-Thread vorbereiten
 	mZyklusFaktorCache.store(FMath::Max(0.01f, ZyklusFaktor()));
 	mAktionenCache = FMath::Max(1, AktionenJeZyklus());

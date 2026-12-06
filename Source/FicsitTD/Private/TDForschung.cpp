@@ -97,11 +97,71 @@ namespace TDForschung
 		return FString();
 	}
 
+	bool AufKartenGesperrt(const FString& Key)
+	{
+		// Konzept-Karten-Forschung Abschnitt 1 (Marius 03.12., F1): Mauern und Stuetzbauten ergeben auf Karten keinen Sinn
+		static const TSet<FString> Liste = { TEXT("MauerMk2"), TEXT("Stachelmauer"), TEXT("Tor"), TEXT("Lockfeuer"), TEXT("Funkmast"),
+			TEXT("Schildgenerator"), TEXT("Stoerfeld"), TEXT("Reparaturdrohnen"), TEXT("Kampfdrohnen"), TEXT("Elektrozaun"), TEXT("Oelschlick") };
+		return Liste.Contains(Key);
+	}
+
+	bool NurAufKarten(const FString& Key)
+	{
+		// Konzept-Karten-Forschung Abschnitt 2 (F2): Ersatzknoten
+		static const TSet<FString> Liste = { TEXT("Leitsender"), TEXT("Turmtakt1"), TEXT("Turmtakt2"), TEXT("Serienfertigung") };
+		return Liste.Contains(Key);
+	}
+
+	FString ModusSperre(const UObject* WorldContext, const FString& Key)
+	{
+		const bool bKarte = UTDKernplatz::IstKarten(WorldContext);
+		if (bKarte && AufKartenGesperrt(Key))
+		{
+			return TDT(TEXT("auf Karten gesperrt"), TEXT("locked on maps"));
+		}
+		if (!bKarte && NurAufKarten(Key))
+		{
+			return TDT(TEXT("nur auf Karten"), TEXT("maps only"));
+		}
+		return FString();
+	}
+
+	bool KartenKnotenAktiv(const UObject* WorldContext, const TCHAR* Key)
+	{
+		// Tuerme fragen das in Reichweite und Takt viele Male je Sekunde ab - je Welt und Knoten eine Sekunde zwischenspeichern
+		// (nur auf dem Spiel-Thread; Forschung und Spielmodus aendern sich selten, eine Sekunde Verzug faellt nicht auf)
+		UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+		if (!World || !IsInGameThread())
+		{
+			return World && UTDKernplatz::IstKarten(WorldContext) && Hat(WorldContext, Key);
+		}
+		struct FEintrag
+		{
+			TWeakObjectPtr<UWorld> Welt;
+			double Zeit = -1.0;
+			bool bWert = false;
+		};
+		static TMap<FString, FEintrag> Speicher;
+		FEintrag& E = Speicher.FindOrAdd(Key);
+		const double Jetzt = World->GetRealTimeSeconds();
+		if (E.Welt.Get() != World || E.Zeit < 0.0 || Jetzt < E.Zeit || Jetzt - E.Zeit > 1.0)
+		{
+			E.Welt = World;
+			E.Zeit = Jetzt;
+			E.bWert = UTDKernplatz::IstKarten(WorldContext) && Hat(WorldContext, Key);
+		}
+		return E.bWert;
+	}
+
 	ETDForschungZustand Zustand(const UObject* WorldContext, const FTDForschungKnoten& K)
 	{
 		if (Erforscht(WorldContext, K.Pfad))
 		{
 			return ETDForschungZustand::Erforscht;
+		}
+		if (!ModusSperre(WorldContext, K.Key).IsEmpty())
+		{
+			return ETDForschungZustand::ModusGesperrt;
 		}
 		// A6 Entscheidung 8: im Freien Spiel mit Abwehr kostet die Gegenseite doppelt, statt gesperrt zu sein
 		if (!GewaehlteAndere(WorldContext, K).IsEmpty() && !UTDKernplatz::IstAbwehr(WorldContext))
@@ -180,6 +240,13 @@ namespace TDForschung
 			OutText = TDF(TEXT("Zuerst im MAM erforschen: %s."), TEXT("Research in the MAM first: %s."), *FString::Join(Fehlt, TEXT(", ")));
 			return TDF(TEXT("Gesperrt: zuerst %s"), TEXT("Locked: first %s"), Fehlt.Num() ? *Fehlt[0] : *TDT(TEXT("Voraussetzung"), TEXT("prerequisite")));
 		}
+		case ETDForschungZustand::ModusGesperrt:
+			OutText = UTDKernplatz::IstKarten(WorldContext)
+				? TDT(TEXT("Auf Karten gibt es keine Mauern und vorerst keine Stützbauten: Die Karte gibt den Weg vor, gebaut werden Türme auf Turmplätzen. Dieser Knoten ist hier nicht erforschbar."),
+					TEXT("Maps have no walls and, for now, no support buildings: the map sets the path, you build turrets on turret spots. This node cannot be researched here."))
+				: TDT(TEXT("Ersatzknoten für den Karten-Modus. In diesem Spielmodus nicht erforschbar."),
+					TEXT("Replacement node for Map mode. Not researchable in this game mode."));
+			return TDF(TEXT("Gesperrt: %s"), TEXT("Locked: %s"), *ModusSperre(WorldContext, K.Key));
 		case ETDForschungZustand::ZuFrueh:
 		{
 			const int32 Ab = AbWelle(K);
@@ -276,6 +343,11 @@ namespace TDForschung
 			M.Add(TEXT("Ueberlast"), TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"));
 			M.Add(TEXT("Akkubank"), TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C"));
 			M.Add(TEXT("Munitionspuffer"), Spiel(TEXT("StorageContainerMk1")));
+			// 06.12. (K7): Ersatzknoten der Karten
+			M.Add(TEXT("Leitsender"), Turm(TEXT("RadioMast"), TEXT("RadioMast")));
+			M.Add(TEXT("Serienfertigung"), Turm(TEXT("BoltTurret"), TEXT("BoltTurret")));
+			M.Add(TEXT("Turmtakt1"), TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C"));
+			M.Add(TEXT("Turmtakt2"), TEXT("/Game/FactoryGame/Resource/Parts/Battery/Desc_Battery.Desc_Battery_C"));
 			return M;
 		}();
 		const FString* Pfad = Desc.Find(Key);
@@ -308,6 +380,9 @@ namespace TDForschung
 			{
 			case ETDForschungZustand::ZuFrueh:
 				Titel = TDF(TEXT("%s (ab Welle %d)"), TEXT("%s (from wave %d)"), *Name, AbWelle(K));
+				break;
+			case ETDForschungZustand::ModusGesperrt:
+				Titel = FString::Printf(TEXT("%s (%s)"), *Name, *ModusSperre(WorldContext, K.Key));
 				break;
 			case ETDForschungZustand::Gesperrt:
 				for (const FString& V : K.Braucht)
@@ -354,7 +429,9 @@ namespace TDForschung
 						}
 						Original.Add(K.Key, Besser);
 					}
-					if (Zustand(WorldContext, K) == ETDForschungZustand::Ausgeschlossen)
+					// 06.12. (K7): auch im Spielmodus gesperrte Knoten (auf Karten gesperrt, nur auf Karten) zeigen das X
+					const ETDForschungZustand Z = Zustand(WorldContext, K);
+					if (Z == ETDForschungZustand::Ausgeschlossen || Z == ETDForschungZustand::ModusGesperrt)
 					{
 						if (Icon->GetResourceObject() != Kreuz)
 						{
