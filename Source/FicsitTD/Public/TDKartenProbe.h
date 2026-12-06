@@ -34,4 +34,20 @@ namespace TDKartenProbe
 	FICSITTD_API int32 NetzStand(UWorld* World);
 	/** Startpunkte der Eingaenge (Wegzelle am weitesten vom Kernfeld, auf Weghoehe) mit "ab Welle"; false ohne gebaute Karte */
 	FICSITTD_API bool Startpunkte(UWorld* World, TArray<FVector>& OutOrte, TArray<int32>& OutAbWelle, TArray<TCHAR>& OutZeichen);
+
+	// 06.12. (Fahrplan 0.15 K8, Konzept 7.2/7.3): Hilfen fuer Wellen und Flieger auf der gebauten Karte. Ohne gebaute Karte in
+	// dieser Welt liefern alle false/0.
+	/** Steht ein Fuss in einer Wegzelle (Weg, Eingang, Kernfeld) auf Weghoehe? OutImRaster: liegt er ueberhaupt im Kartenraster */
+	FICSITTD_API bool AufWeg(UWorld* World, const FVector& Fuss, bool* OutImRaster = nullptr);
+	/** 06.12. (K8, Diagnose Z6): waagerechter Abstand in cm vom Punkt zur naechsten Wegzelle (0 = in einer Wegzelle, -1 ohne Karte) */
+	FICSITTD_API float AbstandZumWeg(UWorld* World, const FVector& Ort);
+	/** Proben (alle 50 cm) eines Wegs ausserhalb der Wegzellen; OutErster = erste solche Probe */
+	FICSITTD_API int32 ProbenAusserhalb(UWorld* World, const TArray<FVector>& Punkte, FVector& OutErster);
+	/** Flugbahn eines Eingangs: Zellmitten vom Eingang zum Kernfeld in Flughoehe (Kartendaten), nur Eckpunkte; Ende Kernfeldmitte */
+	FICSITTD_API bool Flugbahn(UWorld* World, TCHAR Eingang, TArray<FVector>& Out);
+	/** Mitten der ersten Anzahl Wegzellen hinter einem Eingang (ohne die Eingangszelle an der Kartenkante; Weghoehe + 50 cm), ohne Kernfeld */
+	FICSITTD_API bool SpawnZellen(UWorld* World, TCHAR Eingang, int32 Anzahl, TArray<FVector>& Out);
+	/** Laufzaehler fuer den Selbsttest (Pruefung "Karte", Feld): Wert erhoehen bzw. auf das Maximum setzen */
+	FICSITTD_API void Zaehle(UWorld* World, const FString& Name, int32 Plus);
+	FICSITTD_API void Hoechstwert(UWorld* World, const FString& Name, int32 Wert);
 }

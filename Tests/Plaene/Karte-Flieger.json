@@ -1,0 +1,223 @@
+{
+  "Name": "Karte-Flieger",
+  "_Hinweis": "06.12.2026 (Fahrplan-0.15 K8, Z8): Serpentine, 20 Bolzentuerme auf Plaetzen, Sprung auf Welle 45, Bodengegner 2 % LP, Mantas 20000 x 0,02 LP, Kern unverwundbar. Welle 45 zuerst ohne Himmelsturm, bis ein Flieger den Kern ueber die Flugbahn erreicht (Lauf 3: zwei Himmelstuerme schossen alle vorher ab), dann zwei Himmelstuerme westlich am Kernfeld (7,8)/(7,10), Level 2. Erwartet: Flieger starten auf der Flugbahn des Eingangs S, bleiben hoechstens 4 m neben der Wegachse, erreichen den Kern, Himmelsturm trifft.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Karte": "Serpentine"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 25,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte gebaut, Netz bereit"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 200,
+        "Gewehrturm": 200,
+        "Flammenwerfer": 200,
+        "Nobelisk-Werfer": 200,
+        "Himmelsturm": 200
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 20,
+      "level": 4,
+      "plaetze": true,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "balance": {
+        "Stufen.Erkundung.GegnerLP": 0.0112,
+        "Stufen.Normal.GegnerLP": 0.02,
+        "Stufen.Hart.GegnerLP": 0.02,
+        "Stufen.Albtraum.GegnerLP": 0.0216,
+        "Flieger.Manta.LP": 20000,
+        "Flieger.Manta.Anzahl": 2,
+        "Test.KernUnverwundbar": 1
+      },
+      "text": "Bodengegner sehr schwach, Mantas zaeh, Kern unverwundbar"
+    },
+    {
+      "befehl": "td kern springe 45"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warte": 12
+    },
+    {
+      "kamera": "frei",
+      "ort": "vogel",
+      "richtungZu": "kern",
+      "richtung": 180,
+      "abstand": 16,
+      "hoehe": 2,
+      "blick": "vogel",
+      "blickhoehe": 0,
+      "anheben": 20,
+      "fov": 50
+    },
+    {
+      "warte": 0.1
+    },
+    {
+      "foto": "Karte-Flieger-Vogel",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 180,
+      "abstand": 40,
+      "hoehe": 120,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 80
+    },
+    {
+      "warte": 6
+    },
+    {
+      "foto": "Karte-Flieger-Oben",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Karte",
+      "feld": "FlugAmKern",
+      "min": 1,
+      "zeit": 180,
+      "text": "Flieger erreichen den Kern ueber die Flugbahn (Vogel trifft oder Manta kreist), noch ohne Himmelsturm"
+    },
+    {
+      "baue": "Himmelsturm",
+      "zelle": [
+        7,
+        8
+      ],
+      "level": 2,
+      "rezept": "Recipe_TD_Flak_Shoot"
+    },
+    {
+      "baue": "Himmelsturm",
+      "zelle": [
+        7,
+        10
+      ],
+      "level": 2,
+      "rezept": "Recipe_TD_Flak_Shoot"
+    },
+    {
+      "wellenlauf": 46,
+      "zeitraffer": 2,
+      "max": 900
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Mantas (",
+      "min": 1,
+      "text": "Voegel und Mantas gespawnt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "FlugAufBahn",
+      "min": 5,
+      "text": "Flieger auf der Flugbahn gestartet"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "FlugAbstandMax",
+      "max": 40,
+      "text": "Z8: hoechstens 4 m neben der Wegachse (dm), keine Abkuerzung ueber die Bloecke"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "FlugAmKern",
+      "min": 1,
+      "text": "Flieger erreichen den Kern ueber die Flugbahn (Vogel trifft oder Manta kreist)"
+    },
+    {
+      "pruefe": "TurmWert",
+      "turm": "Himmelsturm",
+      "wert": "Treffer",
+      "summe": true,
+      "min": 3,
+      "text": "Himmelsturm trifft Flieger"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Flieger: Vogel abgeschossen",
+      "min": 1,
+      "text": "Voegel abgeschossen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Flieger: Vogel am Kern",
+      "min": 0,
+      "text": "Voegel am Kern (Diagnose)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufSpawnNebenWeg",
+      "soll": 0,
+      "text": "kein Spawn neben den Wegzellen"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufGegnerNebenWeg",
+      "soll": 0,
+      "text": "kein Gegner neben dem Weg"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgeloest"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    },
+    {
+      "balance": {
+        "Stufen.Erkundung.GegnerLP": 0.7,
+        "Stufen.Normal.GegnerLP": 1.25,
+        "Stufen.Hart.GegnerLP": 1.25,
+        "Stufen.Albtraum.GegnerLP": 1.35,
+        "Flieger.Manta.LP": 1500,
+        "Flieger.Manta.Anzahl": 1,
+        "Test.KernUnverwundbar": 0
+      }
+    }
+  ]
+}

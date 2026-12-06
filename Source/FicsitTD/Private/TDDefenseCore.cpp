@@ -364,6 +364,11 @@ void ATDDefenseCore::ApplyTDDamage(float Amount, const AActor* Causer)
 		++T.Treffer;
 		T.Angreifer.Add(FObjectKey(Wer));
 	}
+	// 06.12. (K8, Karte-Pruefstand): Kern nimmt im Selbsttest keinen Schaden, damit ein Lauf alle Wellenabschnitte erreicht (gemessen wird oben)
+	if (TDBalance::Wert(TEXT("Test.KernUnverwundbar"), 0.f) > 0.f)
+	{
+		return;
+	}
 	if (mSchild > 0.f)
 	{
 		const float Ab = FMath::Min(mSchild, Amount);

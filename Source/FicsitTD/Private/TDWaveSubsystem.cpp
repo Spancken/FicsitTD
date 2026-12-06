@@ -2487,6 +2487,26 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	const float EigenRadius = VorlageKapsel ? VorlageKapsel->GetScaledCapsuleRadius() : 100.f;
 	const float EigenHalb = VorlageKapsel ? VorlageKapsel->GetScaledCapsuleHalfHeight() : 100.f;
 	auto Kapselmitte = [EigenHalb](const FVector& Fuss) { return Fuss + FVector(0.f, 0.f, EigenHalb); };
+	// 06.12. (K8, Konzept 7.2): auf einer Karte nur in den ersten Wegzellen hinter dem Eingang (Karte.SpawnZellen), nie im 40-m-Feld quer
+	// zur Front - das laege auf den Bloecken oder neben der Karte. Jeder Punkt muss in einer Wegzelle stehen.
+	TArray<FVector> KartenZellen;
+	if (const TCHAR Eingang = KartenEingangBei(FrontOrt))
+	{
+		TDKartenProbe::SpawnZellen(World, Eingang, FMath::Max(1, TDBalance::Ganz(TEXT("Karte.SpawnZellen"), 3)), KartenZellen);
+	}
+	const bool bKartenSpawn = KartenZellen.Num() > 0;
+	// Ausweichzellen weiter den Weg hinunter, wenn alle Proben im Gedraenge lagen und kein Nachschub warten kann (Einzelspawn): nicht an die
+	// Front selbst (Eingang an der Kartenkante, dort steht es am dichtesten)
+	TArray<FVector> KartenAusweich;
+	if (bKartenSpawn)
+	{
+		TDKartenProbe::SpawnZellen(World, KartenEingangBei(FrontOrt), FMath::Max(1, TDBalance::Ganz(TEXT("Karte.SpawnZellenAusweich"), 8)), KartenAusweich);
+	}
+	int32 KartenAusgewichen = 0;
+	// Rand zur Blockwand mindestens Kapselradius + 30 cm (Karten-Wellen Lauf 4: Elite-Stinger, Kapsel r 180, mit 1,5 m Rand 34 cm in der Wand
+	// gespawnt - ohne freien Platz verlaesst die Engine NavWalking nicht, er glitt ohne Kollision an der Blockwand entlang)
+	const float KartenStreuung = FMath::Max(0.f, 400.f - FMath::Max(TDBalance::Wert(TEXT("Karte.SpawnRand"), 1.5f) * 100.f, EigenRadius + 30.f));
+	int32 KartenNeben = 0;
 	for (int32 i = 0; i < Anzahl; ++i)
 	{
 		int32 HierGedraenge = 0;
@@ -2494,7 +2514,9 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		FVector Ort;
 		FNavLocation NavOrt;
 		const FVector Quer = FVector::CrossProduct((FrontOrt - Mitte).GetSafeNormal2D(), FVector::UpVector);
-		const FVector Teilort = FrontOrt + Quer * FMath::FRandRange(-1.f, 1.f) * TDBalance::Wert(TEXT("Wellen.SpawnBreite"), 40.f) * 100.f;
+		const FVector Teilort = bKartenSpawn
+			? KartenZellen[FMath::RandRange(0, KartenZellen.Num() - 1)] + FVector(FMath::FRandRange(-KartenStreuung, KartenStreuung), FMath::FRandRange(-KartenStreuung, KartenStreuung), 0.f)
+			: FrontOrt + Quer * FMath::FRandRange(-1.f, 1.f) * TDBalance::Wert(TEXT("Wellen.SpawnBreite"), 40.f) * 100.f;
 		// 0.78.2 Ursache der "Abstuerze" (Paket Ursache 14:54): Spawnpunkte lagen im See - die Gegner schwammen, wurden versetzt
 		// und sanken bis -180 m. Gesucht wird deshalb mit dem Filter der Wege (ohne Wasserbereich) und der Punkt zusaetzlich
 		// gegen die Wasservolumen geprueft (das Netz kennt nicht jedes Wasser als eigenen Bereich)
@@ -2513,12 +2535,17 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		FrontNichtAufNetz += bFrontAufNetz ? 0 : 1;
 		for (int32 Versuch = 0; Versuch < 10 && Nav && !bTrocken; ++Versuch)
 		{
-			const FVector& Mittelpunkt = Versuch < 6 ? Teilort : FrontOrt;
+			const FVector& Mittelpunkt = Versuch < 6 ? Teilort : bKartenSpawn ? KartenZellen[Versuch % KartenZellen.Num()] : FrontOrt;
 			// 0.78.2 (Prueflauf 15:31: 507 Nachzuegler am Spawn, beim Versetzen im Median 62 m hoeher): der seitlich versetzte
 			// Suchpunkt rastete auf eine tiefere Ebene des Netzes ein (Senke, Schlucht) - nur Punkte auf Hoehe der Front
-			bTrocken = Nav->GetRandomReachablePointInRadius(Mittelpunkt, Versuch < 6 ? 1000.f : 1500.f, NavOrt, NavDaten, Filter)
+			bTrocken = Nav->GetRandomReachablePointInRadius(Mittelpunkt, bKartenSpawn ? 300.f : Versuch < 6 ? 1000.f : 1500.f, NavOrt, NavDaten, Filter)
 				&& FMath::Abs(NavOrt.Location.Z - FrontOrt.Z) <= TDBalance::Wert(TEXT("Wellen.SpawnHoehe"), 4.f) * 100.f
 				&& !PunktImWasser(World, NavOrt.Location);
+			if (bTrocken && bKartenSpawn && !TDKartenProbe::AufWeg(World, NavOrt.Location))
+			{
+				bTrocken = false;
+				++KartenNeben;
+			}
 			if (bTrocken && SpawnFrei > 0.f && KlippeNahBei(NavOrt.Location, SpawnFrei))
 			{
 				bTrocken = false;
@@ -2559,7 +2586,27 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			*OutKeinPlatz = true;
 			break;
 		}
-		if (bTrocken)
+		bool bAusgewichen = false;
+		if (!bTrocken && bKartenSpawn && Nav)
+		{
+			for (const FVector& Z : KartenAusweich)
+			{
+				FNavLocation Frei;
+				if (Nav->ProjectPointToNavigation(Z, Frei, FVector(300.f, 300.f, 300.f)) && TDKartenProbe::AufWeg(World, Frei.Location)
+					&& !GedraengeBei(Kapselmitte(Frei.Location), EigenRadius, EigenHalb, Luecke))
+				{
+					Ort = Frei.Location + FVector(0, 0, 150.f);
+					bAusgewichen = true;
+					++KartenAusgewichen;
+					break;
+				}
+			}
+		}
+		if (bAusgewichen)
+		{
+			// Ort steht schon (Ausweichzelle)
+		}
+		else if (bTrocken)
 		{
 			Ort = NavOrt.Location + FVector(0, 0, 150.f);
 		}
@@ -2590,6 +2637,12 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 				UE_LOG(LogFicsitTD, Log, TEXT("Spawnabstand: %s im Gedraenge gespawnt bei %s neben %s (%.1f m)%s"), *Klasse->GetName(), *Ort.ToString(),
 					*Nachbar->GetClass()->GetName(), Abstand / 100.f, bErzwingen ? TEXT(", nach Wartezeit erzwungen") : TEXT(""));
 			}
+		}
+		// 06.12. (K8): auf einer Karte zaehlt jeder Spawn ausserhalb der Wegzellen (Ziel 0; verworfene Proben zaehlen nicht)
+		if (bKartenSpawn && !TDKartenProbe::AufWeg(World, Ort - FVector(0.f, 0.f, 150.f)))
+		{
+			TDKartenProbe::Zaehle(World, TEXT("LaufSpawnNebenWeg"), 1);
+			UE_LOG(LogFicsitTD, Warning, TEXT("Karte: %s neben den Wegzellen gespawnt bei %s"), *Klasse->GetName(), *Ort.ToCompactString());
 		}
 		const bool bElite = i < Elite;
 		AFGCreature* Kreatur = UTDGegnerHirn::Spawne(World, Klasse, Ort, Weg, mKern.Get(), LPFaktor * (bElite ? TDBalance::Wert(TEXT("Wellen.EliteLP"), 2.5f) : 1.f));
@@ -2651,6 +2704,17 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		mGegner.Add(G);
 		++Gespawnt;
 	}
+	if (bKartenSpawn)
+	{
+		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnKarte"), Gespawnt);
+		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnVerworfen"), KartenNeben);
+		TDKartenProbe::Zaehle(World, TEXT("LaufSpawnAusweich"), KartenAusgewichen);
+		if (KartenNeben > 0 || KartenAusgewichen > 0)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe Karte: %s x%d, %d Punkte neben den Wegzellen verworfen, %d auf Ausweichzellen weiter den Weg hinunter"),
+				*Klasse->GetName(), Anzahl, KartenNeben, KartenAusgewichen);
+		}
+	}
 	if (NachSpawnGeprueft > 0)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe nach dem Spawn: %s x%d, %d im eigenen Netz geprueft, %d umgesetzt, %d ohne vollen Weg"), *Klasse->GetName(), Anzahl,
@@ -2687,6 +2751,14 @@ TArray<FTDPlanGruppe> UTDWaveSubsystem::PlanFuer(int32 Nummer, int32& OutArt) co
 	if (Nummer % 10 == 0)
 	{
 		Budget = FMath::Max(2, FMath::RoundToInt(Budget * TDBalance::Wert(TEXT("Wellen.BossBudget"), 1.f)));
+	}
+	// 06.12. (K8, Konzept 9): Budgetfaktor je Karte aus den Kartendaten (alle drei Karten 1,0 bis zum Karten-Simulator)
+	if (Kern && Kern->IstKartenKern() && !mBohrung)
+	{
+		if (const FTDKartenDaten* K = TDKarten::Finde(Kern->mLaufKarte))
+		{
+			Budget = FMath::Max(2, FMath::RoundToInt(Budget * K->BudgetFaktor));
+		}
 	}
 	// 16.11. (Fahrplan P2, Simulation): Endlos - eine Front, Bauen unter Zeitdruck: Budget je Welle mit Endlos.BudgetFaktor
 	if (mEndlos)
@@ -3056,6 +3128,15 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 	const FVector Mitte = Kern->GetActorLocation();
 	mFrontPruefungOhneNetz = false;
 	mKlippenAbgelehnt = 0;
+	if (AufKarte())
+	{
+		// 06.12. (K8): Laufzaehler fuer den Selbsttest anlegen (Pruefung "Karte", Feld), damit ein Lauf ohne Befund 0 liest
+		for (const TCHAR* Feld : { TEXT("LaufWegAusserhalb"), TEXT("LaufWegPruefungen"), TEXT("LaufGegnerNebenWeg"), TEXT("LaufNachzuegler"),
+			TEXT("LaufSpawnNebenWeg"), TEXT("LaufSpawnKarte"), TEXT("LaufSpawnVerworfen"), TEXT("LaufSpawnAusweich"), TEXT("FlugAbstandMax"), TEXT("FlugAmKern"), TEXT("FlugAufBahn") })
+		{
+			TDKartenProbe::Zaehle(GetWorld(), Feld, 0);
+		}
+	}
 	// 18.11. (P12-E2 R3): ungepruefte Fronten zuerst neu suchen - sonst sperrt die Klippenprobe unten Klippen am Ersatzweg, und die
 	// spaetere Neuwahl sieht andere Weglaengen als ein Lauf, dessen Netz rechtzeitig fertig war (andere Fronten, Norden 118 m statt Nordwesten 343 m)
 	if (mFronten.Num() == 0 || mGueltigeRichtungen == 0)
@@ -3078,8 +3159,30 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 		const TArray<FVector> Probe = UTDGegnerHirn::BerechneWeg(GetWorld(), mFronten[i].Ort, mKern.Get(), &bVoll);
 		if (bVoll)
 		{
-			ProbeWegKlippen(Probe, i + 1);
-			SperreFussAmStart(i);
+			if (AufKarte())
+			{
+				// 06.12. (K8, Konzept 7.1): einmal je Welle der Weg jedes aktiven Eingangs gegen die Wegzellen. Ein Punkt ausserhalb ist ein
+				// Kartenfehler (Netz neben dem Weg) - Warnung im Log, Selbsttest rot, Ziel 0. Keine Klippenprobe: die Karte hat keine Klippen.
+				FVector Erster = FVector::ZeroVector;
+				const int32 Raus = TDKartenProbe::ProbenAusserhalb(GetWorld(), Probe, Erster);
+				TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufWegAusserhalb"), Raus);
+				TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufWegPruefungen"), 1);
+				if (Raus > 0)
+				{
+					UE_LOG(LogFicsitTD, Warning, TEXT("Karte: Weg im Korridor Welle %d, Front %d (Eingang %c): %d Proben ausserhalb der Wegzellen, erste bei %s - Kartenfehler"),
+						Nummer, i + 1, KartenEingangBei(mFronten[i].Ort) ? KartenEingangBei(mFronten[i].Ort) : TEXT('?'), Raus, *Erster.ToCompactString());
+				}
+				else
+				{
+					UE_LOG(LogFicsitTD, Log, TEXT("Karte: Weg im Korridor Welle %d, Front %d (Eingang %c): %d Punkte, alle in den Wegzellen"),
+						Nummer, i + 1, KartenEingangBei(mFronten[i].Ort) ? KartenEingangBei(mFronten[i].Ort) : TEXT('?'), Probe.Num());
+				}
+			}
+			else
+			{
+				ProbeWegKlippen(Probe, i + 1);
+				SperreFussAmStart(i);
+			}
 			// 30.11. (Gegencheck 0.14 L16): eine ungepruefte Front (Weg 0, z. B. aus einem alten Spielstand) blieb ungeprueft, auch wenn
 			// die Pruefung vor der Welle jetzt einen vollen Weg fand - nur die Wegvorschau schrieb die Laenge nach
 			if (mFronten[i].Weg <= 0.f && Probe.Num() > 1)
@@ -4011,6 +4114,16 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 			PruefeNachzuegler(G, Abstand, DeltaTime);
 		}
 	}
+	// 06.12. (K8): Gegner neben dem Kartenweg, Stichprobe alle 2 s
+	mKartenGegnerUhr -= DeltaTime;
+	if (mKartenGegnerUhr <= 0.f)
+	{
+		mKartenGegnerUhr = 2.f;
+		if (AufKarte())
+		{
+			PruefeKartenGegner();
+		}
+	}
 	// 23.11. (Flieger): Flieger zaehlen zur Welle (25.11.: Voegel und Mantas statt Krabben)
 	const int32 FliegerLebend = PflegeFlieger();
 	// T5: Nachschub - alle NachschubTakt s bis zu NachschubPaket Gegner, solange weniger als MaxGleichzeitig leben
@@ -4213,7 +4326,10 @@ void UTDWaveSubsystem::PruefeNachzuegler(FTDWellenGegner& G, float Abstand, floa
 	UTDGegnerHirn* Hirn = UTDGegnerHirn::Von(Kreatur);
 	// wer am Kern oder an einer Mauer kaempft, haengt nicht fest
 	// 0.83.1: wer im Stau hinter einem Wellengegner wartet, ebenfalls nicht (das Hirn versetzt ihn nach Gegner.StauGeduld selbst)
-	if (Abstand < 4000.f || (Hirn && (Hirn->GetPhase() != ETDHirnPhase::Marsch || Hirn->StehtImStau())))
+	// 06.12. (K8): auf einer Karte liegt der ganze gewundene Weg nah am Kern (Serpentine: 424 m Weg auf 144 x 96 m) - "nah" heisst
+	// dort Restweg unter 40 m, nicht Luftlinie
+	const bool bKarte = AufKarte();
+	if ((bKarte ? Mass : Abstand) < 4000.f || (Hirn && (Hirn->GetPhase() != ETDHirnPhase::Marsch || Hirn->StehtImStau())))
 	{
 		G.BesterAbstand = Mass;
 		return;
@@ -4251,7 +4367,20 @@ void UTDWaveSubsystem::PruefeNachzuegler(FTDWellenGegner& G, float Abstand, floa
 	}
 	FVector Ziel = KernOrt;
 	bool bGefunden = false;
-	if (Bester)
+	// 06.12. (K8, Konzept 7.2): auf der Karte bleibt der Nachzuegler auf dem Kartenweg - 30 m weiter entlang des Wegs, auf dem er steht.
+	// Die Luftlinie unten waehlte auf gewundenen Wegen Punkte vor oder weit hinter ihm, und ohne Weg ginge es geradeaus durch die Bloecke.
+	if (bKarte)
+	{
+		const int32 Index = VersetzeAufKarte(Vorher, Ziel);
+		Bester = mNachschubWege.IsValidIndex(Index) ? &mNachschubWege[Index] : nullptr;
+		bGefunden = Bester != nullptr;
+		if (!bGefunden)
+		{
+			Ziel = Vorher;   // kein Kartenweg bekannt: nicht durch die Bloecke setzen, beim naechsten Versuch erneut
+		}
+		TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufNachzuegler"), 1);
+	}
+	if (Bester && !bKarte)
 	{
 		for (int32 i = 1; i < Bester->Num(); ++i)
 		{
@@ -4268,7 +4397,7 @@ void UTDWaveSubsystem::PruefeNachzuegler(FTDWellenGegner& G, float Abstand, floa
 			}
 		}
 	}
-	if (!bGefunden)
+	if (!bGefunden && !bKarte)
 	{
 		// kein Weg bekannt: 30 m geradewegs Richtung Kern, auf den Boden
 		Ziel = Vorher + (KernOrt - Vorher).GetSafeNormal2D() * 3000.f;
@@ -4291,7 +4420,120 @@ void UTDWaveSubsystem::PruefeNachzuegler(FTDWellenGegner& G, float Abstand, floa
 	// Suedosten): Zustand des Hirns vor dem Versetzen mitschreiben (Weg, Restweg, Tempo, Bewegungsart, Ziel)
 	UE_LOG(LogFicsitTD, Log, TEXT("Nachzuegler: %s hing %.0f m vor dem Kern bei %s, Versuch %d: %s nach %s (%s) | Mass %.0f m, Hirn: %s | Verlauf: %s"), *Kreatur->GetClass()->GetName(),
 		Abstand / 100.f, *Vorher.ToCompactString(), G.Rettungen, bVersetzt ? TEXT("versetzt") : TEXT("NICHT versetzt"), *Ziel.ToCompactString(),
-		bGefunden ? TEXT("auf dem Frontweg") : TEXT("Richtung Kern"), Mass / 100.f, HirnZustand.IsEmpty() ? TEXT("keins") : *HirnZustand, *HirnVerlauf);
+		bKarte ? (bGefunden ? TEXT("auf dem Kartenweg") : TEXT("kein Kartenweg, bleibt")) : bGefunden ? TEXT("auf dem Frontweg") : TEXT("Richtung Kern"), Mass / 100.f, HirnZustand.IsEmpty() ? TEXT("keins") : *HirnZustand, *HirnVerlauf);
+}
+
+bool UTDWaveSubsystem::AufKarte() const
+{
+	const ATDDefenseCore* K = mKern.Get();
+	return K && K->IstKartenKern() && !mBohrung;
+}
+
+TCHAR UTDWaveSubsystem::KartenEingangBei(const FVector& FrontOrt) const
+{
+	if (!AufKarte())
+	{
+		return 0;
+	}
+	TArray<FVector> Orte;
+	TArray<int32> AbWelle;
+	TArray<TCHAR> Zeichen;
+	if (!TDKartenProbe::Startpunkte(GetWorld(), Orte, AbWelle, Zeichen))
+	{
+		return 0;
+	}
+	for (int32 i = 0; i < Orte.Num(); ++i)
+	{
+		if (FVector::Dist2D(Orte[i], FrontOrt) < 600.f)
+		{
+			return Zeichen[i];
+		}
+	}
+	return 0;
+}
+
+int32 UTDWaveSubsystem::VersetzeAufKarte(const FVector& Vorher, FVector& OutZiel) const
+{
+	// Weg, an dem er am naechsten steht (Abstand zum Abschnitt), und darauf die Bogenlaenge seines Fusspunkts
+	int32 Bester = -1;
+	float BestAbstand = TNumericLimits<float>::Max();
+	float BestBogen = 0.f;
+	for (int32 w = 0; w < mNachschubWege.Num(); ++w)
+	{
+		const TArray<FVector>& Weg = mNachschubWege[w];
+		float Bogen = 0.f;
+		for (int32 i = 1; i < Weg.Num(); ++i)
+		{
+			const FVector Nah = FMath::ClosestPointOnSegment(Vorher, Weg[i - 1], Weg[i]);
+			const float D = FVector::Dist2D(Nah, Vorher) + 0.5f * FMath::Abs(Nah.Z - Vorher.Z);
+			if (D < BestAbstand)
+			{
+				BestAbstand = D;
+				Bester = w;
+				BestBogen = Bogen + FVector::Dist(Weg[i - 1], Nah);
+			}
+			Bogen += FVector::Dist(Weg[i - 1], Weg[i]);
+		}
+	}
+	if (Bester < 0)
+	{
+		return -1;
+	}
+	// Karte.NachzueglerSchritt m weiter entlang des Wegs (wie die 30 m im Einsatz)
+	const TArray<FVector>& Weg = mNachschubWege[Bester];
+	float Rest = BestBogen + TDBalance::Wert(TEXT("Karte.NachzueglerSchritt"), 30.f) * 100.f;
+	OutZiel = Weg.Last();
+	for (int32 i = 1; i < Weg.Num(); ++i)
+	{
+		const float L = FVector::Dist(Weg[i - 1], Weg[i]);
+		if (Rest <= L)
+		{
+			OutZiel = FMath::Lerp(Weg[i - 1], Weg[i], L > 0.f ? Rest / L : 1.f);
+			break;
+		}
+		Rest -= L;
+	}
+	return Bester;
+}
+
+void UTDWaveSubsystem::PruefeKartenGegner()
+{
+	// 06.12. (K8, Z6): Stichprobe - steht ein lebender Wellengegner neben dem Weg (auf einem Block, ausserhalb der Karte, unter dem Weg)?
+	// Ziel 0. Zaehlt je Gegner einmal je Welle nicht, sondern je Stichprobe (alle 2 s); die ersten Stellen stehen im Log.
+	UWorld* World = GetWorld();
+	int32 Neben = 0;
+	for (const FTDWellenGegner& G : mGegner)
+	{
+		const AFGCreature* C = G.Kreatur.Get();
+		if (!G.bKern || !C || !C->IsAliveAndWell())
+		{
+			continue;
+		}
+		const UCapsuleComponent* Kapsel = C->GetCapsuleComponent();
+		const FVector Fuss = C->GetActorLocation() - FVector(0.f, 0.f, Kapsel ? Kapsel->GetScaledCapsuleHalfHeight() : 0.f);
+		bool bImRaster = false;
+		if (!TDKartenProbe::AufWeg(World, Fuss, &bImRaster))
+		{
+			++Neben;
+			static int32 sGemeldet = 0;
+			if (sGemeldet < 20)
+			{
+				++sGemeldet;
+				// Diagnose (Lauf 3: Elite-Stinger 1 m in der Blockzelle, 0,9 m ueber dem Weg): Kapsel, Bewegung, Abstand zur Wegzelle
+				const UCharacterMovementComponent* Bewegung = C->GetCharacterMovement();
+				UE_LOG(LogFicsitTD, Warning, TEXT("Karte: Gegner %s neben dem Weg bei %s (%s) in Welle %d - %.0f cm neben der naechsten Wegzelle, Kapsel r %.0f h %.0f, Bewegung %s, Tempo %s, Kollision %d"),
+					*C->GetClass()->GetName(), *Fuss.ToCompactString(),
+					bImRaster ? TEXT("im Kartenraster, nicht in einer Wegzelle auf Weghoehe") : TEXT("ausserhalb der Karte"), mWelle,
+					TDKartenProbe::AbstandZumWeg(World, Fuss), Kapsel ? Kapsel->GetScaledCapsuleRadius() : 0.f, Kapsel ? Kapsel->GetScaledCapsuleHalfHeight() : 0.f,
+					Bewegung ? *Bewegung->GetMovementName() : TEXT("-"), Bewegung ? *Bewegung->Velocity.ToCompactString() : TEXT("-"),
+					Kapsel ? int32(Kapsel->GetCollisionEnabled()) : -1);
+			}
+		}
+	}
+	if (Neben > 0)
+	{
+		TDKartenProbe::Zaehle(World, TEXT("LaufGegnerNebenWeg"), Neben);
+	}
 }
 
 void UTDWaveSubsystem::EntschaerfeLogistik(const FVector& Mitte)
@@ -5930,16 +6172,35 @@ void UTDWaveSubsystem::SpawneFlieger(int32 Nummer)
 	const float Wachstum = 1.f + TDBalance::Wert(TEXT("Flieger.SchadenWachstum"), 0.25f) * FMath::Max(0.f, mWellenWachstum - 1.f);
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// 06.12. (Fahrplan 0.15 K8, Konzept 7.3 B): auf einer Karte fliegen Voegel und Mantas die Flugbahn des Eingangs (Zellmitten in
+	// Flughoehe bis zum Kernfeld) statt der Luftlinie; gestartet wird knapp vor dem Eingang, schmal gestreut
+	const bool bKarte = AufKarte();
 	auto Spawne = [&](UClass* Klasse, int32 i, float Hoehe, float LP, float Schaden) -> bool
 	{
 		const FVector Front = mFronten[i % mFronten.Num()].Ort;
-		const FVector Ort = Front + FVector(FMath::FRandRange(-800.f, 800.f), FMath::FRandRange(-800.f, 800.f), Hoehe * 100.f);
+		FVector Ort = Front + FVector(FMath::FRandRange(-800.f, 800.f), FMath::FRandRange(-800.f, 800.f), Hoehe * 100.f);
+		TArray<FVector> Bahn;
+		float Versatz = 0.f;
+		if (bKarte && TDKartenProbe::Flugbahn(World, KartenEingangBei(Front), Bahn) && Bahn.Num() >= 2)
+		{
+			const bool bManta = Klasse->IsChildOf(ATDFliegerManta::StaticClass());
+			Versatz = bManta ? TDBalance::Wert(TEXT("Karte.FlugMantaVersatz"), 6.f) * 100.f : FMath::FRandRange(0.f, TDBalance::Wert(TEXT("Karte.FlugVersatz"), 2.f) * 100.f);
+			const FVector Rueck = (Bahn[0] - Bahn[1]).GetSafeNormal2D();
+			const FVector Seite(-Rueck.Y, Rueck.X, 0.f);
+			const float Streuung = TDBalance::Wert(TEXT("Karte.FlugStreuung"), 1.5f) * 100.f;
+			Ort = Bahn[0] + Rueck * FMath::FRandRange(200.f, 800.f) + Seite * FMath::FRandRange(-Streuung, Streuung) + FVector(0.f, 0.f, Versatz);
+		}
 		ATDFlieger* F = World->SpawnActor<ATDFlieger>(Klasse, Ort, (Kern->GetActorLocation() - Ort).Rotation(), Params);
 		if (!F)
 		{
 			return false;
 		}
 		F->Starte(Kern, LP, Schaden);
+		if (Bahn.Num() >= 2)
+		{
+			F->SetzeBahn(Bahn, Versatz);
+			TDKartenProbe::Zaehle(World, TEXT("FlugAufBahn"), 1);
+		}
 		mFlieger.Add(F);
 		return true;
 	};
@@ -6007,11 +6268,28 @@ int32 UTDWaveSubsystem::PflegeFlieger()
 				Kern->ApplyTDDamage(F->GetKernSchaden(), F);
 			}
 			UE_LOG(LogFicsitTD, Log, TEXT("Flieger: %s am Kern, %.0f Schaden"), *F->Art(), F->GetKernSchaden());
+			if (F->AufBahn())
+			{
+				TDKartenProbe::Zaehle(GetWorld(), TEXT("FlugAmKern"), 1);   // 06.12. (K8): Vogel hat die Flugbahn bis zum Kern abgeflogen
+			}
 			F->Destroy();
 			mFlieger.RemoveAtSwap(i);
 			continue;
 		}
 		++Lebend;
+	}
+	// 06.12. (Karten-Wellen 08:27: Welle 44 hing mit 2 Voegeln, die weder den Kern erreichten noch abgeschossen wurden): alle 15 s Zustand
+	// jedes lebenden Fliegers im Log, solange keine Bodengegner mehr leben
+	if (Lebend > 0 && GetWorld() && GetWorld()->GetTimeSeconds() - mFliegerDiagZeit > 15.0 && GetLivingWaveCreatures().Num() == 0)
+	{
+		mFliegerDiagZeit = GetWorld()->GetTimeSeconds();
+		for (const TWeakObjectPtr<AActor>& W : mFlieger)
+		{
+			if (const ATDFlieger* F = Cast<ATDFlieger>(W.Get()); F && !F->IstTot())
+			{
+				UE_LOG(LogFicsitTD, Log, TEXT("Flieger lebt (nur noch Flieger in Welle %d): %s"), mWelle, *F->Zustand());
+			}
+		}
 	}
 	return Lebend;
 }

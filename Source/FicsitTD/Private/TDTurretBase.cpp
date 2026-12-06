@@ -26,6 +26,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Creature/FGCreature.h"
 #include "EngineUtils.h"
+#include "TDKartenPlaetze.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "FGFactoryColoringTypes.h"
@@ -43,6 +44,9 @@
 #include "TDAnbauten.inl"
 #include "TDMunitionsketten.inl"   // 02.12.2026: Tests/erzeuge_munitionsketten.py
 #include "FGRecipeManager.h"
+
+// 06.12. (K8): Definition bei DiagnoseUmgebung
+static bool TDTurmAufKartenplatz(const AActor* Turm);
 
 /** Anzeigename eines Turms fuer Spielertexte; mTurmName selbst bleibt deutscher Schluessel (Balance, Forschung, Statistik) */
 static FString TDTurmAnzeige(const FString& Turm)
@@ -1026,7 +1030,11 @@ void ATDTurretBase::BeginPlay()
 
 	mTaktBonusCache.store(TaktBonus());   // 0.9.6: Level steht jetzt fest (alter Spielstand, Erbe)
 	// Koeder stehen im Sockel (Y = +-(40+70) = +-110 < 180): verdeckt, fuer Kreaturen nah genug an der Aussenwand
-	ATDDecoy::SpawnForBox(this, FVector(0.f, 0.f, mHalbmasse.Z), FVector(mHalbmasse.X, 40.f, mHalbmasse.Z), 1, mDecoys);
+	// 06.12. (K8): auf einem Kartenplatz keine Koeder (siehe TDTurmAufKartenplatz)
+	if (!TDTurmAufKartenplatz(this))
+	{
+		ATDDecoy::SpawnForBox(this, FVector(0.f, 0.f, mHalbmasse.Z), FVector(mHalbmasse.X, 40.f, mHalbmasse.Z), 1, mDecoys);
+	}
 	GetWorldTimerManager().SetTimer(mSpielTimer, this, &ATDTurretBase::Spielschritt, TurmSchrittIntervall, true);
 	GetWorldTimerManager().SetTimer(mZielTimer, this, &ATDTurretBase::Zielen, TurmZielIntervall, true);
 	// erst nach dem Laden der Umgebung (Instanzen der Spielgebaeude entstehen verzoegert)
@@ -1614,8 +1622,30 @@ void ATDTurretBase::ZeigeFaehigkeit(int32 Art, const FVector& Von)
 	}
 }
 
+// 06.12. (K8, Z6): Turm auf einem Kartenplatz (Block 5 m ueber dem Weg)? Dort keine Koeder: Gegner greifen nur Bauten an, die den Weg
+// versperren (Konzept-Karten-Modus 6), und ein Koeder oben auf dem Block lockte Stinger mit dem Sprungangriff aus dem Weg auf die Bloecke
+// (Karten-Wellen Lauf 3: Stinger in Serpentine W45 in der Blockzelle (3,2), Gabelung W45 auf Blockhoehe neben (17,4)).
+static bool TDTurmAufKartenplatz(const AActor* Turm)
+{
+	for (TActorIterator<ATDDefenseCore> It(Turm->GetWorld()); It; ++It)
+	{
+		FIntPoint Z;
+		if (It->IstKartenKern() && TDKartenPlaetze::Zelle(*It, Turm->GetActorLocation(), Z) && TDKartenPlaetze::Art(*It, Z) == TEXT('T'))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void ATDTurretBase::DiagnoseUmgebung()
 {
+	// Spielstand: der Kartenkern kann nach dem Turm geladen sein - hier (8 s nach BeginPlay) noch einmal pruefen
+	if (mDecoys.Num() > 0 && TDTurmAufKartenplatz(this))
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("%s: steht auf einem Kartenplatz - %d Koeder entfernt (Gegner bleiben auf dem Weg)"), *GetName(), mDecoys.Num());
+		ATDDecoy::DestroyAll(mDecoys);
+	}
 	const float Radius = 600.f;
 	const FTransform Turm = GetActorTransform();
 	int32 Anzahl = 0;

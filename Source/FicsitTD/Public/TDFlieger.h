@@ -20,6 +20,11 @@ public:
 	ATDFlieger();
 	/** nach dem Spawnen: Ziel, Lebenspunkte, Schaden je Treffer am Kern */
 	void Starte(ATDDefenseCore* Kern, float LP, float KernSchaden);
+	/** 06.12. (K8, Konzept 7.3 B): auf einer Karte die Flugbahn des Eingangs abfliegen (Eckpunkte in Flughoehe), Versatz cm darueber */
+	void SetzeBahn(const TArray<FVector>& Bahn, float Versatz);
+	bool AufBahn() const { return mBahn.Num() > 0; }
+	/** Diagnose fuer den Log: Ort, Bahnpunkt, Abstand zum Kern */
+	FString Zustand() const;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
@@ -44,6 +49,13 @@ protected:
 	/** Hoehe ueber dem Boden halten (Strahl nach unten, gekuerzt) */
 	float BodenZ(const FVector& Ort);
 	void Ausrichten(const FVector& Richtung, float DeltaSeconds);
+	/** 06.12. (K8): naechster Punkt der Flugbahn (mit Versatz); false ohne Bahn oder wenn sie abgeflogen ist. Misst den Abstand zur Achse. */
+	bool BahnZiel(FVector& OutZiel);
+
+	TArray<FVector> mBahn;
+	int32 mBahnIndex = 0;
+	FVector mBahnStart = FVector::ZeroVector;
+	float mBahnVersatz = 0.f;
 
 	UPROPERTY()
 	USphereComponent* mKoerper = nullptr;

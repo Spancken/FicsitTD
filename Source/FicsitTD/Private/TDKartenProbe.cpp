@@ -1227,4 +1227,179 @@ namespace TDKartenProbe
 		OutText = FString::Printf(TEXT("Feld %s unbekannt oder noch nicht gemessen (bekannt: %s)"), *Name, *FString::Join(Namen, TEXT(", ")));
 		return false;
 	}
+
+	// 06.12. (K8): Hilfen fuer Wellen und Flieger
+
+	bool AufWeg(UWorld* World, const FVector& Fuss, bool* OutImRaster)
+	{
+		if (OutImRaster)
+		{
+			*OutImRaster = false;
+		}
+		if (!World || !D::Gueltig(World))
+		{
+			return false;
+		}
+		int32 X, Y;
+		const bool bIn = D::ZelleBei(Fuss, X, Y);
+		if (OutImRaster)
+		{
+			*OutImRaster = bIn;
+		}
+		// im Graben: unter der Blockoberkante (ein springender Stinger zaehlt nicht als neben dem Weg), unten bis 3 m unter dem Weg
+		return bIn && D::IstWeg(D::Art(X, Y)) && Fuss.Z < D::Stand().BlockOben - 50.f && Fuss.Z > D::Stand().WegOben - 300.f;
+	}
+
+	float AbstandZumWeg(UWorld* World, const FVector& Ort)
+	{
+		if (!World || !D::Gueltig(World))
+		{
+			return -1.f;
+		}
+		const D::FStand& S = D::Stand();
+		const int32 X0 = FMath::FloorToInt((Ort.X - S.Ursprung.X) / D::Zelle);
+		const int32 Y0 = FMath::FloorToInt((Ort.Y - S.Ursprung.Y) / D::Zelle);
+		float Bester = -1.f;
+		for (int32 y = Y0 - 2; y <= Y0 + 2; ++y)
+		{
+			for (int32 x = X0 - 2; x <= X0 + 2; ++x)
+			{
+				if (x < 0 || y < 0 || x >= S.Karte->Breite || y >= S.Karte->Hoehe || !D::IstWeg(D::Art(x, y)))
+				{
+					continue;
+				}
+				const FBox2D Feld(FVector2D(S.Ursprung.X + x * D::Zelle, S.Ursprung.Y + y * D::Zelle), FVector2D(S.Ursprung.X + (x + 1) * D::Zelle, S.Ursprung.Y + (y + 1) * D::Zelle));
+				const float A = FMath::Sqrt(Feld.ComputeSquaredDistanceToPoint(FVector2D(Ort.X, Ort.Y)));
+				Bester = Bester < 0.f ? A : FMath::Min(Bester, A);
+			}
+		}
+		return Bester;
+	}
+
+	int32 ProbenAusserhalb(UWorld* World, const TArray<FVector>& Punkte, FVector& OutErster)
+	{
+		if (!World || !D::Gueltig(World))
+		{
+			return 0;
+		}
+		int32 Raus = 0;
+		for (int32 i = 0; i + 1 < Punkte.Num(); ++i)
+		{
+			const int32 Teile = FMath::Max(1, FMath::CeilToInt(FVector::Dist(Punkte[i], Punkte[i + 1]) / 50.f));
+			for (int32 t = 0; t <= Teile; ++t)
+			{
+				const FVector P = FMath::Lerp(Punkte[i], Punkte[i + 1], float(t) / Teile);
+				int32 X, Y;
+				// wie die Probe: Zelle zaehlt, Hoehe nicht (Wegpunkte liegen auf dem Netz, der letzte Abschnitt endet am Kern)
+				if (!D::ZelleBei(P, X, Y) || !D::IstWeg(D::Art(X, Y)))
+				{
+					OutErster = Raus == 0 ? P : OutErster;
+					++Raus;
+				}
+			}
+		}
+		return Raus;
+	}
+
+	/** Zellfolge vom Startfeld eines Eingangs bis ins Kernfeld (Abstand 0), wie die Flugachse der Probe */
+	static TArray<FIntPoint> ZellWeg(TCHAR Eingang)
+	{
+		TArray<FIntPoint> Weg;
+		const TMap<FIntPoint, int32> Ab = D::Abstaende();
+		FIntPoint P;
+		if (!D::StartZelle(Eingang, Ab, P))
+		{
+			return Weg;
+		}
+		Weg.Add(P);
+		FIntPoint Richtung(0, 0);
+		while (Ab[P] > 0)
+		{
+			FIntPoint Naechste = P;
+			for (const FIntPoint& Dir : { Richtung, FIntPoint(1, 0), FIntPoint(-1, 0), FIntPoint(0, 1), FIntPoint(0, -1) })
+			{
+				const int32* A = Ab.Find(P + Dir);
+				if (Dir != FIntPoint(0, 0) && A && *A == Ab[P] - 1)
+				{
+					Naechste = P + Dir;
+					break;
+				}
+			}
+			if (Naechste == P)
+			{
+				break;
+			}
+			Richtung = Naechste - P;
+			P = Naechste;
+			Weg.Add(P);
+		}
+		return Weg;
+	}
+
+	bool Flugbahn(UWorld* World, TCHAR Eingang, TArray<FVector>& Out)
+	{
+		Out.Reset();
+		if (!World || !D::Gueltig(World))
+		{
+			return false;
+		}
+		const D::FStand& S = D::Stand();
+		const TArray<FIntPoint> Zellen = ZellWeg(Eingang);
+		if (Zellen.Num() == 0)
+		{
+			return false;
+		}
+		const float FlugZ = S.WegOben + S.Karte->Flughoehe * 100.f;
+		for (int32 i = 0; i < Zellen.Num(); ++i)
+		{
+			// nur Eckpunkte: ein Punkt, an dem die Richtung wechselt, dazu Anfang und Ende
+			const bool bEcke = i == 0 || i == Zellen.Num() - 1 || (Zellen[i] - Zellen[i - 1]) != (Zellen[i + 1] - Zellen[i]);
+			if (bEcke)
+			{
+				Out.Add(D::Mitte(Zellen[i].X, Zellen[i].Y, FlugZ));
+			}
+		}
+		const FVector KM = D::KernfeldMitte();
+		Out.Add(FVector(KM.X, KM.Y, FlugZ));
+		return true;
+	}
+
+	bool SpawnZellen(UWorld* World, TCHAR Eingang, int32 Anzahl, TArray<FVector>& Out)
+	{
+		Out.Reset();
+		if (!World || !D::Gueltig(World))
+		{
+			return false;
+		}
+		const TArray<FIntPoint> Zellen = ZellWeg(Eingang);
+		// 06.12. (Karte-Flieger 08:01: ein Klippen-Hog fiel am Eingang ueber die offene Kartenkante, Gedraenge in der Eingangszelle):
+		// die Eingangszelle selbst liegt an der Kante - gespawnt wird ab der Zelle dahinter
+		for (int32 i = Zellen.Num() > 1 ? 1 : 0, n = 0; i < Zellen.Num() && n < Anzahl; ++i, ++n)
+		{
+			// nur Wegzellen, nie das Kernfeld (kurze Karten)
+			if (D::Art(Zellen[i].X, Zellen[i].Y) == TEXT('K'))
+			{
+				break;
+			}
+			Out.Add(D::Mitte(Zellen[i].X, Zellen[i].Y, D::Stand().WegOben + 50.f));
+		}
+		return Out.Num() > 0;
+	}
+
+	void Zaehle(UWorld* World, const FString& Name, int32 Plus)
+	{
+		if (World && D::Gueltig(World))
+		{
+			D::Stand().Werte.FindOrAdd(Name) += Plus;
+		}
+	}
+
+	void Hoechstwert(UWorld* World, const FString& Name, int32 Wert)
+	{
+		if (World && D::Gueltig(World))
+		{
+			int32& W = D::Stand().Werte.FindOrAdd(Name);
+			W = FMath::Max(W, Wert);
+		}
+	}
 }

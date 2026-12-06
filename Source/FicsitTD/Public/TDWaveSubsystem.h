@@ -452,6 +452,17 @@ private:
 	TArray<TArray<FVector>> mNachschubWege;
 	/** Gegner, der sich zu lange nicht dem Kern naehert: auf seinen Frontweg 30 m naeher setzen, zuletzt entfernen */
 	void PruefeNachzuegler(FTDWellenGegner& G, float Abstand, float DeltaTime);
+	/** 06.12. (K8): Kern einer gebauten Karte dieses Laufs */
+	bool AufKarte() const;
+	/** 06.12. (K8): Eingang der Karte, an dem eine Front startet (Startzelle), 0 = keiner */
+	TCHAR KartenEingangBei(const FVector& FrontOrt) const;
+	/** 06.12. (K8): Nachzuegler auf der Karte - Weg entlang (Bogenlaenge) statt Luftlinie, die auf gewundenen Wegen nicht faellt */
+	int32 VersetzeAufKarte(const FVector& Vorher, FVector& OutZiel) const;
+	/** 06.12. (K8): Gegner auf der Karte neben dem Weg (Stichprobe alle 2 s) */
+	void PruefeKartenGegner();
+	float mKartenGegnerUhr = 0.f;
+	/** 06.12. (K8): letzte Diagnosezeile der lebenden Flieger (Weltzeit s) */
+	double mFliegerDiagZeit = 0.0;
 	bool NachschubHatBoss() const;
 	void ZeigeBossBalken();
 	int32 mPlanArt = 0;

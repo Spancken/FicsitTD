@@ -1,0 +1,233 @@
+{
+  "Name": "Karte-Pruefstand-Spirale",
+  "_Hinweis": "06.12.2026 (Fahrplan-0.15 K8, Z6): Karte Spirale im Modus Karten, alle 40 Turmplaetze besetzt (Level 4, gemischt), Strom frei, Munition versorgt, Kern unverwundbar (Test.KernUnverwundbar), Gegner-LP x0,5. Wellenabschnitte per Sprung: 1-4, 10-12, 20-22, 30-32, 43-46 (Flieger), 49-50. Erwartet: Weg im Korridor bei jeder Wellenpruefung, Spawn nur in den Wegzellen hinter dem Eingang, kein Gegner neben dem Weg, kein Nachzuegler ohne Kartenweg, keine Sicherheitsnetze, keine Warnungen. Offen: Techniker-Wirkung (eigener Plan).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Karte": "Spirale"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 60,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Spirale: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte gebaut, Netz bereit"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 200,
+        "Gewehrturm": 200,
+        "Flammenwerfer": 200,
+        "Nobelisk-Werfer": 200,
+        "Himmelsturm": 200
+      }
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 12,
+      "level": 4,
+      "plaetze": true,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 10,
+      "level": 4,
+      "plaetze": true,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Flammenwerfer",
+      "anzahl": 6,
+      "level": 4,
+      "plaetze": true,
+      "rezept": "Recipe_TD_Flame_Fuel"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 4,
+      "level": 4,
+      "plaetze": true,
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 4,
+      "level": 4,
+      "plaetze": true,
+      "rezept": "Recipe_TD_Nobelisk_Explosive"
+    },
+    {
+      "baue": "Himmelsturm",
+      "anzahl": 4,
+      "level": 4,
+      "plaetze": true,
+      "rezept": "Recipe_TD_Flak_Shoot"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "Plaetze",
+      "soll": 40,
+      "text": "40 Turmplaetze in den Daten"
+    },
+    {
+      "balance": {
+        "Stufen.Erkundung.GegnerLP": 0.35,
+        "Stufen.Normal.GegnerLP": 0.625,
+        "Stufen.Hart.GegnerLP": 0.625,
+        "Stufen.Albtraum.GegnerLP": 0.675,
+        "Test.KernUnverwundbar": 1
+      },
+      "text": "Kern unverwundbar, Gegner-LP x0,5: der Plan prueft die Wege, nicht die Abwehr"
+    },
+    {
+      "wellenlauf": 4,
+      "zeitraffer": 4,
+      "max": 420
+    },
+    {
+      "befehl": "td kern springe 10"
+    },
+    {
+      "wellenlauf": 12,
+      "zeitraffer": 4,
+      "max": 420
+    },
+    {
+      "befehl": "td kern springe 20"
+    },
+    {
+      "wellenlauf": 22,
+      "zeitraffer": 4,
+      "max": 420
+    },
+    {
+      "befehl": "td kern springe 30"
+    },
+    {
+      "wellenlauf": 32,
+      "zeitraffer": 4,
+      "max": 420
+    },
+    {
+      "befehl": "td kern springe 43"
+    },
+    {
+      "wellenlauf": 46,
+      "zeitraffer": 4,
+      "max": 420
+    },
+    {
+      "befehl": "td kern springe 49"
+    },
+    {
+      "wellenlauf": 50,
+      "zeitraffer": 4,
+      "max": 420
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufWegPruefungen",
+      "min": 10,
+      "text": "Weg im Korridor je Welle geprueft"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufWegAusserhalb",
+      "soll": 0,
+      "text": "Weg im Korridor: keine Probe ausserhalb der Wegzellen"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufSpawnKarte",
+      "min": 10,
+      "text": "Gegner in den Wegzellen hinter dem Eingang gespawnt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufSpawnNebenWeg",
+      "soll": 0,
+      "text": "kein Spawn neben den Wegzellen"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufGegnerNebenWeg",
+      "soll": 0,
+      "text": "Z6: kein Gegner neben dem Weg (Pruefung alle 2 s)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufNachzuegler",
+      "soll": 0,
+      "text": "jeder Nachzuegler fand den Kartenweg"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "FlugAufBahn",
+      "min": 1,
+      "text": "Flieger auf der Flugbahn gestartet"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "FlugAbstandMax",
+      "max": 40,
+      "text": "Z8: Flieger hoechstens 4 m neben der Wegachse (dm)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufSpawnAusweich",
+      "min": 0,
+      "text": "Diagnose: Spawns auf Ausweichzellen (Gedraenge)"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufSpawnVerworfen",
+      "min": 0,
+      "text": "Diagnose: verworfene Spawnproben neben den Wegzellen"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "neben dem Weg bei",
+      "min": 0,
+      "max": 0,
+      "text": "keine Meldung Gegner neben dem Weg"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgeloest"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    },
+    {
+      "balance": {
+        "Stufen.Erkundung.GegnerLP": 0.7,
+        "Stufen.Normal.GegnerLP": 1.25,
+        "Stufen.Hart.GegnerLP": 1.25,
+        "Stufen.Albtraum.GegnerLP": 1.35,
+        "Test.KernUnverwundbar": 0
+      }
+    }
+  ]
+}

@@ -1022,6 +1022,25 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			}
 		}
 		int32 Gebaut = 0;
+		// 06.12. (K8, Karte-Pruefstand): "plaetze": true verteilt die Anzahl gleichmaessig ueber die freien Turmplaetze der Karte
+		// (Reihenfolge der Zellen, gleiche Abstaende), so mischen sich die Turmarten mehrerer baue-Schritte ueber die ganze Karte
+		TArray<FIntPoint> FreiePlaetze;
+		if (Kern && S->HasField(TEXT("plaetze")) && S->GetBoolField(TEXT("plaetze")))
+		{
+			TDKartenPlaetze::Veraltet();
+			for (int32 y = 0; y < 96; ++y)
+			{
+				for (int32 x = 0; x < 96; ++x)
+				{
+					if (TDKartenPlaetze::Art(Kern, FIntPoint(x, y)) == TEXT('T') && !TDKartenPlaetze::TurmAuf(Kern, FIntPoint(x, y)))
+					{
+						FreiePlaetze.Add(FIntPoint(x, y));
+					}
+				}
+			}
+			UE_LOG(LogFicsitTD, Log, TEXT("Autotest: %d freie Turmplaetze fuer %d %s"), FreiePlaetze.Num(), Anzahl, *Wort);
+		}
+		const bool bPlaetze = S->HasField(TEXT("plaetze")) && S->GetBoolField(TEXT("plaetze"));
 		// 0.9.1 (Pruefung091: Oelschlick lag auf dem Ring neben dem Weg, nie ein Gegner darauf): "ring": "weg" setzt den Bau auf den
 		// Weg der ersten aktiven Front, 18 m vom Kern und dann je 10 m weiter nach aussen
 		const bool bWeg = S->HasField(TEXT("ring")) && S->GetStringField(TEXT("ring")) == TEXT("weg");
@@ -1036,12 +1055,24 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				}
 			}
 		}
-		for (int32 i = 0; i < Anzahl && Kern && Klasse && Bau && (bWeg || Platz < Plaetze); ++i, ++Platz)
+		// 06.12. (K8, Karte-Flieger: Himmelsturm nach 20 Bolzentuermen 0 gebaut): "zelle" braucht keinen freien Ringplatz
+		const bool bZelle = S->HasField(TEXT("zelle"));
+		for (int32 i = 0; i < Anzahl && Kern && Klasse && Bau && (bWeg || bPlaetze || bZelle || Platz < Plaetze); ++i, ++Platz)
 		{
 			FVector Ort = Kern->GetActorLocation() + FVector(Raster[FMath::Min(Platz, Plaetze - 1)].X * 100.f, Raster[FMath::Min(Platz, Plaetze - 1)].Y * 100.f, 0.f);
 			FRotator Dreh = FRotator::ZeroRotator;
 			// 05.12. (K6): "zelle": [x, y] setzt den Bau auf die Mitte dieses Kartenplatzes (Blockhoehe)
 			const TArray<TSharedPtr<FJsonValue>>* BauZelle = nullptr;
+			if (bPlaetze)
+			{
+				if (FreiePlaetze.Num() == 0)
+				{
+					break;
+				}
+				const int32 Idx = FMath::Clamp(FMath::FloorToInt((i + 0.5f) * FreiePlaetze.Num() / float(Anzahl)), 0, FreiePlaetze.Num() - 1);
+				Ort = TDKartenPlaetze::Mitte(Kern, FreiePlaetze[Idx]);
+			}
+			else
 			if (S->TryGetArrayField(TEXT("zelle"), BauZelle) && BauZelle->Num() == 2)
 			{
 				Ort = TDKartenPlaetze::Mitte(Kern, FIntPoint(int32((*BauZelle)[0]->AsNumber()), int32((*BauZelle)[1]->AsNumber())));
