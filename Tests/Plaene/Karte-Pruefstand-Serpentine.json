@@ -195,6 +195,12 @@
     },
     {
       "pruefe": "Karte",
+      "feld": "LaufAufstiegSpur",
+      "soll": 0,
+      "text": "Z6: kein Gegner in den ersten 6 s mehr als 3 m ueber dem Spawnpunkt (Kapseln sind keine Rampe, Verlauf im Log)"
+    },
+    {
+      "pruefe": "Karte",
       "feld": "LaufGegnerNebenWeg",
       "soll": 0,
       "text": "Z6: kein Gegner neben dem Weg (Pruefung alle 2 s)"

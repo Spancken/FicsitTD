@@ -22,6 +22,7 @@
 #include "TDBarrier.h"
 #include "TDTestWall.h"
 #include "AI/FGCreatureController.h"
+#include "Creature/FGCreatureAction.h"
 #include "BrainComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Animation/AnimInstance.h"
@@ -435,6 +436,13 @@ AFGCreature* UTDGegnerHirn::Spawne(UWorld* World, UClass* Klasse, const FVector&
 			if (UCapsuleComponent* Kapsel = Kreatur->GetCapsuleComponent())
 			{
 				Kapsel->CanCharacterStepUpOn = ECB_No;
+				// 07.12. (K8, Z6, Lauf 19 - Ursache des Stinger-Aufstiegs gemessen: PhysWalking -> MoveAlongFloor behandelt die runde Kapsel
+				// eines Baby-Stingers/Hogs als begehbare Rampe ("another walkable ramp") und schiebt den Stinger je Schritt 1-3,3 m hoch,
+				// SlideAlongSurface gleitet mit der schraegen Normalen ebenfalls nach oben). Kapseln von Gegnern sind keine Rampe: unbegehbar,
+				// dann rechnet die Engine die Normale waagerecht und der Stinger gleitet seitlich vorbei.
+				FWalkableSlopeOverride Unbegehbar = Kapsel->GetWalkableSlopeOverride();
+				Unbegehbar.SetWalkableSlopeBehavior(WalkableSlope_Unwalkable);
+				Kapsel->SetWalkableSlopeOverride(Unbegehbar);
 			}
 		}
 	}
@@ -636,6 +644,88 @@ void UTDGegnerHirn::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 					}
 				}
 				B->Velocity.Z = MaxVz;
+			}
+		}
+	}
+	// 07.12. (K8, Z6, Lauf 11: Stinger 1-2 s nach dem Spawn 10 m ueber dem Weg, auf Block oder Turm gelandet; Steigflug > 10 m/s und
+	// Sprungkappe meldeten nie etwas): Messung. Auf der Karte merkt sich jeder Gegner in den ersten 6 s je Bild Hoehe ueber dem
+	// Spawnpunkt, Steigtempo, Bewegungsart und Bildzeit. Steigt er mehr als 3 m, einmal den ganzen Verlauf ins Log (Zaehler LaufAufstiegSpur).
+	if (mAufKarte > 0 && !mSpurFertig)
+	{
+		const UCharacterMovementComponent* B = Kreatur->GetCharacterMovement();
+		const float Alter = Kreatur->GetGameTimeSinceCreation();
+		if (mSpur.Num() == 0)
+		{
+			mSpurStartZ = Kreatur->GetActorLocation().Z;
+			mSpur.Reserve(48);
+		}
+		if (!B || Alter > 6.f)
+		{
+			mSpurFertig = true;
+			mSpur.Empty();
+		}
+		else
+		{
+			const float Hoch = Kreatur->GetActorLocation().Z - mSpurStartZ;
+			if (mSpur.Num() >= 48)
+			{
+				mSpur.RemoveAt(0);
+			}
+			const UPrimitiveComponent* SpurBasis = B->GetMovementBase();
+			mSpur.Add({ Alter, Hoch, float(B->Velocity.Z), uint8(B->MovementMode.GetValue()), DeltaTime,
+				SpurBasis && SpurBasis->GetOwner() ? SpurBasis->GetOwner()->GetClass()->GetFName() : NAME_None, SpurBasis ? SpurBasis->GetFName() : NAME_None });
+			if (Hoch > 300.f)
+			{
+				mSpurFertig = true;
+				TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufAufstiegSpur"), 1);
+				FString Verlauf;
+				FName LetzteBasis = TEXT("-");
+				for (const FTDSpurPunkt& P : mSpur)
+				{
+					Verlauf += FString::Printf(TEXT(" %.2f:%.0f/%.0f/%d/%.0f"), P.T, P.Hoch, P.Vz, int32(P.Modus), P.Dt * 1000.f);
+					if (P.BasisTeil != LetzteBasis)
+					{
+						LetzteBasis = P.BasisTeil;
+						Verlauf += FString::Printf(TEXT("@%s/%s"), *P.BasisKlasse.ToString(), *P.BasisTeil.ToString());
+					}
+				}
+				const UAnimInstance* Anim = Kreatur->GetMesh() ? Kreatur->GetMesh()->GetAnimInstance() : nullptr;
+				const UAnimMontage* Montage = Anim ? Anim->GetCurrentActiveMontage() : nullptr;
+				const AFGCreatureController* KI = Cast<AFGCreatureController>(Kreatur->GetController());
+				const UPrimitiveComponent* Unter = B->GetMovementBase();
+				// naechster andere Gegner (Verdacht: auf einen grossen Gegner gestellt oder von ihm hochgedrueckt)
+				FString Nachbar = TEXT("keiner in 10 m");
+				float Best = 1000.f;
+				for (TActorIterator<AFGCreature> It(GetWorld()); It; ++It)
+				{
+					const AFGCreature* K = *It;
+					if (K == Kreatur || !K->IsAliveAndWell())
+					{
+						continue;
+					}
+					const float D = FVector::Dist2D(K->GetActorLocation(), Kreatur->GetActorLocation());
+					if (D < Best)
+					{
+						Best = D;
+						const UCapsuleComponent* C = K->GetCapsuleComponent();
+						Nachbar = FString::Printf(TEXT("%s in %.0f cm, Hoehe %+.0f cm, Alter %.2f s, Kapsel r %.0f h %.0f, Modell x%.2f"), *K->GetClass()->GetName(), D,
+							K->GetActorLocation().Z - Kreatur->GetActorLocation().Z, K->GetGameTimeSinceCreation(), C ? C->GetScaledCapsuleRadius() : 0.f, C ? C->GetScaledCapsuleHalfHeight() : 0.f,
+							K->GetMesh() ? K->GetMesh()->GetRelativeScale3D().X : 0.f);
+					}
+				}
+				static int32 SpurMeldungen = 0;
+				if (SpurMeldungen < 30)
+				{
+					++SpurMeldungen;
+					UE_LOG(LogFicsitTD, Log, TEXT("Karte: Aufstieg %s %.0f cm ueber dem Spawnpunkt, %.2f s nach dem Spawn, bei %s | Montage %s, Wurzelbewegung %s, Aktion %s, Schwerkraft x%.2f, Unterlage %s, Modell x%.2f, Phase %d, Stufenhoehe %.0f cm, Sprungtempo %.0f, Bild %llu | Nachbar %s | Verlauf (s:Hoehe cm/Vz cm/s/Modus/Bild ms):%s"),
+						*Kreatur->GetClass()->GetName(), Hoch, Alter, *Kreatur->GetActorLocation().ToCompactString(),
+						Montage ? *Montage->GetName() : TEXT("keine"), B->HasAnimRootMotion() ? TEXT("ja") : TEXT("nein"),
+						KI && KI->GetCurrentAction() ? *KI->GetCurrentAction()->GetClass()->GetName() : TEXT("keine"), B->GravityScale,
+						Unter && Unter->GetOwner() ? *Unter->GetOwner()->GetClass()->GetName() : TEXT("nichts"),
+						Kreatur->GetMesh() ? Kreatur->GetMesh()->GetRelativeScale3D().X : 0.f, int32(mPhase), B->MaxStepHeight, B->JumpZVelocity,
+						uint64(GFrameCounter), *Nachbar, *Verlauf);
+				}
+				mSpur.Empty();
 			}
 		}
 	}

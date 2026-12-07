@@ -139,8 +139,14 @@ private:
 	float mVordermannSumme = 0.f;   // 0.9.4 Diagnose: Sekunden insgesamt hinter einem Wellengegner gewartet
 	float mStau = 0.f;   // 0.83.1: Sekunden im Stau hinter einem Wellengegner
 	int8 mAufKarte = -1;   // 06.12. (K8): -1 noch nicht geprueft, 0 nein, 1 ja (Karte gebaut)
-	bool mSprungGemeldet = false;
-	bool mSprungGekappt = false;   // 06.12. (K8, Z6, Lauf 9): Sprunghoehe auf der Karte begrenzt   // 06.12. (K8, Z6): Steigflug auf der Karte schon gemeldet
+	bool mSprungGemeldet = false;   // 06.12. (K8, Z6): Steigflug auf der Karte schon gemeldet
+	bool mSprungGekappt = false;   // 06.12. (K8, Z6, Lauf 9): Sprunghoehe auf der Karte begrenzt
+	/** 07.12. (K8, Z6, Lauf 11: Stinger 1-2 s nach dem Spawn 10 m ueber dem Weg, weder Steigflug noch Sprungkappe meldeten etwas):
+	 *  Hoehenverlauf der ersten Sekunden auf der Karte - je Bild Zeit, Hoehe ueber dem Spawnpunkt, Steigtempo, Bewegungsart, Bildzeit */
+	struct FTDSpurPunkt { float T; float Hoch; float Vz; uint8 Modus; float Dt; FName BasisKlasse; FName BasisTeil; };
+	TArray<FTDSpurPunkt> mSpur;
+	float mSpurStartZ = 0.f;
+	bool mSpurFertig = false;
 	FVector mAusweich = FVector::ZeroVector;
 	/** geglaettete Laufrichtung (keine Spruenge beim Ausweichen) */
 	FVector mRichtung = FVector::ZeroVector;

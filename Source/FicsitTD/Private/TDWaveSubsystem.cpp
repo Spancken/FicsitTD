@@ -3257,7 +3257,7 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 	{
 		// 06.12. (K8): Laufzaehler fuer den Selbsttest anlegen (Pruefung "Karte", Feld), damit ein Lauf ohne Befund 0 liest
 		for (const TCHAR* Feld : { TEXT("LaufWegAusserhalb"), TEXT("LaufWegPruefungen"), TEXT("LaufGegnerNebenWeg"), TEXT("LaufNachzuegler"),
-			TEXT("LaufSpawnNebenWeg"), TEXT("LaufSpawnKarte"), TEXT("LaufSpawnVerworfen"), TEXT("LaufSpawnAusweich"), TEXT("LaufSpawnWand"), TEXT("LaufSpawnNavWalking"), TEXT("LaufSpawnGestellt"), TEXT("LaufSpawnOhnePlatz"), TEXT("LaufSteigflug"), TEXT("LaufStauKarte"), TEXT("LaufSprungGekappt"),
+			TEXT("LaufSpawnNebenWeg"), TEXT("LaufSpawnKarte"), TEXT("LaufSpawnVerworfen"), TEXT("LaufSpawnAusweich"), TEXT("LaufSpawnWand"), TEXT("LaufSpawnNavWalking"), TEXT("LaufSpawnGestellt"), TEXT("LaufSpawnOhnePlatz"), TEXT("LaufSteigflug"), TEXT("LaufStauKarte"), TEXT("LaufSprungGekappt"), TEXT("LaufAufstiegSpur"),
 			TEXT("FlugAbstandMax"), TEXT("FlugAmKern"), TEXT("FlugAufBahn") })
 		{
 			TDKartenProbe::Zaehle(GetWorld(), Feld, 0);
