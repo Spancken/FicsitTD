@@ -35,6 +35,7 @@
 #include "FGHealthComponent.h"
 #include "TDSicherheitsnetz.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "AI/Navigation/AvoidanceManager.h"
 #include "NavigationPath.h"
 #include "NavigationData.h"
 #include "NavigationSystem.h"
@@ -540,6 +541,19 @@ void UTDGegnerHirn::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		float Leiche = TDBalance::Wert(TEXT("Leistung.LeicheSekunden"), 3.f);
 		if (Kreatur && mPhase != ETDHirnPhase::Tot)
 		{
+			// 08.12. (K8, Z6, Lauf 22: je Paket ein grosser Gegner Tempo 0 trotz Eingabe, Kapsel frei, eine Leiche ueberlappend vor ihm):
+			// die Bewegung meldet ihre Lage dem Ausweichen der Engine (RVO) auch nach dem Tod jeden Tick weiter. Fuer die Lebenden ist
+			// die Leiche bis zum Ablauf (3 s) ein stehendes Hindernis; ueberlappt sie, findet das RVO keine freie Richtung und setzt das
+			// Tempo auf null ("Worst case is we just stand completely still"). Tote sind kein Hindernis: sofort abmelden.
+			if (UCharacterMovementComponent* Bewegung = Kreatur->GetCharacterMovement(); Bewegung && Bewegung->bUseRVOAvoidance)
+			{
+				const int32 Kennung = Bewegung->GetRVOAvoidanceUIDFast();
+				Bewegung->SetAvoidanceEnabled(false);
+				if (UAvoidanceManager* Ausweichen = GetWorld() ? GetWorld()->GetAvoidanceManager() : nullptr)
+				{
+					Ausweichen->RemoveAvoidanceObject(Kennung);
+				}
+			}
 			// T2b: ohne Ragdoll - Physik des Koerpers sofort stoppen, kurz stehen lassen, dann weg (Kampf-Ruckler eingrenzen)
 			const bool bRagdoll = RagdollErzwungen >= 0 ? RagdollErzwungen > 0 : TDBalance::Wert(TEXT("Leistung.Ragdoll"), 1.f) > 0.5f;
 			if (!bRagdoll)
@@ -1381,7 +1395,94 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 				ND ? *ND->GetName() : TEXT("-"), bUnter ? TEXT("ja") : TEXT("NEIN"),
 				bUnter ? *FString::Printf(TEXT(" (%.0f cm tiefer)"), Vorher.Z - Unter.Location.Z) : TEXT(""));
 		}
-		const FString Zustand = Diagnose() + TEXT(" | vorn: ") + Vorn + TEXT(" | Antrieb: ") + Antrieb + TEXT(" | Kapsel: ") + Kapselprobe + NavDiag;
+		// 08.12. (K8, Z6, Lauf 20/21: je Paket ein Elite-Stinger Tempo 0 trotz Eingabe, Kapselprobe in Wegrichtung frei): gelenkt wird
+		// er aber in mRichtung (Weg + Abstossung + Ausweichen, Ausweichprobe mit hoechstens 1,5 m Radius) - was liegt in dieser Richtung,
+		// worauf steht er, wer steht um ihn herum?
+		FString Lenkung = TEXT("-");
+		if (const UCapsuleComponent* Kapsel = Kreatur->GetCapsuleComponent())
+		{
+			const UCharacterMovementComponent* LB = Kreatur->GetCharacterMovement();
+			const FVector WegRichtung = (TDHirn::PunktAufWeg(mWeg, mFortschritt + 600.f) - Vorher).GetSafeNormal2D();
+			auto Winkel = [&WegRichtung](const FVector& V)
+			{
+				return V.IsNearlyZero() ? 0.f : FMath::RadiansToDegrees(FMath::Atan2(FVector::CrossProduct(WegRichtung, V.GetSafeNormal2D()).Z, FVector::DotProduct(WegRichtung, V.GetSafeNormal2D())));
+			};
+			const float R = Kapsel->GetScaledCapsuleRadius();
+			const float Halb = Kapsel->GetScaledCapsuleHalfHeight();
+			FCollisionQueryParams Sonde(TEXT("TDLenkprobe"), false, Kreatur);
+			FCollisionResponseParams Antwort;
+			Kapsel->InitSweepCollisionParams(Sonde, Antwort);
+			FHitResult Lenk;
+			const FVector Dir = mRichtung.IsNearlyZero() ? WegRichtung : mRichtung.GetSafeNormal2D();
+			const bool bLenk = GetWorld()->SweepSingleByChannel(Lenk, Vorher + FVector(0.f, 0.f, 2.f), Vorher + FVector(0.f, 0.f, 2.f) + Dir * 100.f, FQuat::Identity,
+				Kapsel->GetCollisionObjectType(), FCollisionShape::MakeCapsule(R, Halb), Sonde, Antwort);
+			const FHitResult* Grund = LB ? &LB->CurrentFloor.HitResult : nullptr;
+			Lenkung = FString::Printf(TEXT("Lenkung %+.0f Grad, Ausweichen %+.0f Grad, Abstossung %.2f bei %+.0f Grad, Eingabe-Vektor %+.0f Grad, Beschleunigung %+.0f Grad, RVO %s (Radius %.0f, Gewicht %.2f) | in Lenkrichtung 1 m: %s"),
+				Winkel(mRichtung), Winkel(mAusweich), mAbstoss.Size(), Winkel(mAbstoss), Winkel(Kreatur->GetLastMovementInputVector()),
+				LB ? Winkel(LB->GetCurrentAcceleration()) : 0.f, LB && LB->bUseRVOAvoidance ? TEXT("an") : TEXT("aus"), LB ? LB->AvoidanceConsiderationRadius : 0.f,
+				LB ? LB->AvoidanceWeight : 0.f,
+				bLenk ? *FString::Printf(TEXT("blockiert nach %.2f m durch %s/%s, Normale %s, %.2f m ueber Fuss"), Lenk.Distance / 100.f,
+					Lenk.GetActor() ? *Lenk.GetActor()->GetClass()->GetName() : TEXT("-"), Lenk.GetComponent() ? *Lenk.GetComponent()->GetName() : TEXT("-"),
+					*Lenk.ImpactNormal.ToCompactString(), (Lenk.ImpactPoint.Z - (Vorher.Z - Halb)) / 100.f) : TEXT("frei"));
+			Lenkung += FString::Printf(TEXT(" | Boden %s/%s, Normale Z %.2f, Abstand %.0f cm, Basis %s"),
+				Grund && Grund->GetActor() ? *Grund->GetActor()->GetClass()->GetName() : TEXT("-"), Grund && Grund->GetComponent() ? *Grund->GetComponent()->GetName() : TEXT("-"),
+				Grund ? Grund->ImpactNormal.Z : 0.f, LB ? LB->CurrentFloor.FloorDist : -1.f,
+				LB && LB->GetMovementBase() && LB->GetMovementBase()->GetOwner() ? *LB->GetMovementBase()->GetOwner()->GetClass()->GetName() : TEXT("-"));
+			// alle Kreaturen in Kapsel + 4 m: Klasse, Abstand der Kapselraender, Richtung zum Weg, Hoehe
+			FString Nachbarn;
+			int32 Zahl = 0;
+			for (TActorIterator<AFGCreature> It(GetWorld()); It; ++It)
+			{
+				const AFGCreature* K = *It;
+				const UCapsuleComponent* KK = K && K != Kreatur ? K->GetCapsuleComponent() : nullptr;
+				if (!KK)
+				{
+					continue;
+				}
+				const FVector Zu = K->GetActorLocation() - Vorher;
+				const float Rand = Zu.Size2D() - R - KK->GetScaledCapsuleRadius();
+				if (Rand > 400.f)
+				{
+					continue;
+				}
+				if (++Zahl <= 8)
+				{
+					Nachbarn += FString::Printf(TEXT(" %s%s Rand %.1f m bei %+.0f Grad, Hoehe %+.1f m;"), *K->GetClass()->GetName(), K->IsAliveAndWell() ? TEXT("") : (K->GetCharacterMovement() && K->GetCharacterMovement()->bUseRVOAvoidance ? TEXT(" (tot, RVO an)") : TEXT(" (tot)")),
+						Rand / 100.f, Winkel(Zu), Zu.Z / 100.f);
+				}
+			}
+			Lenkung += FString::Printf(TEXT(" | Nachbarn %d:%s"), Zahl, Nachbarn.IsEmpty() ? TEXT(" keine") : *Nachbarn);
+			// 08.12. Lauf 22: was gibt das RVO fuer volles Tempo in Lenk- und in Wegrichtung zurueck? Und haelt die eigene
+			// Ausweichprobe (Laufe) die Wegrichtung fuer frei?
+			if (UCharacterMovementComponent* RB = Kreatur->GetCharacterMovement(); RB && RB->bUseRVOAvoidance)
+			{
+				if (UAvoidanceManager* AM = GetWorld()->GetAvoidanceManager())
+				{
+					auto Probe = [&](const FVector& Richtung)
+					{
+						// wie FNavAvoidanceData::Init (nicht exportiert)
+						FNavAvoidanceData Daten;
+						Daten.Center = RB->GetRVOAvoidanceOrigin();
+						Daten.Velocity = Richtung.GetSafeNormal2D() * RB->GetMaxSpeed();
+						Daten.Radius = RB->GetRVOAvoidanceRadius() * AM->ArtificialRadiusExpansion;
+						Daten.HalfHeight = RB->GetRVOAvoidanceHeight();
+						Daten.Weight = FMath::Clamp(RB->AvoidanceWeight, 0.f, 1.f);
+						Daten.OverrideWeightTime = 0.0;
+						Daten.GroupMask = RB->GetAvoidanceGroupMask();
+						Daten.GroupsToAvoid = RB->GetGroupsToAvoidMask();
+						Daten.GroupsToIgnore = RB->GetGroupsToIgnoreMask();
+						Daten.RemainingTimeToLive = AM->DefaultTimeToLive;
+						Daten.TestRadius2D = RB->GetRVOAvoidanceConsiderationRadius();
+						const FVector Ergebnis = AM->GetAvoidanceVelocityIgnoringUID(Daten, AM->DeltaTimeToPredict, RB->GetRVOAvoidanceUIDFast());
+						return FString::Printf(TEXT("%.0f bei %+.0f Grad"), Ergebnis.Size2D(), Winkel(Ergebnis));
+					};
+					Lenkung += FString::Printf(TEXT(" | RVO-Probe Lenkrichtung %s, Wegrichtung %s"), *Probe(Dir), *Probe(WegRichtung));
+				}
+			}
+			const float ProbeRadius = FMath::Clamp(R, 40.f, 150.f);
+			Lenkung += FString::Printf(TEXT(" | Ausweichprobe Wegrichtung %s"), TDHirn::RichtungFrei(GetWorld(), Kreatur, WegRichtung, ProbeRadius) ? TEXT("frei") : TEXT("BLOCKIERT"));
+		}
+		const FString Zustand = Diagnose() + TEXT(" | vorn: ") + Vorn + TEXT(" | Antrieb: ") + Antrieb + TEXT(" | Kapsel: ") + Kapselprobe + TEXT(" | ") + Lenkung + NavDiag;
 		// 0.78.1 (Pruefstand: versetzte Gegner fielen bis -100 km): nur auf echten Boden versetzen - von 5 m ueber dem Wegpunkt
 		// nach unten suchen; ohne Boden in 20 m bleibt er stehen und wird beim naechsten Mal weiter vorn versucht
 		FHitResult Boden;
