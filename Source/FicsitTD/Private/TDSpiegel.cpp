@@ -9,6 +9,7 @@
 #include "TDForschung.h"
 #include "TDPionier.h"
 #include "TDKernTerminal.h"
+#include "TDKarten.h"
 #include "TDShop.h"
 #include "TDSprache.h"
 #include "TDTurretBase.h"
@@ -594,7 +595,7 @@ void ATDZustand::VerteileBeimMitspieler()
 // ---------------------------------------------------------------------------------------------------------------
 // 0.14 (E6): Lauf-Ende auf jedem Rechner - eigenes Profil, eigenes Abschlussfenster
 
-void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler, int32 Welle, int32 WellenGesamt, int32 KernProzent, bool bSieg, bool bGewertet)
+void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FString& Platz, int32 Stufe, int32 Spieler, int32 Welle, int32 WellenGesamt, int32 KernProzent, bool bSieg, bool bGewertet, int32 PlaetzeMax)
 {
 	// 05.12. (K5): ein Karten-Lauf wertet wie ein Einsatz (Welle x 1000 + Kern-Rest), nur unter eigenem Modus
 	const bool bEinsatz = Modus == TEXT("Einsatz") || Modus == TEXT("Karten");
@@ -608,6 +609,10 @@ void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FStri
 	D.KernProzent = KernProzent;
 	D.bSieg = bSieg;
 	D.bGewertet = bGewertet;
+	// 08.12. (K9, O5): Kartenherausforderung - jeder Rechner rechnet sie aus denselben Kartendaten nach
+	const FTDKartenDaten* Karte = Modus == TEXT("Karten") ? TDKarten::AusPlatz(Platz) : nullptr;
+	D.PlaetzeMax = Karte ? PlaetzeMax : -1;
+	D.bHerausforderung = Karte && bSieg && TDKarten::HerausforderungErfuellt(*Karte, PlaetzeMax);
 	UTDProfil* Profil = UTDProfil::Get(this);
 	FTDProfilAntwort A;
 	if (GetNetMode() == NM_Client)
@@ -622,6 +627,7 @@ void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FStri
 			E.Spieler = D.Spieler;
 			E.Wert = bEinsatz ? Welle * 1000 + (bSieg ? FMath::Clamp(KernProzent, 1, 100) : 0) : Welle;
 			E.bSieg = bSieg;
+			E.bHerausforderung = D.bHerausforderung;
 			A = Profil->Melde(E);
 			UE_LOG(LogFicsitTD, Log, TEXT("Lauf-Ende beim Mitspieler: %s %s Stufe %d, Welle %d, ins eigene Profil gemeldet (%s, vorher %d)"),
 				*Modus, *Platz, Stufe, Welle, A.bNeuerBestwert ? TEXT("neuer Bestwert") : TEXT("kein neuer Bestwert"), A.Vorher);
@@ -636,6 +642,7 @@ void ATDZustand::Multi_LaufEnde_Implementation(const FString& Modus, const FStri
 	D.WelleVorher = bEinsatz ? Vorher / 1000 : Vorher;
 	D.bSiegVorher = A.bSiegVorher;
 	D.SiegKernVorher = A.SiegKernVorher;
+	D.bHerausforderungVorher = A.bHerausforderungVorher;
 	D.FreiVorher = A.FreiVorher;
 	D.FreiJetzt = Profil && bGewertet ? Profil->HoechsteFreieStufe(Modus == TEXT("Karten") ? TEXT("Karten") : TEXT("Einsatz")) : A.FreiVorher;
 	UTDAbschlussFenster::Zeige(this, D);

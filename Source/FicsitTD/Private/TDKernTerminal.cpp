@@ -5262,6 +5262,11 @@ static FString TDPlatzAnzeige(const FString& Platz)
 	{
 		return TDT(TEXT("alle Orte (vor 0.14)"), TEXT("all sites (before 0.14)"));
 	}
+	// 08.12. (K9): Karten-Laeufe stehen unter "Karte:<Id>" - angezeigt wird der Name der Karte
+	if (const FTDKartenDaten* Karte = TDKarten::AusPlatz(Platz))
+	{
+		return TDKarten::Name(*Karte);
+	}
 	return Platz == TEXT("Platz") ? TDT(TEXT("eigener Platz"), TEXT("own site")) : Platz;
 }
 
@@ -5310,6 +5315,27 @@ static UWidget* TDMedaillenFeld(UWidgetTree* Baum, int32 Welle, bool bSieg, int3
 		S->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
 	}
 	return Feld;
+}
+
+/** 08.12. (K9, Entscheidung 11): die drei Medaillen einer Karte - Sieg, Kern ueber 90 %, Kartenherausforderung (O5) */
+static UWidget* TDKartenMedaillenFeld(UWidgetTree* Baum, const FString& Platz, bool bSieg, int32 SiegKern, bool bHerausforderung)
+{
+	UHorizontalBox* Reihe = Baum->ConstructWidget<UHorizontalBox>();
+	if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(TDMedaille(Baum, TDT(TEXT("SIEG"), TEXT("WON")), bSieg)))
+	{
+		S->SetPadding(FMargin(0.f, 0.f, 4.f, 0.f));
+	}
+	if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(TDMedaille(Baum, TDT(TEXT("KERN 90 %"), TEXT("CORE 90 %")), bSieg && SiegKern >= 90)))
+	{
+		S->SetPadding(FMargin(0.f, 0.f, 4.f, 0.f));
+	}
+	UWidget* Herausforderung = TDMedaille(Baum, TDT(TEXT("HERAUSFORDERUNG"), TEXT("CHALLENGE")), bHerausforderung);
+	if (const FTDKartenDaten* Karte = TDKarten::AusPlatz(Platz))
+	{
+		Herausforderung->SetToolTipText(FText::FromString(TDKarten::Herausforderung(*Karte)));
+	}
+	Reihe->AddChildToHorizontalBox(Herausforderung);
+	return Reihe;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -5441,26 +5467,49 @@ void UTDKernTerminal::BaueLaufbahn()
 			TEXT("The service record covers all saves of this account and changes no game values. Runs with interventions do not count. Condition: hover over an entry."))), 14.f);
 	}
 
-	// --- Stufen: was ist frei, was fehlt
+	// --- Stufen: was ist frei, was fehlt (08.12. K9: je eine Zeile fuer Einsatz und Karten - eigene Sperren, Entscheidung 11a)
 	bool bNotausgang = false;
-	const int32 Frei = UTDKernplatz::FreieStufe(this, &bNotausgang);
+	const int32 Frei = UTDKernplatz::FreieStufeFuer(this, false, &bNotausgang);
+	const int32 FreiKarten = UTDKernplatz::FreieStufeFuer(this, true);
 	Zeile(NeuerText(TDT(TEXT("Stufen"), TEXT("Difficulties")), 17, TDUI::Akzent, true), 4.f);
-	UHorizontalBox* StufenZeile = WidgetTree->ConstructWidget<UHorizontalBox>();
-	for (int32 Stufe = 0; Stufe <= 3; ++Stufe)
+	auto StufenReihe = [&](const FString& Titel, int32 FreiBis)
 	{
-		const bool bFrei = Stufe <= Frei;
-		if (UHorizontalBoxSlot* S = StufenZeile->AddChildToHorizontalBox(TDMedaille(WidgetTree,
-			bFrei ? StartStufeName(Stufe + 1) : TDF(TEXT("%s – gesperrt"), TEXT("%s – locked"), *StartStufeName(Stufe + 1)), bFrei)))
+		UHorizontalBox* StufenZeile = WidgetTree->ConstructWidget<UHorizontalBox>();
+		USizeBox* Name = WidgetTree->ConstructWidget<USizeBox>();
+		Name->SetWidthOverride(110.f);
+		Name->AddChild(NeuerText(Titel, 12, TDUI::Grau, true));
+		if (UHorizontalBoxSlot* S = StufenZeile->AddChildToHorizontalBox(Name))
 		{
-			S->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+			S->SetVerticalAlignment(VAlign_Center);
 		}
-	}
-	Zeile(StufenZeile, 4.f);
+		for (int32 Stufe = 0; Stufe <= 3; ++Stufe)
+		{
+			const bool bFrei = Stufe <= FreiBis;
+			if (UHorizontalBoxSlot* S = StufenZeile->AddChildToHorizontalBox(TDMedaille(WidgetTree,
+				bFrei ? StartStufeName(Stufe + 1) : TDF(TEXT("%s – gesperrt"), TEXT("%s – locked"), *StartStufeName(Stufe + 1)), bFrei)))
+			{
+				S->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+			}
+		}
+		Zeile(StufenZeile, 4.f);
+	};
+	StufenReihe(TDT(TEXT("EINSATZ"), TEXT("OPERATION")), Frei);
+	StufenReihe(TDT(TEXT("KARTEN"), TEXT("MAPS")), FreiKarten);
 	Zeile(Hinweis(bNotausgang ? TDT(TEXT("Alle Stufen sind über die Sitzungseinstellung „Stufen-Sperre“ freigegeben."), TEXT("All difficulties are unlocked by the session setting \"Difficulty lock\"."))
-		: Frei >= 3 ? TDT(TEXT("Alle Stufen sind frei."), TEXT("All difficulties are unlocked."))
+		: Frei >= 3 ? TDT(TEXT("Im Einsatz sind alle Stufen frei."), TEXT("All Operation difficulties are unlocked."))
 		: Frei == 2 ? TDT(TEXT("Albtraum wird frei nach einem Einsatz-Sieg auf Hart."), TEXT("Nightmare unlocks after winning an Operation on Hard."))
 		: TDT(TEXT("Hart wird frei nach einem Einsatz-Sieg auf Normal, Albtraum nach einem Sieg auf Hart. Ein Sieg an irgendeinem Kernplatz gilt überall."),
-			TEXT("Hard unlocks after winning an Operation on Normal, Nightmare after winning on Hard. A win at any core site counts everywhere."))), 14.f);
+			TEXT("Hard unlocks after winning an Operation on Normal, Nightmare after winning on Hard. A win at any core site counts everywhere."))), 4.f);
+	if (!bNotausgang)
+	{
+		Zeile(Hinweis(FreiKarten >= 3 ? TDT(TEXT("Auf Karten sind alle Stufen frei."), TEXT("All difficulties are unlocked on maps."))
+			: TDT(TEXT("Karten haben eine eigene Sperre: Hart wird frei nach einem Kartensieg auf Normal, Albtraum nach einem Kartensieg auf Hart. Einsatz-Siege zählen dort nicht, Kartensiege nicht im Einsatz."),
+				TEXT("Maps have their own lock: Hard unlocks after winning a map on Normal, Nightmare after winning a map on Hard. Operation wins do not count there, map wins do not count for Operations."))), 14.f);
+	}
+	else
+	{
+		Zeile(NeuerText(FString(), 6, TDUI::Grau), 8.f);
+	}
 
 	// --- Einsatz: je Spielerzahl ein Raster Kernplatz x Stufe
 	TArray<int32> Zahlen;
@@ -5544,6 +5593,102 @@ void UTDKernTerminal::BaueLaufbahn()
 			Zeile(Band, 0.f);
 		}
 		Zeile(NeuerText(FString(), 6, TDUI::Grau), 8.f);
+	}
+
+	// --- 08.12. (K9, Entscheidung 11): Karten - je Spielerzahl ein Raster Karte x Stufe mit drei Medaillen; alle Startkarten als Zeile
+	int32 KartenZahl = 0;
+	{
+		TArray<int32> KartenSpieler;
+		for (const FTDProfilEintrag& E : Alle)
+		{
+			if (E.Modus == TEXT("Karten"))
+			{
+				KartenSpieler.AddUnique(E.Spieler);
+				++KartenZahl;
+			}
+		}
+		KartenSpieler.Sort();
+		if (KartenSpieler.Num() == 0)
+		{
+			KartenSpieler.Add(1);   // leeres Raster zeigt, was es zu holen gibt
+		}
+		for (const int32 Zahl : KartenSpieler)
+		{
+			Zeile(NeuerText(TDF(TEXT("Karten – %s"), TEXT("Maps – %s"), *TDSpielerAnzeige(Zahl)), 17, TDUI::Akzent, true), 6.f);
+			UHorizontalBox* Kopf = WidgetTree->ConstructWidget<UHorizontalBox>();
+			USizeBox* Ecke = WidgetTree->ConstructWidget<USizeBox>();
+			Ecke->SetWidthOverride(150.f);
+			Ecke->AddChild(NeuerText(TDT(TEXT("KARTE"), TEXT("MAP")), 12, TDUI::Grau, true));
+			Kopf->AddChildToHorizontalBox(Ecke);
+			for (int32 Stufe = 0; Stufe <= 3; ++Stufe)
+			{
+				USizeBox* Spalte = WidgetTree->ConstructWidget<USizeBox>();
+				Spalte->SetWidthOverride(190.f);
+				Spalte->AddChild(NeuerText(StartStufeName(Stufe + 1).ToUpper(), 12, TDUI::Grau, true));
+				Kopf->AddChildToHorizontalBox(Spalte);
+			}
+			Zeile(Kopf, 4.f);
+			TArray<FString> KartenPlaetze;
+			for (const FTDKartenDaten* K : TDKarten::Startkarten())
+			{
+				KartenPlaetze.Add(FString(TEXT("Karte:")) + K->Id);
+			}
+			for (const FTDProfilEintrag& E : Alle)
+			{
+				if (E.Modus == TEXT("Karten") && E.Spieler == Zahl)
+				{
+					KartenPlaetze.AddUnique(E.Platz);   // auch Entwicklerkarten, wenn dort gewertet wurde
+				}
+			}
+			int32 KartenNr = 0;
+			for (const FString& Platz : KartenPlaetze)
+			{
+				UHorizontalBox* Reihe = WidgetTree->ConstructWidget<UHorizontalBox>();
+				USizeBox* Name = WidgetTree->ConstructWidget<USizeBox>();
+				Name->SetWidthOverride(150.f);
+				UTextBlock* NameText = NeuerText(TDPlatzAnzeige(Platz), 15, TDUI::Hell, true);
+				if (const FTDKartenDaten* Karte = TDKarten::AusPlatz(Platz))
+				{
+					NameText->SetToolTipText(FText::FromString(TDF(TEXT("Herausforderung: %s"), TEXT("Challenge: %s"), *TDKarten::Herausforderung(*Karte))));
+				}
+				Name->AddChild(NameText);
+				if (UHorizontalBoxSlot* S = Reihe->AddChildToHorizontalBox(Name))
+				{
+					S->SetVerticalAlignment(VAlign_Center);
+				}
+				for (int32 Stufe = 0; Stufe <= 3; ++Stufe)
+				{
+					const FTDProfilEintrag* Treffer = Alle.FindByPredicate([&](const FTDProfilEintrag& E)
+					{
+						return E.Modus == TEXT("Karten") && E.Spieler == Zahl && E.Platz == Platz && E.Stufe == Stufe;
+					});
+					USizeBox* Zelle = WidgetTree->ConstructWidget<USizeBox>();
+					Zelle->SetWidthOverride(190.f);
+					if (Treffer)
+					{
+						UVerticalBox* Inhalt = WidgetTree->ConstructWidget<UVerticalBox>();
+						Inhalt->AddChildToVerticalBox(TDKartenMedaillenFeld(WidgetTree, Platz, Treffer->bSieg, Treffer->SiegKern, Treffer->bHerausforderung));
+						Inhalt->AddChildToVerticalBox(NeuerText(Treffer->bSieg
+							? TDF(TEXT("Welle %d · Kern %d %% · %s"), TEXT("Wave %d · Core %d %% · %s"), Treffer->Welle, Treffer->SiegKern, *TDLaeufeText(Treffer->Laeufe))
+							: TDF(TEXT("Welle %d · %s"), TEXT("Wave %d · %s"), Treffer->Welle, *TDLaeufeText(Treffer->Laeufe)), 12, TDUI::Grau));
+						Zelle->AddChild(Inhalt);
+					}
+					else
+					{
+						Zelle->AddChild(NeuerText(TEXT("–"), 14, TDUI::Grau));
+					}
+					Reihe->AddChildToHorizontalBox(Zelle);
+				}
+				UBorder* Band = WidgetTree->ConstructWidget<UBorder>();
+				Band->SetBrush(FSlateColorBrush(KartenNr++ % 2 == 0 ? TDUI::C(31, 31, 31) : TDUI::C(38, 38, 38)));
+				Band->SetPadding(FMargin(8.f, 6.f));
+				Band->AddChild(Reihe);
+				Zeile(Band, 0.f);
+			}
+			Zeile(NeuerText(FString(), 6, TDUI::Grau), 4.f);
+		}
+		Zeile(Hinweis(TDT(TEXT("Medaillen je Karte und Stufe: Sieg, Sieg mit Kern über 90 % und die Kartenherausforderung (Maus über den Kartennamen). Die Herausforderung zählt nur mit Sieg."),
+			TEXT("Medals per map and difficulty: win, win with the Core above 90 % and the map challenge (hover over the map name). The challenge only counts with a win."))), 14.f);
 	}
 
 	// --- Endlos-Bestwerte
@@ -5640,8 +5785,8 @@ void UTDKernTerminal::BaueLaufbahn()
 		Zeile(Hinweis(TDT(TEXT("Noch keine Bohrung im Profil. Hier steht jede geschaffte Bohrung je Rohstoff und Stufe, egal in welchem Spielstand."),
 			TEXT("No drilling in your profile yet. Every completed drilling per resource and level is listed here, whatever the save."))), 4.f);
 	}
-	UE_LOG(LogFicsitTD, Log, TEXT("Laufbahn: %d Eintraege im Profil, %d Spielerzahlen im Einsatz, %d Endlos-Bestwerte, %d Bohr-Erfolge, freie Stufe %d%s, %d Bohr-Erfolge im Profil"),
-		Alle.Num(), Zahlen.Num(), EndlosZahl, BohrZahl, Frei, bNotausgang ? TEXT(" (Notausgang)") : TEXT(""), BohrProfil);
+	UE_LOG(LogFicsitTD, Log, TEXT("Laufbahn: %d Eintraege im Profil, %d Spielerzahlen im Einsatz, %d Endlos-Bestwerte, %d Bohr-Erfolge, freie Stufe %d%s, %d Bohr-Erfolge im Profil, %d Karten-Eintraege, freie Kartenstufe %d"),
+		Alle.Num(), Zahlen.Num(), EndlosZahl, BohrZahl, Frei, bNotausgang ? TEXT(" (Notausgang)") : TEXT(""), BohrProfil, KartenZahl, FreiKarten);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -5649,6 +5794,23 @@ void UTDKernTerminal::BaueLaufbahn()
 TArray<FString> UTDAbschlussFenster::NeueMedaillen(const FTDLaufEndeDaten& D)
 {
 	TArray<FString> Neu;
+	// 08.12. (K9, Entscheidung 11): Karten haben drei Medaillen - Sieg, Kern ueber 90 %, Kartenherausforderung (keine Wellenmarken)
+	if (D.Modus == TEXT("Karten") && D.bGewertet)
+	{
+		if (D.bSieg && !D.bSiegVorher)
+		{
+			Neu.Add(TDT(TEXT("Sieg"), TEXT("Win")));
+		}
+		if (D.bSieg && D.KernProzent >= 90 && D.SiegKernVorher < 90)
+		{
+			Neu.Add(TDT(TEXT("Sieg mit Kern über 90 %"), TEXT("Win with the Core above 90 %")));
+		}
+		if (D.bSieg && D.bHerausforderung && !D.bHerausforderungVorher)
+		{
+			Neu.Add(TDT(TEXT("Kartenherausforderung"), TEXT("Map challenge")));
+		}
+		return Neu;
+	}
 	if (D.Modus != TEXT("Einsatz") || !D.bGewertet)
 	{
 		return Neu;
@@ -5680,10 +5842,12 @@ void UTDAbschlussFenster::Zeige(UObject* Kontext, const FTDLaufEndeDaten& Daten)
 	const bool bSelbsttest = Profil && Profil->IstTestprofil();
 	const TArray<FString> Medaillen = NeueMedaillen(Daten);
 	const bool bZeigen = PC && PC->IsLocalController() && Schalter >= 1 && (!bSelbsttest || Schalter >= 2);
-	UE_LOG(LogFicsitTD, Log, TEXT("Abschluss: %s %s, %s Stufe %d, %d Spieler, Welle %d von %d, Kern %d %%, %s, Bestwert %s (vorher Welle %d), neue Medaillen [%s], freie Stufe %d -> %d, Fenster %s"),
+	UE_LOG(LogFicsitTD, Log, TEXT("Abschluss: %s %s, %s Stufe %d, %d Spieler, Welle %d von %d, Kern %d %%, %s, Bestwert %s (vorher Welle %d), neue Medaillen [%s], freie Stufe %d -> %d%s, Fenster %s"),
 		*Daten.Modus, Daten.bSieg ? TEXT("SIEG") : TEXT("ENDE"), *Daten.Platz, Daten.Stufe, Daten.Spieler, Daten.Welle, Daten.WellenGesamt, Daten.KernProzent,
 		Daten.bGewertet ? TEXT("gewertet") : TEXT("ohne Wertung"), Daten.bNeuerBestwert ? TEXT("NEU") : TEXT("unveraendert"), Daten.WelleVorher,
 		*FString::Join(Medaillen, TEXT(", ")), Daten.FreiVorher, Daten.FreiJetzt,
+		Daten.Modus == TEXT("Karten") ? *FString::Printf(TEXT(", Plaetze hoechstens %d, Herausforderung %s"), Daten.PlaetzeMax,
+			Daten.bHerausforderung ? TEXT("erfuellt") : Daten.bHerausforderungVorher ? TEXT("schon frueher") : TEXT("offen")) : TEXT(""),
 		bZeigen ? TEXT("gezeigt") : (bSelbsttest && Schalter == 1 ? TEXT("nicht gezeigt (Selbsttest)") : TEXT("nicht gezeigt")));
 	if (!bZeigen)
 	{
@@ -5725,6 +5889,8 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 	{
 		const FTDLaufEndeDaten& D = mDaten;
 		const bool bEinsatz = D.Modus == TEXT("Einsatz") || D.Modus == TEXT("Karten");   // 05.12. K5
+		const bool bKarte = D.Modus == TEXT("Karten");   // 08.12. K9: Karte statt Kernplatz, drei Medaillen, Herausforderung
+		const FTDKartenDaten* LaufKarte = bKarte ? TDKarten::AusPlatz(D.Platz) : nullptr;
 		// 27.11. (Marius: Abschlussfenster nach jeder Bohrung): Platz ist dann der Rohstoff, Stufe 0 Leicht bis 2 Schwer
 		const bool bBohrung = D.Modus == TEXT("Bohrung");
 		FString BohrRohstoff, BohrTitel, BohrHinweis;
@@ -5764,11 +5930,13 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 		Kopf->SetPadding(FMargin(20.f, 12.f));
 		UVerticalBox* KopfSpalte = WidgetTree->ConstructWidget<UVerticalBox>();
 		Kopf->AddChild(KopfSpalte);
-		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, bBohrung ? BohrTitel : D.bSieg ? TDT(TEXT("SIEG – Einsatz geschafft"), TEXT("VICTORY – Operation complete"))
+		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, bBohrung ? BohrTitel
+			: D.bSieg && bKarte ? TDT(TEXT("SIEG – Karte gehalten"), TEXT("VICTORY – Map held"))
+			: D.bSieg ? TDT(TEXT("SIEG – Einsatz geschafft"), TEXT("VICTORY – Operation complete"))
 			: bEinsatz ? TDT(TEXT("NIEDERLAGE – der Abwehrkern ist gefallen"), TEXT("DEFEAT – the Defense Core has fallen"))
 			: TDT(TEXT("ENDE – der Abwehrkern ist gefallen"), TEXT("THE END – the Defense Core has fallen")), 24, D.bSieg ? TDUI::DunkelText : TDUI::Hell, true));
 		KopfSpalte->AddChildToVerticalBox(TDUI::Text(WidgetTree, FString::Printf(TEXT("%s  ·  %s  ·  %s  ·  %s"),
-			bBohrung ? *TDT(TEXT("Bohrung"), TEXT("Drilling")) : bEinsatz ? *TDT(TEXT("Einsatz"), TEXT("Operation")) : *TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves")),
+			bBohrung ? *TDT(TEXT("Bohrung"), TEXT("Drilling")) : bKarte ? *TDT(TEXT("Karte"), TEXT("Map")) : bEinsatz ? *TDT(TEXT("Einsatz"), TEXT("Operation")) : *TDT(TEXT("Endlos-Wellen"), TEXT("Endless waves")),
 			bBohrung ? *BohrRohstoff : *TDPlatzAnzeige(D.Platz), bBohrung ? *UTDWaveSubsystem::BohrStufenName(FMath::Clamp(D.Stufe, 0, 2)) : *StartStufeName(D.Stufe + 1), *TDSpielerAnzeige(D.Spieler)), 14, D.bSieg ? TDUI::DunkelText : TDUI::Grau));
 		Spalte->AddChildToVerticalBox(Kopf);
 
@@ -5839,7 +6007,8 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 		}
 		else if (D.bNeuerBestwert)
 		{
-			Best = TDT(TEXT("erster Bestwert an diesem Kernplatz"), TEXT("first best at this core site"));
+			Best = bKarte ? TDT(TEXT("erster Bestwert auf dieser Karte"), TEXT("first best on this map"))
+				: TDT(TEXT("erster Bestwert an diesem Kernplatz"), TEXT("first best at this core site"));
 		}
 		else
 		{
@@ -5856,8 +6025,11 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 			Links->AddChild(TDUI::Text(WidgetTree, TDT(TEXT("MEDAILLEN"), TEXT("MEDALS")), 12, TDUI::Grau, true));
 			Reihe->AddChildToHorizontalBox(Links);
 			UVerticalBox* Rechts = WidgetTree->ConstructWidget<UVerticalBox>();
-			Rechts->AddChildToVerticalBox(TDMedaillenFeld(WidgetTree, FMath::Max(D.Welle, D.WelleVorher), D.bSieg || D.bSiegVorher,
-				FMath::Max(D.bSieg ? D.KernProzent : 0, D.SiegKernVorher)));
+			Rechts->AddChildToVerticalBox(bKarte
+				? TDKartenMedaillenFeld(WidgetTree, D.Platz, D.bSieg || D.bSiegVorher, FMath::Max(D.bSieg ? D.KernProzent : 0, D.SiegKernVorher),
+					D.bHerausforderung || D.bHerausforderungVorher)
+				: TDMedaillenFeld(WidgetTree, FMath::Max(D.Welle, D.WelleVorher), D.bSieg || D.bSiegVorher,
+					FMath::Max(D.bSieg ? D.KernProzent : 0, D.SiegKernVorher)));
 			const TArray<FString> Neu = NeueMedaillen(D);
 			if (Neu.Num() > 0)
 			{
@@ -5877,9 +6049,25 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 				S->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 			}
 		}
+		// 08.12. (K9, O5): Kartenherausforderung - Bedingung und was dieser Lauf geschafft hat
+		if (LaufKarte && TDKarten::HerausforderungPlaetze(*LaufKarte) > 0)
+		{
+			const int32 N = TDKarten::HerausforderungPlaetze(*LaufKarte);
+			FString Text = TDKarten::Herausforderung(*LaufKarte);
+			if (D.PlaetzeMax >= 0)
+			{
+				Text += TDF(TEXT(" – in diesem Lauf höchstens %d belegt"), TEXT(" – this run used at most %d"), D.PlaetzeMax);
+			}
+			Text += D.bHerausforderung ? TDT(TEXT(": GESCHAFFT"), TEXT(": DONE"))
+				: !D.bSieg && D.PlaetzeMax >= 0 && D.PlaetzeMax <= N ? TDT(TEXT(" (zählt nur mit Sieg)"), TEXT(" (counts only with a win)"))
+				: FString();
+			Wert(TDT(TEXT("HERAUSFORDERUNG"), TEXT("CHALLENGE")), Text, D.bHerausforderung ? TDUI::C(150, 215, 125) : TDUI::Hell);
+		}
 		if (D.FreiJetzt > D.FreiVorher)
 		{
-			Wert(TDT(TEXT("FREIGESCHALTET"), TEXT("UNLOCKED")), TDF(TEXT("Stufe %s ist jetzt frei"), TEXT("Difficulty %s is now unlocked"), *StartStufeName(D.FreiJetzt + 1)), TDUI::C(150, 215, 125));
+			Wert(TDT(TEXT("FREIGESCHALTET"), TEXT("UNLOCKED")), bKarte
+				? TDF(TEXT("Stufe %s ist jetzt auf Karten frei"), TEXT("Difficulty %s is now unlocked on maps"), *StartStufeName(D.FreiJetzt + 1))
+				: TDF(TEXT("Stufe %s ist jetzt frei"), TEXT("Difficulty %s is now unlocked"), *StartStufeName(D.FreiJetzt + 1)), TDUI::C(150, 215, 125));
 		}
 		// 30.11. (Gegencheck 0.14 L12, Konzept E7: "der Dienstgrad steht ... im Abschlussfenster"): aus dem Profil dieses Rechners
 		if (UTDProfil* AkteProfil = UTDProfil::Get(this))

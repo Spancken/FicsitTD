@@ -1420,6 +1420,12 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			Ergebnisse = TDDienstakte::PruefeLauf(Statistik(50), S->HasField(TEXT("modus")) ? S->GetStringField(TEXT("modus")) : FString(TEXT("Einsatz")),
 				S->HasField(TEXT("stufe")) ? int32(S->GetNumberField(TEXT("stufe"))) : 1, !S->HasField(TEXT("sieg")) || S->GetBoolField(TEXT("sieg")), Biome);
 		}
+		else if (Wort == TEXT("karte"))
+		{
+			// 08.12. (K9): Ende eines Karten-Laufs - "platz" (Karte:<Id>), "sieg", "plaetze" (Hoechststand belegter Plaetze)
+			Ergebnisse = TDDienstakte::PruefeKartenLauf(S->HasField(TEXT("platz")) ? S->GetStringField(TEXT("platz")) : FString(TEXT("Karte:Serpentine")),
+				!S->HasField(TEXT("sieg")) || S->GetBoolField(TEXT("sieg")), S->HasField(TEXT("plaetze")) ? int32(S->GetNumberField(TEXT("plaetze"))) : -1);
+		}
 		else if (Wort == TEXT("melde"))
 		{
 			const TArray<FString> Schluessel = Liste(TEXT("schluessel"));
@@ -1488,6 +1494,27 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		Ergebnis(TEXT("Kern-Menue"), FString::Printf(TEXT("Ansicht %d"), Ansicht), bOffen, bOffen ? TEXT("umgeschaltet") : TEXT("Kern-Menue nicht offen"));
 		return true;
 	}
+	if (S->HasField(TEXT("kernrolle")))
+	{
+		// 08.12.2026 (K9): Rolllisten im offenen Kern-Menue auf einen Anteil (0 = oben, 1 = unten) scrollen, fuer Fotos langer Reiter
+		const float Anteil = FMath::Clamp(static_cast<float>(S->GetNumberField(TEXT("kernrolle"))), 0.f, 1.f);
+		int32 Listen = 0;
+		for (TObjectIterator<UTDKernTerminal> It; It; ++It)
+		{
+			if (It->GetWorld() != World || !It->GetCachedWidget().IsValid() || !It->WidgetTree) { continue; }
+			It->WidgetTree->ForEachWidget([&Listen, Anteil](UWidget* W)
+			{
+				if (UScrollBox* Liste = Cast<UScrollBox>(W))
+				{
+					Liste->SetScrollOffset(Anteil * Liste->GetScrollOffsetOfEnd());
+					++Listen;
+				}
+			});
+		}
+		Ergebnis(TEXT("Kern-Menue"), FString::Printf(TEXT("rollen auf %.0f %%"), Anteil * 100.f), Listen > 0,
+			Listen > 0 ? FString::Printf(TEXT("%d Rolllisten"), Listen) : TEXT("keine Rollliste im offenen Kern-Menue"));
+		return true;
+	}
 	const TSharedPtr<FJsonObject>* AbschlussDaten = nullptr;
 	if (S->TryGetObjectField(TEXT("abschluss"), AbschlussDaten) && AbschlussDaten && AbschlussDaten->IsValid())
 	{
@@ -1515,6 +1542,10 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		D.SiegKernVorher = LiesZahl(TEXT("siegKernVorher"), 0);
 		D.FreiVorher = LiesZahl(TEXT("freiVorher"), 1);
 		D.FreiJetzt = LiesZahl(TEXT("freiJetzt"), D.FreiVorher);
+		// 08.12. (K9): Karten - "plaetze" (Hoechststand), "herausforderung", "herausforderungVorher"
+		D.PlaetzeMax = LiesZahl(TEXT("plaetze"), -1);
+		D.bHerausforderung = LiesJa(TEXT("herausforderung"), false);
+		D.bHerausforderungVorher = LiesJa(TEXT("herausforderungVorher"), false);
 		// 27.11.: Modus "Bohrung" - "platz" ist der Rohstoff (Klassenpfad), dazu der Lohn
 		D.Erz = LiesZahl(TEXT("erz"), 0);
 		D.Festplatten = LiesZahl(TEXT("festplatten"), 0);
@@ -1548,7 +1579,8 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		const int32 Spieler = FMath::Max(1, TDNetz::SpielerZahl(World));
 		if (Zustand)
 		{
-			Zustand->Multi_LaufEnde(Modus, Platz, LiesGanz(TEXT("stufe"), 1), Spieler, LiesGanz(TEXT("welle"), 0), LiesGanz(TEXT("gesamt"), 50), LiesGanz(TEXT("kern"), 0), bSieg, bGewertet);
+			Zustand->Multi_LaufEnde(Modus, Platz, LiesGanz(TEXT("stufe"), 1), Spieler, LiesGanz(TEXT("welle"), 0), LiesGanz(TEXT("gesamt"), 50), LiesGanz(TEXT("kern"), 0), bSieg, bGewertet,
+				LiesGanz(TEXT("plaetze"), -1));
 		}
 		Ergebnis(TEXT("Lauf-Ende"), TEXT("an alle"), Zustand != nullptr, Zustand ? FString::Printf(TEXT("%s %s, Welle %d, %d Spieler"), *Modus, *Platz, LiesGanz(TEXT("welle"), 0), Spieler)
 			: FString(TEXT("nur auf dem Server")));
@@ -1735,6 +1767,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 			E.Spieler = S->HasField(TEXT("spieler")) ? static_cast<int32>(S->GetNumberField(TEXT("spieler"))) : 1;
 			E.Wert = static_cast<int32>(S->GetNumberField(TEXT("wert")));
 			E.bSieg = S->HasField(TEXT("sieg")) && S->GetBoolField(TEXT("sieg"));
+			E.bHerausforderung = S->HasField(TEXT("herausforderung")) && S->GetBoolField(TEXT("herausforderung"));   // 08.12. K9
 			const FTDProfilAntwort A = Profil->Melde(E);
 			bOk = A.bGespeichert && (!S->HasField(TEXT("neu")) || S->GetBoolField(TEXT("neu")) == A.bNeuerBestwert);
 			Ist = FString::Printf(TEXT("%s %s Stufe %d, %d Spieler: %d, vorher %d, %s, alle Orte %d"), *E.Modus, *E.Platz, E.Stufe, E.Spieler, E.Wert, A.Vorher,
@@ -2850,8 +2883,10 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 	if (Name == TEXT("FreieStufe"))
 	{
 		// 0.14 (E6): hoechste freie Stufe (1 Normal, 2 Hart, 3 Albtraum) - "soll"
+		// 08.12. (K9): "karten": true/false prueft die Sperre der Karten bzw. des Einsatzes, sonst die des laufenden Spielmodus
 		bool bNotausgang = false;
-		const int32 Frei = UTDKernplatz::FreieStufe(World, &bNotausgang);
+		const int32 Frei = S->HasField(TEXT("karten")) ? UTDKernplatz::FreieStufeFuer(World, S->GetBoolField(TEXT("karten")), &bNotausgang)
+			: UTDKernplatz::FreieStufe(World, &bNotausgang);
 		OutIst = FString::Printf(TEXT("%d%s"), Frei, bNotausgang ? TEXT(" (Notausgang)") : TEXT(""));
 		return !S->HasField(TEXT("soll")) || Frei == static_cast<int32>(S->GetNumberField(TEXT("soll")));
 	}
@@ -2885,8 +2920,10 @@ bool UTDAutotest::Pruefe(UWorld* World, const TSharedPtr<FJsonObject>& S, FStrin
 			OutIst = TEXT("kein Eintrag");
 			return false;
 		}
-		OutIst = FString::Printf(TEXT("Welle %d, %s, Kern %d %%, %d Laeufe"), E->Welle, E->bSieg ? TEXT("Sieg") : TEXT("kein Sieg"), E->SiegKern, E->Laeufe);
+		OutIst = FString::Printf(TEXT("Welle %d, %s, Kern %d %%, %d Laeufe%s"), E->Welle, E->bSieg ? TEXT("Sieg") : TEXT("kein Sieg"), E->SiegKern, E->Laeufe,
+			E->bHerausforderung ? TEXT(", Kartenherausforderung") : TEXT(""));
 		return (!S->HasField(TEXT("welle")) || E->Welle == static_cast<int32>(S->GetNumberField(TEXT("welle"))))
+			&& (!S->HasField(TEXT("herausforderung")) || E->bHerausforderung == S->GetBoolField(TEXT("herausforderung")))   // 08.12. K9
 			&& (!S->HasField(TEXT("sieg")) || E->bSieg == S->GetBoolField(TEXT("sieg")))
 			&& (!S->HasField(TEXT("siegkern")) || E->SiegKern >= static_cast<int32>(S->GetNumberField(TEXT("siegkern"))));
 	}

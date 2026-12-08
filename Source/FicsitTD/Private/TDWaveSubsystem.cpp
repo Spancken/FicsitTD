@@ -1,6 +1,7 @@
 #include "TDWaveSubsystem.h"
 #include "TDKarten.h"
 #include "TDKartenProbe.h"
+#include "TDKartenPlaetze.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TDNetz.h"
 #include "TDStrom.h"
@@ -3724,6 +3725,15 @@ void UTDWaveSubsystem::MesseWellenStart()
 	if (UTDWellenStatistik* Statistik = UTDWellenStatistik::Get(this))
 	{
 		Statistik->WellenStart(mWelle);
+	}
+	// 08.12. (K9, O5): Kartenherausforderung "hoechstens N Plaetze gleichzeitig belegt" - in der Welle wird nicht gebaut,
+	// deshalb reicht der Stand bei jedem Wellenstart
+	if (ATDDefenseCore* KartenKern = mKern.Get(); KartenKern && KartenKern->IstKartenKern() && KartenKern->mKartePlaetzeMax >= 0)
+	{
+		int32 Plaetze = 0, Belegt = 0;
+		TDKartenPlaetze::Zaehle(KartenKern, Plaetze, Belegt);
+		KartenKern->mKartePlaetzeMax = FMath::Max(KartenKern->mKartePlaetzeMax, Belegt);
+		UE_LOG(LogFicsitTD, Log, TEXT("Karte: Welle %d beginnt mit %d von %d Turmplaetzen belegt, Hoechststand im Lauf %d"), mWelle, Belegt, Plaetze, KartenKern->mKartePlaetzeMax);
 	}
 	const ATDDefenseCore* Kern = mKern.Get();
 	if (!Kern)

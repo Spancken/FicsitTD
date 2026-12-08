@@ -159,6 +159,10 @@ public:
 	/** Eingriffe in diesem Lauf (Testsprung, /gib, Freies Bauen ...): ein Lauf mit Eingriffen bekommt keinen Bestwert */
 	UPROPERTY(SaveGame)
 	int32 mLaufEingriffe = 0;
+	/** 08.12. (Fahrplan 0.15 K9, O5): hoechste Zahl gleichzeitig belegter Turmplaetze in diesem Karten-Lauf, gemessen bei jedem
+	 *  Wellenstart (gebaut wird zwischen den Wellen). -1 = nicht gemessen (Lauf vor K9 begonnen) - dann gilt die Herausforderung nie. */
+	UPROPERTY(SaveGame)
+	int32 mKartePlaetzeMax = -1;
 	/** Einsatz-Modus (TDEinsatz.h): aktiv, freies Bauen (Test), Startkit schon ausgegeben */
 	UPROPERTY(SaveGame)
 	bool mEinsatzAktiv = false;

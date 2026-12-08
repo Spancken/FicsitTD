@@ -60,4 +60,14 @@ namespace TDKarten
 	FICSITTD_API TArray<FIntRect> Bruecken(const FTDKartenDaten& Karte);
 	FICSITTD_API FString Name(const FTDKartenDaten& Karte);
 	FICSITTD_API FString Beschreibung(const FTDKartenDaten& Karte);
+	/** 08.12. (K9): Karte zum Profil-Platz "Karte:<Id>", sonst nullptr */
+	FICSITTD_API const FTDKartenDaten* AusPlatz(const FString& Platz);
+	/** Kartenherausforderung (O5): hoechstens N Plaetze gleichzeitig belegt; -1 = keine */
+	FICSITTD_API int32 HerausforderungPlaetze(const FTDKartenDaten& Karte);
+	/** PlaetzeMax = Hoechststand des Laufs (ATDDefenseCore::mKartePlaetzeMax), -1 = nicht gemessen -> nie erfuellt */
+	FICSITTD_API bool HerausforderungErfuellt(const FTDKartenDaten& Karte, int32 PlaetzeMax);
+	/** Bedingung als Text in der Spielsprache ("" = keine) */
+	FICSITTD_API FString Herausforderung(const FTDKartenDaten& Karte);
+	/** Karten, die Spieler waehlen koennen (ohne nurEntwickler) - fuer "alle Karten gewonnen" */
+	FICSITTD_API TArray<const FTDKartenDaten*> Startkarten();
 }

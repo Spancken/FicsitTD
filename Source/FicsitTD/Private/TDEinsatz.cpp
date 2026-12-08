@@ -5,6 +5,7 @@
 #include "TDSpielstand.h"
 #include "TDKernplatz.h"
 #include "TDKartenPlaetze.h"
+#include "TDKarten.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonReader.h"
 #include "Dom/JsonObject.h"
@@ -3283,6 +3284,7 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 		// 0.84: Wellen je Einsatz verschieden (Option, Standard aus); einmal je Einsatz gewuerfelt und im Kern gespeichert
 		Kern->mLaufSaat = TDBalance::Wert(TEXT("Wellen.VariationJeEinsatz"), 0.f) > 0.f ? (FMath::Rand() | 1) : 0;
 		Kern->mLaufEingriffe = 0;   // 0.11: neuer Lauf, neue Wertung
+		Kern->mKartePlaetzeMax = Kern->IstKartenKern() ? 0 : -1;   // 08.12. (K9): Hoechststand belegter Plaetze je Lauf
 		// 30.11. (Gegencheck 0.14 L10, Marius: "zaehlt voll"): ein Lauf ueber der im Profil freien Stufe (Notausgang "Alle Stufen")
 		// zaehlt wie jeder andere - der Notausgang ist fuer ein verlorenes Profil da, kein Eingriff.
 		Kern->mBestwertGemeldet = false;   // 0.14 (E6): neuer Lauf, die Bestwert-Meldung darf wieder kommen
@@ -4093,16 +4095,17 @@ FTDZwei UTDEinsatzSubsystem::WerteEndlosAus(int32 ErreichteWelle, int32 Stufe)
 // ---------------------------------------------------------------------------------------------------------------
 // 0.14 (E6): Lauf-Ende an alle Rechner, Bestwert als Ziel
 
-void UTDEinsatzSubsystem::SendeLaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Welle, int32 KernProzent, bool bSieg, bool bGewertet)
+void UTDEinsatzSubsystem::SendeLaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Welle, int32 KernProzent, bool bSieg, bool bGewertet, int32 PlaetzeMax)
 {
 	const UTDWaveSubsystem* Waves = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
 	const int32 Spieler = TDWertungSpieler(this);
 	const int32 Gesamt = Waves ? Waves->GetWellenGesamt() : 0;
-	UE_LOG(LogFicsitTD, Log, TEXT("Lauf-Ende an alle Rechner: %s %s Stufe %d, %d Spieler, Welle %d von %d, Kern %d %%, %s, %s"), *Modus, *Platz, Stufe, Spieler, Welle, Gesamt,
-		KernProzent, bSieg ? TEXT("Sieg") : TEXT("kein Sieg"), bGewertet ? TEXT("gewertet") : TEXT("ohne Wertung"));
+	UE_LOG(LogFicsitTD, Log, TEXT("Lauf-Ende an alle Rechner: %s %s Stufe %d, %d Spieler, Welle %d von %d, Kern %d %%, %s, %s%s"), *Modus, *Platz, Stufe, Spieler, Welle, Gesamt,
+		KernProzent, bSieg ? TEXT("Sieg") : TEXT("kein Sieg"), bGewertet ? TEXT("gewertet") : TEXT("ohne Wertung"),
+		PlaetzeMax >= 0 ? *FString::Printf(TEXT(", hoechstens %d Plaetze gleichzeitig belegt"), PlaetzeMax) : TEXT(""));
 	if (ATDZustand* Zustand = ATDZustand::Get(this))
 	{
-		Zustand->Multi_LaufEnde(Modus, Platz, Stufe, Spieler, Welle, Gesamt, KernProzent, bSieg, bGewertet);
+		Zustand->Multi_LaufEnde(Modus, Platz, Stufe, Spieler, Welle, Gesamt, KernProzent, bSieg, bGewertet, PlaetzeMax);
 	}
 	else
 	{
@@ -4274,7 +4277,16 @@ FTDZwei UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	// 0.14 (E6): jedes Ende geht an alle Rechner (Abschlussfenster, eigenes Profil der Mitspieler) - auch ohne Wertung
 	mLetzteAntwort = FTDProfilAntwort();
 	bool bGewertetE6 = false;
-	ON_SCOPE_EXIT { SendeLaufEnde(TDLaufModus(this, false), Platz, Stufe, Erreicht, bSieg ? FMath::Clamp(FMath::RoundToInt(KernAnteil), 1, 100) : 0, bSieg, bGewertetE6); };
+	// 08.12. (K9, O5): Kartenherausforderung "hoechstens N Plaetze gleichzeitig belegt" - nur mit Sieg
+	const FTDKartenDaten* LaufKarte = Kern->IstKartenKern() ? TDKarten::Finde(Kern->mLaufKarte) : nullptr;
+	const int32 PlaetzeMax = LaufKarte ? Kern->mKartePlaetzeMax : -1;
+	const bool bHerausforderung = LaufKarte && bSieg && TDKarten::HerausforderungErfuellt(*LaufKarte, PlaetzeMax);
+	if (LaufKarte)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Karte: Lauf %s endet mit hoechstens %d Plaetzen gleichzeitig belegt, Herausforderung %d -> %s"), *Platz, PlaetzeMax,
+			TDKarten::HerausforderungPlaetze(*LaufKarte), bHerausforderung ? TEXT("erfuellt") : bSieg ? TEXT("nicht erfuellt") : TEXT("ohne Sieg nicht gewertet"));
+	}
+	ON_SCOPE_EXIT { SendeLaufEnde(TDLaufModus(this, false), Platz, Stufe, Erreicht, bSieg ? FMath::Clamp(FMath::RoundToInt(KernAnteil), 1, 100) : 0, bSieg, bGewertetE6, PlaetzeMax); };
 	TDAda::Sage(this, Kern, bSieg ? TEXT("Sieg") : TEXT("Niederlage"));
 	// 16.11. (Nachpruefung E3, Marius): erweiterte Spieleinstellungen des Spiels machen den Lauf zum Lauf ohne Wertung
 	if (const AFGGameState* Spiel = GetWorld()->GetGameState<AFGGameState>())
@@ -4298,6 +4310,7 @@ FTDZwei UTDEinsatzSubsystem::WerteEinsatzAus(bool bSieg, int32 Welle, float Kern
 	E.Spieler = TDWertungSpieler(this);
 	E.Wert = Wertung;
 	E.bSieg = bSieg;
+	E.bHerausforderung = bHerausforderung;
 	FTDProfilAntwort A;
 	if (UTDProfil* Profil = UTDProfil::Get(this))
 	{

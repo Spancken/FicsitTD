@@ -1,6 +1,7 @@
 // 0.14 (Fahrplan E7, Marius 25.11. und 30.11.2026): Dienstakte - Katalog, Dienstgrade, Regeln, Meldeweg, Einblendung.
 // Konzept: Satisfactory/Notizen/Konzept-Dienstakte-E7-2026-11-30.md. Kein Spielwert, nur Anzeige; nicht rueckwirkend.
 #include "TDDienstakte.h"
+#include "TDKarten.h"
 #include "FicsitTDModule.h"
 #include "TDSprache.h"
 #include "TDBalance.h"
@@ -93,6 +94,9 @@ namespace
 		return Platz.Split(TEXT("-"), &Links, &Rechts) ? Links : Platz;
 	}
 
+	/** 08.12. (K9): Marke "Kartensieg auf dieser Karte" (danach Platz "Karte:<Id>") - kein Katalog-Eintrag */
+	const TCHAR* TDAkteKartePrefixText() { return TEXT("KartenSieg:"); }
+
 	/** Warteschlange der Karten dieses Rechners */
 	TArray<TTuple<FString, int32, bool>> GTDKartenWarten;
 	TWeakObjectPtr<UTDAktenKarte> GTDKarteJetzt;
@@ -156,6 +160,24 @@ const TArray<FTDAktenEintrag>& TDDienstakte::Katalog()
 	Liste.Add(Neu(TEXT("Sammeln.AlleBiome"), TEXT("Sammeln"), 3, TEXT("Weltreisender"), TEXT("World Traveller"),
 		TEXT("In allen vier Biomen je einen Einsatz gewinnen (Grasland, Felsenwüste, Nordwald, Dünen)."),
 		TEXT("Win an Operation in all four biomes (Grass Fields, Rocky Desert, Northern Forest, Dune Desert).")));
+	// 08.12. (Fahrplan 0.15 K9, Marius per Auswahldialog): eigene Gruppe "Karten" mit drei Eintraegen. Welleneintraege (Erste Abwehr,
+	// Erster Boss, Meisterschaft, Boss ohne Schaden) zaehlen auch auf Karten, die Sieg-Eintraege oben bleiben Einsaetzen vorbehalten.
+	{
+		TArray<FString> NamenDe, NamenEn;
+		for (const FTDKartenDaten* K : TDKarten::Startkarten())
+		{
+			NamenDe.Add(K->NameDe);
+			NamenEn.Add(K->NameEn);
+		}
+		Liste.Add(Neu(TEXT("Karten.ErsterSieg"), TEXT("Karten"), 3, TEXT("Karte gehalten"), TEXT("Map Held"),
+			TEXT("Eine Karte gewinnen."), TEXT("Win a map.")));
+		Liste.Add(Neu(TEXT("Karten.AlleKarten"), TEXT("Karten"), 3, TEXT("Kartograf"), TEXT("Cartographer"),
+			FString::Printf(TEXT("Alle %d Karten gewinnen (%s)."), NamenDe.Num(), *FString::Join(NamenDe, TEXT(", "))),
+			FString::Printf(TEXT("Win all %d maps (%s)."), NamenEn.Num(), *FString::Join(NamenEn, TEXT(", ")))));
+		Liste.Add(Neu(TEXT("Karten.Herausforderung"), TEXT("Karten"), 2, TEXT("Sparsam gebaut"), TEXT("Lean Build"),
+			TEXT("Eine Kartenherausforderung erfüllen: eine Karte gewinnen und dabei nie mehr Turmplätze belegen, als die Karte vorgibt."),
+			TEXT("Complete a map challenge: win a map without ever using more turret slots than the map allows.")));
+	}
 	return Liste;
 }
 
@@ -213,6 +235,7 @@ FString TDDienstakte::GruppenName(const FString& Gruppe)
 	if (Gruppe == TEXT("Vielfalt")) return TDT(TEXT("Vielfalt"), TEXT("Variety"));
 	if (Gruppe == TEXT("Herausforderung")) return TDT(TEXT("Herausforderung"), TEXT("Challenge"));
 	if (Gruppe == TEXT("Sammeln")) return TDT(TEXT("Sammeln"), TEXT("Collection"));
+	if (Gruppe == TEXT("Karten")) return TDT(TEXT("Karten"), TEXT("Maps"));
 	return Gruppe;
 }
 
@@ -272,6 +295,23 @@ TArray<FString> TDDienstakte::PruefeWelle(const TArray<FTDWellenStat>& Statistik
 	return Aus;
 }
 
+TArray<FString> TDDienstakte::PruefeKartenLauf(const FString& Platz, bool bSieg, int32 PlaetzeMax)
+{
+	TArray<FString> Aus;
+	const FTDKartenDaten* Karte = TDKarten::AusPlatz(Platz);
+	if (!bSieg || !Karte)
+	{
+		return Aus;
+	}
+	Aus.Add(TEXT("Karten.ErsterSieg"));
+	if (TDKarten::HerausforderungErfuellt(*Karte, PlaetzeMax))
+	{
+		Aus.Add(TEXT("Karten.Herausforderung"));
+	}
+	Aus.Add(FString(TDAkteKartePrefixText()) + Platz);
+	return Aus;
+}
+
 TArray<FString> TDDienstakte::PruefeLauf(const TArray<FTDWellenStat>& Statistik, const FString& Modus, int32 Stufe, bool bSieg, const TSet<FString>& SiegeJeBiom, bool bNurSieg)
 {
 	TArray<FString> Aus;
@@ -314,6 +354,8 @@ TArray<FString> TDDienstakte::PruefeLauf(const TArray<FTDWellenStat>& Statistik,
 
 /** 30.11. (F4): Marke "Einsatz-Sieg in diesem Biom" - kein Katalog-Eintrag, wertet jeder Rechner in Empfange aus */
 static const TCHAR* const TDAkteBiomPrefix = TEXT("Biom:");
+/** 08.12. (K9): "alle Karten" prueft jeder Rechner gegen sein eigenes Profil */
+static const TCHAR* const TDAkteKartePrefix = TDAkteKartePrefixText();
 
 /** Server: neue Schluessel an alle Rechner (auch an sich selbst - der Host schreibt sein Profil im selben Aufruf) */
 static void TDAkteSende(const UObject* Kontext, const TArray<FString>& Kandidaten, const TCHAR* Anlass)
@@ -375,6 +417,11 @@ void TDDienstakte::NachLauf(const UObject* Kontext, const ATDDefenseCore* Kern, 
 	{
 		Senden.Add(TDAkteBiomPrefix + TDBiom(Kern->mLaufPlatz));
 	}
+	// 08.12. (K9): Kartensieg - erste Karte, Herausforderung, Marke fuer "alle Karten"
+	if (Modus == TEXT("Karten"))
+	{
+		Senden.Append(PruefeKartenLauf(Kern->mLaufPlatz, bSieg, Kern->mKartePlaetzeMax));
+	}
 	TDAkteSende(Kontext, Senden, *FString::Printf(TEXT("Laufende %s Stufe %d"), *Modus, Stufe));
 }
 
@@ -391,6 +438,30 @@ TArray<FString> TDDienstakte::Empfange(const UObject* Kontext, const TArray<FStr
 	TArray<FString> Liste;
 	for (const FString& K : Schluessel)
 	{
+		// 08.12. (K9): "KartenSieg:Karte:<Id>" - alle Startkarten gewonnen (eigenes Profil, der Lauf steht dort schon)
+		if (K.StartsWith(TDAkteKartePrefix))
+		{
+			TSet<FString> Gewonnen = { K.Mid(FCString::Strlen(TDAkteKartePrefix)) };
+			for (const FTDProfilEintrag& E : Profil->Eintraege())
+			{
+				if (E.Modus == TEXT("Karten") && E.bSieg)
+				{
+					Gewonnen.Add(E.Platz);
+				}
+			}
+			int32 Treffer = 0;
+			const TArray<const FTDKartenDaten*> Karten = TDKarten::Startkarten();
+			for (const FTDKartenDaten* Karte : Karten)
+			{
+				Treffer += Gewonnen.Contains(FString(TEXT("Karte:")) + Karte->Id) ? 1 : 0;
+			}
+			UE_LOG(LogFicsitTD, Log, TEXT("Dienstakte: Kartensiege auf %d von %d Karten (eigenes Profil)"), Treffer, Karten.Num());
+			if (Karten.Num() > 0 && Treffer == Karten.Num())
+			{
+				Liste.AddUnique(TEXT("Karten.AlleKarten"));
+			}
+			continue;
+		}
 		if (!K.StartsWith(TDAkteBiomPrefix))
 		{
 			Liste.Add(K);

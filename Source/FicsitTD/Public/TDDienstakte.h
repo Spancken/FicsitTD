@@ -50,6 +50,9 @@ namespace TDDienstakte
 	/** Regeln am Laufende (rein): Siege, Vielfalt, Sammeln. SiegeJeBiom = Biome (Praefix des Kernplatzes) mit Einsatz-Sieg,
 	 *  den gerade gewonnenen eingeschlossen. */
 	FICSITTD_API TArray<FString> PruefeLauf(const TArray<FTDWellenStat>& Statistik, const FString& Modus, int32 Stufe, bool bSieg, const TSet<FString>& SiegeJeBiom, bool bNurSieg = false);
+	/** 08.12. (K9): Regeln am Ende eines Karten-Laufs (rein): erste Karte, Kartenherausforderung (PlaetzeMax = Hoechststand
+	 *  gleichzeitig belegter Plaetze, -1 = nicht gemessen) und die Marke "KartenSieg:<Platz>" fuer "alle Karten" (Empfange) */
+	FICSITTD_API TArray<FString> PruefeKartenLauf(const FString& Platz, bool bSieg, int32 PlaetzeMax);
 	/** die vier Biome der Kernplaetze */
 	FICSITTD_API const TArray<FString>& Biome();
 

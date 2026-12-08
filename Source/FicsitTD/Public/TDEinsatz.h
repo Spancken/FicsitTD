@@ -394,7 +394,8 @@ public:
 	/** nach jeder geschafften Welle: genau einmal je Lauf melden, wenn der Bestwert an diesem Kernplatz ueberschritten ist */
 	void PruefeBestwertUeberschritten(int32 GeschaffteWelle);
 private:
-	void SendeLaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Welle, int32 KernProzent, bool bSieg, bool bGewertet);
+	/** PlaetzeMax: nur Karten (08.12. K9) - Hoechststand gleichzeitig belegter Turmplaetze, -1 = keiner */
+	void SendeLaufEnde(const FString& Modus, const FString& Platz, int32 Stufe, int32 Welle, int32 KernProzent, bool bSieg, bool bGewertet, int32 PlaetzeMax = -1);
 	FTDProfilAntwort mLetzteAntwort;
 public:
 private:

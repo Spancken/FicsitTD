@@ -1,0 +1,12 @@
+{
+  "Name": "Karten-Wertung",
+  "_Hinweis": "08.12.2026 (Fahrplan-0.15, K9): Wertung, Medaillen, Abschlussfenster, Dienstakte und Stufen-Sperre auf Karten, dazu die Regression der Einsatz-Pläne Laufbahn, Abschluss und Dienstakte. Dazu der Prüfstand Serpentine: echter Kartenlauf mit Türmen über alle Wellen, belegt die Messung der belegten Plätze und die Herausforderung am Lauf-Ende.",
+  "Plaene": [
+    "Karte-Wertung",
+    "Karte-Stufensperre",
+    "Laufbahn",
+    "Abschluss",
+    "Dienstakte",
+    "Karte-Pruefstand-Serpentine"
+  ]
+}

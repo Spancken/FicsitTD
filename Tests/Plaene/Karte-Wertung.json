@@ -1,0 +1,488 @@
+{
+  "Name": "Karte-Wertung",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "_Hinweis": "08.12.2026 (Fahrplan 0.15 K9, Ziel Z9): Bestwert unter Karte:<Id>, drei Medaillen je Karte und Stufe (Sieg, Kern ueber 90 %, Kartenherausforderung nur mit Sieg), Abschlussfenster mit Karte statt Kernplatz, Dienstakte-Gruppe Karten (erste Karte, alle Karten, Herausforderung), Reiter Laufbahn mit Abschnitt Karten. Alles im Testprofil. Mit -Sprache en laeuft derselbe Plan auf Englisch.",
+  "MaxMinuten": 8,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "_Hinweis": "im Selbsttest bleibt das Fenster sonst zu",
+      "balance": {
+        "Einsatz.Abschluss.Fenster": 2
+      }
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "kernansicht": 6
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "KarteWertung_1_Laufbahn_leer"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "0 Karten-Eintraege, freie Kartenstufe",
+      "min": 1,
+      "text": "Laufbahn mit leerem Karten-Raster gebaut"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "wert": 23000,
+      "_Hinweis": "Niederlage in Welle 24 auf der Serpentine"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "soll": 23000,
+      "text": "Bestwert unter Karte:Serpentine"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Einsatz",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "soll": 0,
+      "text": "Karten vermischen sich nicht mit dem Einsatz"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "welle": 23,
+      "sieg": false,
+      "herausforderung": false,
+      "text": "Niederlage: keine Medaille"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Gabelung",
+      "stufe": 1,
+      "wert": 31000,
+      "herausforderung": true,
+      "_Hinweis": "Niederlage mit wenigen Plaetzen: Herausforderung zaehlt nur mit Sieg"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Karten",
+      "platz": "Karte:Gabelung",
+      "stufe": 1,
+      "herausforderung": false,
+      "text": "Herausforderung ohne Sieg zaehlt nicht"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "wert": 50095,
+      "sieg": true,
+      "_Hinweis": "Sieg mit Kern 95 %, zu viele Plaetze"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "welle": 50,
+      "sieg": true,
+      "siegkern": 90,
+      "herausforderung": false,
+      "text": "Sieg und Kern ueber 90 %, Herausforderung noch offen"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "wert": 50070,
+      "sieg": true,
+      "herausforderung": true,
+      "_Hinweis": "zweiter Sieg mit Herausforderung, Kern 70 %"
+    },
+    {
+      "pruefe": "Medaillen",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "welle": 50,
+      "sieg": true,
+      "siegkern": 95,
+      "herausforderung": true,
+      "text": "alle drei Medaillen, Kern bleibt bei 95 %"
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "soll": 50095,
+      "text": "Bestwert bleibt der bessere Sieg"
+    },
+    {
+      "_Hinweis": "Kartensieg mit Herausforderung (11 von 12): drei Medaillen neu, Hart auf Karten frei",
+      "abschluss": {
+        "modus": "Karten",
+        "platz": "Karte:Serpentine",
+        "stufe": 1,
+        "welle": 50,
+        "gesamt": 50,
+        "kern": 95,
+        "sieg": true,
+        "neu": true,
+        "vorher": 23,
+        "freiVorher": 1,
+        "freiJetzt": 2,
+        "plaetze": 11,
+        "herausforderung": true,
+        "medaillen": 3
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Kartensieg mit Herausforderung (11 von 12): drei Medaillen neu, Hart auf Karten frei: Fenster offen"
+    },
+    {
+      "foto": "KarteWertung_2_Abschluss_Sieg"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Kartensieg auf Hart mit 17 Plaetzen: nur Sieg neu, Herausforderung verfehlt",
+      "abschluss": {
+        "modus": "Karten",
+        "platz": "Karte:Spirale",
+        "stufe": 2,
+        "welle": 50,
+        "gesamt": 50,
+        "kern": 60,
+        "sieg": true,
+        "neu": true,
+        "vorher": 0,
+        "freiVorher": 2,
+        "freiJetzt": 3,
+        "plaetze": 17,
+        "herausforderung": false,
+        "medaillen": 1
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Kartensieg auf Hart mit 17 Plaetzen: nur Sieg neu, Herausforderung verfehlt: Fenster offen"
+    },
+    {
+      "foto": "KarteWertung_3_Abschluss_ohne_Herausforderung"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Niederlage mit 9 Plaetzen: keine Medaille, Hinweis 'zaehlt nur mit Sieg'",
+      "abschluss": {
+        "modus": "Karten",
+        "platz": "Karte:Gabelung",
+        "stufe": 1,
+        "welle": 31,
+        "gesamt": 50,
+        "kern": 0,
+        "sieg": false,
+        "neu": true,
+        "vorher": 12,
+        "freiVorher": 1,
+        "freiJetzt": 1,
+        "plaetze": 9,
+        "herausforderung": false,
+        "medaillen": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Niederlage mit 9 Plaetzen: keine Medaille, Hinweis 'zaehlt nur mit Sieg': Fenster offen"
+    },
+    {
+      "foto": "KarteWertung_4_Abschluss_Niederlage"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "_Hinweis": "Sieg mit allem, was schon da war: keine neue Medaille",
+      "abschluss": {
+        "modus": "Karten",
+        "platz": "Karte:Serpentine",
+        "stufe": 1,
+        "welle": 50,
+        "gesamt": 50,
+        "kern": 98,
+        "sieg": true,
+        "neu": true,
+        "vorher": 50,
+        "siegVorher": true,
+        "siegKernVorher": 95,
+        "herausforderungVorher": true,
+        "freiVorher": 2,
+        "freiJetzt": 2,
+        "plaetze": 10,
+        "herausforderung": true,
+        "medaillen": 0
+      }
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Sieg mit allem, was schon da war: keine neue Medaille: Fenster offen"
+    },
+    {
+      "foto": "KarteWertung_5_Abschluss_alles_schon_da"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 0,
+      "text": "Fenster wieder zu"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Herausforderung erfuellt, Fenster gezeigt",
+      "min": 2,
+      "text": "Abschluss-Log nennt Plaetze und Herausforderung"
+    },
+    {
+      "dienstakte": "karte",
+      "platz": "Karte:Serpentine",
+      "sieg": true,
+      "plaetze": 12,
+      "erwartet": [
+        "Karten.ErsterSieg",
+        "Karten.Herausforderung",
+        "KartenSieg:Karte:Serpentine"
+      ],
+      "text": "Kartensieg mit genau 12 Plaetzen: erste Karte und Herausforderung"
+    },
+    {
+      "dienstakte": "karte",
+      "platz": "Karte:Serpentine",
+      "sieg": true,
+      "plaetze": 13,
+      "erwartet": [
+        "Karten.ErsterSieg"
+      ],
+      "nicht": [
+        "Karten.Herausforderung"
+      ],
+      "text": "13 Plaetze auf der Serpentine: keine Herausforderung"
+    },
+    {
+      "dienstakte": "karte",
+      "platz": "Karte:Spirale",
+      "sieg": false,
+      "plaetze": 5,
+      "nicht": [
+        "Karten.ErsterSieg",
+        "Karten.Herausforderung"
+      ],
+      "text": "Niederlage: nichts aus dem Laufende"
+    },
+    {
+      "dienstakte": "karte",
+      "platz": "Karte:Spirale",
+      "sieg": true,
+      "plaetze": -1,
+      "erwartet": [
+        "Karten.ErsterSieg"
+      ],
+      "nicht": [
+        "Karten.Herausforderung"
+      ],
+      "text": "Lauf vor K9 (nicht gemessen): keine Herausforderung"
+    },
+    {
+      "dienstakte": "lauf",
+      "modus": "Karten",
+      "stufe": 2,
+      "sieg": true,
+      "schaden": {
+        "Bolzenturm": 100
+      },
+      "nicht": [
+        "Fortschritt.Sieg",
+        "Fortschritt.SiegHart"
+      ],
+      "text": "Kartensieg zaehlt nicht fuer die Einsatz-Eintraege"
+    },
+    {
+      "dienstakte": "melde",
+      "schluessel": [
+        "Karten.ErsterSieg",
+        "KartenSieg:Karte:Serpentine"
+      ],
+      "erwartet": [
+        "Karten.ErsterSieg"
+      ],
+      "nicht": [
+        "Karten.AlleKarten"
+      ],
+      "text": "nur die Serpentine gewonnen: nicht alle Karten"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Gabelung",
+      "stufe": 1,
+      "wert": 50040,
+      "sieg": true,
+      "_Hinweis": "Sieg auf der Gabelung"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Spirale",
+      "stufe": 1,
+      "wert": 50050,
+      "sieg": true,
+      "_Hinweis": "Sieg auf der Spirale"
+    },
+    {
+      "dienstakte": "melde",
+      "schluessel": [
+        "Karten.Herausforderung",
+        "KartenSieg:Karte:Spirale"
+      ],
+      "erwartet": [
+        "Karten.ErsterSieg",
+        "Karten.Herausforderung",
+        "Karten.AlleKarten"
+      ],
+      "text": "alle drei Karten gewonnen: Kartograf"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Kartensiege auf 3 von 3 Karten",
+      "min": 1,
+      "text": "alle Karten gegen das eigene Profil geprueft"
+    },
+    {
+      "warte": 1.5
+    },
+    {
+      "foto": "KarteWertung_6_Dienstakte"
+    },
+    {
+      "warte": 12,
+      "_text": "Karten der Dienstakte laufen ab"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "kernansicht": 6
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "KarteWertung_7_Laufbahn_gefuellt"
+    },
+    {
+      "kernrolle": 1
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "KarteWertung_8_Laufbahn_Karten"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "3 Karten-Eintraege, freie Kartenstufe",
+      "min": 1,
+      "text": "Laufbahn mit drei Karten-Eintraegen gebaut"
+    },
+    {
+      "pruefe": "KnoepfeImBild",
+      "min": 1,
+      "text": "Kern-Menue mit Karten-Abschnitt: alle Knoepfe im Bild"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

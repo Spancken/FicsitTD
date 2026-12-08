@@ -28,7 +28,8 @@ BLOCK = set("#T")
 GRUND = set(".#TK ")
 RESERVIERT = {"W": "Zeichen 'W' (Wegfeld) ist vorerst nicht genutzt (Entscheidung 03.12.)"}
 SEITEN = ("Nord", "Ost", "Sued", "West")
-HERAUSFORDERUNGEN = ("maxPlaetze", "ohneTurm", "kernUeber")
+# 08.12. (K9, O5, Marius): eine Art fuer alle Karten - "hoechstens N Plaetze gleichzeitig belegt", zaehlt nur mit Sieg
+HERAUSFORDERUNGEN = ("maxPlaetze",)
 MIN_PLAETZE = 8          # Konzept 13: Mindestzahl Plaetze (nicht fuer Entwicklerkarten)
 MIN_KERNFELD = 4         # Konzept 7.2: Kernfeld mindestens 4 x 4 Zellen, der Kern selbst belegt 2 x 2
 MIN_FLUGHOEHE = 7.0      # m ueber dem Weg; Bloecke sind 5 m hoch (Graben, O3 04.12.)

@@ -421,6 +421,14 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 		const bool bAltWertSieg = TDWieEinsatz(E.Modus) && FMath::RoundToInt(AltWert) % 1000 > 0;
 		Antwort.bSiegVorher = Siege > 0.0 || bAltSieg || bAltWertSieg;
 		Antwort.SiegKernVorher = FMath::RoundToInt(SiegKern > 0.0 ? SiegKern : (Antwort.bSiegVorher && TDWieEinsatz(E.Modus) ? FMath::Fmod(AltWert, 1000.0) : 0.0));
+		// 08.12. (K9, O5): Kartenherausforderung - Zahl der gewonnenen Laeufe, die sie erfuellt haben (nur mit Sieg)
+		double Herausforderung = 0.0;
+		Eintrag->TryGetNumberField(TEXT("Herausforderung"), Herausforderung);
+		Antwort.bHerausforderungVorher = Herausforderung > 0.0;
+		if (E.bSieg && E.bHerausforderung)
+		{
+			Eintrag->SetNumberField(TEXT("Herausforderung"), FMath::RoundToInt(Herausforderung) + 1);
+		}
 		if (E.bSieg)
 		{
 			Eintrag->SetNumberField(TEXT("Siege"), FMath::RoundToInt(Siege) + 1);
@@ -441,8 +449,9 @@ FTDProfilAntwort UTDProfil::Melde(const FTDProfilEreignis& E)
 		Eintrag->SetNumberField(TEXT("Wert"), 0);
 	}
 	Antwort.bGespeichert = Speichere();
-	UE_LOG(LogFicsitTD, Log, TEXT("Profil: LaufEnde %s %s Stufe %d, %d Spieler: %d (vorher %d%s%s) -> %s%s"), *E.Modus, E.Platz.IsEmpty() ? TEXT("Platz") : *E.Platz, E.Stufe,
+	UE_LOG(LogFicsitTD, Log, TEXT("Profil: LaufEnde %s %s Stufe %d, %d Spieler: %d (vorher %d%s%s%s) -> %s%s"), *E.Modus, E.Platz.IsEmpty() ? TEXT("Platz") : *E.Platz, E.Stufe,
 		FMath::Max(E.Spieler, 1), E.Wert, Antwort.Vorher, Antwort.bNeuerBestwert ? TEXT(", neuer Bestwert") : TEXT(""),
+		E.bSieg && E.bHerausforderung ? TEXT(", Kartenherausforderung erfuellt") : TEXT(""),
 		Antwort.AlleOrte > 0 ? *FString::Printf(TEXT(", alle Orte %d"), Antwort.AlleOrte) : TEXT(""), *Datei(), Antwort.bGespeichert ? TEXT("") : TEXT(" NICHT GESPEICHERT"));
 	return Antwort;
 }
@@ -527,6 +536,9 @@ TArray<FTDProfilEintrag> UTDProfil::Eintraege()
 		E.bSieg = Siege > 0.0 || bSiegAlt || (bEinsatz && E.Wert % 1000 > 0);
 		// Eintraege von vor E6 kennen "SiegKern" nicht: dort steht der Kern-Rest in den letzten drei Stellen des Bestwerts
 		E.SiegKern = SiegKern > 0.0 ? FMath::RoundToInt(SiegKern) : (E.bSieg && bEinsatz ? E.Wert % 1000 : 0);
+		double Herausforderung = 0.0;
+		(*Obj)->TryGetNumberField(TEXT("Herausforderung"), Herausforderung);
+		E.bHerausforderung = Herausforderung > 0.0;
 		Liste.Add(E);
 	}
 	Liste.Sort([](const FTDProfilEintrag& A, const FTDProfilEintrag& B)

@@ -1,0 +1,192 @@
+{
+  "Name": "Karte-Stufensperre",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "_Hinweis": "08.12.2026 (Fahrplan 0.15 K9, Ziel Z9, Entscheidung 11a): eigene Stufen-Sperre fuer Karten in drei Faellen (leer, nach Kartensieg Normal und Hart, Notausgang) und die Gegenprobe: Einsatz-Siege schalten auf Karten nichts frei, Kartensiege nichts im Einsatz. Alles im Testprofil.",
+  "MaxMinuten": 5,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "_Hinweis": "im Selbsttest ist die Sperre sonst aus",
+      "balance": {
+        "Selbsttest.StufenSperre": 1
+      }
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": true,
+      "soll": 1,
+      "text": "leeres Profil: auf Karten nur Erkundung und Normal"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": false,
+      "soll": 1,
+      "text": "leeres Profil: im Einsatz nur Erkundung und Normal"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Gras-S8",
+      "stufe": 1,
+      "wert": 50090,
+      "sieg": true,
+      "_Hinweis": "Gegenprobe: Einsatz-Sieg auf Normal"
+    },
+    {
+      "profil": "melde",
+      "modus": "Einsatz",
+      "platz": "Fels-S3",
+      "stufe": 2,
+      "wert": 50080,
+      "sieg": true,
+      "_Hinweis": "Gegenprobe: Einsatz-Sieg auf Hart"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": false,
+      "soll": 3,
+      "text": "Einsatz: Albtraum frei"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": true,
+      "soll": 1,
+      "text": "Gegenprobe: Einsatz-Siege schalten auf Karten nichts frei"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "wert": 30000,
+      "_Hinweis": "Kartenniederlage auf Normal"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": true,
+      "soll": 1,
+      "text": "eine Kartenniederlage schaltet nichts frei"
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "wert": 50095,
+      "sieg": true,
+      "_Hinweis": "Kartensieg auf Normal"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": true,
+      "soll": 2,
+      "text": "nach einem Kartensieg auf Normal ist Hart auf Karten frei"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": false,
+      "soll": 1,
+      "text": "Gegenprobe: ein Kartensieg schaltet im Einsatz nichts frei"
+    },
+    {
+      "profil": "melde",
+      "modus": "Karten",
+      "platz": "Karte:Gabelung",
+      "stufe": 2,
+      "wert": 50060,
+      "sieg": true,
+      "_Hinweis": "Kartensieg auf Hart, andere Karte"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": true,
+      "soll": 3,
+      "text": "ein Kartensieg auf Hart (irgendeine Karte) gibt Albtraum auf Karten frei"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": false,
+      "soll": 1,
+      "text": "Einsatz bleibt gesperrt"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "kernansicht": 6
+    },
+    {
+      "warte": 2
+    },
+    {
+      "kernrolle": 0.4
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "KarteStufen_Laufbahn"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "freie Stufe 1, 0 Bohr-Erfolge im Profil, 2 Karten-Eintraege, freie Kartenstufe 3",
+      "min": 1,
+      "text": "Laufbahn zeigt beide Sperren getrennt"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "_Hinweis": "Notausgang gilt fuer beide Sperren",
+      "sitzung": {
+        "FicsitTD.AlleStufenInt": 1
+      }
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": true,
+      "soll": 3,
+      "text": "Notausgang: auf Karten alle Stufen frei"
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": false,
+      "soll": 3,
+      "text": "Notausgang: im Einsatz alle Stufen frei"
+    },
+    {
+      "sitzung": {
+        "FicsitTD.AlleStufenInt": 0
+      }
+    },
+    {
+      "pruefe": "FreieStufe",
+      "karten": true,
+      "soll": 1,
+      "text": "Notausgang aus: Karten wieder gesperrt"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

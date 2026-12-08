@@ -28,6 +28,8 @@ struct FICSITTD_API FTDProfilEreignis
 	/** Einsatz: Welle * 1000 + Kern-Rest in Prozent bei Sieg. Endlos: erreichte Welle. */
 	int32 Wert = 0;
 	bool bSieg = false;
+	/** 08.12. (K9, O5): nur Karten - die Kartenherausforderung ist in diesem (gewonnenen) Lauf erfuellt */
+	bool bHerausforderung = false;
 };
 
 struct FICSITTD_API FTDProfilAntwort
@@ -45,6 +47,8 @@ struct FICSITTD_API FTDProfilAntwort
 	bool bSiegVorher = false;
 	/** bester Kern-Rest eines Sieges vor diesem Ereignis (0 = kein Sieg) */
 	int32 SiegKernVorher = 0;
+	/** 08.12. (K9): der Eintrag hatte die Kartenherausforderung schon vor diesem Ereignis */
+	bool bHerausforderungVorher = false;
 };
 
 /** 0.14 (E6): ein Eintrag der Bestwerte, aufgeschluesselt fuer die Laufbahn */
@@ -62,6 +66,8 @@ struct FICSITTD_API FTDProfilEintrag
 	bool bSieg = false;
 	/** bester Kern-Rest eines Sieges in Prozent (0 = kein Sieg) */
 	int32 SiegKern = 0;
+	/** 08.12. (K9): Kartenherausforderung je erfuellt (dritte Medaille einer Karte) */
+	bool bHerausforderung = false;
 	FString Mod;
 };
 

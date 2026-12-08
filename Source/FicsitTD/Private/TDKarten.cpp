@@ -54,4 +54,41 @@ namespace TDKarten
 	{
 		return TDT(Karte.BeschreibungDe, Karte.BeschreibungEn);
 	}
+
+	// 08.12. (K9, O5, Marius): eine Art fuer alle Karten - "hoechstens N Plaetze gleichzeitig belegt", zaehlt nur mit Sieg
+	const FTDKartenDaten* AusPlatz(const FString& Platz)
+	{
+		return Platz.StartsWith(TEXT("Karte:")) ? Finde(Platz.Mid(6)) : nullptr;
+	}
+
+	int32 HerausforderungPlaetze(const FTDKartenDaten& Karte)
+	{
+		return Karte.HerausforderungArt && FCString::Strcmp(Karte.HerausforderungArt, TEXT("maxPlaetze")) == 0
+			? FMath::RoundToInt(Karte.HerausforderungWert) : -1;
+	}
+
+	bool HerausforderungErfuellt(const FTDKartenDaten& Karte, int32 PlaetzeMax)
+	{
+		const int32 N = HerausforderungPlaetze(Karte);
+		return N > 0 && PlaetzeMax >= 0 && PlaetzeMax <= N;
+	}
+
+	FString Herausforderung(const FTDKartenDaten& Karte)
+	{
+		const int32 N = HerausforderungPlaetze(Karte);
+		return N > 0 ? TDF(TEXT("Gewinnen mit höchstens %d Turmplätzen gleichzeitig belegt"), TEXT("Win with at most %d turret slots in use at once"), N) : FString();
+	}
+
+	TArray<const FTDKartenDaten*> Startkarten()
+	{
+		TArray<const FTDKartenDaten*> Liste;
+		for (int32 i = 0; i < Anzahl(); ++i)
+		{
+			if (const FTDKartenDaten* K = Nach(i); K && !K->bNurEntwickler)
+			{
+				Liste.Add(K);
+			}
+		}
+		return Liste;
+	}
 }

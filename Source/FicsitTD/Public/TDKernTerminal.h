@@ -819,6 +819,11 @@ struct FICSITTD_API FTDLaufEndeDaten
 	/** hoechste freie Stufe vor und nach dem Lauf (1 Normal, 2 Hart, 3 Albtraum) */
 	int32 FreiVorher = 1;
 	int32 FreiJetzt = 1;
+	/** 08.12. (K9, O5): nur Karten - Hoechststand gleichzeitig belegter Turmplaetze (-1 = nicht gemessen), Herausforderung in
+	 *  diesem Lauf erfuellt (nur mit Sieg) und schon vorher an diesem Eintrag erfuellt */
+	int32 PlaetzeMax = -1;
+	bool bHerausforderung = false;
+	bool bHerausforderungVorher = false;
 	/** 27.11. (Marius: Abschlussfenster nach jeder Bohrung): Modus "Bohrung" - Platz ist dann der Rohstoff (Klassenpfad), Stufe 0 Leicht
 	 *  bis 2 Schwer, bSieg = geschafft, bNeuerBestwert = zum ersten Mal im Profil dieses Rechners. Lohn dieser Bohrung: */
 	int32 Erz = 0;
