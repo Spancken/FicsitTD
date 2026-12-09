@@ -1,0 +1,13 @@
+{
+  "Name": "Karten-Optik",
+  "_Hinweis": "09.12.2026 (Fahrplan-0.15, K10 Optik, Marius: Riffelblech + Torbogen): Start je Karte mit Materialien je Zellart, Torboegen und Fotos (Eingang, Plaetze), Laden, Turmplaetze, Forschung; dazu Karte-Flieger, weil die Flieger am Torbogen vorbei starten.",
+  "Plaene": [
+    "Karte-Start-Serpentine",
+    "Karte-Start-Gabelung",
+    "Karte-Start-Spirale",
+    "Karte-Laden",
+    "Karte-Plaetze",
+    "Karte-Forschung",
+    "Karte-Flieger"
+  ]
+}

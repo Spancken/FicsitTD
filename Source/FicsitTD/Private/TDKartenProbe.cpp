@@ -39,6 +39,25 @@ namespace TDKartenProbeDetail
 	// traegt es kein Netz, tut es ein Band erst recht nicht.
 	static const TCHAR* BrueckeKlasse = TEXT("/Game/FactoryGame/Buildable/Building/Foundation/Build_Foundation_8x1_01.Build_Foundation_8x1_01_C");
 	static const TCHAR* BrueckeRezept = TEXT("/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x1_01.Recipe_Foundation_8x1_01_C");
+	// 09.12. (K10, Marius per Auswahldialog: "Riffelblech + Torbogen"): Spielfundamente je Zellart statt ueberall FICSIT-Fundament.
+	// Weg Asphalt, Bloecke Beton, Turmplaetze Riffelblech, Kernfeld polierter Beton; unter der obersten Lage Beton. Fehlt eine Klasse,
+	// nimmt der Bau das FICSIT-Fundament (Log nennt es).
+	struct FTDKBauteil { const TCHAR* Klasse; const TCHAR* Rezept; };
+	static const FTDKBauteil TeilWeg = { TEXT("/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Build_Foundation_Asphalt_8x4.Build_Foundation_Asphalt_8x4_C"),
+		TEXT("/Game/FactoryGame/Buildable/Building/Foundation/AsphaltSet/Recipe_Foundation_Asphalt_8x4.Recipe_Foundation_Asphalt_8x4_C") };
+	static const FTDKBauteil TeilBlock = { TEXT("/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Foundation_Concrete_8x4.Build_Foundation_Concrete_8x4_C"),
+		TEXT("/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Foundation_Concrete_8x4.Recipe_Foundation_Concrete_8x4_C") };
+	static const FTDKBauteil TeilPlatz = { TEXT("/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Build_Foundation_Metal_8x4.Build_Foundation_Metal_8x4_C"),
+		TEXT("/Game/FactoryGame/Buildable/Building/Foundation/GripMetal/Recipe_Foundation_Metal_8x4.Recipe_Foundation_Metal_8x4_C") };
+	static const FTDKBauteil TeilKernfeld = { TEXT("/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Build_Foundation_ConcretePolished_8x4.Build_Foundation_ConcretePolished_8x4_C"),
+		TEXT("/Game/FactoryGame/Buildable/Building/Foundation/PolishedConcreteSet/Recipe_Foundation_ConcretePolished_8x4.Recipe_Foundation_ConcretePolished_8x4_C") };
+	// Torbogen am Eingang: Sturz (1-m-Betonfundament auf Blockhoehe ueber der Eingangszelle) und Betonmauern darauf und auf den Nachbarbloecken
+	static const FTDKBauteil TeilSturz = { TEXT("/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Build_Foundation_Concrete_8x1.Build_Foundation_Concrete_8x1_C"),
+		TEXT("/Game/FactoryGame/Buildable/Building/Foundation/ConcreteSet/Recipe_Foundation_Concrete_8x1.Recipe_Foundation_Concrete_8x1_C") };
+	static const FTDKBauteil TeilMauer = { TEXT("/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Build_Wall_Concrete_8x4.Build_Wall_Concrete_8x4_C"),
+		TEXT("/Game/FactoryGame/Buildable/Building/Wall/ConcreteWallSet/Recipe_Wall_Concrete_8x4.Recipe_Wall_Concrete_8x4_C") };
+	static const FTDKBauteil TeilMauerErsatz = { TEXT("/Game/FactoryGame/Buildable/Building/Wall/Build_Wall_8x4_01.Build_Wall_8x4_01_C"),
+		TEXT("/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_8x4_01.Recipe_Wall_8x4_01_C") };
 	static const TCHAR* KernKlasse = TEXT("/FicsitTD/Buildings/DefenseCore/Build_TD_DefenseCore.Build_TD_DefenseCore_C");
 	static const TCHAR* KernRezept = TEXT("/FicsitTD/Buildings/DefenseCore/Recipe_TD_DefenseCore.Recipe_TD_DefenseCore_C");
 
@@ -177,6 +196,122 @@ namespace TDKartenProbeDetail
 			}
 		}
 		return ZMax > -TNumericLimits<float>::Max() ? ZMax : Ersatz;
+	}
+
+	/** Umriss des Modells um den Pivot (Lightweight-Instanzdaten), leer ohne Daten */
+	static FBox Umriss(UClass* Klasse)
+	{
+		FBox B(ForceInit);
+		const AFGBuildable* CDO = Klasse ? Cast<AFGBuildable>(Klasse->GetDefaultObject()) : nullptr;
+		const UAbstractInstanceDataObject* Daten = CDO ? CDO->GetLightweightInstanceData() : nullptr;
+		if (Daten)
+		{
+			for (const FInstanceData& I : Daten->GetInstanceData())
+			{
+				if (I.StaticMesh)
+				{
+					B += I.StaticMesh->GetBoundingBox().TransformBy(I.RelativeTransform);
+				}
+			}
+		}
+		return B;
+	}
+
+	/** 09.12. (K10): Bauteil laden, sonst Ersatz; Oberkante des Modells gleich mit */
+	struct FTDKGeladen
+	{
+		UClass* Klasse = nullptr;
+		UClass* Rezept = nullptr;
+		float Oben = 0.f;
+		bool bErsatz = false;
+	};
+
+	static FTDKGeladen LadeTeil(const FTDKBauteil& Teil, const FTDKBauteil& Ersatz, float ObenErsatz)
+	{
+		FTDKGeladen G;
+		G.Klasse = LoadClass<AFGBuildable>(nullptr, Teil.Klasse);
+		G.Rezept = LoadClass<UFGRecipe>(nullptr, Teil.Rezept);
+		if (!G.Klasse || !G.Rezept)
+		{
+			UE_LOG(LogFicsitTD, Warning, TEXT("Karte: Bauteil %s fehlt, nehme %s"), Teil.Klasse, Ersatz.Klasse);
+			G.Klasse = LoadClass<AFGBuildable>(nullptr, Ersatz.Klasse);
+			G.Rezept = LoadClass<UFGRecipe>(nullptr, Ersatz.Rezept);
+			G.bErsatz = true;
+		}
+		G.Oben = Oberkante(G.Klasse, ObenErsatz);
+		return G;
+	}
+
+	static AFGBuildable* Setze(AFGBuildableSubsystem* Bau, UClass* Klasse, UClass* Rezept, const FVector& Ort);
+
+	/** 09.12. (K10): Torboegen an allen Eingaengen - Sturz ueber der Eingangszelle auf Blockhoehe, darauf und auf den beiden
+	 *  Nachbarbloecken am Kartenrand je eine Betonmauer (4 m), Mauerflucht auf der Kartenkante. Der Weg darunter bleibt offen
+	 *  (4 m frei wie unter einer Bandbruecke); Sturz und Mauern liegen in den Null-Bereichen ueber Weg und Bloecken. */
+	static int32 BaueTorboegen(AFGBuildableSubsystem* Bau, const FTDKartenDaten& K, int32& OutMauern, FString& OutBauteile)
+	{
+		const FStand& S = Stand();
+		const FTDKBauteil FundamentFicsit1 = { BrueckeKlasse, BrueckeRezept };
+		const FTDKGeladen Sturz = LadeTeil(TeilSturz, FundamentFicsit1, 100.f);
+		const FTDKGeladen Mauer = LadeTeil(TeilMauer, TeilMauerErsatz, 400.f);
+		OutBauteile = FString::Printf(TEXT("Sturz %s, Mauer %s"), Sturz.Klasse ? *Sturz.Klasse->GetName() : TEXT("-"), Mauer.Klasse ? *Mauer.Klasse->GetName() : TEXT("-"));
+		OutMauern = 0;
+		if (!Sturz.Klasse || !Mauer.Klasse)
+		{
+			return 0;
+		}
+		// Mauer liegt mit der langen Seite laengs der Kante: lange Achse des Modells bestimmen, Pivot-Versatz mitdrehen
+		const FBox MU = Umriss(Mauer.Klasse);
+		const bool bLangX = MU.IsValid && MU.GetExtent().X > MU.GetExtent().Y;
+		const float Dicke = MU.IsValid ? 2.f * FMath::Min(MU.GetExtent().X, MU.GetExtent().Y) : 50.f;
+		const float MauerUnten = MU.IsValid ? MU.Min.Z : 0.f;
+		int32 Boegen = 0;
+		for (int32 y = 0; y < K.Hoehe; ++y)
+		{
+			for (int32 x = 0; x < K.Breite; ++x)
+			{
+				if (!IstEingang(Art(x, y)))
+				{
+					continue;
+				}
+				FIntPoint Aussen(0, 0);
+				if (x == 0) Aussen = FIntPoint(-1, 0);
+				else if (x == K.Breite - 1) Aussen = FIntPoint(1, 0);
+				else if (y == 0) Aussen = FIntPoint(0, -1);
+				else if (y == K.Hoehe - 1) Aussen = FIntPoint(0, 1);
+				else continue;   // Eingang nicht am Rand: kein Torbogen
+				const FIntPoint Kante(Aussen.Y != 0 ? 1 : 0, Aussen.X != 0 ? 1 : 0);   // laengs der Kante
+				// Sturz wie eine Bandbruecke: Oberkante auf Blockhoehe
+				if (!Setze(Bau, Sturz.Klasse, Sturz.Rezept, Mitte(x, y, S.BlockOben - Sturz.Oben)))
+				{
+					continue;
+				}
+				++Boegen;
+				// lange Mauerachse laengs der Kante: Kante X -> Modell-X auf X (0 Grad) bzw. Modell-Y auf X (90 Grad)
+				const bool bKanteX = Kante.X != 0;
+				const float Gier = (bKanteX == bLangX) ? 0.f : 90.f;
+				const FRotator Dreh(0.f, Gier, 0.f);
+				const FVector PivotVersatz = MU.IsValid ? Dreh.RotateVector(FVector(MU.GetCenter().X, MU.GetCenter().Y, 0.f)) : FVector::ZeroVector;
+				for (int32 Seite = -1; Seite <= 1; ++Seite)
+				{
+					const int32 cx = x + Seite * Kante.X, cy = y + Seite * Kante.Y;
+					if (cx < 0 || cy < 0 || cx >= K.Breite || cy >= K.Hoehe || (Seite != 0 && !IstBlock(Art(cx, cy))))
+					{
+						continue;
+					}
+					// Mauerflucht innen an der Kartenkante, Fuss auf Blockhoehe
+					const FVector M = Mitte(cx, cy, S.BlockOben - MauerUnten)
+						+ FVector(Aussen.X, Aussen.Y, 0.f) * (0.5f * Zelle - 0.5f * Dicke) - PivotVersatz;
+					const FTransform T(Dreh, M);
+					if (AFGBuildable* W = Bau->BeginSpawnBuildable(Mauer.Klasse, T))
+					{
+						W->SetBuiltWithRecipe(Mauer.Rezept);
+						W->FinishSpawning(T);
+						++OutMauern;
+					}
+				}
+			}
+		}
+		return Boegen;
 	}
 
 	/** Boden wie im Kernplatz: Landschaft, sonst die tiefste ebene Flaeche, die kein Bewuchs ist */
@@ -558,7 +693,17 @@ namespace TDKartenProbeDetail
 		S.Unten = Tiefst - 500.f;
 
 		// 3) Fundamente: Weg oben auf WegOben, Bloecke und Plaetze Karte.GrabenTiefe hoeher, darunter bis zum Boden (hoechstens Karte.MaxLagen)
-		const float FundamentOben = Oberkante(Fundament, Lage * 0.5f);
+		//    09.12. (K10): oberste Lage je Zellart (Asphalt, Beton, Riffelblech, polierter Beton), darunter Beton
+		const FTDKBauteil FicsitTeil = { FundamentKlasse, FundamentRezept };
+		const FTDKGeladen GWeg = LadeTeil(TeilWeg, FicsitTeil, Lage * 0.5f);
+		const FTDKGeladen GBlock = LadeTeil(TeilBlock, FicsitTeil, Lage * 0.5f);
+		const FTDKGeladen GPlatz = LadeTeil(TeilPlatz, FicsitTeil, Lage * 0.5f);
+		const FTDKGeladen GKern = LadeTeil(TeilKernfeld, FicsitTeil, Lage * 0.5f);
+		const FTDKGeladen& GUnten = GBlock;
+		auto Oberste = [&GWeg, &GBlock, &GPlatz, &GKern](TCHAR C) -> const FTDKGeladen&
+		{
+			return C == TEXT('T') ? GPlatz : C == TEXT('#') ? GBlock : C == TEXT('K') ? GKern : GWeg;
+		};
 		const int32 MaxLagen = FMath::Max(1, TDBalance::Ganz(TEXT("Karte.MaxLagen"), 10));
 		int32 Gesetzt = 0, Oberflaechen = 0, Plaetze = 0, Stapel = 0, Taschen = 0;
 		for (int32 y = 0; y < K.Hoehe; ++y)
@@ -579,7 +724,8 @@ namespace TDKartenProbeDetail
 				const FVector M = Mitte(x, y, 0.f);
 				for (int32 k = 0; k < Lagen; ++k)
 				{
-					Gesetzt += Setze(Bau, Fundament, Rezept, FVector(M.X, M.Y, Oben - k * Lage - FundamentOben)) ? 1 : 0;
+					const FTDKGeladen& G = k == 0 ? Oberste(C) : GUnten;
+					Gesetzt += Setze(Bau, G.Klasse ? G.Klasse : Fundament, G.Klasse ? G.Rezept : Rezept, FVector(M.X, M.Y, Oben - k * Lage - G.Oben)) ? 1 : 0;
 				}
 				++Oberflaechen;
 				Plaetze += C == TEXT('T') ? 1 : 0;
@@ -600,6 +746,14 @@ namespace TDKartenProbeDetail
 				Bruecken += Setze(Bau, BKlasse, BRezept, M) ? 1 : 0;
 			}
 		}
+
+		// 4b) 09.12. (K10): Torboegen an den Eingaengen
+		int32 Mauern = 0;
+		FString TorTeile;
+		const int32 Torboegen = BaueTorboegen(Bau, K, Mauern, TorTeile);
+		Logge(FString::Printf(TEXT("Optik: Weg %s, Bloecke %s, Plaetze %s, Kernfeld %s%s; %d Torboegen mit %d Mauern (%s)"),
+			*GetNameSafe(GWeg.Klasse), *GetNameSafe(GBlock.Klasse), *GetNameSafe(GPlatz.Klasse), *GetNameSafe(GKern.Klasse),
+			(GWeg.bErsatz || GBlock.bErsatz || GPlatz.bErsatz || GKern.bErsatz) ? TEXT(" (mit Ersatz)") : TEXT(""), Torboegen, Mauern, *TorTeile));
 
 		// 5) Kern in die Mitte des Kernfelds (nur wenn die Welt noch keinen hat - die Probe laeuft im Modus Aus)
 		int32 Kerne = 0;
@@ -633,6 +787,8 @@ namespace TDKartenProbeDetail
 		S.Werte.Add(TEXT("PlaetzeDaten"), K.Plaetze);
 		S.Werte.Add(TEXT("NullBereiche"), Nullen);
 		S.Werte.Add(TEXT("Bruecken"), Bruecken);
+		S.Werte.Add(TEXT("Torboegen"), Torboegen);   // 09.12. (K10)
+		S.Werte.Add(TEXT("TorMauern"), Mauern);
 		S.Werte.Add(TEXT("Kern"), S.Kern.IsValid() ? 1 : 0);
 		S.Werte.Add(TEXT("Kerne"), Kerne + (bKernGesetzt ? 1 : 0));
 		S.Werte.Add(TEXT("StapelMax"), Stapel);

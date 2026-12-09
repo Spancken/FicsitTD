@@ -60,6 +60,7 @@
 #include "Buildables/FGBuildableMAM.h"
 #include "Buildables/FGBuildableResourceSinkShop.h"
 #include "Buildables/FGBuildableFoundation.h"
+#include "Buildables/FGBuildableWall.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 #include "FGCharacterPlayer.h"
@@ -627,7 +628,9 @@ bool TDPlattformAbrissGesperrtAn(UWorld* World, const UClass* Klasse, const FVec
 		const UTDKernplatz* Platz = World ? UTDKernplatz::Get(World) : nullptr;
 		Kern = Platz ? Platz->GetWartenderKern() : nullptr;
 	}
-	if (!Kern || !Klasse || !Klasse->IsChildOf(AFGBuildableFoundation::StaticClass()) || TDBalance::Wert(TEXT("Einsatz.Plattform.AbrissSperren"), 1.f) < 1.f)
+	// 09.12. (K10): auf Karten auch die Mauern der Torboegen (im Kartengebiet koennen Spieler keine Mauern bauen, jede Mauer dort gehoert zur Karte)
+	const bool bKartenMauer = Kern && Kern->IstKartenKern() && Klasse && Klasse->IsChildOf(AFGBuildableWall::StaticClass());
+	if (!Kern || !Klasse || (!Klasse->IsChildOf(AFGBuildableFoundation::StaticClass()) && !bKartenMauer) || TDBalance::Wert(TEXT("Einsatz.Plattform.AbrissSperren"), 1.f) < 1.f)
 	{
 		return false;
 	}

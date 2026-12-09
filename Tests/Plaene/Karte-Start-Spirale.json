@@ -55,6 +55,27 @@
       "text": "alle Stapel reichen bis zum Boden"
     },
     {
+      "_k10": 1,
+      "pruefe": "Karte",
+      "feld": "Torboegen",
+      "soll": 1,
+      "text": "Torbogen an jedem Eingang (1)"
+    },
+    {
+      "_k10": 1,
+      "pruefe": "Karte",
+      "feld": "TorMauern",
+      "soll": 3,
+      "text": "Torboegen mit 3 Betonmauern"
+    },
+    {
+      "_k10": 1,
+      "pruefe": "LogEnthaelt",
+      "suche": "Optik: Weg Build_Foundation_Asphalt_8x4_C, Bloecke Build_Foundation_Concrete_8x4_C, Plaetze Build_Foundation_Metal_8x4_C, Kernfeld Build_Foundation_ConcretePolished_8x4_C;",
+      "min": 1,
+      "text": "Asphalt, Beton, Riffelblech, polierter Beton ohne Ersatz"
+    },
+    {
       "warteBis": "EinsatzAktiv",
       "max": 120
     },
@@ -188,6 +209,48 @@
     },
     {
       "foto": "Karte-Start-Spirale-Oben"
+    },
+    {
+      "_k10": 1,
+      "kamera": "frei",
+      "ort": "front1",
+      "richtungZu": "kern",
+      "richtung": 180,
+      "abstand": 22,
+      "hoehe": 7,
+      "blick": "front1",
+      "blickhoehe": 2,
+      "anheben": 0,
+      "fov": 85
+    },
+    {
+      "_k10": 1,
+      "warte": 3
+    },
+    {
+      "_k10": 1,
+      "foto": "Karte-Start-Spirale-Eingang"
+    },
+    {
+      "_k10": 1,
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "front1",
+      "abstand": 30,
+      "seite": 12,
+      "hoehe": 14,
+      "blick": "kern",
+      "blickhoehe": 0,
+      "anheben": 0,
+      "fov": 85
+    },
+    {
+      "_k10": 1,
+      "warte": 3
+    },
+    {
+      "_k10": 1,
+      "foto": "Karte-Start-Spirale-Plaetze"
     },
     {
       "kamera": "erste"
