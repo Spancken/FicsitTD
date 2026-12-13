@@ -1,0 +1,10 @@
+{
+  "Name": "Einsatz-Nachmessung",
+  "_Hinweis": "13.12.2026 (Marius: 'Erst nachmessen'): Das geeichte Modell (Spur S bestanden) sagt Einsatz Normal 6 % Erfolg statt 30-65 %. Pruefung ausserhalb der Eichdaten: Gewehr-Flamme und Gewehr-Nobelisk (Modell vorher: Fall W7 bzw. W6, altes Modell: ueberlebt bzw. W27), dazu je ein zweiter Lauf P12-K1 und Gewehr-Tesla. Etwa 30-50 min.",
+  "Plaene": [
+    "Strat-Gewehr-Flamme",
+    "Strat-Gewehr-Nobelisk",
+    "Strat-Gewehr-Tesla",
+    "P12-K1-Bolzen"
+  ]
+}

@@ -74,7 +74,7 @@
   },
   "SchildProzent": {
     "Wert": 3.0,
-    "Quelle": "Kern-Schild fängt 2000 Schaden je Welle ab (Kern-LP-Anteil geschätzt)"
+    "Quelle": "seit 13.12.2026 nicht mehr benutzt: strategien.py rechnet den Schild aus Forschung.KernSchild.Menge (2000 LP) und Kern-LP"
   },
   "BeuteAnteil": {
     "Wert": 0.8,
@@ -458,27 +458,27 @@
     "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"
   },
   "DurchbruchGrundQ": {
-    "Wert": 47.631,
-    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+    "Wert": 79.476,
+    "Quelle": "eiche_durchbruch.py 334 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
   },
   "DurchbruchGrundP": {
-    "Wert": 1.913,
-    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+    "Wert": 1.789,
+    "Quelle": "eiche_durchbruch.py 334 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
   },
   "DurchbruchSprung": {
-    "Wert": 12.52,
-    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+    "Wert": 9.137,
+    "Quelle": "eiche_durchbruch.py 334 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
   },
   "DurchbruchA": {
-    "Wert": 0.079,
-    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+    "Wert": 0.08,
+    "Quelle": "eiche_durchbruch.py 334 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
   },
   "DurchbruchB": {
-    "Wert": 0.792,
-    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+    "Wert": 0.784,
+    "Quelle": "eiche_durchbruch.py 334 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
   },
   "DurchbruchBreite": {
     "Wert": 0.005,
-    "Quelle": "eiche_durchbruch.py 147 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel"
+    "Quelle": "eiche_durchbruch.py 334 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
   }
 }

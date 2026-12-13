@@ -72,7 +72,7 @@ def modell_kurve(name, stufe, laeufe=40):
         if s is not None:
             L = sp.PlanLauf(s, pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), stufe)
         else:
-            L = sp.bk.FesterLauf(pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), stufe)
+            L = sp.FesterPlanLauf(pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), stufe)
         rng = random.Random(i)
         k, fall = [], pa["bis"] + 1
         for n in range(1, pa["bis"] + 1):

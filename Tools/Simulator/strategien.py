@@ -1091,9 +1091,18 @@ class Lauf:
                 self.kaufe(eigen, "Bauten")
                 self.nutzung_ab.setdefault(bau, self.welle_n)
 
+    def panzer_anwenden(self):
+        """13.12.2026 (Spur S): KernPanzer hebt im Spiel nur die Hoechst-LP (TDDefenseCore::GetTDMaxHealth x Faktor), die aktuellen LP
+        bleiben. Der Kern in % faellt beim Erforschen auf 1 / Faktor (MonoTesla W1 im Spiel 76 %, MonoBolzen W4 -> W5 84 -> 54 %).
+        Vorher blieb er im Modell stehen - das Modell lag danach bis zu 30 Punkte zu hoch."""
+        if "KernPanzer" in self.erforscht and not getattr(self, "panzer_drin", False):
+            self.kern /= self.B.get("Forschung.KernPanzer.Faktor", 1.3)
+            self.panzer_drin = True
+
     def repariere(self):
         """Kernreparatur im Laden (TDEinsatz.cpp:784-818): 25 % der Kern-LP, Preis 15 x (1 + 0,5 x bisher), nur in der Bauphase.
         Regel des Spielers: kaufen, solange der Kern unter ReparaturUnter steht und die EP reichen"""
+        self.panzer_anwenden()
         while self.kern < self.Z["ReparaturUnter"]:
             p = sim.runde(self.B.get("Einsatz.Laden.Kernreparatur.Grundpreis", 15) * self.Z["PreisFaktor"]
                           * (1 + self.B.get("Einsatz.Laden.Kernreparatur.Aufschlag", 0.5) * self.reparaturen))
@@ -1133,6 +1142,7 @@ class Lauf:
 
     def kampf(self, gegner, elite, n, rng):
         """K mit der wirksamsten freien Munition je Turm gegen diese Welle, Versorgung; Q -> Kernverlust"""
+        self.panzer_anwenden()
         lp_ges = sum(l for _, l in gegner) or 1.0
         tuerme = []
         for typ, lv in self.tuerme:
@@ -1218,7 +1228,11 @@ class Lauf:
         if "KernPanzer" in self.erforscht:
             verlust /= self.B.get("Forschung.KernPanzer.Faktor", 1.3)
         if "KernSchild" in self.erforscht:
-            verlust = max(0.0, verlust - Z["SchildProzent"])
+            # 13.12.2026 (Spur S): wie im Spiel (TDDefenseCore::LadeSchild) faengt der Schild je Welle Forschung.KernSchild.Menge LP ab,
+            # in % des Kerns mit Panzer. Vorher fest 3 % (geschaetzt); im Spiel sind es 2000 / (15000 x 1,3) = 10,3 %.
+            panzer = self.B.get("Forschung.KernPanzer.Faktor", 1.3) if "KernPanzer" in self.erforscht else 1.0
+            schild = 100.0 * self.B.get("Forschung.KernSchild.Menge", 2000) / (max(1.0, self.kern_lp) * panzer)
+            verlust = max(0.0, verlust - schild)
         self.kern -= verlust
         self.kern_min = min(self.kern_min, self.kern)
         if self.neu:

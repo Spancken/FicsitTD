@@ -24,15 +24,15 @@ namespace TDBalanceIntern
 		{ TEXT("Stufen.Erkundung.Budget"), 0.6f }, { TEXT("Stufen.Erkundung.GegnerLP"), 0.7f }, { TEXT("Stufen.Erkundung.AufbauSekunden"), 1800.f },
 		{ TEXT("Stufen.Erkundung.PauseSekunden"), 900.f }, { TEXT("Stufen.Erkundung.FrontenStart"), 1.f }, { TEXT("Stufen.Erkundung.NeueFrontAbWelle"), 16.f },
 		{ TEXT("Stufen.Erkundung.EliteAbWelle"), 18.f },   /* P12 17.11.: 15 -> 18, bleibt hinter Normal (16) */ { TEXT("Stufen.Erkundung.KernLP"), 30000.f },
-		{ TEXT("Stufen.Normal.Budget"), 1.0f }, { TEXT("Stufen.Normal.GegnerLP"), 1.25f }, { TEXT("Stufen.Normal.AufbauSekunden"), 1200.f },
+		{ TEXT("Stufen.Normal.Budget"), 1.0f }, { TEXT("Stufen.Normal.GegnerLP"), 1.1f } /* 13.12. (Marius: Einsatz balancieren, Modell nach Spur S) 1,25 -> 1,1 */, { TEXT("Stufen.Normal.AufbauSekunden"), 1200.f },
 		{ TEXT("Stufen.Normal.PauseSekunden"), 600.f }, { TEXT("Stufen.Normal.FrontenStart"), 1.f }, { TEXT("Stufen.Normal.NeueFrontAbWelle"), 11.f },
-		{ TEXT("Stufen.Normal.EliteAbWelle"), 16.f },   /* P12 17.11.: 13 -> 16, Kandidat A (R2 besteht W50, kein Einbruch um W13) */ { TEXT("Stufen.Normal.KernLP"), 15000.f },
+		{ TEXT("Stufen.Normal.EliteAbWelle"), 16.f },   /* P12 17.11.: 13 -> 16, Kandidat A (R2 besteht W50, kein Einbruch um W13) */ { TEXT("Stufen.Normal.KernLP"), 20000.f } /* 13.12. Einsatz-Balance: 15000 -> 20000 (wie vor dem 23.11.) */,
 		{ TEXT("Stufen.Hart.Budget"), 1.1f }, { TEXT("Stufen.Hart.GegnerLP"), 1.25f }, { TEXT("Stufen.Hart.AufbauSekunden"), 900.f },
 		{ TEXT("Stufen.Hart.PauseSekunden"), 480.f }, { TEXT("Stufen.Hart.FrontenStart"), 1.f }, { TEXT("Stufen.Hart.NeueFrontAbWelle"), 8.f },
-		{ TEXT("Stufen.Hart.EliteAbWelle"), 7.f }, { TEXT("Stufen.Hart.KernLP"), 15000.f },
+		{ TEXT("Stufen.Hart.EliteAbWelle"), 7.f }, { TEXT("Stufen.Hart.KernLP"), 20000.f } /* 13.12. Einsatz-Balance: 15000 -> 20000 */,
 		{ TEXT("Stufen.Albtraum.Budget"), 1.1f }, { TEXT("Stufen.Albtraum.GegnerLP"), 1.35f }, { TEXT("Stufen.Albtraum.AufbauSekunden"), 600.f },
 		{ TEXT("Stufen.Albtraum.PauseSekunden"), 360.f }, { TEXT("Stufen.Albtraum.FrontenStart"), 1.f }, { TEXT("Stufen.Albtraum.NeueFrontAbWelle"), 6.f },
-		{ TEXT("Stufen.Albtraum.EliteAbWelle"), 5.f }, { TEXT("Stufen.Albtraum.KernLP"), 15000.f },
+		{ TEXT("Stufen.Albtraum.EliteAbWelle"), 5.f }, { TEXT("Stufen.Albtraum.KernLP"), 20000.f } /* 13.12. Einsatz-Balance: 15000 -> 20000 */,
 
 		// 0.77 (Marius 05.11.2026): EliteAbWelle 15/10/7/5 wie in seiner Balance.json, mit denen alle Testlaeufe liefen
 		// ---- Wellen: Budget = Stufe.Budget x (Grund + JeWelle x N + Quadrat x N^2); Gegner-LP x (1 + LPJeWelle x (N-1)) ----
@@ -296,7 +296,7 @@ namespace TDBalanceIntern
 		{ TEXT("Einsatz.Laden.Fertiger.Grundpreis"), 14.f }, { TEXT("Einsatz.Laden.Fertiger.Aufschlag"), 0.5f }, { TEXT("Einsatz.Laden.Fertiger.Paket"), 1.f },
 		{ TEXT("Einsatz.Laden.Mischer.Grundpreis"), 10.f }, { TEXT("Einsatz.Laden.Mischer.Aufschlag"), 0.5f }, { TEXT("Einsatz.Laden.Mischer.Paket"), 1.f },
 		{ TEXT("Einsatz.Laden.Abfueller.Grundpreis"), 8.f }, { TEXT("Einsatz.Laden.Abfueller.Aufschlag"), 0.4f }, { TEXT("Einsatz.Laden.Abfueller.Paket"), 1.f },
-		{ TEXT("Einsatz.Laden.Foerderanlage.Grundpreis"), 6.f }, { TEXT("Einsatz.Geschenk.Raketentreibstoff.Foerderanlage"), 3.f }, { TEXT("Wellen.LPJeWelleAb31"), 1.5f } /* 23.11. (Gegencheck Konzept B1) 0,1 -> 1,5 */, { TEXT("Endlos.LPJeWelleAb31"), 0.1f }, { TEXT("Einsatz.Laden.Foerderanlage.Aufschlag"), 0.4f }, { TEXT("Einsatz.Laden.Foerderanlage.Paket"), 3.f },
+		{ TEXT("Einsatz.Laden.Foerderanlage.Grundpreis"), 6.f }, { TEXT("Einsatz.Geschenk.Raketentreibstoff.Foerderanlage"), 3.f }, { TEXT("Wellen.LPJeWelleAb31"), 1.0f } /* 23.11. (Gegencheck Konzept B1) 0,1 -> 1,5; 13.12. Einsatz-Balance: 1,5 -> 1,0 */, { TEXT("Endlos.LPJeWelleAb31"), 0.1f }, { TEXT("Einsatz.Laden.Foerderanlage.Aufschlag"), 0.4f }, { TEXT("Einsatz.Laden.Foerderanlage.Paket"), 3.f },
 		// Beute der Kreaturen (UTDLaufProtokoll, 0.55): Chance je Art und Gegnerstufe, Boss dreifache Menge; Rest nach N s an den Kern
 		{ TEXT("Loot.An"), 1.f }, { TEXT("Loot.EinsammelnNachSekunden"), 60.f },
 		{ TEXT("Loot.Kampfdaten.Normal"), 0.02f }, { TEXT("Loot.Kampfdaten.Elite"), 0.15f }, { TEXT("Loot.Kampfdaten.Boss"), 1.f },

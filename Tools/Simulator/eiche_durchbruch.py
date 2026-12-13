@@ -7,7 +7,7 @@ Verlust klein, bis die Tuerme die Gegner nicht mehr schneller toeten, als sie na
 Modell (strategien.Lauf.kampf, VerlustModell "Durchbruch"):
   Q_krit  = DurchbruchA * Tuerme^DurchbruchB
   Verlust = DurchbruchGrundQ * Q^DurchbruchGrundP + DurchbruchSprung / (1 + exp(-(Q / Q_krit - 1) / DurchbruchBreite))
-  danach wie bisher * VerlustBezugKernLP / Kern-LP, KernPanzer, KernSchild
+  danach wie bisher * VerlustBezugKernLP / Kern-LP, KernPanzer, KernSchild (seit 13.12. auch in der Eichung: kern_wirkung)
 Q ist das wirksame Q des Modells (Overkill, Mehrziel), je Welle aus dem Nachspiel des Plans (Median ueber Zufaelle). Gemessen wird
 der Kernverlust je Welle (messungen.py), abgeschnittene Wellen nicht. Fehlermass: kleinste Quadrate auf dem Verlust.
 
@@ -44,7 +44,7 @@ def nachspiel(name, laeufe=15):
     for i in range(laeufe):
         rng_w = random.Random(7919 + i)
         L = (sp.PlanLauf(s, pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), "Normal") if s
-             else sp.bk.FesterLauf(pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), "Normal"))
+             else sp.FesterPlanLauf(pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), "Normal"))
         rng = random.Random(i)
         for n in range(1, pa["bis"] + 1):
             D = Z["WellenGrund"] + Z["WellenJe"] * (n - 1)
@@ -72,15 +72,36 @@ def daten(ab_zeit):
             q = q_modell[l["plan"]].get(w["welle"])
             if q is None or w["abgeschnitten"]:
                 continue
-            zeilen.append(dict(plan=l["plan"], welle=w["welle"], q=q, n=max(1, w["tuerme"]), verl=max(0.0, w["verlust"]) / skala))
+            pz, schild = kern_wirkung(l["plan"], w["welle"])
+            zeilen.append(dict(plan=l["plan"], welle=w["welle"], q=q, n=max(1, w["tuerme"]), verl=max(0.0, w["verlust"]) / skala,
+                               panzer=pz, schild=schild / skala))
     return zeilen, skala
 
 
-def vorhersage(z, k):
+def kern_wirkung(name, welle):
+    """13.12.2026 (Spur S): Der gemessene Verlust ist nach KernPanzer und KernSchild - die Vorhersage muss beides genauso abziehen wie
+    strategien.Lauf.kampf. Vorher wurde die rohe Kurve gegen Werte mit Panzer und Schild geeicht (MonoBolzen ab W5/W9) und fiel zu
+    niedrig aus. Rueckgabe: Panzerfaktor (1 ohne) und Schild in % des Kerns (0 ohne), Forschung aus dem Plan bis vor dieser Welle."""
+    pa = me.plan_ausbau(name)
+    B = st.lade_alles(pa["balance"])[0]
+    f = set()
+    for a, knoten in pa["forschung"].items():
+        if a < welle:
+            f |= set(knoten)
+    pz = B.get("Forschung.KernPanzer.Faktor", 1.3) if "KernPanzer" in f else 1.0
+    schild = 100.0 * B.get("Forschung.KernSchild.Menge", 2000) / (B.get("Stufen.Normal.KernLP", 15000) * pz) if "KernSchild" in f else 0.0
+    return pz, schild
+
+
+def vorhersage_roh(z, k):
     gq, gp, sprung, a, b, breite = k
     qk = a * z["n"] ** b
     x = max(-60.0, min(60.0, (z["q"] / qk - 1.0) / max(0.005, breite)))
     return gq * z["q"] ** gp + sprung / (1.0 + math.exp(-x))
+
+
+def vorhersage(z, k):
+    return max(0.0, vorhersage_roh(z, k) / z.get("panzer", 1.0) - z.get("schild", 0.0))
 
 
 def fehler(zl, k):
@@ -126,7 +147,7 @@ def main():
     if a.schreiben:
         roh = json.load(open(ANNAHMEN, encoding="utf-8"))
         shutil.copy(ANNAHMEN, os.path.join(HIER, "Archiv", "strategie_annahmen_vor_eiche_durchbruch.json"))
-        quelle = f"eiche_durchbruch.py {len(zl)} Wellen fester Plaene ab {a.ab} (messungen.py), Q aus dem Modell-Nachspiel"
+        quelle = f"eiche_durchbruch.py {len(zl)} Wellen fester Plaene ab {a.ab} (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
         roh["VerlustModell"] = {"Wert": "Durchbruch", "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"}
         for n, v in zip(NAMEN, k):
             roh[n] = {"Wert": round(v, 3), "Quelle": quelle}

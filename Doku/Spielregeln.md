@@ -318,8 +318,8 @@ Stand 16.11.2026 (Mod 0.11-dev; Berichte `Testberichte\2026-11-16_*`). Die lange
 | Wert | Erkundung | Normal | Hart | Albtraum |
 |---|---|---|---|---|
 | Gegnerbudget × | 0,6 | 1 | 1,1 | 1,1 |
-| Gegner-LP × | 0,7 | 1,25 | 1,25 | 1,35 |
-| Kern-LP | 30000 | 15000 | 15000 | 15000 |
+| Gegner-LP × | 0,7 | 1,1 | 1,25 | 1,35 |
+| Kern-LP | 30000 | 20000 | 20000 | 20000 |
 | Aufbau bis Welle 1 (s, nur Kern-Verteidigung; Einsatz ohne Uhr) | 1800 | 1200 | 900 | 600 |
 | Aufbau zwischen Wellen (s, nur Kern-Verteidigung) | 900 | 600 | 480 | 360 |
 | Fronten zu Beginn | 1 | 1 | 1 | 1 |
@@ -329,7 +329,7 @@ Stand 16.11.2026 (Mod 0.11-dev; Berichte `Testberichte\2026-11-16_*`). Die lange
 ### Wellen
 
 - Budget = Stufe × (12 + 5 × N + 0,15 × N²)
-- Gegner-LP × (1 + 0,28 × (N − 1)) bis Welle 31, danach + 1,5 je weitere Welle; Elite-LP × 2,5
+- Gegner-LP × (1 + 0,28 × (N − 1)) bis Welle 31, danach + 1 je weitere Welle; Elite-LP × 2,5
 - Endlos-Wellen: Zuwachs 0,25 statt 0,28 je Welle, Gegner-LP zusätzlich × Erkundung 1 / Normal 0,8 / Hart 0,8 / Albtraum 0,8148
 - Bosswellen: Gegnerbudget × 0,6 plus Boss
 - höchstens 60 gleichzeitig, 120 je Welle (Nachschub alle 0,25 s je 5)

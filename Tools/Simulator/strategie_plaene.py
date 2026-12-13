@@ -125,6 +125,17 @@ class PlanLauf(bk.FesterLauf):
                 self.erforscht.update(knoten)
 
 
+class FesterPlanLauf(bk.FesterLauf):
+    """Spielplan ohne Quellstrategie (P12-K*, Strat-MonoTesla) nach messungen.plan_ausbau: Forschung ab der Welle nach dem Abschnitt,
+    in dem der Plan sie erforscht - wie PlanLauf und wie im Spiel.
+    13.12.2026 (Spur S): bk.FesterLauf zieht alles bis Abschnitt + 5 vor (Bedeutung der Schluessel in erzeuge_referenzen.FORSCHUNG).
+    Mit den Plan-Schluesseln war damit z. B. KernNotrep (MonoTesla: nach W4) im Modell schon ab W1 da, der Kern stand 15 Punkte zu hoch."""
+    def forsche(self, n, gabeln):
+        for a, knoten in self.feste_forschung.items():
+            if a <= n - 1:
+                self.erforscht.update(knoten)
+
+
 def nachspielen(s, ausbau, forschung, B, Z, K, gabeln, listen):
     ende = []
     for i, wl in enumerate(listen):

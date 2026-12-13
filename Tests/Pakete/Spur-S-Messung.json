@@ -1,0 +1,11 @@
+{
+  "Name": "Spur-S-Messung",
+  "_Hinweis": "09.12.2026 (Fahrplan-0.15, Spur S vor der K10-Balance, Marius: 'Erst Spur S abschliessen'): Messlaeufe fuer abgleich.py mit der Balance seit 06.12. (Stichtag Aenderung TDBalance.cpp). MonoBolzen zweimal wegen des offenen Punkts W5-12. Etwa 65 min.",
+  "Plaene": [
+    "P12-K1-Bolzen",
+    "Strat-Gewehr-Tesla",
+    "Strat-MonoBolzen",
+    "Strat-MonoBolzen",
+    "Strat-MonoTesla-Vor-W50"
+  ]
+}
