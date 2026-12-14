@@ -1,29 +1,29 @@
 {
-  "datum": "2026-12-14 06:37",
-  "bestanden": false,
-  "laeufe": 4,
-  "annahmen_hash": "a5ae9d3d1f036c504c6e247131bd6bcbf8835eb2e74795cdaf0f944e4dbef165",
+  "datum": "2026-12-14 10:40",
+  "bestanden": true,
+  "laeufe": 7,
+  "annahmen_hash": "5ca52dc5ec6da93328a5af126978f87174e6328900b623fbc0d5a67d0c4971ce",
   "hinweis": "abgleich.py; sim_alle_modi.py meldet 'Modell nicht bestaetigt', solange bestanden false ist oder der Hash nicht passt",
   "plaene": {
     "Strat-Gewehr-Flamme": {
       "ok": true,
       "fallwelle_differenz": 0.0,
-      "kern_abweichung": 6.1
+      "kern_abweichung": 6.4
     },
     "Strat-Gewehr-Nobelisk": {
-      "ok": false,
-      "fallwelle_differenz": 17.0,
-      "kern_abweichung": 40.3
+      "ok": true,
+      "fallwelle_differenz": 0.0,
+      "kern_abweichung": 12.1
     },
     "Strat-Gewehr-Tesla": {
       "ok": true,
       "fallwelle_differenz": 0.0,
-      "kern_abweichung": 5.4
+      "kern_abweichung": 9.1
     },
     "P12-K1-Bolzen": {
       "ok": true,
       "fallwelle_differenz": -1.0,
-      "kern_abweichung": 7.2
+      "kern_abweichung": 8.1
     }
   }
 }

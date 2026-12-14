@@ -15,7 +15,7 @@ der Kernverlust je Welle (messungen.py), abgeschnittene Wellen nicht. Fehlermass
 und Gewehr+Nobelisk gar nicht. Ab W12 rechnete das Modell bei gleichem Q bis doppelt so viel Verlust wie das Spiel, je nach Turmart
 verschieden (Nobelisk-Flaechenwirkung). Deshalb:
   - alle Plaene mit festem Ausbau (PLAENE), auch Gewehr+Flamme und Gewehr+Nobelisk;
-  - Laeufe vor der Einsatz-Balance (ALT_BIS) werden mit der damaligen Balance nachgespielt (ALT_BALANCE), der Verlust auf den
+  - Laeufe frueherer Balance-Staende (messungen.BALANCE_STAENDE) werden mit der damaligen Balance nachgespielt, der Verlust auf den
     Normal-Kern der jeweiligen Zeit umgerechnet;
   - --je-turmart eicht die Faktoren Mehrziel_<Typ> mit: Q' = Q / (1 + Summe Anteil_Typ * (r_Typ - 1)), Anteil = Anteil der Turmart
     an K im Modell (strategien.Lauf.k_anteil). Geschrieben wird Mehrziel_Typ * r_Typ. Gewehr bleibt Bezug (1).
@@ -44,18 +44,16 @@ ANNAHMEN = os.path.join(HIER, "strategie_annahmen.json")
 PLAENE = ("P12-K1-Bolzen", "Strat-Gewehr-Tesla", "Strat-MonoBolzen", "Strat-MonoTesla-Vor-W50", "Strat-Gewehr-Flamme", "Strat-Gewehr-Nobelisk")
 NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "DurchbruchA", "DurchbruchB", "DurchbruchBreite")
 TYPEN = ("Bolzenturm", "Nobelisk-Werfer", "Flammenwerfer", "Teslaspule")
-# Einsatz-Balance 13.12. (Aenderungen/2026-12-13_einsatz-balance.md): Laeufe davor mit den alten Werten nachspielen
-ALT_BIS = "2026-12-13 16:00"
-ALT_BALANCE = {"Stufen.Normal.GegnerLP": 1.25, "Stufen.Normal.KernLP": 15000, "Wellen.LPJeWelleAb31": 1.5}
+# Laeufe frueherer Balance-Staende mit den damaligen Werten nachspielen (14.12.: messungen.BALANCE_STAENDE statt ALT_BIS/ALT_BALANCE)
 GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5)] + [(0.3, 3.0)] * len(TYPEN)
 
 
-def nachspiel(name, alt, laeufe=15):
-    """Je Welle: Median Q (wirksam) und Median Anteil je Turmart an K im Modell; dazu Normal-Kern-LP der Zeit"""
+def nachspiel(name, stand, laeufe=15):
+    """Je Welle: Median Q (wirksam) und Median Anteil je Turmart an K im Modell; dazu Normal-Kern-LP der Zeit.
+    stand: Abweichungen des Balance-Stands (messungen.balance_stand), die Plan-Overrides gehen vor."""
     pa = me.plan_ausbau(name)
-    bal = dict(pa["balance"])
-    if alt:
-        bal.update(ALT_BALANCE)
+    bal = dict(stand)
+    bal.update(pa["balance"])
     B, A, Z, katalog, phasen, K, gabeln, _ = st.lade_alles(bal)
     s = ab.plan_strategie(name)
     wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], "Normal")
@@ -88,10 +86,11 @@ def daten(ab_zeit):
     for l in me.laeufe(me.lade_wellen(ab_zeit)):
         if l["plan"] not in PLAENE:
             continue
-        alt = l["start"] < ALT_BIS
-        if (l["plan"], alt) not in spiele:
-            spiele[(l["plan"], alt)] = nachspiel(l["plan"], alt)
-        werte, kern_lp, B, pa = spiele[(l["plan"], alt)]
+        nr, stand = me.balance_stand(l["start"])
+        alt = nr < len(me.BALANCE_STAENDE)
+        if (l["plan"], nr) not in spiele:
+            spiele[(l["plan"], nr)] = nachspiel(l["plan"], stand)
+        werte, kern_lp, B, pa = spiele[(l["plan"], nr)]
         skala = bezug / kern_lp
         for w in l["wellen"]:
             if w["welle"] not in werte or w["abgeschnitten"]:
@@ -189,7 +188,7 @@ def main():
     if a.schreiben:
         shutil.copy(ANNAHMEN, os.path.join(HIER, "Archiv", "strategie_annahmen_vor_eiche_durchbruch.json"))
         quelle = (f"eiche_durchbruch.py {len(zl)} Wellen fester Plaene ab {a.ab} (messungen.py), Q aus dem Modell-Nachspiel, "
-                  f"Laeufe vor {ALT_BIS} mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+                  f"Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
                   + (", Mehrziel je Turmart mitgeeicht" if a.je_turmart else ""))
         roh["VerlustModell"] = {"Wert": "Durchbruch", "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"}
         for n, v in zip(NAMEN, k):

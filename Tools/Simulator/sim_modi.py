@@ -128,7 +128,11 @@ def spiele_endlos(s, wellen, B, Z, K, gabeln, tw, wi, stufe, max_wellen, rng, vo
             # Forschung Kern-Schild auch "Schild bis zum naechsten Boss") und eine Ausbau-Karte. Das Modell nimmt weiter Kern oder
             # Coupons; Schild- und Ausbau-Karten (Gutschriften, Splitter, Linien-Schwerpunkt, Festplatten) sind NICHT modelliert.
             # Vorher (bis 01.12.): Kern-Maximum +10 % ohne Heilung, Coupons fest Endlos.Bonus.Coupons 80.
-            if L.kern < Z["EndlosBonusKernUnter"]:
+            # 14.12.2026 (Marius): auch heilen, wenn der Trend der letzten 5 Wellen den Kern bis zum naechsten Boss unter
+            # EndlosBonusPrognoseUnter bringt (sonst Alles-oder-nichts je Linie: knapp ueber der Grenze fiel jede Linie in W15)
+            alt = verlauf[-6]["Kern"] if len(verlauf) >= 6 else 100.0
+            prognose = L.kern - 10 * max(0.0, (alt - verlauf[-1]["Kern"]) / min(5, len(verlauf) - 1 or 1))
+            if L.kern < Z["EndlosBonusKernUnter"] or prognose < Z.get("EndlosBonusPrognoseUnter", -1e9):
                 plus = B.get("Einsatz.Bonus.KernMax", 0.15)
                 L.kern_lp *= 1 + plus
                 L.kern = 100.0   # 02.12.: die Kern-Karte heilt voll

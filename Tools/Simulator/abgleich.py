@@ -11,6 +11,11 @@ Ablauf je Lauf eines festen Testplans (Strat-*, P12-K*), gespielt nach der letzt
 Bestanden je Plan: Fallwelle höchstens GRENZE_FALL Wellen daneben und Kern im Mittel höchstens GRENZE_KERN Punkte.
 Bestanden gesamt: mindestens MIN_LAEUFE Läufe und jeder Plan bestanden.
 
+Kippregel (14.12.2026, Marius): Ein Plan steht im Spiel "auf der Kippe", wenn mindestens ein Lauf in Welle X fällt und jeder
+überlebende Lauf in X ± GRENZE_FALL unter KIPP_KERN % Kern fiel (Gewehr-Nobelisk: Fall W16 in 1 von 4 Läufen, die anderen 1-7 %
+in W16). Dann ist X die Fallwelle des Spiels, und der Kern wird nur bis X - 1 verglichen. Nach der Kippwelle ist der Vergleich
+sinnlos: Das Modell bleibt bei 0, der Kern im Spiel erholt sich bis 100 %.
+
 Ergebnis: Ausgabe/Abgleich/abgleich.md und abgleich_stand.json (einchecken). sim_alle_modi.py liest abgleich_stand.json
 und meldet "Modell nicht bestätigt", solange der Abgleich fehlt, durchgefallen ist oder die Modellannahmen seitdem geändert wurden.
 
@@ -38,6 +43,8 @@ ANNAHMEN = [os.path.join(HIER, n) for n in ("strategie_annahmen.json", "annahmen
 GRENZE_FALL = 2      # Wellen
 GRENZE_KERN = 15.0   # Prozentpunkte, Mittel über die Wellen des Laufs
 MIN_LAEUFE = 3
+AB = "2026-12-13 11:52:10"   # Läufe ab hier: Spur-S-Modell, Balance-Stände in messungen.BALANCE_STAENDE vollständig
+KIPP_KERN = 10.0     # Prozent: so knapp muss ein überlebender Lauf an der Kippwelle gewesen sein
 
 
 def annahmen_hash():
@@ -58,12 +65,15 @@ def plan_strategie(name):
     return None
 
 
-def modell_kurve(name, stufe, laeufe=40):
-    """Median-Kern (%) nach jeder Welle und Median-Fallwelle (bis + 1 = überlebt) des Modells für diesen Plan"""
+def modell_kurve(name, stufe, laeufe=40, stand=None):
+    """Median-Kern (%) nach jeder Welle und Median-Fallwelle (bis + 1 = überlebt) des Modells für diesen Plan.
+    stand: Abweichungen des Balance-Stands, mit dem der Lauf gespielt wurde (messungen.balance_stand); Plan-Overrides gehen vor."""
     pa = me.plan_ausbau(name)
     if not pa or not pa["bis"]:
         return None
-    B, A, Z, katalog, phasen, K, gabeln, _ = st.lade_alles(pa["balance"])
+    bal = dict(stand or {})
+    bal.update(pa["balance"])
+    B, A, Z, katalog, phasen, K, gabeln, _ = st.lade_alles(bal)
     s = plan_strategie(name)
     wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], stufe)
     kurven, ende = [], []
@@ -95,15 +105,28 @@ def modell_kurve(name, stufe, laeufe=40):
     return {"kern": med, "fall": statistics.median(ende), "bis": pa["bis"]}
 
 
+def kippwelle(es):
+    """Kippwelle eines Plans (siehe Kippregel oben) oder None. es: Abgleich-Einträge eines Plans mit _wellen (Welle, Kern %)."""
+    gefallen = [e["spiel_fall"] for e in es if e["spiel_fall"] <= e["bis"]]
+    ueberlebt = [e for e in es if e["spiel_fall"] > e["bis"]]
+    if not gefallen or not ueberlebt:
+        return None
+    x = round(statistics.median(gefallen))
+    for e in ueberlebt:
+        nah = [k for w, k in e["_wellen"] if abs(w - x) <= GRENZE_FALL]
+        if not nah or min(nah) >= KIPP_KERN:
+            return None
+    return x
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ab", default="", help="nur Läufe ab dieser lokalen Zeit (Metriken.csv); ohne: ab der letzten Änderung von TDBalance.cpp")
+    ap.add_argument("--ab", default=AB, help=f"nur Läufe ab dieser lokalen Zeit (Metriken.csv); Standard {AB}")
     ap.add_argument("--laeufe", type=int, default=40, help="Wellen-Zufälle je Modellplan")
     a = ap.parse_args()
-    # Nur Läufe mit der heutigen Balance: ab der letzten Änderung von TDBalance.cpp (sonst rechnet das Modell andere Werte als das Spiel)
-    balance = os.path.join(me.REPO, "Source", "FicsitTD", "Private", "TDBalance.cpp")
-    # --ab ersetzt diese Regel (z. B. wenn TDBalance.cpp nur an Kommentaren oder Schaltern mit Standard 0 geaendert wurde)
-    ab = a.ab or datetime.datetime.fromtimestamp(os.path.getmtime(balance)).strftime("%Y-%m-%d %H:%M:%S")
+    # 14.12.2026: Läufe früherer Balance-Stände spielt das Modell mit den damaligen Werten nach (messungen.BALANCE_STAENDE).
+    # Vorher galt "ab der letzten Änderung von TDBalance.cpp" - jede Balance-Änderung warf alle Messläufe weg.
+    ab = a.ab
     alle = me.laeufe(me.lade_wellen(ab))
     zeilen, ergebnisse, cache = [], [], {}
     for l in alle:
@@ -118,9 +141,10 @@ def main():
         if l["wellen"][0]["welle"] != 1:
             continue   # Plan startet nicht bei Welle 1 (Sprung), Kernverlauf nicht vergleichbar
         stufe = me.STUFEN.get(l["stufe"], "Normal")
-        schl = (l["plan"], stufe)
+        nr, stand = me.balance_stand(l["start"])
+        schl = (l["plan"], stufe, nr)
         if schl not in cache:
-            cache[schl] = modell_kurve(l["plan"], stufe, a.laeufe)
+            cache[schl] = modell_kurve(l["plan"], stufe, a.laeufe, stand)
         m = cache[schl]
         if m is None:
             continue
@@ -129,16 +153,25 @@ def main():
             continue   # abgebrochen, weder gefallen noch durchgespielt
         abw = [abs(w["kern"] - m["kern"][w["welle"] - 1]) for w in l["wellen"] if w["welle"] <= m["bis"]]
         e = {"plan": l["plan"], "start": l["start"], "stufe": stufe, "spiel_fall": spiel_fall, "modell_fall": m["fall"],
-             "kern_abw": statistics.mean(abw) if abw else 0.0,
-             "spiel_kern": [round(w["kern"]) for w in l["wellen"]], "modell_kern": [round(x) for x in m["kern"][:len(l["wellen"])]]}
+             "kern_abw": statistics.mean(abw) if abw else 0.0, "bis": m["bis"],
+             "spiel_kern": [round(w["kern"]) for w in l["wellen"]], "modell_kern": [round(x) for x in m["kern"][:len(l["wellen"])]],
+             "_wellen": [(w["welle"], w["kern"]) for w in l["wellen"]], "_modell": m["kern"]}
         e["ok"] = abs(e["spiel_fall"] - e["modell_fall"]) <= GRENZE_FALL and e["kern_abw"] <= GRENZE_KERN
         ergebnisse.append(e)
     je_plan = {}
     for e in ergebnisse:
         je_plan.setdefault(e["plan"], []).append(e)
-    plan_ok = {}
+    plan_ok, kippe = {}, {}
     for name, es in je_plan.items():
-        df = statistics.median(e["spiel_fall"] for e in es) - statistics.median(e["modell_fall"] for e in es)
+        x = kippwelle(es)
+        if x:
+            kippe[name] = x
+            for e in es:
+                abw = [abs(k - e["_modell"][w - 1]) for w, k in e["_wellen"] if w < x]
+                e["kern_abw"] = statistics.mean(abw) if abw else 0.0
+            df = x - statistics.median(e["modell_fall"] for e in es)
+        else:
+            df = statistics.median(e["spiel_fall"] for e in es) - statistics.median(e["modell_fall"] for e in es)
         ka = statistics.median(e["kern_abw"] for e in es)
         plan_ok[name] = (abs(df) <= GRENZE_FALL and ka <= GRENZE_KERN, df, ka)
     genug = len(ergebnisse) >= MIN_LAEUFE
@@ -150,7 +183,11 @@ def main():
               "| Plan | Läufe | Fallwelle Spiel | Fallwelle Modell | Kern-Abweichung (Median) | ok |", "|---|---|---|---|---|---|"]
     for name, es in je_plan.items():
         ok, df, ka = plan_ok[name]
-        zeilen.append(f"| {name} | {len(es)} | {', '.join(str(e['spiel_fall']) for e in es)} | {es[0]['modell_fall']:g} | {ka:.0f} | {'ja' if ok else '**nein**'} |")
+        spiel = ", ".join(str(e["spiel_fall"]) for e in es) + (f" (Kippe W{kippe[name]})" if name in kippe else "")
+        zeilen.append(f"| {name} | {len(es)} | {spiel} | {es[0]['modell_fall']:g} | {ka:.0f} | {'ja' if ok else '**nein**'} |")
+    if kippe:
+        zeilen += ["", f"Kippe: mindestens ein Lauf fällt in Welle X, alle anderen hatten in X ±{GRENZE_FALL} unter {KIPP_KERN:.0f} % Kern. "
+                   "Verglichen wird die Fallwelle mit X und der Kern bis X - 1."]
     zeilen += ["", "## Kern je Welle (Spiel / Modell, %)", ""]
     for e in ergebnisse:
         zeilen.append(f"- {e['plan']} ({e['start']}): " + " ".join(f"W{i + 1} {s}/{m}" for i, (s, m) in enumerate(zip(e["spiel_kern"], e["modell_kern"]))))

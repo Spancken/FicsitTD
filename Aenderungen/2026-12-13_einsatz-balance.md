@@ -49,6 +49,8 @@ Das Modell gilt mit 5 von 6 Plänen im `abgleich.py` (Gewehr-Nobelisk Kern 18 st
 
 **Stand:** gebaut. Nachmessung 13.12. abends (`Testberichte/2026-12-13_1753_Einsatz-Nachmessung.md`, 68 min): Gewehr-Flamme, Gewehr-Nobelisk und Gewehr-Tesla überleben W30 (Planende; Kern 71/100/34 %), P12-K1-Bolzen fällt W9. Vorhersage war W25/W9/W28/W10. `abgleich.py` 1/4: Tesla (Kern ±12) und Bolzen passen, Flamme und Nobelisk nicht. Ursache: ab etwa W12 rechnet das Modell bei gleicher Last/Kraft (Q) deutlich mehr Kernverlust als das Spiel (Spiel Q 0,7–1,6 → 0–16 %, Modell Q 0,6–1,0 → 20–35 %); es fehlt der Term je Turmart (Flächenwirkung Flamme/Nobelisk), Eichung bisher nur bis W12. Damit sind 56/34/14 % nicht bestätigt; im Spiel ist Einsatz eher leichter. Sicherheitsnetz: Festgefahren versetzt 1 in Gewehr-Flamme und Gewehr-Nobelisk (wie MonoTesla offen). Nächster Schritt: Modell mit diesen Läufen nacheichen, dann Bänder neu prüfen.
 
-**Changelog EN:** Balance: Operations were much harder than intended. The Core now has 20,000 HP on Normal, Hard and Nightmare (was 15,000), enemies on Normal have less health (×1.1 instead of ×1.25), and enemy health grows more slowly after wave 31.
+**Changelog EN:** Balance: Operations were much harder than intended. The Core now has 20,000 HP on Normal, Hard and Nightmare (was 15,000), and enemy health grows more slowly after wave 31.
 
-**Changelog DE:** Balance: Einsätze waren deutlich schwerer als gedacht. Der Kern hat in Normal, Hart und Albtraum jetzt 20 000 LP (vorher 15 000), Gegner in Normal haben weniger Leben (× 1,1 statt × 1,25), und ab Welle 31 wachsen die Gegnerleben langsamer.
+**Changelog DE:** Balance: Einsätze waren deutlich schwerer als gedacht. Der Kern hat in Normal, Hart und Albtraum jetzt 20 000 LP (vorher 15 000), und ab Welle 31 wachsen die Gegnerleben langsamer.
+
+(14.12.: Gegner-LP Normal 1,1 wieder auf 1,25 zurück, Zettel `2026-12-14_einsatz-lp-nachziehen.md`; 0.15 war noch nicht veröffentlicht, deshalb hier aus dem Changelog genommen.)

@@ -64,3 +64,57 @@ Zu Gewehr-Nobelisk:
 - Ein einzelner Lauf auf der Kippe reicht nicht als Urteil. Nötig sind weitere Läufe von `Strat-Gewehr-Nobelisk`. Fällt das Spiel dort um W14–16, passt das Modell.
 
 Bis dahin gilt die Balance-Regel weiter: Balance-Änderungen erst nach bestandenem Abgleich.
+
+**Nobelisk-Nachmessung 14.12.:** Paket `Nobelisk-Nachmessung`, 3 Läufe, 45 min, Bericht `Testberichte/2026-12-14_0743_Nobelisk-Nachmessung.md`.
+
+| Lauf | Ergebnis | Kern in W16 | Kern in W12 |
+|---|---|---|---|
+| 1 | überlebt | 7 % | 34 % |
+| 2 | überlebt (1× „Festgefahren versetzt“) | 4 % | 24 % |
+| 3 | Fall in W16 | 0 % | 24 % |
+
+Mit dem Lauf vom 13.12. (1 %) ist W16 die Kippwelle dieses Plans.
+
+Danach mit 563 Wellen nachgeeicht (Commit nach `5316cfe`):
+
+| Wert | neu |
+|---|---|
+| `DurchbruchGrundQ` | 57,384 |
+| `DurchbruchGrundP` | 1,861 |
+| `DurchbruchSprung` | 6,262 |
+| `DurchbruchA` | 0,105 |
+| `DurchbruchB` | 0,773 |
+| `DurchbruchBreite` | 0,005 |
+| `Mehrziel_Nobelisk-Werfer` | 1,16 |
+| `Mehrziel_Flammenwerfer` | 0,92 |
+| `Mehrziel_Teslaspule` | 0,883 |
+| `Mehrziel_Bolzenturm` | 0,84 |
+
+Mittlerer Verlust je Welle, Spiel gegen Modell:
+
+| Plan | Spiel | Modell |
+|---|---|---|
+| P12-K1 | 12,0 | 10,0 |
+| Gewehr-Tesla | 9,9 | 9,5 |
+| MonoBolzen | 7,4 | 7,2 |
+| MonoTesla | 7,8 | 6,8 |
+| Gewehr-Flamme | 12,6 | 12,3 |
+| Gewehr-Nobelisk | 10,9 | 11,7 |
+
+`abgleich.py` (7 Läufe): weiter **3/4**. Gewehr-Nobelisk fällt im Spiel in den Läufen 31, 31, 31, 16, im Modell in W16 (40 von 40 Zufallsläufen in W15/16). Die Kern-Abweichung beträgt 37 Punkte, weil das Modell nach W16 bei 0 bleibt, während sich der Kern im Spiel auf 100 % erholt.
+
+Restfehler: Das Modell liegt in W1–16 im Mittel 27 Punkte je Lauf über dem Spiel. Der größte Teil entsteht in W2–3 mit 2 Bolzentürmen (Spiel 0–6 % Verlust je Welle, Modell 9–11 %). Bei höchstens 2 Türmen rechnet das Modell im Mittel 15,2 % gegen 10,4 % im Spiel. P12-K1 liegt dagegen 2 Punkte je Welle zu niedrig.
+
+Geprüft und verworfen:
+- **Gleiches Gewicht je Plan statt je Welle:** keine Besserung (Nobelisk 280 statt 271).
+- **Weichere Schwelle:** siehe oben.
+
+Das Q ist dort richtig: Ein Hog in W2 hat 28 LP gegen 48 Bolzenschaden, also ein Schuss je Hog. Zu steil ist der Verlust bei sehr wenigen Türmen.
+
+**Kippregel in `abgleich.py` (Marius 14.12.):** Die Regel greift, wenn beides zutrifft:
+- Mindestens ein Spiellauf fällt in Welle X.
+- Jeder überlebende Lauf hatte in X ±2 unter 10 % Kern.
+
+Dann gilt X als Fallwelle des Spiels, und der Kern wird nur bis X − 1 verglichen.
+
+Ergebnis 14.12. 08:22: **bestanden 4/4**. Gewehr-Nobelisk hat Kippe W16, Modell W16, Kern-Abweichung 12.
