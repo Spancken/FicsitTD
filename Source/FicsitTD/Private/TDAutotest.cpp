@@ -68,6 +68,9 @@
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/SWindow.h"
+#include "Rendering/SlateRenderer.h"
+#include "RenderingThread.h"
+#include "Engine/Engine.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/WidgetSwitcher.h"
@@ -138,6 +141,49 @@ static bool TDTestTurmMitZiel(UWorld* World)
 	}
 	return false;
 }
+
+/**
+ * 13.12.2026 (Absturz Fensterbild 02.12./09.12., Bericht Notizen/Absturz-Fensterbild-2026-12-09.md): zeichnet Slate das
+ * Spielfenster im naechsten Bild? Dieselben Bedingungen wie FSlateApplication::PrivateDrawWindows/DrawWindowAndChildren und
+ * FSlateRHIRenderer::DrawWindows_Private (UE 5.6.1): sichtbar, nicht minimiert, Viewport groesser 0, kein anderes modales Fenster.
+ * Nur dann setzt der Renderer seinen Screenshot-Zustand nach einem Foto mit HUD zurueck; sonst bleibt ein Zeiger auf das lokale
+ * Bitmap aus UGameViewportClient::ProcessScreenShots stehen, und das naechste gezeichnete Bild schreibt in den toten Stack.
+ */
+static bool TDSpielfensterWirdGezeichnet(FString* OutGrund = nullptr)
+{
+	auto Grund = [OutGrund](const TCHAR* Text) { if (OutGrund) { *OutGrund = Text; } return false; };
+	if (!FSlateApplication::IsInitialized() || !GEngine || !GEngine->GameViewport)
+	{
+		return Grund(TEXT("keine Slate-Anwendung oder kein Spiel-Viewport"));
+	}
+	const TSharedPtr<SWindow> Fenster = GEngine->GameViewport->GetWindow();
+	if (!Fenster.IsValid())
+	{
+		return Grund(TEXT("kein Spielfenster"));
+	}
+	if (!Fenster->IsVisible())
+	{
+		return Grund(TEXT("Spielfenster unsichtbar"));
+	}
+	if (Fenster->IsWindowMinimized())
+	{
+		return Grund(TEXT("Spielfenster minimiert"));
+	}
+	const FVector2f Groesse = Fenster->GetViewportSize();
+	if (Groesse.X <= 0.f || Groesse.Y <= 0.f)
+	{
+		return Grund(TEXT("Viewport hat Groesse 0"));
+	}
+	const TSharedPtr<SWindow> Modal = FSlateApplication::Get().GetActiveModalWindow();
+	if (Modal.IsValid() && Modal != Fenster)
+	{
+		return Grund(TEXT("modales Fenster offen"));
+	}
+	return true;
+}
+
+/** Ziel des entschaerften Screenshot-Zustands (Fix B): lebt so lange wie das Modul, wird nie beschrieben, weil kein Viewport passt */
+static TArray<FColor> GTDFotoLeer;
 
 static const TCHAR* TDZustandName(ETDForschungZustand Z)
 {
@@ -233,7 +279,31 @@ void UTDAutotest::Initialize(FSubsystemCollectionBase& Collection)
 	mLog = new FTDAutotestLog();
 	GLog->AddOutputDevice(mLog);
 	mTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UTDAutotest::Tick), 0.5f);
+	mFotoHandle = FScreenshotRequest::OnScreenshotRequestProcessed().AddUObject(this, &UTDAutotest::NachFoto);
 	Starte(Text);
+}
+
+void UTDAutotest::NachFoto()
+{
+	// 13.12.2026 (Fix B, Sicherheitsnetz zu Fix A, Ziel 0): laeuft in UGameViewportClient::ProcessScreenShots direkt nach
+	// FSlateApplication::TakeScreenshot, im selben Bild. Wurde das Spielfenster dabei nicht gezeichnet, zeigt der Screenshot-
+	// Zustand des Slate-Renderers noch auf das lokale Bitmap, das gleich vom Stack verschwindet. Dann ins Leere umlenken:
+	// ViewportToCapture wird nullptr (kein Fenster passt), ColorData ein dauerhaftes, nie beschriebenes Feld.
+	if (!mFotoMitHUDOffen)
+	{
+		return;   // Foto ohne HUD (eigener Weg ohne Slate-Zustand) oder fremde Anforderung
+	}
+	mFotoMitHUDOffen = false;
+	FString Grund;
+	if (TDSpielfensterWirdGezeichnet(&Grund) || !FSlateApplication::IsInitialized() || !FSlateApplication::Get().GetRenderer())
+	{
+		return;   // Renderer hat das Fenster gezeichnet, den Zustand geleert (FSlateRHIRenderer::DrawWindows_Private)
+	}
+	FlushRenderingCommands();   // wie die Engine vor dem Zuruecksetzen: kein Render-Befehl liest den Zustand mehr
+	FSlateApplication::Get().GetRenderer()->PrepareToTakeScreenshot(FIntRect(), &GTDFotoLeer, nullptr);
+	++mFotoSchutz;
+	UE_LOG(LogFicsitTD, Warning, TEXT("Fensterbild: Fotoschutz, Screenshot-Zustand entschaerft, Spielfenster beim Foto nicht gezeichnet (%s), Nr. %d"),
+		*Grund, mFotoSchutz);
 }
 
 void UTDAutotest::Starte(const FString& Text)
@@ -263,6 +333,10 @@ void UTDAutotest::StartePlan()
 	mFehler = 0;
 	mIndex = 0;
 	mSchrittBegonnen = false;
+	mFotoAngefordert = false;
+	mFotoGewartet = 0;
+	mFotoOhneFenster = 0;
+	mFotoSchutz = 0;
 	mKlickUnten = false;
 	mBauplatz = 0;
 	mBauplatzInnen = 0;
@@ -317,6 +391,11 @@ void UTDAutotest::Deinitialize()
 	if (mTicker.IsValid())
 	{
 		FTSTicker::GetCoreTicker().RemoveTicker(mTicker);
+	}
+	if (mFotoHandle.IsValid())
+	{
+		FScreenshotRequest::OnScreenshotRequestProcessed().Remove(mFotoHandle);
+		mFotoHandle.Reset();
 	}
 	if (mLog)
 	{
@@ -527,6 +606,7 @@ bool UTDAutotest::Tick(float /*BildDt*/)
 		{
 			mSchrittBegonnen = true;
 			mSchrittUhr = 0.f;
+			mFotoAngefordert = false;
 		}
 		mSchrittUhr += Dt;
 		if (Schritt(World, mSchritte[mIndex]->AsObject(), Dt))
@@ -2794,16 +2874,71 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 	if (S->TryGetStringField(TEXT("foto"), Wort))
 	{
 		// ein Bild je Schritt; die Aufnahme kommt mit dem naechsten gezeichneten Bild, darum kurz warten
-		if (mSchrittUhr <= Dt + 0.01f)
+		if (!mFotoAngefordert)
 		{
-			const FString Pfad = FPaths::Combine(Ordner(), TEXT("Autotest"), TEXT("Bilder"), Wort + TEXT(".png"));
-			IFileManager::Get().MakeDirectory(*FPaths::GetPath(Pfad), true);
 			// mit Oberflaeche (Test 0.75: ohne fehlten die Fenster); 0.10.2: "ohneHUD": true fuer Screenshots fuers Handbuch
 			const bool bOhneHUD = S->HasField(TEXT("ohneHUD")) && S->GetBoolField(TEXT("ohneHUD"));
-			FScreenshotRequest::RequestScreenshot(Pfad, !bOhneHUD, false);
-			Ergebnis(TEXT("Foto"), Wort, true, Pfad);
+			bool bMitHUD = !bOhneHUD;
+			// 13.12.2026 (Fix A, Absturz Fensterbild): ein Foto mit HUD laeuft ueber den Slate-Renderer und ist nur sicher, wenn
+			// das Spielfenster gezeichnet wird. Sonst warten; nach FotoFensterFrist ohne HUD aufnehmen (eigener Weg ueber den
+			// Viewport, ohne Slate-Zustand) und das als Warnung ausweisen.
+			// Testschalter (Plan Foto-Fenster): "fensterFrist" verkuerzt die Frist, "fensterPruefung": false nimmt wie vor dem Fix
+			// sofort auf - nur fuer den Nachweis, dass das Sicherheitsnetz (Fix B) den Absturz abfaengt.
+			const float FotoFensterFrist = S->HasField(TEXT("fensterFrist")) ? S->GetNumberField(TEXT("fensterFrist")) : 30.f;
+			const bool bFensterPruefung = !S->HasField(TEXT("fensterPruefung")) || S->GetBoolField(TEXT("fensterPruefung"));
+			FString Grund;
+			if (bMitHUD && bFensterPruefung && !TDSpielfensterWirdGezeichnet(&Grund))
+			{
+				if (mSchrittUhr < FotoFensterFrist)
+				{
+					if (mSchrittUhr <= Dt + 0.01f)
+					{
+						++mFotoGewartet;
+						UE_LOG(LogFicsitTD, Log, TEXT("Fensterbild: Foto %s wartet auf das Spielfenster (%s)"), *Wort, *Grund);
+					}
+					return false;
+				}
+				bMitHUD = false;
+				++mFotoOhneFenster;
+				UE_LOG(LogFicsitTD, Warning, TEXT("Fensterbild: Foto %s ohne HUD - Spielfenster seit %.0f s nicht gezeichnet (%s)"), *Wort,
+					mSchrittUhr, *Grund);
+			}
+			else if (bMitHUD && bFensterPruefung && mSchrittUhr > Dt + 0.01f)
+			{
+				UE_LOG(LogFicsitTD, Log, TEXT("Fensterbild: Foto %s - Spielfenster nach %.0f s wieder gezeichnet"), *Wort, mSchrittUhr);
+			}
+			const FString Pfad = FPaths::Combine(Ordner(), TEXT("Autotest"), TEXT("Bilder"), Wort + TEXT(".png"));
+			IFileManager::Get().MakeDirectory(*FPaths::GetPath(Pfad), true);
+			FScreenshotRequest::RequestScreenshot(Pfad, bMitHUD, false);
+			mFotoAngefordert = true;
+			mFotoUhr = mSchrittUhr;
+			mFotoMitHUDOffen = bMitHUD;
+			Ergebnis(TEXT("Foto"), Wort, true, bMitHUD || bOhneHUD ? Pfad : Pfad + TEXT(" (ohne HUD, Spielfenster nicht gezeichnet)"));
 		}
-		return mSchrittUhr >= 2.f;
+		return mSchrittUhr >= mFotoUhr + 2.f;
+	}
+	if (S->TryGetStringField(TEXT("fenster"), Wort))
+	{
+		// 13.12.2026 (Plan Foto-Fenster): Spielfenster minimieren/wiederherstellen wie ein Spieler mit der Taskleiste
+		const TSharedPtr<SWindow> Fenster = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWindow() : nullptr;
+		if (mSchrittUhr <= Dt + 0.01f)
+		{
+			if (!Fenster.IsValid() || (Wort != TEXT("minimieren") && Wort != TEXT("wiederherstellen")))
+			{
+				Ergebnis(TEXT("Fenster"), Wort, false, TEXT("kein Spielfenster oder unbekannt (minimieren/wiederherstellen)"));
+				return true;
+			}
+			Wort == TEXT("minimieren") ? Fenster->Minimize() : Fenster->Restore();
+		}
+		if (mSchrittUhr < 2.f)
+		{
+			return false;
+		}
+		FString Grund;
+		const bool bGezeichnet = TDSpielfensterWirdGezeichnet(&Grund);
+		const bool bOk = Wort == TEXT("minimieren") ? !bGezeichnet : bGezeichnet;
+		Ergebnis(TEXT("Fenster"), Wort, bOk, bGezeichnet ? FString(TEXT("wird gezeichnet")) : Grund);
+		return true;
 	}
 	Ergebnis(TEXT("Schritt"), TEXT("unbekannter Schritt"), false);
 	return true;
@@ -4205,6 +4340,13 @@ void UTDAutotest::PlanFertig(const FString& Grund)
 	P->SetNumberField(TEXT("Sekunden"), FMath::RoundToInt(mPlanZeit));
 	P->SetNumberField(TEXT("Fehler"), mFehler);
 	P->SetBoolField(TEXT("Bestanden"), mFehler == 0);
+	// 13.12.2026 (Absturz Fensterbild): Fotos mit HUD, die auf das Spielfenster warteten, ohne HUD aufgenommen wurden oder das
+	// Sicherheitsnetz brauchten (Ziel 0). Nur ausweisen, wenn etwas vorkam.
+	if (mFotoGewartet + mFotoOhneFenster + mFotoSchutz > 0)
+	{
+		P->SetStringField(TEXT("Fotos"), FString::Printf(TEXT("gewartet %d, ohne HUD %d, Fotoschutz %d"), mFotoGewartet, mFotoOhneFenster, mFotoSchutz));
+		UE_LOG(LogFicsitTD, Log, TEXT("Autotest: Fotos im Plan - gewartet %d, ohne HUD %d, Fotoschutz %d"), mFotoGewartet, mFotoOhneFenster, mFotoSchutz);
+	}
 	TArray<TSharedPtr<FJsonValue>> W;
 	for (const FString& Z : mLog ? mLog->Zeilen() : TArray<FString>())
 	{

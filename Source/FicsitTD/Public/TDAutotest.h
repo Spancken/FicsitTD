@@ -38,6 +38,9 @@ public:
  *   {"warteBis": "WelleLaeuft"|"WelleVorbei", "max": s}
  *   {"pruefe": "<Name>", ...}             siehe TDAutotest.cpp (Pruefe)
  *   {"foto": "Name"}                      Bildschirmfoto nach Saved/FicsitTD/Autotest/Bilder/Name.png
+ *        13.12.2026: mit HUD nur, wenn das Spielfenster gezeichnet wird (sonst wartet der Schritt, nach 30 s ohne HUD);
+ *        Testschalter "fensterFrist": s, "fensterPruefung": false (Aufnahme sofort wie vor dem Fix, nur Plan Foto-Fenster)
+ *   {"fenster": "minimieren"|"wiederherstellen"}  13.12.2026: Spielfenster wie per Taskleiste (Plan Foto-Fenster)
  *   {"erforsche": "Knoten"}               Forschung direkt geben (0.75)
  *   {"uebertakte": "Gewehrturm", "splitter": 2}  Energiesplitter in den ersten Turm des Typs (0.75)
  *   {"oeffne": "MAM"|"<Turmtyp>"}, {"schliesse": true}  Fenster fuer Fotos (0.75)
@@ -125,6 +128,18 @@ private:
 	void MeldeNachzuegler(UWorld* World, const TArray<class AFGCreature*>& Lebende, int32 Welle);
 	void Versorge(UWorld* World, float Dt);
 	bool mSchrittBegonnen = false;
+	/** 13.12.2026 (Absturz Fensterbild 02.12./09.12., Notizen/Absturz-Fensterbild-2026-12-09.md): Foto dieses Schritts angefordert,
+	 *  Schrittuhr bei der Anforderung, Anforderung mit HUD noch nicht verarbeitet */
+	bool mFotoAngefordert = false;
+	float mFotoUhr = 0.f;
+	bool mFotoMitHUDOffen = false;
+	/** Fix A: Foto mit HUD wartete auf das Spielfenster / nahm nach der Frist ohne HUD auf. Fix B: Sicherheitsnetz hat einen
+	 *  stehengebliebenen Screenshot-Zustand des Slate-Renderers entschaerft (Ziel 0). Je Plan, im Ergebnis ausgewiesen. */
+	int32 mFotoGewartet = 0;
+	int32 mFotoOhneFenster = 0;
+	int32 mFotoSchutz = 0;
+	FDelegateHandle mFotoHandle;
+	void NachFoto();
 	FTSTicker::FDelegateHandle mTicker;
 	TArray<TSharedPtr<FJsonValue>> mErgebnisse;
 	int32 mFehler = 0;

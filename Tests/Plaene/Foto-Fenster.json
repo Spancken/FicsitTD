@@ -1,0 +1,74 @@
+{
+  "Name": "Foto-Fenster",
+  "_Hinweis": "13.12.2026 (Absturz Fensterbild 02.12./09.12., Bericht Satisfactory/Notizen/Absturz-Fensterbild-2026-12-09.md): Foto mit HUD bei minimiertem Spielfenster. Fix A: der Schritt wartet und nimmt nach der Frist ohne HUD auf. Gegenprobe mit fensterPruefung false (Weg vor dem Fix): Fix B (Fotoschutz) entschaerft den stehengebliebenen Screenshot-Zustand, das Spiel stuerzt nach dem Wiederherstellen nicht ab. Fotoschutz 0 hiesse: bei minimiertem Fenster wird gar kein Foto verarbeitet, dann war Minimieren nicht der Ausloeser.",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 4,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "foto": "Fenster_0_Normal"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fensterbild:",
+      "min": 0,
+      "max": 0,
+      "text": "Foto mit HUD bei offenem Fenster: kein Warten, kein Fotoschutz"
+    },
+    {
+      "fenster": "minimieren"
+    },
+    {
+      "foto": "Fenster_1_Frist",
+      "fensterFrist": 6
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fensterbild: Foto Fenster_1_Frist wartet auf das Spielfenster (Spielfenster minimiert)",
+      "min": 1,
+      "max": 1,
+      "text": "Fix A: Foto mit HUD wartet bei minimiertem Fenster"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fensterbild: Foto Fenster_1_Frist ohne HUD",
+      "min": 1,
+      "max": 1,
+      "text": "Fix A: nach der Frist ohne HUD aufgenommen"
+    },
+    {
+      "foto": "Fenster_2_Gegenprobe",
+      "fensterPruefung": false
+    },
+    {
+      "warte": 3
+    },
+    {
+      "fenster": "wiederherstellen"
+    },
+    {
+      "warte": 5
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Fensterbild: Fotoschutz",
+      "min": 1,
+      "max": 1,
+      "text": "Fix B: Gegenprobe (Weg vor dem Fix) bei minimiertem Fenster abgefangen, Spiel laeuft nach dem Wiederherstellen weiter"
+    },
+    {
+      "foto": "Fenster_3_Danach"
+    },
+    {
+      "pruefe": "KernLebt",
+      "text": "Spiel laeuft nach dem Wiederherstellen weiter"
+    }
+  ]
+}
