@@ -11,7 +11,18 @@ Modell (strategien.Lauf.kampf, VerlustModell "Durchbruch"):
 Q ist das wirksame Q des Modells (Overkill, Mehrziel), je Welle aus dem Nachspiel des Plans (Median ueber Zufaelle). Gemessen wird
 der Kernverlust je Welle (messungen.py), abgeschnittene Wellen nicht. Fehlermass: kleinste Quadrate auf dem Verlust.
 
-  python eiche_durchbruch.py [--ab "2026-12-03 11:00"] [--schreiben]
+14.12.2026 (Nacheichung ab W12, Nachmessung 13.12. abends): Bis dahin lagen nur Messungen bis etwa W12 in der Eichung, Gewehr+Flamme
+und Gewehr+Nobelisk gar nicht. Ab W12 rechnete das Modell bei gleichem Q bis doppelt so viel Verlust wie das Spiel, je nach Turmart
+verschieden (Nobelisk-Flaechenwirkung). Deshalb:
+  - alle Plaene mit festem Ausbau (PLAENE), auch Gewehr+Flamme und Gewehr+Nobelisk;
+  - Laeufe vor der Einsatz-Balance (ALT_BIS) werden mit der damaligen Balance nachgespielt (ALT_BALANCE), der Verlust auf den
+    Normal-Kern der jeweiligen Zeit umgerechnet;
+  - --je-turmart eicht die Faktoren Mehrziel_<Typ> mit: Q' = Q / (1 + Summe Anteil_Typ * (r_Typ - 1)), Anteil = Anteil der Turmart
+    an K im Modell (strategien.Lauf.k_anteil). Geschrieben wird Mehrziel_Typ * r_Typ. Gewehr bleibt Bezug (1).
+    Weil neue Mehrziel-Faktoren das Q im Nachspiel aendern, nach dem Schreiben ein zweites Mal eichen (Q ist dann frisch).
+  - Grenzen fuer alle Werte: ohne sie wanderten GrundQ und GrundP gemeinsam ins Unendliche (flacher Grat im Fehler).
+
+  python eiche_durchbruch.py [--ab "2026-12-03 11:00"] [--je-turmart] [--schreiben]
 Danach Pflicht: python abgleich.py
 """
 import argparse
@@ -30,14 +41,22 @@ import strategien as st
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 ANNAHMEN = os.path.join(HIER, "strategie_annahmen.json")
-PLAENE = ("P12-K1-Bolzen", "Strat-Gewehr-Tesla", "Strat-MonoBolzen", "Strat-MonoTesla-Vor-W50")
+PLAENE = ("P12-K1-Bolzen", "Strat-Gewehr-Tesla", "Strat-MonoBolzen", "Strat-MonoTesla-Vor-W50", "Strat-Gewehr-Flamme", "Strat-Gewehr-Nobelisk")
 NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "DurchbruchA", "DurchbruchB", "DurchbruchBreite")
+TYPEN = ("Bolzenturm", "Nobelisk-Werfer", "Flammenwerfer", "Teslaspule")
+# Einsatz-Balance 13.12. (Aenderungen/2026-12-13_einsatz-balance.md): Laeufe davor mit den alten Werten nachspielen
+ALT_BIS = "2026-12-13 16:00"
+ALT_BALANCE = {"Stufen.Normal.GegnerLP": 1.25, "Stufen.Normal.KernLP": 15000, "Wellen.LPJeWelleAb31": 1.5}
+GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5)] + [(0.3, 3.0)] * len(TYPEN)
 
 
-def nachspiel(name, laeufe=15):
-    """Q (wirksam) und Turmzahl je Welle im Modell, Median ueber die Zufaelle; Skala Normal-Kern"""
+def nachspiel(name, alt, laeufe=15):
+    """Je Welle: Median Q (wirksam) und Median Anteil je Turmart an K im Modell; dazu Normal-Kern-LP der Zeit"""
     pa = me.plan_ausbau(name)
-    B, A, Z, katalog, phasen, K, gabeln, _ = st.lade_alles(pa["balance"])
+    bal = dict(pa["balance"])
+    if alt:
+        bal.update(ALT_BALANCE)
+    B, A, Z, katalog, phasen, K, gabeln, _ = st.lade_alles(bal)
     s = ab.plan_strategie(name)
     wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], "Normal")
     roh = {}
@@ -54,50 +73,57 @@ def nachspiel(name, laeufe=15):
             L.verbrenne(n, zyk, D)
             g, e = wellen.erzeuge(n, rng_w)
             q, _, _ = L.kampf(g, e, n, rng)
-            roh.setdefault(n, []).append(q)
+            roh.setdefault(n, []).append((q, dict(L.k_anteil)))
             L.kern = max(L.kern, 1.0)   # weiterspielen: verglichen wird der Verlust je Welle, nicht der Verlauf
             L.belohnung(n, len(g), e, n % 10 == 0)
-    return {n: statistics.median(v) for n, v in roh.items()}, Z["VerlustBezugKernLP"] / 15000.0
+    werte = {n: (statistics.median(x[0] for x in v), [statistics.median(x[1].get(t, 0.0) for x in v) for t in TYPEN]) for n, v in roh.items()}
+    return werte, B.get("Stufen.Normal.KernLP", 20000), B, pa
 
 
 def daten(ab_zeit):
-    q_modell, skala = {}, 1.0
-    for name in PLAENE:
-        q_modell[name], skala = nachspiel(name)
-    zeilen = []
+    """Zeilen je Welle; Verlust und Schild in % des Bezugskerns (VerlustBezugKernLP), wie die Kurve rechnet"""
+    Z = st.lade_alles()[2]
+    bezug = Z.get("VerlustBezugKernLP", 20000)
+    spiele, zeilen = {}, []
     for l in me.laeufe(me.lade_wellen(ab_zeit)):
-        if l["plan"] not in q_modell:
+        if l["plan"] not in PLAENE:
             continue
+        alt = l["start"] < ALT_BIS
+        if (l["plan"], alt) not in spiele:
+            spiele[(l["plan"], alt)] = nachspiel(l["plan"], alt)
+        werte, kern_lp, B, pa = spiele[(l["plan"], alt)]
+        skala = bezug / kern_lp
         for w in l["wellen"]:
-            q = q_modell[l["plan"]].get(w["welle"])
-            if q is None or w["abgeschnitten"]:
+            if w["welle"] not in werte or w["abgeschnitten"]:
                 continue
-            pz, schild = kern_wirkung(l["plan"], w["welle"])
-            zeilen.append(dict(plan=l["plan"], welle=w["welle"], q=q, n=max(1, w["tuerme"]), verl=max(0.0, w["verlust"]) / skala,
-                               panzer=pz, schild=schild / skala))
-    return zeilen, skala
+            q, anteil = werte[w["welle"]]
+            pz, schild = kern_wirkung(B, pa, w["welle"], kern_lp)
+            zeilen.append(dict(plan=l["plan"], neu=not alt, welle=w["welle"], q=q, anteil=anteil, n=max(1, w["tuerme"]),
+                               verl=max(0.0, w["verlust"]) / skala, panzer=pz, schild=schild / skala))
+    return zeilen
 
 
-def kern_wirkung(name, welle):
+def kern_wirkung(B, pa, welle, kern_lp):
     """13.12.2026 (Spur S): Der gemessene Verlust ist nach KernPanzer und KernSchild - die Vorhersage muss beides genauso abziehen wie
     strategien.Lauf.kampf. Vorher wurde die rohe Kurve gegen Werte mit Panzer und Schild geeicht (MonoBolzen ab W5/W9) und fiel zu
-    niedrig aus. Rueckgabe: Panzerfaktor (1 ohne) und Schild in % des Kerns (0 ohne), Forschung aus dem Plan bis vor dieser Welle."""
-    pa = me.plan_ausbau(name)
-    B = st.lade_alles(pa["balance"])[0]
+    niedrig aus. Rueckgabe: Panzerfaktor (1 ohne) und Schild in % des Kerns der Zeit (0 ohne), Forschung aus dem Plan bis vor der Welle."""
     f = set()
     for a, knoten in pa["forschung"].items():
         if a < welle:
             f |= set(knoten)
     pz = B.get("Forschung.KernPanzer.Faktor", 1.3) if "KernPanzer" in f else 1.0
-    schild = 100.0 * B.get("Forschung.KernSchild.Menge", 2000) / (B.get("Stufen.Normal.KernLP", 15000) * pz) if "KernSchild" in f else 0.0
+    schild = 100.0 * B.get("Forschung.KernSchild.Menge", 2000) / (kern_lp * pz) if "KernSchild" in f else 0.0
     return pz, schild
 
 
 def vorhersage_roh(z, k):
-    gq, gp, sprung, a, b, breite = k
+    gq, gp, sprung, a, b, breite = k[:6]
+    q = z["q"]
+    if len(k) > 6:
+        q /= max(0.05, 1.0 + sum(s * (r - 1.0) for s, r in zip(z["anteil"], k[6:])))
     qk = a * z["n"] ** b
-    x = max(-60.0, min(60.0, (z["q"] / qk - 1.0) / max(0.005, breite)))
-    return gq * z["q"] ** gp + sprung / (1.0 + math.exp(-x))
+    x = max(-60.0, min(60.0, (q / qk - 1.0) / max(0.005, breite)))
+    return gq * q ** gp + sprung / (1.0 + math.exp(-x))
 
 
 def vorhersage(z, k):
@@ -108,51 +134,72 @@ def fehler(zl, k):
     return sum((z["verl"] - vorhersage(z, k)) ** 2 for z in zl)
 
 
-def suche(zl, k, schritte):
-    best, f = list(k), fehler(zl, k)
-    while max(schritte) > 1e-3:
+def suche(zl, k, schritte, maxrunden=4000):
+    best, f, runden = list(k), fehler(zl, k), 0
+    while max(schritte) > 1e-3 and runden < maxrunden:
+        runden += 1
         besser = False
         for i, s in enumerate(schritte):
             for d in (s, -s):
                 t = list(best)
-                t[i] = max(0.001, t[i] + d)
+                lo, hi = GRENZEN[i]
+                t[i] = min(hi, max(lo, t[i] + d))
                 ft = fehler(zl, t)
-                if ft < f:
+                if ft < f - 1e-9:
                     best, f, besser = t, ft, True
         if not besser:
             schritte = [s / 2 for s in schritte]
     return best, f
 
 
+def bericht(zl, k, titel):
+    print(f"{titel}: Fehler {fehler(zl, k):.0f}")
+    for name in PLAENE:
+        for neu in (False, True):
+            w = [z for z in zl if z["plan"] == name and z["neu"] == neu]
+            if not w:
+                continue
+            teile = []
+            for marke, ws in (("bis W12", [z for z in w if z["welle"] <= 12]), ("ab W13", [z for z in w if z["welle"] > 12])):
+                if ws:
+                    teile.append(f"{marke} Spiel {statistics.mean(z['verl'] for z in ws):5.1f} Modell {statistics.mean(vorhersage(z, k) for z in ws):5.1f}")
+            print(f"  {name:<24} {'neu' if neu else 'alt'} {len(w):3} Wellen | " + " | ".join(teile))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ab", default="2026-12-03 11:00")
+    ap.add_argument("--je-turmart", action="store_true", help="Mehrziel-Faktoren je Turmart mit eichen")
     ap.add_argument("--schreiben", action="store_true")
     a = ap.parse_args()
-    zl, skala = daten(a.ab)
+    roh = json.load(open(ANNAHMEN, encoding="utf-8"))
+    zl = daten(a.ab)
     print(f"{len(zl)} Wellen aus {len(set(z['plan'] for z in zl))} Plaenen ab {a.ab}")
+    jetzt = [roh[n]["Wert"] for n in NAMEN]
+    bericht(zl, jetzt, "Stand jetzt")
+    zusatz = [1.0] * len(TYPEN) if a.je_turmart else []
     bestes = None
-    for a0 in (0.04, 0.08, 0.12):
-        for b0 in (0.5, 0.8, 1.0):
-            k, f = suche(zl, [40.0, 2.0, 15.0, a0, b0, 0.05], [10, 0.5, 5, 0.02, 0.2, 0.02])
-            if bestes is None or f < bestes[1]:
-                bestes = (k, f)
+    for start in (jetzt, [80.0, 1.8, 9.0, 0.08, 0.78, 0.05], [40.0, 2.0, 15.0, 0.12, 0.5, 0.05]):
+        k, f = suche(zl, list(start) + zusatz, [20, 0.3, 5, 0.02, 0.1, 0.02] + [0.2] * len(zusatz))
+        if bestes is None or f < bestes[1]:
+            bestes = (k, f)
     k, f = bestes
-    print("Neu: " + ", ".join(f"{n} {v:.3f}" for n, v in zip(NAMEN, k)) + f" | Fehler {f:.0f}")
-    for name in PLAENE:
-        w = [z for z in zl if z["plan"] == name]
-        if w:
-            print(f"  {name:<26} {len(w):3} Wellen, Spiel {statistics.mean(z['verl'] for z in w) * skala:5.1f} %, "
-                  f"Modell {statistics.mean(vorhersage(z, k) for z in w) * skala:5.1f} %")
+    print("Neu: " + ", ".join(f"{n} {v:.3f}" for n, v in zip(NAMEN + tuple(f"r_{t}" for t in TYPEN), k)))
+    bericht(zl, k, "Neu geeicht")
     if a.schreiben:
-        roh = json.load(open(ANNAHMEN, encoding="utf-8"))
         shutil.copy(ANNAHMEN, os.path.join(HIER, "Archiv", "strategie_annahmen_vor_eiche_durchbruch.json"))
-        quelle = f"eiche_durchbruch.py {len(zl)} Wellen fester Plaene ab {a.ab} (messungen.py), Q aus dem Modell-Nachspiel (FesterPlanLauf), Vorhersage mit KernPanzer und KernSchild 2000 LP"
+        quelle = (f"eiche_durchbruch.py {len(zl)} Wellen fester Plaene ab {a.ab} (messungen.py), Q aus dem Modell-Nachspiel, "
+                  f"Laeufe vor {ALT_BIS} mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+                  + (", Mehrziel je Turmart mitgeeicht" if a.je_turmart else ""))
         roh["VerlustModell"] = {"Wert": "Durchbruch", "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"}
         for n, v in zip(NAMEN, k):
             roh[n] = {"Wert": round(v, 3), "Quelle": quelle}
+        if a.je_turmart:
+            for t, r in zip(TYPEN, k[6:]):
+                alt = roh[f"Mehrziel_{t}"]["Wert"]
+                roh[f"Mehrziel_{t}"] = {"Wert": round(alt * r, 3), "Quelle": f"{quelle}: bisher {alt} x {r:.3f}"}
         json.dump(roh, open(ANNAHMEN, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-        print("geschrieben:", ANNAHMEN, "- jetzt python abgleich.py")
+        print("geschrieben:", ANNAHMEN, "- jetzt python abgleich.py" + (" (vorher ein zweites Mal eichen: Q ist neu)" if a.je_turmart else ""))
 
 
 if __name__ == "__main__":

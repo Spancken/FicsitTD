@@ -1181,6 +1181,10 @@ class Lauf:
             tuerme.append((0, ART["Gewehrturm"], sp, sp))
         K = sum(t[2] for t in tuerme)
         KN = sum(t[3] for t in tuerme)
+        # 13.12.2026 (Nacheichung ab W12): Anteil jeder Turmart an K, damit eiche_durchbruch.py die Mehrziel-Faktoren mit eichen kann
+        self.k_anteil = {}
+        for (typ, _), t in zip(self.tuerme, tuerme):
+            self.k_anteil[typ] = self.k_anteil.get(typ, 0.0) + (t[2] / K if K else 0.0)
         ehp = ehpn = 0.0
         for name, l in gegner:
             f = sum(t[2] * sim.resistenz(self.B, t[1], name) for t in tuerme) / K if K else 1.0
