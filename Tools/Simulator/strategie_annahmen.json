@@ -349,8 +349,8 @@
     "Quelle": "14.12.2026 (Marius: Bonuswahl im Modell klueger): Zusaetzlich zur festen Grenze heilt der Modell-Spieler, wenn der Kern beim naechsten Boss nach dem Trend der letzten 5 Wellen unter 20 % laege. Vorher fiel jede Linie knapp ueber 60 % in W15, jede darunter lief bis W60-100 (Endlos Normal Median W17,5, Mono Tesla W94)."
   },
   "BauzeitSpeicherSekunden": {
-    "Wert": 300,
-    "Quelle": "16.11.2026, Annahme Endlos: Bauzeit, die in einem Zyklus nicht fuer ein ganzes Paket (z. B. Turm + Miner) reicht, geht nicht verloren (angefangene Bauten); hoechstens 300 s werden mitgenommen."
+    "Wert": 600,
+    "Quelle": "16.11.2026, Annahme Endlos: Bauzeit, die in einem Zyklus nicht fuer ein ganzes Paket (z. B. Turm + Miner) reicht, geht nicht verloren (angefangene Bauten); hoechstens 300 s werden mitgenommen. 14.12.2026 (Marius: 600 s): mit 300 s passte ein Gewehrturm samt Munitionskette nie in einen Zyklus (bei 117 s je Gebaeude hoechstens 3 Gebaeude), der Modell-Spieler baute ab W5 nichts mehr, nur Tesla (ohne Kette) wuchs weiter (Endlos Normal Median W18, Mono Tesla W86-94)."
   },
   "EndlosVorziehenUnterQ": {
     "Wert": 0.25,

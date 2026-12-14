@@ -69,7 +69,16 @@ Gegenrechnung mit anderem Bauzeit-Speicher:
 | 600 s | W31,5 | W24 | W16 |
 | 1200 s | W63 | W24 | W16 |
 
-Die Annahme ist nicht gemessen. Sie bleibt, bis Marius entscheidet.
+Die Annahme ist nicht gemessen. **Marius 14.12.: 600 s.** Damit (`sim_alle_modi.py`, Modell bestätigt):
+
+| Endlos | 300 s | 600 s | Band |
+|---|---|---|---|
+| Erkundung | W53 | W83 | ab W30 |
+| Normal | W18 | W31,5 | W20–60 |
+| Hart | W19 | W24 | W12–45 |
+| Albtraum | W14 | W16 | W8–35 |
+
+Endlos liegt damit in allen Stufen im Band. Mono Tesla bleibt vorn (Normal W87, dahinter Gewehr+Tesla W74, Mono Gewehr W44), Gewehr+Nobelisk und Mono Nobelisk enden früh (W16/W17). Verletzt bleiben nur die Linien im Einsatz und Bohrung Schwer (44).
 
 **Abgleich und Eichung mit Balance-Ständen:**
 - `messungen.BALANCE_STAENDE` nennt je Zeitraum die damaligen Standardwerte.

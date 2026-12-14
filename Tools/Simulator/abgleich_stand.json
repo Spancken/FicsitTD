@@ -1,8 +1,8 @@
 {
-  "datum": "2026-12-14 10:40",
+  "datum": "2026-12-14 12:04",
   "bestanden": true,
   "laeufe": 7,
-  "annahmen_hash": "5ca52dc5ec6da93328a5af126978f87174e6328900b623fbc0d5a67d0c4971ce",
+  "annahmen_hash": "938f3fa8e8c0e057f06aa508b2a598beb6f696bd9666f3147cae8bb51c63b6e6",
   "hinweis": "abgleich.py; sim_alle_modi.py meldet 'Modell nicht bestaetigt', solange bestanden false ist oder der Hash nicht passt",
   "plaene": {
     "Strat-Gewehr-Flamme": {
