@@ -283,6 +283,11 @@ public:
 	 *  Setzt UTDWaveSubsystem zu Wellenbeginn zurueck und schreibt es zu Wellenende in den Log ("Kernschaden Welle N"). */
 	struct FTDKernTreffer { float Schaden = 0.f; int32 Treffer = 0; TSet<FObjectKey> Angreifer; };
 	mutable TMap<FString, FTDKernTreffer> mMessTreffer;   // mutable: reine Messung, die Welle setzt sie auch ueber einen const-Zeiger zurueck
+	/** 17.12.2026 (Konzept Balance ohne Dauertest, Baustein B): Kernschaden der laufenden Welle nach dem Schild, also was das Leben
+	 *  gekostet hat oder im Messlauf gekostet haette. Setzt UTDWaveSubsystem zu Wellenbeginn zurueck. */
+	mutable float mMessSchadenNachSchild = 0.f;
+	/** 17.12.2026: Welle, in der der Kern im Messlauf (Test.KernMesslauf) rechnerisch gefallen waere, 0 = nicht */
+	int32 mMessFallWelle = 0;
 private:
 	/** Hoehe des Bohrers ueber der Bohrstellung (cm): in der Bauphase oben, in der Welle unten */
 	float mBohrHoehe = 150.f;

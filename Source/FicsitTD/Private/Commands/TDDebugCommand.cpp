@@ -61,6 +61,81 @@ static void Antwort(UCommandSender* Sender, const FString& Text)
 }
 #include "Engine/World.h"
 #include "TDDecoy.h"
+#include "NavigationSystem.h"
+#include "NavigationData.h"
+#include "Engine/OverlapResult.h"
+
+/** 18.12. (B16, Stinger festgefahren im Spawnfeld Fels-S8 Nordwesten): Messprobe an einer Stelle (X, Y, Z = Kapselmitte aus dem Log).
+ *  Welche Flaechen liegen senkrecht ueber/unter dem Punkt (Fels-Ueberhang?), wo liegt jedes Netz, und passt eine Stinger-Kapsel
+ *  (r 84, h 256) ueber den Netzpunkt? Alles in eine Logzeile "Spaltprobe". */
+static FString SpaltProbe(UWorld* World, const FVector& P)
+{
+	auto Name = [](const AActor* A, const UPrimitiveComponent* K)
+	{
+		FString Modell = K ? K->GetName() : FString(TEXT("-"));
+		if (const UStaticMeshComponent* Netz = Cast<UStaticMeshComponent>(K); Netz && Netz->GetStaticMesh())
+		{
+			Modell = Netz->GetStaticMesh()->GetName();
+		}
+		return FString::Printf(TEXT("%s/%s"), A ? *A->GetClass()->GetName() : TEXT("-"), *Modell);
+	};
+	FCollisionQueryParams Abfrage(TEXT("TDSpaltProbe"), false);
+	// Flaechen von oben (Oberseiten) und von unten (Unterseiten eines Ueberhangs), je bis 6
+	FString Runter, Hoch;
+	FVector Von = P + FVector(0.f, 0.f, 1000.f);
+	for (int32 i = 0; i < 6; ++i)
+	{
+		FHitResult H;
+		if (!World->LineTraceSingleByChannel(H, Von, P - FVector(0.f, 0.f, 800.f), ECC_WorldStatic, Abfrage))
+		{
+			break;
+		}
+		Runter += FString::Printf(TEXT(" %+.2f m %s (Normale Z %.2f);"), (H.ImpactPoint.Z - P.Z) / 100.f, *Name(H.GetActor(), H.GetComponent()), H.ImpactNormal.Z);
+		Von = H.ImpactPoint - FVector(0.f, 0.f, 2.f);
+	}
+	Von = P - FVector(0.f, 0.f, 600.f);
+	for (int32 i = 0; i < 6; ++i)
+	{
+		FHitResult H;
+		if (!World->LineTraceSingleByChannel(H, Von, P + FVector(0.f, 0.f, 1000.f), ECC_WorldStatic, Abfrage))
+		{
+			break;
+		}
+		Hoch += FString::Printf(TEXT(" %+.2f m %s (Normale Z %.2f);"), (H.ImpactPoint.Z - P.Z) / 100.f, *Name(H.GetActor(), H.GetComponent()), H.ImpactNormal.Z);
+		Von = H.ImpactPoint + FVector(0.f, 0.f, 2.f);
+	}
+	// Netze: Lage unter dem Punkt und Platz fuer die Stinger-Kapsel ueber dem Netzpunkt (ab 0,5 m wie Wellen.SpawnKapselLuft)
+	FString Netze;
+	if (UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World))
+	{
+		for (const ANavigationData* Daten : Nav->NavDataSet)
+		{
+			if (!Daten || !Daten->IsRegistered())
+			{
+				continue;
+			}
+			FNavLocation Ort;
+			if (!Nav->ProjectPointToNavigation(P, Ort, FVector(100.f, 100.f, 400.f), Daten))
+			{
+				Netze += FString::Printf(TEXT(" %s (h %.0f): kein Netz;"), *Daten->GetClass()->GetName(), Daten->GetConfig().AgentHeight);
+				continue;
+			}
+			const float R = 84.f, Halb = (256.f - 50.f) * 0.5f;
+			TArray<FOverlapResult> Treffer;
+			World->OverlapMultiByObjectType(Treffer, Ort.Location + FVector(0.f, 0.f, 256.f - Halb), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic),
+				FCollisionShape::MakeCapsule(R, Halb), Abfrage);
+			FString Fels;
+			for (const FOverlapResult& O : Treffer)
+			{
+				Fels += (Fels.IsEmpty() ? TEXT("") : TEXT(", ")) + Name(O.GetActor(), O.GetComponent());
+			}
+			Netze += FString::Printf(TEXT(" %s (h %.0f): %+.2f m, Stinger-Kapsel %s;"), *Daten->GetClass()->GetName(), Daten->GetConfig().AgentHeight,
+				(Ort.Location.Z - P.Z) / 100.f, Fels.IsEmpty() ? TEXT("frei") : *(TEXT("IM FELS (") + Fels + TEXT(")")));
+		}
+	}
+	return FString::Printf(TEXT("Spaltprobe %s | von oben:%s | von unten:%s | Netze:%s"), *P.ToCompactString(), Runter.IsEmpty() ? TEXT(" nichts") : *Runter,
+		Hoch.IsEmpty() ? TEXT(" nichts") : *Hoch, Netze.IsEmpty() ? TEXT(" keine") : *Netze);
+}
 
 /** Hilfetext in der Spielsprache (0.85); auch bei falscher Eingabe neu gesetzt, falls die Sprache nach dem Start wechselt */
 static FText TDUsage()
@@ -792,6 +867,18 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 			FString Bericht;
 			const int32 Weg = UTDWaveSubsystem::RaeumeWaisen(GetWorld(), Kern ? Kern->GetActorLocation() : (Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector), Radius, Bericht);
 			Antwort(Sender, FString::Printf(TEXT("%d verwaiste Wellengegner entfernt%s."), Weg, Bericht.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(" (%s)"), *Bericht)));
+		}
+		// /td kern spalt X Y Z [X Y Z ...]: Messprobe an Stellen festgefahrener Gegner (18.12., B16), Ergebnis im Log
+		else if (Was == TEXT("spalt"))
+		{
+			int32 Zahl = 0;
+			for (int32 i = 2; i + 2 < Arguments.Num(); i += 3)
+			{
+				const FVector P(FCString::Atof(*Arguments[i]), FCString::Atof(*Arguments[i + 1]), FCString::Atof(*Arguments[i + 2]));
+				UE_LOG(LogFicsitTD, Log, TEXT("%s"), *SpaltProbe(GetWorld(), P));
+				++Zahl;
+			}
+			Antwort(Sender, FString::Printf(TEXT("Spaltprobe: %d Stellen gemessen (Log)."), Zahl));
 		}
 		else if (Was == TEXT("stufen"))
 		{

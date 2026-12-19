@@ -85,7 +85,8 @@ public:
 	static AFGCreature* Spawne(UWorld* World, UClass* Klasse, const FVector& Ort, const TArray<FVector>& Weg, ATDDefenseCore* Kern, float LPFaktor);
 	/** Weg von Ort zum Kern ueber das Navigationsnetz, Wasser gesperrt; leer, wenn keiner gefunden.
 	 *  bVoll = false: der Weg endet vor dem Kern (versperrt, z. B. eingemauert) */
-	static TArray<FVector> BerechneWeg(UWorld* World, const FVector& Ort, const ATDDefenseCore* Kern, bool* bVoll = nullptr, const APawn* Wer = nullptr);
+	static TArray<FVector> BerechneWeg(UWorld* World, const FVector& Ort, const ATDDefenseCore* Kern, bool* bVoll = nullptr, const APawn* Wer = nullptr,
+		const FVector* ZielOrt = nullptr);
 	static UTDGegnerHirn* Von(const AActor* Kreatur);
 	/** 0.11 (Klippenprobe, G2 15.11.: Gegner planten noch auf dem Netz vor der Sperre und hingen am gesperrten Pfeiler): nach einem
 	 *  Netzumbau den Weg neu berechnen, wenn der Gegner marschiert. Liefert true, wenn neu geplant wurde. */

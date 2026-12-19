@@ -211,7 +211,7 @@ UTDGegnerHirn* UTDGegnerHirn::Von(const AActor* Kreatur)
 	return Kreatur ? Kreatur->FindComponentByClass<UTDGegnerHirn>() : nullptr;
 }
 
-TArray<FVector> UTDGegnerHirn::BerechneWeg(UWorld* World, const FVector& Ort, const ATDDefenseCore* Kern, bool* bVoll, const APawn* Wer)
+TArray<FVector> UTDGegnerHirn::BerechneWeg(UWorld* World, const FVector& Ort, const ATDDefenseCore* Kern, bool* bVoll, const APawn* Wer, const FVector* ZielOrt)
 {
 	TArray<FVector> Weg;
 	if (bVoll)
@@ -293,7 +293,10 @@ TArray<FVector> UTDGegnerHirn::BerechneWeg(UWorld* World, const FVector& Ort, co
 		const bool bStart = (Eng > 0.f && Nav->ProjectPointToNavigation(Ort, Start, FVector(Eng, Eng, 300.f), Daten))
 			|| Nav->ProjectPointToNavigation(Ort, Start, FVector(1500.f, 1500.f, 1000.f), Daten);
 		// Zielpunkt am Kern: seit 0.61 (Tiefbohrer, 8 x 8 m) liegt der naechste begehbare Boden erst 4,5-5 m von der Mitte -> 12 m suchen
-		const bool bZiel = bStart && Nav->ProjectPointToNavigation(Kern->GetActorLocation(), Ziel, FVector(1200.f, 1200.f, 1000.f), Daten);
+		// 19.12.2026: die Lebensadern suchen zuerst die Kernseite zu ihrer Richtung (ZielOrt, eng projiziert), damit sie sich auf alle
+		// offenen Seiten verteilen; ohne Netz dort wie bisher der Netzpunkt naechst der Kernmitte
+		const bool bZiel = bStart && ((ZielOrt && Nav->ProjectPointToNavigation(*ZielOrt, Ziel, FVector(300.f, 300.f, 1000.f), Daten))
+			|| Nav->ProjectPointToNavigation(Kern->GetActorLocation(), Ziel, FVector(1200.f, 1200.f, 1000.f), Daten));
 		if (bStart && !bZiel && Daten == Standard)
 		{
 			static double Gemeldet = -100.0;
@@ -1390,8 +1393,23 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 			const ANavigationData* ND = NS ? NS->GetNavDataForProps(Agent, Vorher) : nullptr;
 			FNavLocation Unter;
 			const bool bUnter = ND && NS->ProjectPointToNavigation(Vorher, Unter, FVector(100.f, 100.f, 300.f), ND);
-			NavDiag = FString::Printf(TEXT(" | NavWalking: freier Platz %s (%.0f cm entfernt), nach Umschalten %s, Agent Radius %.0f Hoehe %.0f, Netz %s, darunter Netz %s%s"),
-				bFrei ? TEXT("ja") : TEXT("NEIN"), FVector::Dist(Frei, Vorher), *Danach, Agent.AgentRadius, Agent.AgentHeight,
+			// 18.12. (B16 Ursache): "freier Platz" oben misst mit der Kollision des NavWalking, die Welt (WorldStatic) ignoriert - deshalb
+			// immer "ja". Die Engine prueft beim Verlassen mit der normalen Kollision. Hier dasselbe: steckt die Kapsel im Fels?
+			FString ImFels = TEXT("nein");
+			if (const UCapsuleComponent* K = Kreatur->GetCapsuleComponent())
+			{
+				TArray<FOverlapResult> Fels;
+				FCollisionQueryParams FelsAbfrage(TEXT("TDNavWalkingFels"), false, Kreatur);
+				if (GetWorld()->OverlapMultiByObjectType(Fels, Vorher, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic),
+					FCollisionShape::MakeCapsule(K->GetScaledCapsuleRadius(), K->GetScaledCapsuleHalfHeight()), FelsAbfrage) && Fels.Num() > 0)
+				{
+					const UStaticMeshComponent* Netz = Cast<UStaticMeshComponent>(Fels[0].GetComponent());
+					ImFels = FString::Printf(TEXT("JA (%s/%s)"), Fels[0].GetActor() ? *Fels[0].GetActor()->GetClass()->GetName() : TEXT("-"),
+						Netz && Netz->GetStaticMesh() ? *Netz->GetStaticMesh()->GetName() : Fels[0].GetComponent() ? *Fels[0].GetComponent()->GetName() : TEXT("-"));
+				}
+			}
+			NavDiag = FString::Printf(TEXT(" | NavWalking: freier Platz %s (%.0f cm entfernt), nach Umschalten %s, Kapsel im Fels %s, Agent Radius %.0f Hoehe %.0f, Netz %s, darunter Netz %s%s"),
+				bFrei ? TEXT("ja") : TEXT("NEIN"), FVector::Dist(Frei, Vorher), *Danach, *ImFels, Agent.AgentRadius, Agent.AgentHeight,
 				ND ? *ND->GetName() : TEXT("-"), bUnter ? TEXT("ja") : TEXT("NEIN"),
 				bUnter ? *FString::Printf(TEXT(" (%.0f cm tiefer)"), Vorher.Z - Unter.Location.Z) : TEXT(""));
 		}

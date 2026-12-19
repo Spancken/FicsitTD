@@ -1,0 +1,12 @@
+{
+  "Name": "Mess-Streuung",
+  "_Hinweis": "Konzept Balance ohne Dauertest (17.12.2026), Baustein C: einmalig je Referenzplan drei Messläufe bis W30, danach python Tools\\Simulator\\abgleich.py --streuung. Etwa 100 min.",
+  "Plaene": [
+    "Strat-Gewehr-Tesla-Mess",
+    "Strat-Gewehr-Nobelisk-Mess",
+    "Strat-Gewehr-Tesla-Mess",
+    "Strat-Gewehr-Nobelisk-Mess",
+    "Strat-Gewehr-Tesla-Mess",
+    "Strat-Gewehr-Nobelisk-Mess"
+  ]
+}

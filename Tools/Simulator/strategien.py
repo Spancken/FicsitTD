@@ -401,6 +401,54 @@ def strategien(rng_auswahl):
     return alle
 
 
+
+def gegner_familie(name):
+    """Wie TDGegnerHirn.cpp (Werte je Familie, Abschnitt Gegner.<Familie>.* der Balance)"""
+    if "Johnny" in name:
+        return "Johnny"
+    if "AlphaHog" in name:
+        return "AlphaHog"
+    if "Hog" in name:
+        return "NuclearHog" if "Nuclear" in name else "Hog"
+    if "Spitter" in name:
+        return "SpitterAlpha" if "Alpha" in name else "Spitter"
+    if "Stinger_Child" in name:
+        return "StingerKlein"
+    if "Stinger" in name:
+        return "StingerElite" if "Elite" in name else "Stinger"
+    return "Sonstige"
+
+
+def front_tuerme(bauwellen, oeffnung, alt_anteil):
+    """17.12.2026 (Front-Messung 16./17.12., Marius: Zuordnung nach Bauzeit): wirksame Turmzahl je aktiver Front.
+    bauwellen: je Turm die Welle, fuer die er gebaut wurde (Bauphase davor); oeffnung: je aktiver Front die erste Welle.
+    Ein Turm, der fuer eine Welle ab Oeffnung der Front gebaut wurde, zaehlt dort voll (das Spiel kuendigt die Front eine
+    Bauphase vorher an, der Pruefstand stellt neue Tuerme an die schwaechste Front). Stand er schon vorher, deckt er den Weg der
+    neuen Front nur in Kernnaehe und zaehlt mit alt_anteil (DurchbruchAltFront; Fels-S8: alte Tuerme 119 m Weg von Front 2
+    gegen 551 m von Front 1)."""
+    return [sum(1.0 if b >= o else alt_anteil for b in bauwellen) for o in oeffnung]
+
+
+def front_last(fronten, erste, B):
+    """17.12.2026 (Marius: erste Welle einer neuen Front halb so viele): Druck (EHP) und Schadensanteil je Front relativ zur gleichen
+    Aufteilung (Reihum, TDWaveSubsystem::SpawneKernWelle). erste: Indizes der Fronten, die in dieser Welle zum ersten Mal angreifen;
+    von dort kommt nur Wellen.NeueFrontAnteil ihres Anteils, der Rest entfaellt. Verworfen (Modell): weniger Leben (40 %: Gewehr-Tesla
+    W17,5 statt W20,5) und den Rest an die alten Fronten geben (Albtraum 31 -> 24 %)."""
+    anteil = B.get("Wellen.NeueFrontAnteil", 1.0)
+    a, c = [1.0] * fronten, [1.0] * fronten
+    for i in erste:
+        a[i], c[i] = anteil, anteil
+    return a, c
+
+
+def wellen_potenzial(B, gegner, bezug_lp):
+    """15.12.2026: Schaden, den die ganze Welle je Sekunde am Kern anrichten kann (Summe Schaden/Takt), in % von bezug_lp"""
+    dps = 0.0
+    for name, _ in gegner:
+        f = gegner_familie(name)
+        dps += B.get(f"Gegner.{f}.Schaden", 25.0) / max(0.1, B.get(f"Gegner.{f}.Takt", 1.5))
+    return 100.0 * dps / max(1.0, bezug_lp)
+
 class Lauf:
     def __init__(self, s, B, Z, K, gabeln, tw, wi, stufe):
         self.s, self.B, self.Z, self.K, self.tw, self.wi = s, B, Z, K, tw, wi
@@ -529,6 +577,30 @@ class Lauf:
 
     def talent_stufe(self, zweig):
         return self.talente.get(zweig, 0)
+
+    def fronten(self, n):
+        """Aktive Fronten in Welle n wie UTDWaveSubsystem::AktiveFrontenFuer (Endlos immer eine)."""
+        if type(self).__name__ == "EndlosLauf":
+            return 1
+        B = self.B
+        neu = int(B.get(f"Stufen.{self.stufe}.NeueFrontAbWelle", 11))
+        z = int(B.get(f"Stufen.{self.stufe}.FrontenStart", 1)) + (n >= neu) + (n >= 2 * neu - 1)
+        return max(1, min(z, 4))
+
+    def front_oeffnung(self, n):
+        """Je in Welle n aktiver Front die erste Welle, in der sie angreift (Startfronten ab W1)"""
+        aus = []
+        for m in range(1, n + 1):
+            aus += [m] * (self.fronten(m) - len(aus))
+        return aus
+
+    def turm_bauwellen(self, n):
+        """17.12.2026: Bauwelle je Turm. Tuerme kommen nur hinten an die Liste (baue, FesterLauf), deshalb reicht es, neue
+        Eintraege beim ersten Kampf mit der aktuellen Welle zu stempeln; wird die Liste kuerzer, faellt das Ende weg."""
+        bw = self.__dict__.setdefault("_turm_bauwelle", [])
+        del bw[len(self.tuerme):]
+        bw += [n] * (len(self.tuerme) - len(bw))
+        return bw
 
     def wellen_wachstum(self, n):
         """wie UTDWaveSubsystem::mWellenWachstum: LP-Faktor der Welle ohne den Faktor der Stufe.
@@ -865,6 +937,11 @@ class Lauf:
                 bed["Schwerölrückstand"] += z * self.Z["OelschlickSchweroelJeMin"]
         return bed, strom
 
+    def turm_munition(self, i, typ):
+        """Munition, die Turm i verschiesst. Strategien: was die Fabrik herstellt. Feste Plaene (balance_kreislauf.FesterLauf) je Turm,
+        weil der Pruefstand bis 18.12.2026 Rezeptwechsel an Tuermen mit Munition im Eingang nicht ausfuehrte (PruefstandRezeptwechsel)."""
+        return self.beste_munition_fuer_wirtschaft(typ)
+
     def beste_munition_fuer_wirtschaft(self, typ):
         """Munition, die die Fabrik gerade herstellt. Umgestellt wird in baue(), sobald die neue Kette bezahlbar ist"""
         frei = self.munition(typ)
@@ -1145,11 +1222,11 @@ class Lauf:
         self.panzer_anwenden()
         lp_ges = sum(l for _, l in gegner) or 1.0
         tuerme = []
-        for typ, lv in self.tuerme:
+        for i, (typ, lv) in enumerate(self.tuerme):
             best = None
             dokt = self.doktrin_aktiv() and self.s["Doktrin"] == typ
-            # verschossen wird, was die Fabrik herstellt (beste freie Munition, wie in bedarf())
-            for m in [self.beste_munition_fuer_wirtschaft(typ)] if typ != "Teslaspule" else self.munition(typ):
+            # verschossen wird, was die Fabrik herstellt (beste freie Munition, wie in bedarf()); feste Plaene je Turm (turm_munition)
+            for m in [self.turm_munition(i, typ)] if typ != "Teslaspule" else self.munition(typ):
                 art = m[3] or ART[typ]
                 # Mehrziel_<Typ>: an Spielmessungen angepasster Faktor auf die Formel (verlust_fit.py, 07.11.)
                 d = self.dps_l(typ, lv, m, dokt, self.s["Gabel"]) * (self.versorgung if typ != "Teslaspule" else 1.0) * self.Z.get(f"Mehrziel_{typ}", 1.0)
@@ -1200,16 +1277,33 @@ class Lauf:
         # Streckung: mehr Gegner als gleichzeitig erlaubt kommen nacheinander, der Druck verteilt sich über die längere Welle
         # (Messung 06.11.: R² 0,22 -> 0,45 mit Exponent 1,5)
         qv = q / max(1.0, len(gegner) / self.B.get("Wellen.MaxGleichzeitig", 60)) ** Z.get("VerlustStreckung", 0.0)
-        durchbruch = Z.get("VerlustModell") == "Durchbruch"
+        durchbruch = Z.get("VerlustModell") in ("Durchbruch", "Potenzial")
         if durchbruch:
             # 04.12.2026 (Spur S, Testfenster 1+2: Q im Modell = Q im Spiel, aber der Kern faellt im Spiel in einer Welle von 80-90 % auf 0):
             # im Spiel bricht die Welle durch, sobald die Tuerme nicht mehr schneller toeten, als Gegner nachkommen (P12-K1 W5: 29 von
             # 37 Hogs am Kern, 151 Treffer). Die Schwelle waechst mit der Turmzahl (laengere Strecke im Feuer): Q_krit = a * Tuerme^b.
             # Darunter waechst der Verlust mit Q^p, darueber kommt ein fester Sprung dazu. Ohne Streckung (MonoBolzen W21: 95 Gegner,
             # schlimmste Welle) und ohne Faktor fuer wenige Tuerme (steckt in der Schwelle). Eichung: eiche_durchbruch.py.
-            qk = Z["DurchbruchA"] * max(1, len(self.tuerme)) ** Z["DurchbruchB"]
-            x = (q / qk - 1.0) / max(0.005, Z["DurchbruchBreite"])
-            verlust = Z["DurchbruchGrundQ"] * q ** Z["DurchbruchGrundP"] + Z["DurchbruchSprung"] / (1.0 + math.exp(-max(-60.0, min(60.0, x))))
+            # 17.12.2026 (Front-Messung, Marius: Zuordnung nach Bauzeit; ersetzt DurchbruchFrontExp vom 16.12.): jede Front bringt
+            # ihren Teil der Welle, die Schwelle gilt je Front mit den Tuermen, die sie wirklich abdecken (strategien.front_tuerme).
+            # Im Spiel kamen in W11 24-28 von 30 Gegnern der neuen Front an den Kern, weil alle Tuerme zur ersten Front standen;
+            # frontbewusst nachgebaute Tuerme schlossen die Luecke. Mit einer Front ist das die bisherige Kurve.
+            oe = self.front_oeffnung(n)
+            nf = front_tuerme(self.turm_bauwellen(n), oe, Z.get("DurchbruchAltFront", 1.0))
+            # 17.12.2026 (Marius: erste Welle einer neuen Front halb so viele, Wellen.NeueFrontAnteil): Druck a_f und Schadensanteil c_f
+            # je Front relativ zur gleichen Reihum-Aufteilung (front_last).
+            a, c = front_last(len(nf), [i for i, o in enumerate(oe) if i > 0 and o == n > 1], self.B)
+            verlust = 0.0
+            for nt, af, cf in zip(nf, a, c):
+                qk = Z["DurchbruchA"] * max(1.0, nt) ** Z["DurchbruchB"]
+                qf = q * af
+                x = (qf / qk - 1.0) / max(0.005, Z["DurchbruchBreite"])
+                verlust += cf * (Z["DurchbruchGrundQ"] * qf ** Z["DurchbruchGrundP"] + Z["DurchbruchSprung"] / (1.0 + math.exp(-max(-60.0, min(60.0, x))))) / len(nf)
+            if Z.get("VerlustModell") == "Potenzial":
+                # 15.12.2026 (Nachmessung Gegnerleben 1,25): bricht eine Welle durch, kostet sie im Spiel 6-8 s ihres vollen Schadens am
+                # Kern, fast unabhaengig von Q (W5-W8 aller festen Plaene 22-27 % je Welle). Die Kurve gibt deshalb Sekunden am Kern,
+                # mal Schadenspotenzial der Welle (Summe Schaden/Takt der Gegner, % des Bezugskerns je s). Eichung: eiche_durchbruch.py.
+                verlust *= wellen_potenzial(self.B, gegner, Z.get("VerlustBezugKernLP", 20000))
         else:
             # Kurve statt Gerade (07.11.: Verlust wächst schneller als Q, verlust_fit.py)
             verlust = Z["VerlustGrund"] + Z["VerlustQ"] * qv ** Z.get("VerlustP", 1.0) + Z["VerlustUeber"] * max(0.0, qv - Z["QKritisch"]) ** 2 * 100

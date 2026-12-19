@@ -48,6 +48,8 @@ def tabellen(B, ns):
           + " / ".join(f"{s} {w(f'Endlos.{s}.LPFaktor', '1')}" for s in ("Erkundung", "Normal", "Hart", "Albtraum")),
           f"- Bosswellen: Gegnerbudget × {w('Wellen.BossBudget')} plus Boss",
           f"- höchstens {w('Wellen.MaxGleichzeitig')} gleichzeitig, {w('Wellen.MaxGesamt')} je Welle (Nachschub alle {w('Wellen.NachschubTakt')} s je {w('Wellen.NachschubPaket')})",
+          # 17.12.2026 (Marius nach Front-Messung): erste Welle einer neuen Front schwaecher
+          f"- Erste Welle einer neuen Front: von dort kommt nur der Anteil {w('Wellen.NeueFrontAnteil', '1')} ihrer Gegner, der Rest entfällt (die Ansage nennt es)",
           f"- Standardlänge eines Einsatzes: {w('Einsatz.WellenStandard', '50')} Wellen", ""]
     z += ["| Gegnerart | ab Welle |", "|---|---|"]
     for k in sorted((k for k in B if k.startswith("Katalog.") and k.endswith(".AbWelle")), key=lambda k: B[k]):

@@ -128,7 +128,15 @@ void UTDWaveSubsystem::PflegeLebensadern(float DeltaTime)
 	const FVector Start = Kern->GetActorLocation() + FRotator(0.f, 22.5f * i, 0.f).Vector() * Abstand;
 	bool bVoll = false;
 	const double T0 = FPlatformTime::Seconds();
-	TArray<FVector> Weg = UTDGegnerHirn::BerechneWeg(GetWorld(), Start, Kern, &bVoll);
+	// 19.12.2026 (Flammenwerfer Fels-S8): zuerst zur Kernseite dieser Richtung (9 m vor der Mitte), damit die Adern alle offenen Seiten
+	// zeigen. Alle 16 liefen sonst zum selben Netzpunkt an einer Kernseite und teilten sich die letzte Gasse - ein Bau dort waere rot,
+	// obwohl die Gegner eine andere Seite erreichen. Ohne vollen Weg dorthin (Seite eingebaut) wie bisher zum Netzpunkt der Kernmitte.
+	const FVector Seite = Kern->GetActorLocation() + FRotator(0.f, 22.5f * i, 0.f).Vector() * 900.f;
+	TArray<FVector> Weg = UTDGegnerHirn::BerechneWeg(GetWorld(), Start, Kern, &bVoll, nullptr, &Seite);
+	if (!bVoll)
+	{
+		Weg = UTDGegnerHirn::BerechneWeg(GetWorld(), Start, Kern, &bVoll);
+	}
 	const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0;
 	mLebensaderMs += Ms;
 	mLebensaderMaxMs = FMath::Max(mLebensaderMaxMs, Ms);
@@ -176,8 +184,9 @@ bool UTDWaveSubsystem::WuerdeAbriegeln(const FBox& Kasten, int32* OutGeschnitten
 		// nur in der Ebene: Kasten flach, Wege auf Hoehe 0
 		const FBox Flach(FVector(Kasten.Min.X - Rand, Kasten.Min.Y - Rand, -10.f), FVector(Kasten.Max.X + Rand, Kasten.Max.Y + Rand, 10.f));
 		const FVector2D KernXY(Kern->GetActorLocation());
-		// die letzten Meter am Kern zaehlen nicht: dort laufen alle Wege zusammen (Koederring 9,4 m)
-		const float Frei = TDBalance::Wert(TEXT("KernZugang.WegpruefungKernFrei"), 14.f) * 100.f;
+		// die letzten Meter am Kern zaehlen nicht: wer im Angriffsring steht, greift den Kern an (19.12.2026: vorher fest 14 m - ein Bau
+		// 12,5-14 m vor dem Kern konnte den Weg in den Ring schliessen, ohne dass ein Hologramm rot wurde)
+		const float Frei = AngriffsringRadius();   // eigener Schluessel WegpruefungKernFrei (14 m) entfaellt, der Ring ist Kern.AngriffsRing
 		for (const TArray<FVector>& A : mLebensadern)
 		{
 			if (A.Num() < 2)

@@ -644,6 +644,38 @@ void ATDTurretBase::SetzeLevelTest(int32 Level)
 	ZeigeStufenTeile();
 }
 
+bool ATDTurretBase::WechsleRezeptTest(TSubclassOf<UFGRecipe> Rezept)
+{
+	if (!Rezept)
+	{
+		return false;
+	}
+	if (GetCurrentRecipe() == Rezept)
+	{
+		return true;
+	}
+	if (UFGInventoryComponent* Eingang = GetInputInventory())
+	{
+		Eingang->Empty();
+	}
+	SetRecipe(Rezept);
+	if (GetCurrentRecipe() != Rezept)
+	{
+		UE_LOG(LogFicsitTD, Warning, TEXT("%s: Rezeptwechsel auf %s gescheitert (aktiv %s)"), *GetName(), *Rezept->GetName(),
+			GetCurrentRecipe() ? *GetCurrentRecipe()->GetName() : TEXT("keins"));
+		return false;
+	}
+	// wie beim Bau (BeginPlay): Startmunition des neuen Rezepts, gezaehlt in Schuss
+	const int32 Start = FMath::DivideAndRoundUp(TDBalance::Ganz(BalanceTurm() + TEXT("Startmunition"), 0), SchussJeItem());
+	const TArray<FItemAmount> Zutaten = UFGRecipe::GetIngredients(this, Rezept);
+	if (Start > 0 && Zutaten.Num() > 0 && Zutaten[0].ItemClass && GetInputInventory())
+	{
+		GetInputInventory()->AddStack(FInventoryStack(Start, Zutaten[0].ItemClass), true);
+	}
+	UE_LOG(LogFicsitTD, Log, TEXT("%s: Rezept gewechselt auf %s"), *GetName(), *Rezept->GetName());
+	return true;
+}
+
 float ATDTurretBase::GetTDMaxHealth() const
 {
 	return TDBalance::Wert(BalanceTurm() + TEXT("LP"), mBaseMaxHealth);
@@ -2324,6 +2356,15 @@ void ATDTurretBase::TrefferArt(AFGCreature* Ziel, float Schaden, const FVector& 
 			T->mBilanz.Schaden += Schaden;
 			++T->mBilanz.Treffer;
 			T->mBilanz.Nebentreffer += Z != T->mAktuellesZiel.Get() ? 1 : 0;
+			// 16.12.2026 (zweite Front messen): Schaden je Front des Ziels
+			if (const UTDWaveSubsystem* Waves = T->GetWorld() ? T->GetWorld()->GetSubsystem<UTDWaveSubsystem>() : nullptr)
+			{
+				const int32 F = Waves->FrontVon(Z);
+				if (F >= 0 && F < 4)
+				{
+					T->mBilanz.SchadenFront[F] += Schaden;
+				}
+			}
 		}
 		const UFGHealthComponent* Leben = Z->GetHealthComponent();
 		const float RestLP = Leben ? Leben->GetCurrentHealth() : Schaden;

@@ -21,6 +21,10 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HIER))
 SAVED = os.path.join(os.environ.get("LOCALAPPDATA", ""), "FactoryGame", "Saved")
 METRIKEN = os.path.join(SAVED, "FicsitTD", "Metriken.csv")
+# 18.12.2026 (Abgleich, Klasse 2): Zusammensetzung jeder Welle beim Start (TDWaveSubsystem), damit das Modell die gespielten Wellen
+# nachspielt statt zufälliger. Die Wellen sind je Kernort fest - ein Vergleich mit dem Median über Zufallswellen mischte den
+# Unterschied der Zusammensetzung in den Modellfehler (W29: Spiel 81641 LP, Modell im Mittel 61433).
+WELLENPLAENE = os.path.join(SAVED, "FicsitTD", "Wellenplaene.csv")
 LOGS = os.path.join(SAVED, "Logs")
 PLAENE = os.path.join(REPO, "Tests", "Plaene")
 STUFEN = {0: "Erkundung", 1: "Normal", 2: "Hart", 3: "Albtraum"}
@@ -31,12 +35,43 @@ FESTE_PLAENE = ("Strat-", "P12-K")
 # Abgleich und Eichung spielen ihn damit nach. Neue Zeile oben anhängen, wenn sich Standardwerte ändern, die das Modell rechnet;
 # "bis" = Zeit, ab der das neu gebaute Mod im Spiel lag (Zeitstempel der installierten DLL). Jede Zeile nennt alle Werte, die von heute abweichen.
 BALANCE_STAENDE = [
-    ("2026-12-13 16:00", {"Stufen.Normal.GegnerLP": 1.25, "Stufen.Normal.KernLP": 15000, "Wellen.LPJeWelleAb31": 1.5,   # vor der Einsatz-Balance 13.12.
+    ("2026-12-13 16:00", {"Stufen.Normal.GegnerLP": 1.25, "Stufen.Normal.KernLP": 15000, "Wellen.LPJeWelleAb31": 1.5, "Wellen.NeueFrontAnteil": 1.0,   # vor der Einsatz-Balance 13.12.
                           "Stufen.Hart.GegnerLP": 1.25, "Stufen.Albtraum.GegnerLP": 1.35,
                           "Endlos.Hart.LPFaktor": 0.8, "Endlos.Albtraum.LPFaktor": 0.8148}),
     ("2026-12-14 10:40:03", {"Stufen.Normal.GegnerLP": 1.1, "Stufen.Hart.GegnerLP": 1.25, "Stufen.Albtraum.GegnerLP": 1.35,  # vor 14.12. (Nacheichung ab W12)
-                          "Endlos.Hart.LPFaktor": 0.8, "Endlos.Albtraum.LPFaktor": 0.8148}),
+                          "Endlos.Hart.LPFaktor": 0.8, "Endlos.Albtraum.LPFaktor": 0.8148, "Wellen.NeueFrontAnteil": 1.0}),
+    ("2026-12-17 13:17:57", {"Wellen.NeueFrontAnteil": 1.0}),   # vor 17.12. (Marius: erste Welle einer neuen Front halb so viele)
 ]
+
+
+# 17.12.2026 (Front-Messung): Stände des Prüfstands (Testaufbau). Bis 16.12. 15:45 stellte TDAutotest die Türme reihum auf den
+# Ring (Rasterplätze), seitdem an den Weg der aktiven Fronten. Mit Rasterplätzen stehen frühe Türme nicht einseitig zur ersten
+# Front, deshalb gilt dort kein Abschlag für später geöffnete Fronten. Werte sind Modellannahmen (strategie_annahmen), keine Balance.
+# 18.12.2026 (Abgleich, Klasse 2): Bis zum Prüfstand-Fix blieb ein Rezeptwechsel ohne Wirkung, wenn schon Munition im Eingang lag
+# (SetRecipe verweigert das, TDAutotest zählte trotzdem "umgestellt"). Bolzen- und Gewehrtürme bekommen beim Bau Startmunition und
+# schossen den ganzen Lauf ihr Standardrezept, Aufwerten mit neuem Rezept wirkte an keinem Turm (Log: "Munition Gewehrmunition" in W27
+# trotz Turbo im Plan). PruefstandRezeptwechsel 0 spielt das nach (balance_kreislauf.FesterLauf.baue).
+# Dritte Spalte: nur anzeigen - Läufe dieses Stands zählen nicht für bestanden, weil das Modell den Aufbau nicht nachbilden kann
+# (Rasterplätze, Marius 17.12.). Den alten Rezeptwechsel bildet es genau nach, diese Läufe zählen.
+PRUEFSTAND_STAENDE = [
+    ("2026-12-16 15:45", {"DurchbruchAltFront": 1.0, "PruefstandRezeptwechsel": 0}, True),   # Rasterplätze
+    # Rezeptwechsel ohne Wirkung (bis zur installierten DLL mit Fix). 18.12.2026 (Marius: breite Messbasis): nur anzeigen, das Modell
+    # spielt diese Läufe nur näherungsweise nach (Zufallswellen, Munition aus dem Log); gewertet und geeicht wird ab dem Fix.
+    ("2026-12-18 07:52:26", {"PruefstandRezeptwechsel": 0}, True),
+]
+
+
+def pruefstand_stand(start):
+    """(Nummer, Annahmen-Abweichungen) des Prüfstands, mit dem ein Lauf ab 'start' gespielt wurde; Nummer len(PRUEFSTAND_STAENDE) = heute, {}"""
+    for i, (bis, werte, _) in enumerate(PRUEFSTAND_STAENDE):
+        if start < bis:
+            return i, dict(werte)
+    return len(PRUEFSTAND_STAENDE), {}
+
+
+def pruefstand_nur_anzeigen(nr):
+    """Läufe des Prüfstand-Stands nr zählen im Abgleich nicht für bestanden (dritte Spalte von PRUEFSTAND_STAENDE)"""
+    return nr < len(PRUEFSTAND_STAENDE) and PRUEFSTAND_STAENDE[nr][2]
 
 
 def balance_stand(start):
@@ -54,13 +89,28 @@ def _zahl(x, std=0.0):
         return std
 
 
+# 19.12.2026: Zeitfenster (von, bis, Grund) mit Experiment-Läufen, die nicht in Eichung und Abgleich gehören (lokale Zeit wie
+# Metriken.csv, bis "" = offen). Ein Experiment, das Marius annimmt, wird zum Balance- oder Prüfstand-Stand und fliegt hier raus.
+EXPERIMENTE = [
+    ("2026-12-19 08:49", "", "Paket Stinger-Spalt mit Spawn-Fix Wellen.SpawnKapselLuft 0,5 (B16, noch nicht angenommen)"),
+]
+
+
+def im_experiment(zeit):
+    """Grund, wenn eine Welle (lokale Zeit) in ein Experiment-Fenster fällt, sonst """""
+    for von, bis, grund in EXPERIMENTE:
+        if zeit >= von and (not bis or zeit < bis):
+            return grund
+    return ""
+
+
 def lade_wellen(ab="", plaene=FESTE_PLAENE, pfad=METRIKEN):
-    """Alle Wellen ab Zeitpunkt `ab` (lokale Zeit wie in Metriken.csv) der Pläne mit diesen Anfängen"""
+    """Alle Wellen ab Zeitpunkt `ab` (lokale Zeit wie in Metriken.csv) der Pläne mit diesen Anfängen, ohne Experiment-Fenster"""
     aus = []
     if not os.path.exists(pfad):
         return aus
     for r in csv.DictReader(open(pfad, encoding="utf-8"), delimiter=";"):
-        if r.get("Zeit", "") < ab or not r.get("Plan", "").startswith(plaene):
+        if r.get("Zeit", "") < ab or not r.get("Plan", "").startswith(plaene) or im_experiment(r.get("Zeit", "")):
             continue
         try:
             w = dict(zeit=r["Zeit"], plan=r["Plan"], stufe=int(r["Stufe"]), welle=int(r["Welle"]), gegner=int(r["Gegner"]),
@@ -69,7 +119,10 @@ def lade_wellen(ab="", plaene=FESTE_PLAENE, pfad=METRIKEN):
                      uptime=_zahl(r["Uptime_Proz"]), hungrig=_zahl(r["Hungrig_s"]), takt=_zahl(r.get("FabrikTakt_Anteil"), 1.0))
         except (KeyError, ValueError):
             continue
-        w["abgeschnitten"] = w["kern"] <= 0.5
+        # 17.12.2026 (Konzept Balance ohne Dauertest): Messplaene (*-Mess, Test.KernMesslauf) - der Kern faellt nicht, der Verlust
+        # ist der volle Schaden nach dem Schild. Kern 1 LP (<= 0,5 %) heisst dort "waere gefallen", die Welle ist nicht abgeschnitten.
+        w["messlauf"] = w["plan"].endswith("-Mess")
+        w["abgeschnitten"] = w["kern"] <= 0.5 and not w["messlauf"]
         grund = ("kein Druck" if w["q"] <= 0.01 else "keine Türme" if w["tuerme"] <= 0 else
                  "Fabrik-Takt" if w["takt"] < 0.95 else "Munitionsmangel" if w["hungrig"] > 1 else "")
         w["gueltig"], w["grund"] = not grund, grund
@@ -77,13 +130,93 @@ def lade_wellen(ab="", plaene=FESTE_PLAENE, pfad=METRIKEN):
     return aus
 
 
-def laeufe(wellen):
-    """Wellen in Läufe gruppieren: neuer Lauf bei anderem Plan oder nicht steigender Welle"""
+def lade_wellenplaene(pfad=WELLENPLAENE):
+    """Wellenplaene.csv -> {(Plan, Welle): [(Zeit, [(Name, LP)], Elite)]}; Spalte Gegner: "Hog=53x20,133x2|Stinger=..." (LP x Anzahl)"""
+    aus = {}
+    if not os.path.exists(pfad):
+        return aus
+    for r in csv.DictReader(open(pfad, encoding="utf-8"), delimiter=";"):
+        try:
+            gegner = []
+            for teil in filter(None, (r["Gegner"] or "").split("|")):
+                name, lps = teil.split("=", 1)
+                for x in filter(None, lps.split(",")):
+                    lp, anz = x.split("x")
+                    gegner += [(name, float(lp))] * int(anz)
+            aus.setdefault((r["Plan"], int(r["Welle"])), []).append((r["Zeit"], gegner, int(r["Elite"] or 0)))
+        except (KeyError, ValueError):
+            continue
+    return aus
+
+
+def wellenplan_des_laufs(l, plaene):
+    """{Welle: (Gegner, Elite)} wie gespielt: je Welle die letzte Startzeile vor ihrem Ende und nach dem Ende der Welle davor.
+    None, wenn eine Welle fehlt (Läufe vor dem 18.12.2026)."""
+    aus, vorher = {}, None
+    for w in l["wellen"]:
+        kand = [x for x in plaene.get((l["plan"], w["welle"]), []) if x[0] <= w["zeit"] and (vorher is None or x[0] >= vorher)]
+        if not kand:
+            return None
+        _, gegner, elite = max(kand, key=lambda x: x[0])
+        aus[w["welle"]] = (gegner, elite)
+        vorher = w["zeit"]
+    return aus
+
+
+def wellenplan_kennung(plan):
+    """kurze Kennung eines Wellenplans (gleiche Kennung = gleiche Wellen), None ohne Plan"""
+    if not plan:
+        return None
+    import hashlib
+    return hashlib.md5(repr(sorted((n, sorted(g), e) for n, (g, e) in plan.items())).encode()).hexdigest()[:8]
+
+
+_UNGEPRUEFT = re.compile(r"^\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d)[^\]]*\].*Welle (\d+) startet mit ungeprueften Fronten")
+_ungeprueft_cache = {}
+
+
+def ungepruefte_starts(logs=None):
+    """19.12.2026: Logzeilen 'Welle N startet mit ungeprueften Fronten' -> {Welle: [Startzeit lokal 'JJJJ-MM-TT hh:mm:ss']}.
+    Die Logs zählen in UTC, Metriken.csv in Ortszeit."""
+    import datetime
+    pfade = sorted(logs or glob.glob(os.path.join(LOGS, "FactoryGame*.log")), key=os.path.getmtime)
+    schl = tuple((q, os.path.getmtime(q)) for q in pfade)
+    if schl in _ungeprueft_cache:
+        return _ungeprueft_cache[schl]
+    aus = {}
+    for q in pfade:
+        for zeile in open(q, encoding="utf-8", errors="replace"):
+            if "ungeprueften Fronten" not in zeile:
+                continue
+            m = _UNGEPRUEFT.match(zeile.strip())
+            if m:
+                j, mo, t, h, mi, sek, welle = (int(x) for x in m.groups())
+                ort = datetime.datetime(j, mo, t, h, mi, sek, tzinfo=datetime.timezone.utc).astimezone()
+                aus.setdefault(welle, []).append(ort.strftime("%Y-%m-%d %H:%M:%S"))
+    _ungeprueft_cache[schl] = aus
+    return aus
+
+
+def laeufe(wellen, starts=None):
+    """Wellen in Läufe gruppieren: neuer Lauf bei anderem Plan oder nicht steigender Welle.
+    19.12.2026 (Mess-Basis, Gewehr-Flamme-Mess: ein Turm schloss ab W21 den letzten Weg, alle Fronten ungeprüft, 178 Nachzügler
+    versetzt): ein Lauf endet für Eichung und Abgleich vor der ersten Welle, die mit ungeprüften Fronten startete - dort spielte
+    der Prüfstand nicht wie ein guter Spieler. starts: ungepruefte_starts() (Standard: aus den Spiel-Logs)."""
     aus = []
     for w in wellen:
         if not aus or aus[-1]["plan"] != w["plan"] or w["welle"] <= aus[-1]["wellen"][-1]["welle"]:
             aus.append({"plan": w["plan"], "stufe": w["stufe"], "start": w["zeit"], "wellen": []})
         aus[-1]["wellen"].append(w)
+    starts = ungepruefte_starts() if starts is None else starts
+    for l in aus:
+        vorher = None
+        for i, w in enumerate(l["wellen"]):
+            if any(z <= w["zeit"] and (vorher is None or z >= vorher) for z in starts.get(w["welle"], [])):
+                l["abgeschnitten_ab"] = w["welle"]
+                l["wellen"] = l["wellen"][:i]
+                break
+            vorher = w["zeit"]
+    aus = [l for l in aus if l["wellen"]]
     for l in aus:
         letzte = l["wellen"][-1]
         l["gefallen"] = letzte["abgeschnitten"]

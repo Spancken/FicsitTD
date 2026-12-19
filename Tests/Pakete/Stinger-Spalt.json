@@ -1,0 +1,9 @@
+{
+  "Name": "Stinger-Spalt",
+  "_Hinweis": "18.12.2026 (B16): Ursache und Fix fuer festgefahrene Stinger im Spawnfeld Fels-S8 Nordwesten. Erst die Messprobe an den Stellen aus den Logs (Stinger-Spalt, etwa 5 min), dann beide Messlaeufe der Balance-Kontrolle mit der Kapselprobe am Spawnpunkt (je etwa 17 min). Gruen = kein 'Festgefahren versetzt' in beiden Messlaeufen, Zeilen 'Spawnprobe Kapsel' zeigen die verworfenen Punkte. Etwa 40 min.",
+  "Plaene": [
+    "Stinger-Spalt",
+    "Strat-Gewehr-Tesla-Mess",
+    "Strat-Gewehr-Nobelisk-Mess"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "Name": "Balance-Kontrolle",
+  "_Hinweis": "Konzept Balance ohne Dauertest (17.12.2026), Baustein E: Bestätigungslauf nach einer Balance-Änderung, je Referenzplan ein Messlauf bis W30. Etwa 35 min. Danach python Tools\\Simulator\\abgleich.py.",
+  "Plaene": [
+    "Strat-Gewehr-Tesla-Mess",
+    "Strat-Gewehr-Nobelisk-Mess"
+  ]
+}

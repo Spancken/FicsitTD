@@ -30,6 +30,7 @@ import traceback
 import simulator as sim
 import strategien as st
 import sim_modi as sm
+import hebelkurve as hk
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 REPO = sim.REPO
@@ -145,7 +146,7 @@ def rechne_einsatz(stufe, Z, baender, zb_tests, liste):
         pruef["Zielbild: keine Linie dominiert"] = (zbild["Ziel_KeineDominanz"], ", ".join(zbild["Dominant"]) or "–")
         pruef["Zielbild: nicht zu leicht"] = (zbild["Ziel_NichtZuLeicht"], f"{zbild['ZuLeichtAnteil']:.0%} Siege mit Kern nie unter {Z['ZuLeichtKern']} %")
         pruef["Zielbild: keine tote Kombination"] = (zbild["Ziel_KeineToteLinie"], ", ".join(zbild["Tot"]) or "–")
-    return k, pruef, q_welle
+    return k, pruef, q_welle, erg
 
 
 # ---------------------------------------------------------------- Endlos
@@ -203,6 +204,8 @@ def markdown(res, stand_datum):
          "Modell und Grenzen: `Tools/Simulator/README.md`.", ""]
     if not res.get("modell_bestaetigt", True):
         z += [f"> **Modell nicht gegen Spiel bestätigt:** {res.get('abgleich')}. Die Bänder unten sind für die Balance **nicht verwendbar**.", ""]
+    if res.get("zielbild"):
+        z += hk.markdown_ampel(res["zielbild"])
     z += ["## Einsatz (Modus 1, 50 Wellen)", "", "| Stufe | Läufe | Erfolg W50 | Erfolg W30 | Scheitern (Median) | Kern-Tief | Q W10 | Q W20 | Q W30 | ok |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for s, e in res["modi"]["Einsatz"].items():
@@ -233,6 +236,8 @@ def markdown(res, stand_datum):
     verl = [(m, s, name, d) for m, ms in res["modi"].items() if isinstance(ms, dict) for s, e in ms.items() if isinstance(e, dict) and "pruefungen" in e
             for name, (ok, d) in e["pruefungen"].items() if not ok]
     z += [f"- {m} {s}: {name} – {d}" for m, s, name, d in verl] or ["keine"]
+    if res.get("hebelkurven"):
+        z += [""] + hk.markdown_kurven(res["hebelkurven"])
     return "\n".join(z) + "\n"
 
 
@@ -252,6 +257,7 @@ def abgleich_status():
 def main():
     ap = argparse.ArgumentParser(description="FicsitTD: alle Modi simulieren (Pipeline)")
     ap.add_argument("--aus", required=True, help="Ausgabeordner fuer sim_ergebnis.json/.md")
+    ap.add_argument("--ohne-hebel", action="store_true", help="Hebelkurven auslassen (spart etwa 1 min)")
     ap.add_argument("--endlos-max", type=int, default=150, help="Rechengrenze Endlos-Wellen (Standard 150; 16.11.: LP-Wachstum ab W50 braucht Platz)")
     a = ap.parse_args()
     try:
@@ -270,9 +276,11 @@ def main():
         res = {"stand": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "balance": quelle, "code_stand": stand, "modi": {}}
         modi = res["modi"]
         modi["Einsatz"], modi["Endlos"], modi["Bohrung"] = {}, {}, {}
+        einsatz_erg = {}
         for s in STUFEN:
-            k, p, _ = rechne_einsatz(s, Z, baender, zb_tests, liste)
+            k, p, _, erg = rechne_einsatz(s, Z, baender, zb_tests, liste)
             modi["Einsatz"][s] = {"kennzahlen": k, "pruefungen": p, "ok": all(x[0] for x in p.values())}
+            einsatz_erg[s] = erg
         for s in STUFEN:
             k, p, _ = rechne_endlos(daten, s, baender, a.endlos_max)
             modi["Endlos"][s] = {"kennzahlen": k, "pruefungen": p, "ok": all(x[0] for x in p.values())}
@@ -289,6 +297,10 @@ def main():
             ant = sorted(r.get("SpielerAnteil", 0.0) for r in erg)
             res["aktiver_spieler"][s] = {"Erfolg_W50": round(sum(r["Erfolg"] for r in erg) / len(erg), 3),
                                          "Anteil_Median": ant[len(ant) // 2], "Anteil_P10": ant[len(ant) // 10], "Anteil_P90": ant[len(ant) * 9 // 10]}
+        # 17.12.2026 (Konzept Balance ohne Dauertest, Bausteine A und D): Zielbild-Ampel und Hebelkurven in jedem Bericht.
+        # Die Ampel ist das Spielspass-Zielbild; sie aendert res["ok"] (Baender) nicht, die Baender bleiben die technische Pruefung.
+        res["zielbild"] = [list(x) for x in hk.zielbild_ampel(einsatz_erg, all(e["ok"] for e in modi["Endlos"].values()))]
+        res["hebelkurven"] = [] if a.ohne_hebel else hk.standard_kurven(B, {s: einsatz_erg[s] for s in hk.STUFEN if s in einsatz_erg})
         modi["Aus"] = {"ok": True, "hinweis": "Spielmodus 0: normales Satisfactory, nichts zu simulieren"}
         res["ok"] = all(e["ok"] for m in ("Einsatz", "Endlos", "Bohrung") for e in modi[m].values())
         res["modell_bestaetigt"], res["abgleich"] = abgleich_status()

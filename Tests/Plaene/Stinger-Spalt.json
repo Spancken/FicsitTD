@@ -1,0 +1,79 @@
+{
+  "Name": "Stinger-Spalt",
+  "_Hinweis": "18.12.2026 (B16, Stinger im Spawnfeld Fels-S8 Front Nordwesten festgefahren): Messprobe /td kern spalt an den 13 Stellen aus den Logs vom 17./18.12. (Kapselmitte). Die Zeile 'Spaltprobe' nennt die Flaechen senkrecht ueber und unter dem Punkt, die Lage jedes Netzes und ob eine Stinger-Kapsel (r 84, h 256) ueber dem Netzpunkt im Fels steckt. Erwartung der Ursache: Netz der 1,44-m-Agenten (Default, Alpha) unter dem Ueberhang von CliffPillar_01, Stinger-Kapsel dort IM FELS. Etwa 5 min.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td einsatz stop"
+    },
+    {
+      "befehl": "td kern stop"
+    },
+    {
+      "balance": {
+        "Test.KernMesslauf": 1
+      }
+    },
+    {
+      "befehl": "td einsatz start normal 50"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 50
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 1,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "wellenlauf": 1,
+      "zeitraffer": 4,
+      "max": 500
+    },
+    {
+      "befehl": "td kern spalt -261829 -140839 6278 -262154 -139869 6238 -261828 -140897 6278 -263189 -138045 6246 -262353 -139460 6226 -263604 -137970 6236 -261770 -140232 6271 -262021 -140025 6201 -263028 -138271 6240 -262472 -139412 6215 -262206 -139826 6232 -263418 -137966 6242 -261774 -140223 6270"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Spaltprobe V(",
+      "min": 13,
+      "text": "Messprobe an allen 13 Stellen im Log"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Stinger-Kapsel IM FELS",
+      "min": 0,
+      "max": 0,
+      "text": "Netz auf der Pfeileroberflaeche laesst der Stinger-Kapsel Platz (Messung 19.12.)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "festgefahren bei",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner festgefahren"
+    }
+  ]
+}

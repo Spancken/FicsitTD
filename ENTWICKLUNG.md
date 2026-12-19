@@ -1,4 +1,4 @@
-# Entwicklung von FicsitTD – Ablauf und Deploy-Straße
+﻿# Entwicklung von FicsitTD – Ablauf und Deploy-Straße
 
 Stand 16.11.2026 (Marius: „agil, am Ende immer eine auf ficsit.app deploybare Version; Doku, Testwerkzeuge, Simulation und Spielversion laufen nicht auseinander; Forks und Ideen, die man prüft und verwirft, brauchen eine eigene Mechanik“).
 
@@ -36,7 +36,7 @@ Kleine Balance-Ideen brauchen keinen Zweig: **Schalter** `Experiment.<Name>` in 
 Eine Änderung ist fertig, wenn:
 1. **Änderungszettel** in `Aenderungen\` liegt (Vorlage `Aenderungen\_Vorlage.md`): was, warum, welche Modi, Status von Doku, Simulation und Tests.
 2. **Doku** nachgezogen ist: Handbuch DE/EN, Spielregeln, Tester-Anleitung/Rückmeldebogen/Mod-Seite, soweit sichtbar (Regel „Anleitung mitpflegen“).
-3. **Simulation** nachgezogen ist, wenn Balance, Wellen, Türme, Wirtschaft oder ein Modus betroffen sind: `python Tools\Simulator\sim_alle_modi.py` läuft, `Tools\Simulator\sim_stand.json` passt zum Code. Balance-Werte aus dem Simulator nur, wenn `python Tools\Simulator\abgleich.py` nach einem Testlauf der festen Pläne bestanden hat (sonst Exit 3 von `sim_alle_modi.py`).
+3. **Simulation** nachgezogen ist, wenn Balance, Wellen, Türme, Wirtschaft oder ein Modus betroffen sind: `python Tools\Simulator\sim_alle_modi.py` läuft, `Tools\Simulator\sim_stand.json` passt zum Code. Balance-Werte aus dem Simulator nur, wenn `python Tools\Simulator\abgleich.py` nach einem Testlauf der festen Pläne bestanden hat (sonst Exit 3 von `sim_alle_modi.py`). Seit 17.12.2026 gilt dafür das Konzept „Balance ohne Dauertest“: eine Zahl an einem Hebel (Hebelkurve im Simulationsbericht) braucht nur den Bestätigungslauf Paket `Balance-Kontrolle` und danach `abgleich.py`; neue Mechanik braucht Messpaket, Eichung und Abgleich (Tools\Simulator\README.md).
 4. **Tests**: ein Plan in `Tests\Plaene\`, der die Änderung belegt, grün; neue Funktionen kommen ins passende Paket (`Schnell`/`Release`).
 5. Pipeline **Voll** grün (Abschnitt 4).
 

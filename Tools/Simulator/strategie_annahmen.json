@@ -237,20 +237,20 @@
     "Quelle": "eiche_verlust.py 150 Wellen fester Plaene ab 2026-11-24 06:00 (messungen.py), Q um den gemessenen Overkill bereinigt"
   },
   "Mehrziel_Bolzenturm": {
-    "Wert": 0.84,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.867 x 0.969"
+    "Wert": 0.902,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.739 x 1.220"
   },
   "Mehrziel_Nobelisk-Werfer": {
-    "Wert": 1.16,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 1.254 x 0.925"
+    "Wert": 0.552,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.677 x 0.815"
   },
   "Mehrziel_Teslaspule": {
-    "Wert": 0.883,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.902 x 0.979"
+    "Wert": 0.618,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.85 x 0.727"
   },
   "Mehrziel_Flammenwerfer": {
-    "Wert": 0.92,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.966 x 0.952"
+    "Wert": 0.716,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.716 x 1.000"
   },
   "StreuungAbQ": {
     "Wert": 0.3,
@@ -458,31 +458,35 @@
     "Quelle": "24.11.2026: Schuesse ganzzahlig (strategien.Lauf.kampf), Ursache des Einbruchs in W5 (Hog 53 LP gegen Armierungsbolzen 48)"
   },
   "VerlustModell": {
-    "Wert": "Durchbruch",
-    "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"
+    "Wert": "Potenzial",
+    "Quelle": "15.12.2026 Nachmessung Gegnerleben 1,25: beim Durchbruch kostet eine Welle 6-8 s ihres vollen Schadens am Kern, fast unabhaengig von Q - Kurve gibt Sekunden, mal Schadenspotenzial der Welle"
   },
   "DurchbruchGrundQ": {
-    "Wert": 57.384,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+    "Wert": 6.291,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchGrundP": {
-    "Wert": 1.861,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+    "Wert": 1.687,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchSprung": {
-    "Wert": 6.262,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+    "Wert": 4.425,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchA": {
-    "Wert": 0.105,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+    "Wert": 0.043,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchB": {
-    "Wert": 0.773,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+    "Wert": 1.253,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchBreite": {
     "Wert": 0.005,
-    "Quelle": "eiche_durchbruch.py 533 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe vor 2026-12-13 16:00 mit alter Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+  },
+  "DurchbruchAltFront": {
+    "Wert": 0.95,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   }
 }

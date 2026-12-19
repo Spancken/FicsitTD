@@ -285,6 +285,7 @@ FText ATDDefenseCore::GetLookAtDecription_Implementation(AFGCharacterPlayer* byC
 void ATDDefenseCore::Aufladen()
 {
 	mHealth = mMaxHealth;
+	mMessFallWelle = 0;   // 17.12.: Messlauf neu
 }
 
 void ATDDefenseCore::ZeigeWege(const TArray<TArray<FVector>>& Wege)
@@ -363,6 +364,11 @@ void ATDDefenseCore::ApplyTDDamage(float Amount, const AActor* Causer)
 		T.Schaden += Amount;
 		++T.Treffer;
 		T.Angreifer.Add(FObjectKey(Wer));
+		// 16.12.2026 (zweite Front messen): Kernschaden je Front
+		if (UTDWaveSubsystem* Waves = GetWorld() ? GetWorld()->GetSubsystem<UTDWaveSubsystem>() : nullptr)
+		{
+			Waves->MeldeKernSchadenFront(Wer, Amount);
+		}
 	}
 	// 06.12. (K8, Karte-Pruefstand): Kern nimmt im Selbsttest keinen Schaden, damit ein Lauf alle Wellenabschnitte erreicht (gemessen wird oben)
 	if (TDBalance::Wert(TEXT("Test.KernUnverwundbar"), 0.f) > 0.f)
@@ -384,8 +390,23 @@ void ATDDefenseCore::ApplyTDDamage(float Amount, const AActor* Causer)
 			return;
 		}
 	}
-	mHealth = FMath::Max(0.f, mHealth - Amount);
+	mMessSchadenNachSchild += Amount;
 	mTrefferBlitz = 0.3f;
+	// 17.12.2026 (Konzept Balance ohne Dauertest, Baustein B): Messlauf - der Kern nimmt Schaden, heilt und laedt den Schild wie
+	// sonst, faellt aber nicht. Unter 1 LP bleibt er stehen und merkt sich die Welle, in der er gefallen waere. Der volle Schaden
+	// je Welle steht in mMessSchadenNachSchild (Metriken: Kernverlust_Proz), so bricht kein Messlauf an einer Glueckswelle ab.
+	if (TDBalance::Wert(TEXT("Test.KernMesslauf"), 0.f) > 0.f && mHealth - Amount < 1.f)
+	{
+		if (mMessFallWelle == 0)
+		{
+			const UTDWaveSubsystem* Waves = GetWorld() ? GetWorld()->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+			mMessFallWelle = Waves ? FMath::Max(1, Waves->GetWelle()) : 1;
+			UE_LOG(LogFicsitTD, Log, TEXT("Messlauf: Abwehrkern %s waere in Welle %d gefallen, laeuft weiter (Test.KernMesslauf)"), *GetName(), mMessFallWelle);
+		}
+		mHealth = FMath::Min(mHealth, 1.f);
+		return;
+	}
+	mHealth = FMath::Max(0.f, mHealth - Amount);
 	if (mHealth <= 0.f)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Abwehrkern %s gefallen"), *GetName());

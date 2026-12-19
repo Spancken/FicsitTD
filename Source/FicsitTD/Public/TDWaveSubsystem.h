@@ -253,6 +253,10 @@ public:
 	static FString NavDiagnose(UWorld* World, const FVector& Mitte);
 	/** Pfad fuehrt zum Ziel: voll, oder teilweise mit Ende hoechstens 8 m vor dem Ziel (der Kern selbst ist nicht begehbar) */
 	static bool PfadAmZiel(const class UNavigationPath* Pfad, const FVector& Ziel);
+	/** 19.12.2026: Radius um die Kernmitte (cm), aus dem jeder Gegner den Kern angreift (Kern.AngriffsAbstand + kleinste Reichweite 2,5 m) */
+	static float AngriffsringRadius();
+	/** 19.12.2026: Wegende im Angriffsring des Kerns (beliebige Kernseite), Ziel ist ein Netzpunkt am Kern */
+	static bool ImAngriffsring(const UWorld* World, const FVector& Ende, const FVector& Ziel);
 	/** Fronten beim naechsten Abruf neu suchen (/td kern fronten neu) */
 	void VerwerfeFronten() { mFronten.Reset(); }
 	/** 0.67 (Kernplaetze S1): Fronten an einem anderen Ort in einer Stufe suchen, ohne die Fronten des Einsatzes zu aendern */
@@ -262,6 +266,10 @@ public:
 	/** Wegvorschau: alle Fronten (aktive zuerst) */
 	const TArray<FTDFront>& GetFronten() const { return mFronten; }
 	int32 AktiveFrontenFuer(int32 Welle) const;
+	/** 16.12.2026 (zweite Front messen): Front (0-3) eines Wellengegners, -1 = unbekannt (Flieger, Testwellen, nach dem Laden) */
+	int32 FrontVon(const AActor* Gegner) const;
+	/** 16.12.2026: Kernschaden eines Angreifers seiner Front zuschreiben (ATDDefenseCore::ApplyTDDamage) */
+	void MeldeKernSchadenFront(const AActor* Wer, float Schaden);
 	/** Wege der aktiven und der naechsten neuen Front zum Kern neu berechnen (beruecksichtigt neu gebaute Mauern) */
 	TArray<TArray<FVector>> BerechneWege(ATDDefenseCore* Kern, FString& Bericht);
 	/** Countdown ueberspringen: naechste Welle sofort */
@@ -751,6 +759,12 @@ private:
 	AActor* ZielFuer(const FTDWellenGegner& Gegner) const;
 
 	TArray<FTDWellenGegner> mGegner;
+	/** 16.12.2026 (zweite Front messen): Front je gespawntem Wellengegner, Front des gerade gespawnten Nachschubs, Zaehler je Welle */
+	TMap<TWeakObjectPtr<AActor>, int32> mFrontVon;
+	int32 mSpawnFront = -1;
+	int32 mMessFrontGespawnt[4] = { 0, 0, 0, 0 };
+	float mMessFrontKern[4] = { 0.f, 0.f, 0.f, 0.f };
+	TSet<FObjectKey> mMessFrontAmKern[4];
 
 	ETDLauf mLauf = ETDLauf::Aus;
 	TWeakObjectPtr<ATDDefenseCore> mKern;

@@ -125,6 +125,10 @@ public:
 	int32 GetLevel() const { return FMath::Clamp(mLevel, 1, MaxLevel()); }
 	/** Test (/td turmlevel): Level direkt setzen */
 	void SetzeLevelTest(int32 Level);
+	/** 18.12.2026 (Pruefstand): Rezept (Munition) wechseln wie ein Spieler, der die alte Munition herausnimmt. SetRecipe verweigert den
+	 *  Wechsel, solange Munition im Eingang liegt - bis dahin schossen Bolzen- und Gewehrtuerme im Pruefstand nur ihr Standardrezept.
+	 *  Leert den Eingang, setzt das Rezept, legt die Startmunition des neuen Rezepts ein. true = das Rezept ist jetzt aktiv. */
+	bool WechsleRezeptTest(TSubclassOf<class UFGRecipe> Rezept);
 	FString GetStromText() const;
 	FString GetMunitionsName() const;
 	/** Kurzstatus: warum feuert er (nicht)? */
@@ -207,6 +211,8 @@ public:
 		int32 Schuesse = 0;
 		int32 Treffer = 0;
 		float Schaden = 0.f;
+		/** 16.12.2026 (zweite Front messen): Schaden an Gegnern je Front (Index 0-3, UTDWaveSubsystem::FrontVon) */
+		float SchadenFront[4] = { 0.f, 0.f, 0.f, 0.f };
 		/** Gegnerart -> (Schaden ohne Resistenz, Schaden mit Resistenz, Treffer) */
 		TMap<FString, FVector> JeGegner;
 		/** Messwerte (Recherche 3.8): Schaden ueber die Rest-LP hinaus, Treffer an anderen als dem Hauptziel

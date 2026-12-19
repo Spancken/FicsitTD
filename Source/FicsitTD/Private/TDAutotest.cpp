@@ -338,8 +338,8 @@ void UTDAutotest::StartePlan()
 	mFotoOhneFenster = 0;
 	mFotoSchutz = 0;
 	mKlickUnten = false;
-	mBauplatz = 0;
-	mBauplatzInnen = 0;
+	mBelegtAussen = 0;
+	mBelegtInnen = 0;
 	mBauplatzWeg = 0;
 	mKernGefallen = false;
 	TDNetz::Zuruecksetzen();
@@ -1082,8 +1082,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		const bool bInnen = S->HasField(TEXT("ring")) && S->GetStringField(TEXT("ring")) == TEXT("innen");
 		const FVector2D* Raster = bInnen ? Innen : Aussen;
 		const int32 Plaetze = bInnen ? UE_ARRAY_COUNT(Innen) : UE_ARRAY_COUNT(Aussen);
-		int32 WegZaehler = 0;
-		int32& Platz = S->HasField(TEXT("ring")) && S->GetStringField(TEXT("ring")) == TEXT("weg") ? WegZaehler : bInnen ? mBauplatzInnen : mBauplatz;
+		uint32& Belegt = bInnen ? mBelegtInnen : mBelegtAussen;
 		// 0.9.4 (Nachtest094: Stoerfeld und Zaun 0 gebaut): direkt nach dem Spielstart ist das Netz noch nicht fertig, die Fronten sind
 		// ungeprueft und haben keinen Weg. Das Spiel sucht sie alle 15 s neu -> bis 90 s auf einen Frontweg warten.
 		if (S->HasField(TEXT("ring")) && S->GetStringField(TEXT("ring")) == TEXT("weg") && mSchrittUhr < 90.f)
@@ -1101,7 +1100,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				return false;
 			}
 		}
-		int32 Gebaut = 0;
+		int32 Gebaut = 0, RezeptFehler = 0;
 		// 06.12. (K8, Karte-Pruefstand): "plaetze": true verteilt die Anzahl gleichmaessig ueber die freien Turmplaetze der Karte
 		// (Reihenfolge der Zellen, gleiche Abstaende), so mischen sich die Turmarten mehrerer baue-Schritte ueber die ganze Karte
 		TArray<FIntPoint> FreiePlaetze;
@@ -1137,9 +1136,175 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		}
 		// 06.12. (K8, Karte-Flieger: Himmelsturm nach 20 Bolzentuermen 0 gebaut): "zelle" braucht keinen freien Ringplatz
 		const bool bZelle = S->HasField(TEXT("zelle"));
-		for (int32 i = 0; i < Anzahl && Kern && Klasse && Bau && (bWeg || bPlaetze || bZelle || Platz < Plaetze); ++i, ++Platz)
+		// 16.12.2026 (Nachmessung: Gewehr-Tesla fiel W11/W16 statt W26 im Modell): das feste Raster stellte Tuerme ohne Blick auf die Front,
+		// auf Fels-S8 (Front Nordwest) erreichte derselbe Turm je nach Platz 0 bis 75 m Gegnerweg, 3 von 5 Teslas standen abseits.
+		// Ein guter Spieler stellt Tuerme an den Weg: Tuerme (ATDTurretBase) nehmen jetzt den freien Ringplatz mit dem meisten Weg der
+		// aktiven Fronten in ihrer Reichweite (gleich viel -> Rasterreihenfolge). "platzwahl": "raster" behaelt die alte Reihenfolge,
+		// andere Bauten (Tor, Lockfeuer ...) und Laeufe ohne Frontweg nehmen ebenfalls die Rasterreihenfolge.
+		const bool bRingBau = !bWeg && !bPlaetze && !bZelle && !S->HasField(TEXT("winkel"));
+		const bool bFrontWahl = bRingBau && Klasse && Klasse->IsChildOf(ATDTurretBase::StaticClass())
+			&& !(S->HasField(TEXT("platzwahl")) && S->GetStringField(TEXT("platzwahl")) == TEXT("raster"));
+		// 17.12.2026 (Marius nach Front-Messung: "schwaechste Front zuerst"): die Summe der Wegmeter zog neue Tuerme zur alten Front, in W11
+		// kamen 24 von 30 Gegnern der neuen Front durch. Jetzt zaehlt je Front, wie viele Wegmeter die stehenden Tuerme schon in Reichweite
+		// haben; ein neuer Turm nimmt den Platz mit dem meisten Weg der schwaechsten Front (gleich viel -> meister Weg aller Fronten).
+		// Erreicht kein freier Platz die schwaechste Front, gilt wieder die Summe.
+		TArray<TArray<FVector2D>> WegJeFront;   // Weg je aktiver Front in 1-m-Schritten bis 120 m um den Kern, relativ zum Kern (cm)
+		TArray<int32> Abdeckung;                // Wegmeter je Front in Reichweite der schon stehenden Tuerme
+		float Reichweite = 0.f;
+		int32 AktivFronten = 0;
+		if (bFrontWahl && Kern)
 		{
-			FVector Ort = Kern->GetActorLocation() + FVector(Raster[FMath::Min(Platz, Plaetze - 1)].X * 100.f, Raster[FMath::Min(Platz, Plaetze - 1)].Y * 100.f, 0.f);
+			Reichweite = TDBalance::Wert(FString::Printf(TEXT("Tuerme.%s.Reichweite"), *Wort), 0.f);
+			// Levelbonus wie im gebauten Turm (LevelWertBis fragt nur Stufen mit Standardwert ab, sonst warnt die Balance je fehlendem Schluessel)
+			const ATDTurretBase* Vorlage = Klasse->GetDefaultObject<ATDTurretBase>();
+			const float Bonus = Vorlage ? Vorlage->LevelWertBis(Level, TEXT("Reichweite")) : 0.f;
+			Reichweite *= (1.f + Bonus) * 100.f;
+			if (UTDWaveSubsystem* Waves = World->GetSubsystem<UTDWaveSubsystem>())
+			{
+				const TArray<FTDFront>& Fronten = Waves->GetFronten();
+				AktivFronten = FMath::Min(Waves->AktiveFrontenFuer(Waves->GetWelle() + 1), Fronten.Num());
+				const FVector Mitte = Kern->GetActorLocation();
+				WegJeFront.SetNum(AktivFronten);
+				Abdeckung.Init(0, AktivFronten);
+				for (int32 f = 0; f < AktivFronten; ++f)
+				{
+					const TArray<FVector>& P = Fronten[f].Punkte;
+					for (int32 p = 0; p + 1 < P.Num(); ++p)
+					{
+						const int32 Schritte = FMath::Max(1, FMath::CeilToInt(FVector::Dist2D(P[p], P[p + 1]) / 100.f));
+						for (int32 k = 0; k < Schritte; ++k)
+						{
+							const FVector Q = FMath::Lerp(P[p], P[p + 1], float(k) / Schritte) - Mitte;
+							if (Q.Size2D() <= 12000.f)
+							{
+								WegJeFront[f].Add(FVector2D(Q.X, Q.Y));
+							}
+						}
+					}
+				}
+				// Abdeckung der stehenden Tuerme (nur um diesen Kern, mit ihrer echten Reichweite samt Level und Funkmast)
+				for (TActorIterator<ATDTurretBase> It(World); It; ++It)
+				{
+					const FVector2D T = FVector2D(It->GetActorLocation() - Mitte);
+					if (T.Size() > 10000.f)
+					{
+						continue;
+					}
+					const float R2 = FMath::Square(It->GetReichweite());
+					for (int32 f = 0; f < AktivFronten; ++f)
+					{
+						for (const FVector2D& Q : WegJeFront[f])
+						{
+							Abdeckung[f] += FVector2D::DistSquared(Q, T) <= R2 ? 1 : 0;
+						}
+					}
+				}
+			}
+		}
+		// 19.12.2026 (Mess-Basis, Gewehr-Flamme-Mess zweimal: der Flammenwerfer nach W20 auf Ringplatz (12, -12) schloss auf Fels-S8
+		// den letzten Weg zum Kern, ab W21 nur noch Teilwege, 178 Nachzuegler versetzt): ein Spieler bekommt dort ein rotes Hologramm
+		// (Wegpruefung K4, TDLebensadern.cpp). Der Pruefstand ueberspringt jetzt wie der Spieler jeden Ringplatz, dessen Freiraum
+		// (Klarraum des Turms) die letzte Lebensader schneiden wuerde.
+		UTDWaveSubsystem* WavesSperre = (bRingBau && Kern && Klasse && Klasse->IsChildOf(ATDTurretBase::StaticClass())) ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+		FBox Freiraum(ForceInit);
+		if (WavesSperre)
+		{
+			TArray<FFGClearanceData> Klar;
+			Klasse->GetDefaultObject<ATDTurretBase>()->GetClearanceData_Implementation(Klar);
+			for (const FFGClearanceData& K : Klar)
+			{
+				Freiraum += K.GetTransformedClearanceBox();
+			}
+		}
+		auto WaehlePlatz = [&]() -> int32
+		{
+			// schwaechste Front: am wenigsten Wegmeter in Reichweite, gleich viel -> die neuere
+			int32 Schwach = -1;
+			for (int32 f = 0; f < Abdeckung.Num(); ++f)
+			{
+				if (Schwach < 0 || Abdeckung[f] <= Abdeckung[Schwach])
+				{
+					Schwach = f;
+				}
+			}
+			const float R2 = Reichweite * Reichweite;
+			auto WegVon = [&](int32 k, int32 f) -> int32
+			{
+				int32 Weg = 0;
+				const FVector2D Pl = Raster[k] * 100.f;
+				for (const FVector2D& Q : WegJeFront[f])
+				{
+					Weg += FVector2D::DistSquared(Q, Pl) <= R2 ? 1 : 0;
+				}
+				return Weg;
+			};
+			int32 Best = -1;
+			int32 BestSchwach = -1;
+			int32 BestWeg = -1;
+			for (int32 k = 0; k < Plaetze; ++k)
+			{
+				if (Belegt & (1u << k))
+				{
+					continue;
+				}
+				if (WavesSperre && Freiraum.IsValid)
+				{
+					int32 Geschnitten = 0, Gueltig = 0;
+					const FBox Kasten = Freiraum.ShiftBy(Kern->GetActorLocation() + FVector(Raster[k].X * 100.f, Raster[k].Y * 100.f, 0.f));
+					if (WavesSperre->WuerdeAbriegeln(Kasten, &Geschnitten, &Gueltig))
+					{
+						UE_LOG(LogFicsitTD, Log, TEXT("Autotest: %s nicht auf Ringplatz (%.0f, %.0f): wuerde den letzten Weg zum Kern schliessen (Lebensadern %d von %d geschnitten, wie rotes Hologramm)"),
+							*Wort, Raster[k].X, Raster[k].Y, Geschnitten, Gueltig);
+						continue;
+					}
+				}
+				int32 Weg = 0;
+				int32 WegSchwach = 0;
+				if (Reichweite > 0.f)
+				{
+					for (int32 f = 0; f < WegJeFront.Num(); ++f)
+					{
+						const int32 W = WegVon(k, f);
+						Weg += W;
+						WegSchwach = f == Schwach ? W : WegSchwach;
+					}
+				}
+				if (WegSchwach > BestSchwach || (WegSchwach == BestSchwach && Weg > BestWeg))
+				{
+					Best = k;
+					BestSchwach = WegSchwach;
+					BestWeg = Weg;
+				}
+			}
+			if (Best >= 0 && bFrontWahl)
+			{
+				FString Vorher;
+				for (int32 f = 0; f < Abdeckung.Num(); ++f)
+				{
+					Vorher += FString::Printf(TEXT("%s%d"), f ? TEXT("/") : TEXT(""), Abdeckung[f]);
+				}
+				UE_LOG(LogFicsitTD, Log, TEXT("Autotest: %s auf Ringplatz (%.0f, %.0f): %d m Weg von %d aktiven Fronten in %.0f m Reichweite, schwaechste Front %d (%d m davon, Abdeckung vorher %s m)"),
+					*Wort, Raster[Best].X, Raster[Best].Y, BestWeg, AktivFronten, Reichweite / 100.f, Schwach + 1, FMath::Max(BestSchwach, 0), *Vorher);
+				// der neue Turm deckt ab jetzt mit
+				for (int32 f = 0; f < Abdeckung.Num(); ++f)
+				{
+					Abdeckung[f] += Reichweite > 0.f ? WegVon(Best, f) : 0;
+				}
+			}
+			return Best;
+		};
+		for (int32 i = 0; i < Anzahl && Kern && Klasse && Bau; ++i)
+		{
+			const int32 Platz = bRingBau ? WaehlePlatz() : 0;
+			if (bRingBau && Platz < 0)
+			{
+				break;
+			}
+			if (bRingBau)
+			{
+				Belegt |= 1u << Platz;
+			}
+			FVector Ort = Kern->GetActorLocation() + FVector(Raster[Platz].X * 100.f, Raster[Platz].Y * 100.f, 0.f);
 			FRotator Dreh = FRotator::ZeroRotator;
 			// 05.12. (K6): "zelle": [x, y] setzt den Bau auf die Mitte dieses Kartenplatzes (Blockhoehe)
 			const TArray<TSharedPtr<FJsonValue>>* BauZelle = nullptr;
@@ -1228,17 +1393,19 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				}
 				if (ATDTurretBase* Turm = Cast<ATDTurretBase>(Neu))
 				{
-					if (Munition)
+					// 18.12.2026: SetRecipe allein scheiterte an der Startmunition im Eingang (Turm schoss weiter das Standardrezept)
+					if (Munition && !Turm->WechsleRezeptTest(Munition))
 					{
-						Turm->SetRecipe(Munition);
+						++RezeptFehler;
 					}
 					Turm->SetzeLevelTest(Level);
 				}
 			}
 		}
 		TDKartenPlaetze::Veraltet();
-		Ergebnis(TEXT("Pruefstand"), FString::Printf(TEXT("baue %d %s (Level %d)"), Anzahl, *Wort, Level), Gebaut == Anzahl,
-			FString::Printf(TEXT("%d gebaut%s"), Gebaut, Munition || !S->HasField(TEXT("rezept")) ? TEXT("") : TEXT(", Rezept nicht gefunden")));
+		Ergebnis(TEXT("Pruefstand"), FString::Printf(TEXT("baue %d %s (Level %d)"), Anzahl, *Wort, Level), Gebaut == Anzahl && RezeptFehler == 0,
+			FString::Printf(TEXT("%d gebaut%s%s"), Gebaut, Munition || !S->HasField(TEXT("rezept")) ? TEXT("") : TEXT(", Rezept nicht gefunden"),
+				RezeptFehler > 0 ? *FString::Printf(TEXT(", Rezeptwechsel %d mal gescheitert"), RezeptFehler) : TEXT("")));
 		return true;
 	}
 	if (S->TryGetStringField(TEXT("aufwerten"), Wort))
@@ -1247,7 +1414,7 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		// andere Munition bringen. Vorher konnten Spielplaene nur neu bauen; spaete Wellen liefen mit Level-2-Tuermen und ungenutzten EP.
 		const int32 Level = S->HasField(TEXT("level")) ? static_cast<int32>(S->GetNumberField(TEXT("level"))) : 1;
 		const FString RezeptName = S->HasField(TEXT("rezept")) ? S->GetStringField(TEXT("rezept")) : FString();
-		int32 Gehoben = 0, Umgestellt = 0, Gesamt = 0;
+		int32 Gehoben = 0, Umgestellt = 0, Gesamt = 0, RezeptFehler = 0;
 		for (TActorIterator<ATDTurretBase> It(World); It; ++It)
 		{
 			if (It->GetTurmName() != Wort)
@@ -1265,16 +1432,24 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 				const FString Ordner = FPaths::GetPath(It->GetClass()->GetPathName());
 				if (UClass* R = LoadClass<UFGRecipe>(nullptr, *FString::Printf(TEXT("%s/%s.%s_C"), *Ordner, *RezeptName, *RezeptName)))
 				{
+					// 18.12.2026: vorher SetRecipe ohne Pruefung - mit Munition im Eingang wirkungslos, gezaehlt wurde trotzdem
 					if (It->GetCurrentRecipe() != R)
 					{
-						It->SetRecipe(R);
-						++Umgestellt;
+						if (It->WechsleRezeptTest(R))
+						{
+							++Umgestellt;
+						}
+						else
+						{
+							++RezeptFehler;
+						}
 					}
 				}
 			}
 		}
 		Ergebnis(TEXT("Pruefstand"), FString::Printf(TEXT("aufwerten %s auf Level %d%s"), *Wort, Level, RezeptName.IsEmpty() ? TEXT("") : *(TEXT(", ") + RezeptName)),
-			Gesamt > 0, FString::Printf(TEXT("%d von %d gehoben, %d umgestellt"), Gehoben, Gesamt, Umgestellt));
+			Gesamt > 0 && RezeptFehler == 0, FString::Printf(TEXT("%d von %d gehoben, %d umgestellt%s"), Gehoben, Gesamt, Umgestellt,
+				RezeptFehler > 0 ? *FString::Printf(TEXT(", %d Wechsel gescheitert"), RezeptFehler) : TEXT("")));
 		return true;
 	}
 	const TSharedPtr<FJsonObject>* Liefern = nullptr;

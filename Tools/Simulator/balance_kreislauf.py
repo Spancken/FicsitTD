@@ -31,9 +31,13 @@ sys.path.insert(0, TESTS)
 
 KRITERIEN = ["Ziel_Wege", "Ziel_NichtAlles", "Ziel_NichtZuLeicht", "Ziel_KeineDominanz", "Ziel_KeineToteLinie",
              "Ziel_W1", "Ziel_W2", "Ziel_W3", "Ziel_W4", "Ziel_W5", "Ziel_W6"]
-REZEPT_MUNITION = {"Recipe_TD_Shoot_SpikedRebar": "Armierungsbolzen", "Recipe_TD_Shoot_Durchschlag": "Durchschlagbolzen",
-                   "Recipe_TD_Gun_Standard": "Standard", "Recipe_TD_Tesla_Discharge": "Entladung",
-                   "Recipe_TD_Nobelisk_Explosive": "Nobelisk", "Recipe_TD_Flame_Fuel": "Treibstoff"}
+# 18.12.2026 (Abgleich, Klasse 2): alle Turmrezepte der Spielpläne. Bis dahin kannte die Tabelle nur sechs; ein unbekanntes Rezept
+# (Gas-Nobelisk, Zielsuch-, Brand-, Turbomunition) liess den Modell-Turm die Munition der Wirtschaft schiessen. Gewehr-Nobelisk ab W17:
+# Nenn-DPS im Modell 609 gegen 512 im Spiel (Nobelisk 150 statt Gas 20 Schaden je Treffer).
+REZEPT_MUNITION = {"Recipe_TD_" + rez: mun for (_, mun), rez in st.SCHUSS_REZEPT.items()}
+REZEPT_MUNITION.update({"Recipe_TD_Tesla_Discharge": "Entladung", "Recipe_TD_Flame_Fuel": "Treibstoff",
+                        "Recipe_TD_Flame_Turbo": "Turbotreibstoff", "Recipe_TD_Flame_Rocket": "Raketentreibstoff",
+                        "Recipe_TD_Flame_Ionized": "Ionisiert"})
 # Spielpläne: gemeinsame Startbasis bis W4 (Bolzen + Gewehr; reine Bolzenbasen fielen in W8-9, Gegenprüfung 06.11.), danach je Linie
 START = {0: [("Bolzenturm", 2, 1, "Recipe_TD_Shoot_SpikedRebar")],
          4: [("Bolzenturm", 1, 2, "Recipe_TD_Shoot_Durchschlag"), ("Gewehrturm", 1, 2, "Recipe_TD_Gun_Standard")]}
@@ -85,7 +89,7 @@ class FesterLauf(st.Lauf):
                           "Gabel": {"Bolzen": "Explosivbolzen", "Gewehr": "Zielsuchmunition", "Nobelisk": "GasNobelisk", "Tesla": "Kettenblitz", "Kern": "KernSchild"}},
                          *a, **k)
         self.ausbau, self.feste_forschung, self.mun = ausbau, forschung, {}
-        self.tuerme = []
+        self.tuerme, self.turm_mun = [], []
 
     def forsche(self, n, gabeln):
         # wie plan() in erzeuge_referenzen: im Abschnitt vor Welle n wird alles mit ab <= Abschnitt + 5 erforscht (ohne Kosten)
@@ -103,20 +107,36 @@ class FesterLauf(st.Lauf):
                 return m
         return super().beste_munition_fuer_wirtschaft(typ)
 
+    def turm_munition(self, i, typ):
+        name = self.turm_mun[i] if i < len(self.turm_mun) else None
+        for m in st.MUNITION[typ]:
+            if m[0] == name:
+                return m
+        return self.beste_munition_fuer_wirtschaft(typ)
+
     def baue(self, n, zyklus, D):
         self.welle_n = n
+        # 18.12.2026 (Abgleich, Klasse 2): Munition je Turm wie im Pruefstand. Bis zum Fix 18.12. (messungen.PRUEFSTAND_STAENDE,
+        # PruefstandRezeptwechsel 0) verweigerte SetRecipe den Wechsel, sobald Munition im Eingang lag: Tuerme mit Startmunition
+        # (Bolzen, Gewehr) behielten ihr Standardrezept, Aufwerten mit neuem Rezept wirkte an keinem Turm.
+        wechsel = self.Z.get("PruefstandRezeptwechsel", 1)
         for typ, anz, lv, rez, *_ in self.ausbau.get(n - 1, []):
-            self.mun[typ] = REZEPT_MUNITION.get(rez, self.mun.get(typ))
+            mun = REZEPT_MUNITION.get(rez, self.mun.get(typ))
+            self.mun[typ] = mun
             if anz == 0:
                 # 0.84: Aufwerten vorhandener Tuerme (Selbsttest "aufwerten"), Level-Differenz bezahlen
-                for t in self.tuerme:
+                for i, t in enumerate(self.tuerme):
                     if t[0] == typ and t[1] < lv:
                         p = self.levelpreis(typ, t[1], lv)
                         self.ep -= p
                         self.ep_ausgegeben["Level"] += p
                         t[1] = lv
+                    if t[0] == typ and wechsel and rez:
+                        self.turm_mun[i] = mun
+            start = self.B.get(f"Tuerme.{typ}.Startmunition", 0)
             for _ in range(anz):
                 self.tuerme.append([typ, lv])
+                self.turm_mun.append(mun if wechsel or start <= 0 else st.MUNITION[typ][0][0])
         anzahl = collections.Counter(t for t, _ in self.tuerme)
         for t, z in anzahl.items():
             fehl = [t] * max(0, z - self.besitz.get(t, 0))

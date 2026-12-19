@@ -1,0 +1,12 @@
+{
+  "Name": "Mess-Basis",
+  "_Hinweis": "Breite Messbasis (18.12.2026, Marius): je weiterem Eichplan zwei Messläufe mit echter Munition und Wellenprotokoll (Gewehr-Flamme und MonoBolzen bis W30, MonoTesla bis W50). Etwa 150 min. Danach python Tools\\Simulator\\abgleich.py --streuung, eiche_durchbruch.py --je-turmart, abgleich.py.",
+  "Plaene": [
+    "Strat-MonoBolzen-Mess",
+    "Strat-MonoBolzen-Mess",
+    "Strat-Gewehr-Flamme-Mess",
+    "Strat-Gewehr-Flamme-Mess",
+    "Strat-MonoTesla-Vor-W50-Mess",
+    "Strat-MonoTesla-Vor-W50-Mess"
+  ]
+}

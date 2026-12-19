@@ -5,8 +5,9 @@ Verlust klein, bis die Tuerme die Gegner nicht mehr schneller toeten, als sie na
 37 Hogs am Kern, 151 Treffer, 44 % Kern). Die Schwelle waechst mit der Turmzahl (die Gegner laufen laenger durchs Feuer).
 
 Modell (strategien.Lauf.kampf, VerlustModell "Durchbruch"):
-  Q_krit  = DurchbruchA * Tuerme^DurchbruchB
-  Verlust = DurchbruchGrundQ * Q^DurchbruchGrundP + DurchbruchSprung / (1 + exp(-(Q / Q_krit - 1) / DurchbruchBreite))
+  je aktiver Front f: Q_krit_f = DurchbruchA * n_f^DurchbruchB,  n_f = Tuerme mit Bauwelle >= Oeffnung von f
+                                                                    + DurchbruchAltFront * aeltere Tuerme   (17.12.2026)
+  Verlust = Mittel ueber die Fronten von DurchbruchGrundQ * Q^DurchbruchGrundP + DurchbruchSprung / (1 + exp(-(Q / Q_krit_f - 1) / DurchbruchBreite))
   danach wie bisher * VerlustBezugKernLP / Kern-LP, KernPanzer, KernSchild (seit 13.12. auch in der Eichung: kern_wirkung)
 Q ist das wirksame Q des Modells (Overkill, Mehrziel), je Welle aus dem Nachspiel des Plans (Median ueber Zufaelle). Gemessen wird
 der Kernverlust je Welle (messungen.py), abgeschnittene Wellen nicht. Fehlermass: kleinste Quadrate auf dem Verlust.
@@ -22,7 +23,17 @@ verschieden (Nobelisk-Flaechenwirkung). Deshalb:
     Weil neue Mehrziel-Faktoren das Q im Nachspiel aendern, nach dem Schreiben ein zweites Mal eichen (Q ist dann frisch).
   - Grenzen fuer alle Werte: ohne sie wanderten GrundQ und GrundP gemeinsam ins Unendliche (flacher Grat im Fehler).
 
-  python eiche_durchbruch.py [--ab "2026-12-03 11:00"] [--je-turmart] [--schreiben]
+15.12.2026 (Nachmessung Gegnerleben 1,25): VerlustModell "Potenzial" - dieselbe Kurve gibt Sekunden am Kern und wird mit dem
+Schadenspotenzial der Welle multipliziert (strategien.wellen_potenzial: Summe Schaden/Takt der Gegner in % des Bezugskerns je s).
+Grund: Bricht eine Welle durch, kostet sie im Spiel 6-8 s ihres vollen Schadens, fast unabhaengig von Q. Mit --je-turmart Fehler
+17086 -> 11439 auf 567 Wellen (alte Form: 17085). --modell waehlt die Form, Standard ist der Eintrag in strategie_annahmen.json.
+
+17.12.2026 (Front-Messung, Marius: Zuordnung nach Bauzeit): Die Bauwelle je Turm kommt aus der Turmzahl je Welle der Messung, die
+Oeffnung der Fronten aus der Balance (Stufen.Normal). DurchbruchAltFront wird mitgeeicht (ersetzt DurchbruchFrontExp).
+Laeufe mit Rasterplaetzen (vor dem frontbewussten Pruefstand, messungen.PRUEFSTAND_STAENDE) rechnen mit Anteil 1: dort standen die
+fruehen Tuerme nicht einseitig zur ersten Front. Der Anteil kommt damit nur aus Laeufen ab 16.12. 15:45.
+
+  python eiche_durchbruch.py [--ab "2026-12-03 11:00"] [--modell Durchbruch|Potenzial] [--je-turmart] [--schreiben]
 Danach Pflicht: python abgleich.py
 """
 import argparse
@@ -42,19 +53,28 @@ import strategien as st
 HIER = os.path.dirname(os.path.abspath(__file__))
 ANNAHMEN = os.path.join(HIER, "strategie_annahmen.json")
 PLAENE = ("P12-K1-Bolzen", "Strat-Gewehr-Tesla", "Strat-MonoBolzen", "Strat-MonoTesla-Vor-W50", "Strat-Gewehr-Flamme", "Strat-Gewehr-Nobelisk")
-NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "DurchbruchA", "DurchbruchB", "DurchbruchBreite")
+NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "DurchbruchA", "DurchbruchB", "DurchbruchBreite", "DurchbruchAltFront")
+NK = len(NAMEN)   # danach folgen mit --je-turmart die Faktoren r_Typ
 TYPEN = ("Bolzenturm", "Nobelisk-Werfer", "Flammenwerfer", "Teslaspule")
 # Laeufe frueherer Balance-Staende mit den damaligen Werten nachspielen (14.12.: messungen.BALANCE_STAENDE statt ALT_BIS/ALT_BALANCE)
-GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5)] + [(0.3, 3.0)] * len(TYPEN)
+GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + [(0.3, 3.0)] * len(TYPEN)
+# Potenzial: GrundQ und Sprung in Sekunden am Kern
+GRENZEN_POT = [(0.0, 200), (0.5, 8.0), (0, 30), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + [(0.3, 3.0)] * len(TYPEN)
+STARTS = {"Durchbruch": ([80.0, 1.8, 9.0, 0.08, 0.78, 0.05, 0.216], [40.0, 2.0, 15.0, 0.12, 0.5, 0.05, 0.5]),
+          "Potenzial": ([5.2, 4.0, 7.2, 0.104, 0.79, 0.33, 0.216], [0.3, 3.0, 8.5, 0.27, 0.42, 0.28, 0.5])}
+MODELL = "Durchbruch"   # main() setzt die gewaehlte Form
 
 
-def nachspiel(name, stand, laeufe=15):
+def nachspiel(name, stand, laeufe=15, z_stand=None, feste_wellen=None):
     """Je Welle: Median Q (wirksam) und Median Anteil je Turmart an K im Modell; dazu Normal-Kern-LP der Zeit.
-    stand: Abweichungen des Balance-Stands (messungen.balance_stand), die Plan-Overrides gehen vor."""
+    stand: Abweichungen des Balance-Stands (messungen.balance_stand), die Plan-Overrides gehen vor.
+    z_stand: Annahmen des Prüfstands der Zeit (messungen.pruefstand_stand), 18.12.2026: Rezeptwechsel wie gespielt.
+    feste_wellen: {Welle: (Gegner, Elite)} wie gespielt (messungen.wellenplan_des_laufs, 18.12.2026), sonst Zufallswellen."""
     pa = me.plan_ausbau(name)
     bal = dict(stand)
     bal.update(pa["balance"])
     B, A, Z, katalog, phasen, K, gabeln, _ = st.lade_alles(bal)
+    Z.update({k: v for k, v in (z_stand or {}).items() if k == "PruefstandRezeptwechsel"})
     s = ab.plan_strategie(name)
     wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], "Normal")
     roh = {}
@@ -69,12 +89,13 @@ def nachspiel(name, stand, laeufe=15):
             L.forsche(n, gabeln)
             L.baue(n, zyk, D)
             L.verbrenne(n, zyk, D)
-            g, e = wellen.erzeuge(n, rng_w)
+            g, e = feste_wellen[n] if feste_wellen and n in feste_wellen else wellen.erzeuge(n, rng_w)
             q, _, _ = L.kampf(g, e, n, rng)
-            roh.setdefault(n, []).append((q, dict(L.k_anteil)))
+            roh.setdefault(n, []).append((q, dict(L.k_anteil), st.wellen_potenzial(B, g, Z.get("VerlustBezugKernLP", 20000))))
             L.kern = max(L.kern, 1.0)   # weiterspielen: verglichen wird der Verlust je Welle, nicht der Verlauf
             L.belohnung(n, len(g), e, n % 10 == 0)
-    werte = {n: (statistics.median(x[0] for x in v), [statistics.median(x[1].get(t, 0.0) for x in v) for t in TYPEN]) for n, v in roh.items()}
+    werte = {n: (statistics.median(x[0] for x in v), [statistics.median(x[1].get(t, 0.0) for x in v) for t in TYPEN],
+                 statistics.median(x[2] for x in v)) for n, v in roh.items()}
     return werte, B.get("Stufen.Normal.KernLP", 20000), B, pa
 
 
@@ -83,23 +104,44 @@ def daten(ab_zeit):
     Z = st.lade_alles()[2]
     bezug = Z.get("VerlustBezugKernLP", 20000)
     spiele, zeilen = {}, []
+    wplaene = me.lade_wellenplaene()   # 18.12.2026: gespielte Wellen nachspielen, wo protokolliert
     for l in me.laeufe(me.lade_wellen(ab_zeit)):
-        if l["plan"] not in PLAENE:
+        # 18.12.2026: Messplaene (*-Mess, unverwundbarer Kern) gehoeren zum Plan - bis dahin fielen sie aus der Eichung
+        if ab.basis(l["plan"]) not in PLAENE:
             continue
         nr, stand = me.balance_stand(l["start"])
         alt = nr < len(me.BALANCE_STAENDE)
-        if (l["plan"], nr) not in spiele:
-            spiele[(l["plan"], nr)] = nachspiel(l["plan"], stand)
-        werte, kern_lp, B, pa = spiele[(l["plan"], nr)]
+        pnr, z_stand = me.pruefstand_stand(l["start"])   # 17.12.2026: Rasterplaetze -> DurchbruchAltFront fest
+        if me.pruefstand_nur_anzeigen(pnr):
+            continue   # 18.12.2026 (Marius: breite Messbasis): geeicht wird nur auf Laeufe, die auch im Abgleich zaehlen
+        fw = me.wellenplan_des_laufs(l, wplaene)
+        schl = (l["plan"], nr, pnr, me.wellenplan_kennung(fw))
+        if schl not in spiele:
+            spiele[schl] = nachspiel(l["plan"], stand, z_stand=z_stand, feste_wellen=fw)
+        werte, kern_lp, B, pa = spiele[schl]
         skala = bezug / kern_lp
-        for w in l["wellen"]:
+        bauwellen = []
+        for w in sorted(l["wellen"], key=lambda w: w["welle"]):
+            # 17.12.2026: Bauwelle je Turm aus der Turmzahl der Messung (neue Tuerme stehen ab der Welle, in der sie zuerst zaehlen)
+            bauwellen = bauwellen[:max(0, w["tuerme"])] + [w["welle"]] * max(0, w["tuerme"] - len(bauwellen))
             if w["welle"] not in werte or w["abgeschnitten"]:
                 continue
-            q, anteil = werte[w["welle"]]
+            q, anteil, pot = werte[w["welle"]]
             pz, schild = kern_wirkung(B, pa, w["welle"], kern_lp)
-            zeilen.append(dict(plan=l["plan"], neu=not alt, welle=w["welle"], q=q, anteil=anteil, n=max(1, w["tuerme"]),
+            zeilen.append(dict(plan=ab.basis(l["plan"]), neu=not alt, welle=w["welle"], q=q, anteil=anteil, bau=list(bauwellen), oeff=oeffnung(B, w["welle"]), alt_fest=z_stand.get("DurchbruchAltFront"), pot=pot,
                                verl=max(0.0, w["verlust"]) / skala, panzer=pz, schild=schild / skala))
     return zeilen
+
+
+def oeffnung(B, welle):
+    """17.12.2026: wie strategien.Lauf.front_oeffnung auf Normal (die Messplaene laufen auf Normal): je in dieser Welle
+    aktiver Front die erste Welle, in der sie angreift."""
+    neu = int(B.get("Stufen.Normal.NeueFrontAbWelle", 11))
+    aus = []
+    for m in range(1, welle + 1):
+        z = max(1, min(4, int(B.get("Stufen.Normal.FrontenStart", 1)) + (m >= neu) + (m >= 2 * neu - 1)))
+        aus += [m] * (z - len(aus))
+    return aus
 
 
 def kern_wirkung(B, pa, welle, kern_lp):
@@ -116,13 +158,17 @@ def kern_wirkung(B, pa, welle, kern_lp):
 
 
 def vorhersage_roh(z, k):
-    gq, gp, sprung, a, b, breite = k[:6]
+    gq, gp, sprung, a, b, breite, alt = k[:NK]
     q = z["q"]
-    if len(k) > 6:
-        q /= max(0.05, 1.0 + sum(s * (r - 1.0) for s, r in zip(z["anteil"], k[6:])))
-    qk = a * z["n"] ** b
-    x = max(-60.0, min(60.0, (q / qk - 1.0) / max(0.005, breite)))
-    return gq * q ** gp + sprung / (1.0 + math.exp(-x))
+    if len(k) > NK:
+        q /= max(0.05, 1.0 + sum(s * (r - 1.0) for s, r in zip(z["anteil"], k[NK:])))
+    nf = st.front_tuerme(z["bau"], z["oeff"], alt if z.get("alt_fest") is None else z["alt_fest"])
+    v = 0.0
+    for nt in nf:
+        qk = a * max(1.0, nt) ** b
+        x = max(-60.0, min(60.0, (q / qk - 1.0) / max(0.005, breite)))
+        v += (gq * q ** gp + sprung / (1.0 + math.exp(-x))) / len(nf)
+    return v * z["pot"] if MODELL == "Potenzial" else v
 
 
 def vorhersage(z, k):
@@ -141,7 +187,7 @@ def suche(zl, k, schritte, maxrunden=4000):
         for i, s in enumerate(schritte):
             for d in (s, -s):
                 t = list(best)
-                lo, hi = GRENZEN[i]
+                lo, hi = (GRENZEN_POT if MODELL == "Potenzial" else GRENZEN)[i]
                 t[i] = min(hi, max(lo, t[i] + d))
                 ft = fehler(zl, t)
                 if ft < f - 1e-9:
@@ -169,17 +215,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ab", default="2026-12-03 11:00")
     ap.add_argument("--je-turmart", action="store_true", help="Mehrziel-Faktoren je Turmart mit eichen")
+    ap.add_argument("--modell", choices=("Durchbruch", "Potenzial"), help="Kurvenform (Standard: VerlustModell der Annahmen)")
     ap.add_argument("--schreiben", action="store_true")
     a = ap.parse_args()
     roh = json.load(open(ANNAHMEN, encoding="utf-8"))
+    global MODELL
+    alt_modell = roh.get("VerlustModell", {}).get("Wert", "Durchbruch")
+    MODELL = a.modell or alt_modell
     zl = daten(a.ab)
+    print(f"Kurvenform {MODELL}" + (f" (bisher {alt_modell}: 'Stand jetzt' rechnet die alten Werte in der neuen Form)" if MODELL != alt_modell else ""))
     print(f"{len(zl)} Wellen aus {len(set(z['plan'] for z in zl))} Plaenen ab {a.ab}")
     jetzt = [roh[n]["Wert"] for n in NAMEN]
     bericht(zl, jetzt, "Stand jetzt")
     zusatz = [1.0] * len(TYPEN) if a.je_turmart else []
     bestes = None
-    for start in (jetzt, [80.0, 1.8, 9.0, 0.08, 0.78, 0.05], [40.0, 2.0, 15.0, 0.12, 0.5, 0.05]):
-        k, f = suche(zl, list(start) + zusatz, [20, 0.3, 5, 0.02, 0.1, 0.02] + [0.2] * len(zusatz))
+    for start in (jetzt,) + STARTS[MODELL]:
+        start = [min(hi, max(lo, v)) for v, (lo, hi) in zip(start, GRENZEN_POT if MODELL == "Potenzial" else GRENZEN)]
+        k, f = suche(zl, list(start) + zusatz, [20, 0.3, 5, 0.02, 0.1, 0.02, 0.1] + [0.2] * len(zusatz))
         if bestes is None or f < bestes[1]:
             bestes = (k, f)
     k, f = bestes
@@ -190,11 +242,13 @@ def main():
         quelle = (f"eiche_durchbruch.py {len(zl)} Wellen fester Plaene ab {a.ab} (messungen.py), Q aus dem Modell-Nachspiel, "
                   f"Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP"
                   + (", Mehrziel je Turmart mitgeeicht" if a.je_turmart else ""))
-        roh["VerlustModell"] = {"Wert": "Durchbruch", "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"}
+        roh["VerlustModell"] = ({"Wert": "Potenzial", "Quelle": "15.12.2026 Nachmessung Gegnerleben 1,25: beim Durchbruch kostet eine Welle 6-8 s ihres vollen Schadens am Kern, fast unabhaengig von Q - Kurve gibt Sekunden, mal Schadenspotenzial der Welle"}
+                                if MODELL == "Potenzial" else
+                                {"Wert": "Durchbruch", "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"})
         for n, v in zip(NAMEN, k):
             roh[n] = {"Wert": round(v, 3), "Quelle": quelle}
         if a.je_turmart:
-            for t, r in zip(TYPEN, k[6:]):
+            for t, r in zip(TYPEN, k[NK:]):
                 alt = roh[f"Mehrziel_{t}"]["Wert"]
                 roh[f"Mehrziel_{t}"] = {"Wert": round(alt * r, 3), "Quelle": f"{quelle}: bisher {alt} x {r:.3f}"}
         json.dump(roh, open(ANNAHMEN, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

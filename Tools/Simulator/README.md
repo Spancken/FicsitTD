@@ -4,6 +4,44 @@ Rechnet ohne Spiel, wie viel Gegnerdruck auf wie viel Abwehr trifft, für alle S
 
 ## Ablauf seit 24.11.2026: messen, abgleichen, eichen, rechnen
 
+> **Seit 17.12.2026: Konzept „Balance ohne Dauertest“** (Marius angenommen, `Satisfactory/Notizen/Konzept-Balance-ohne-Dauertest-2026-12-17.md`).
+> Ersetzt die Prüfregeln vom 24.11. (Fallwelle ±2, Kern ±15), 14.12. (Kippregel) und 16.12. (Streuung so lassen).
+>
+> - **Messlauf** (`Test.KernMesslauf` 1, Pläne `Strat-*-Mess` aus `erzeuge_messplaene.py`): Der Kern fällt nicht (bleibt bei 1 LP),
+>   der volle Schaden nach dem Schild zählt in `Metriken.csv`. Jeder Lauf liefert alle Phasen; die Fallwelle steht nur als
+>   „wäre gefallen“ im Log.
+> - **Abgleich** vergleicht den **Kernschaden je Phase** (Summe über 5 Wellen) statt der Fallwelle. Toleranz = gemessene Streuung
+>   (`streuung.json`, Paket `Mess-Streuung`, `abgleich.py --streuung`) + 5 Punkte, bis dahin 15 Punkte. Daneben mit weniger als
+>   3 Läufen: „nachmessen“ (Exit 3), das Werkzeug nennt die Pläne. Daneben mit 3 Läufen: Modell eichen (Klasse 2).
+> - **Hebelkurven und Zielbild-Ampel** (`hebelkurve.py`, in jedem Bericht von `sim_alle_modi.py`): Erfolg bis W50 je Hebelwert und
+>   der Wert, an dem die Kurve das Stufenziel trifft. Eine Zahl an einem Hebel (Klasse 1) braucht danach nur den Bestätigungslauf
+>   Paket `Balance-Kontrolle` (2 Messläufe bis W30).
+
+> **Stand 15.12.2026: Verlustmodell „Potenzial“** (`strategie_annahmen.json` `VerlustModell`). Nach der Nachmessung mit Gegnerleben
+> 1,25 zeigte sich: Bricht eine Welle durch, kostet sie im Spiel 6–8 s ihres vollen Schadens am Kern, fast unabhängig von Q
+> (W5–W8 aller festen Pläne 22–27 % je Welle). Die Durchbruch-Kurve unten gibt deshalb Sekunden am Kern und wird mit dem
+> Schadenspotenzial der Welle multipliziert (`strategien.wellen_potenzial`: Σ Schaden/Takt der Gegner wie `TDGegnerHirn.cpp`, in %
+> von `VerlustBezugKernLP` je s). Eichung `eiche_durchbruch.py --je-turmart --schreiben` (Form aus den Annahmen, `--modell` wählt):
+> Fehler über 567 Wellen 17086 → 11439, nur **ein** Durchgang, ein zweiter driftet (Turmart-Faktoren und Schwelle tauschen sich aus).
+> `abgleich.py` wertet seit 15.12. je Plan **und** Balance-Stand (`messungen.BALANCE_STAENDE`).
+>
+> **Stand 18.12.2026: Modell nicht bestätigt, neu geeicht** (Zettel `2026-12-18_modell-eichen-munition-wellen.md`). Feste Läufe führen
+> die Munition je Turm (`FesterLauf.turm_munition`, alle Rezepte in `REZEPT_MUNITION`). Läufe bis 18.12. 07:52 spielt das Modell mit
+> `PruefstandRezeptwechsel 0` nach: Der alte Prüfstand wechselte keine Munition. Läufe mit `Wellenplaene.csv` (ab 18.12.) spielen
+> `abgleich.py` und `eiche_durchbruch.py` mit genau den gespielten Wellen nach. Messpläne zählen in der Eichung mit.
+> Die gespielten Wellen eines Plans streuen um 1-3 Gegner: je Lauf ein eigenes Nachspiel, Gruppe je Plan und Stand (`gruppen_modell`).
+> Abgleich 18.12. 16:03 (Mess-Streuung belegt) nicht bestanden: Spiel verliert spät weniger als das Modell, Tesla W16-20 mehr.
+> Marius 18.12.: breite Messbasis. Läufe vor dem Rezeptwechsel-Fix nur anzeigen und nicht eichen; Paket `Mess-Basis`
+> (`erzeuge_messplaene.MESSBASIS`) misst MonoBolzen, Gewehr-Flamme und MonoTesla-Vor-W50 nach.
+> 19.12.: Ein Lauf endet für Eichung und Abgleich vor der ersten Welle mit ungeprüften Fronten (`messungen.ungepruefte_starts`).
+> Abgebrochene Messläufe zählen mit ihren vollständigen Phasen. `messungen.EXPERIMENTE` hält Experiment-Läufe heraus.
+> Eichung auf 5 Pläne geschrieben (Fehler 183 267 -> 29 422), Abgleich nicht bestanden: Phasenverteilung, nicht Zahlenwerte.
+
+> **Stand 17.12.2026: Modell bestätigt** (Front-Messung, Marius: Turmzuordnung nach Bauzeit). Jeder Turm merkt sich seine Bauwelle;
+> die Durchbruchschwelle gilt je aktiver Front mit den Türmen, die ab ihrer Öffnung gebaut wurden, plus `DurchbruchAltFront` (0,437)
+> × ältere Türme (`strategien.front_tuerme`, ersetzt `DurchbruchFrontExp`). Läufe vor 16.12. 15:45 hatten Rasterplätze
+> (`messungen.PRUEFSTAND_STAENDE`, Anteil 1); `abgleich.py` zeigt sie nur an (Marius 17.12.), gewertet werden frontbewusste Läufe: 8 von 8 ok.
+
 > **Stand 04.12.2026: Modell fast bestätigt** (`abgleich.py` ab 03.12. 11:00: 3 von 4 Plänen ok, alle Fallwellen ±2; Mono-Bolzen
 > Kern 18 statt ≤ 15 Punkte). Die Bänder bleiben gesperrt, bis alle vier Pläne bestehen.
 >
@@ -33,8 +71,8 @@ Läufe in Welle 6. Jede Stufe davor hatte dem Modell vertraut. Deshalb gilt jetz
 1. **Messen:** Testläufe fester Pläne im Spiel (`Strat-*`, `P12-K*`, z. B. Paket `Startkapital-0124`). `messungen.py` ist die
    einzige Quelle für Spielmessungen: Metriken.csv, gültige Wellen (Fabrik-Takt ≥ 0,95, kein Munitionsmangel), abgeschnittene
    Wellen (Kern fiel), Läufe, Kernschaden je Gegnerart aus dem Log (`Kernschaden Welle N`, seit 24.11.).
-2. **Abgleichen:** `python abgleich.py` spielt jeden dieser Läufe im Modell nach (gleicher Ausbau aus der Plandatei) und vergleicht
-   Fallwelle und Kernverlauf. Grenzen: Fallwelle ±2, Kern im Mittel ±15 Punkte. Nur Läufe nach der letzten Änderung von
+2. **Abgleichen:** `python abgleich.py` spielt jeden dieser Läufe im Modell nach (gleicher Ausbau aus der Plandatei, als Messlauf) und
+   vergleicht den Kernschaden je Phase (seit 17.12., Toleranz aus `streuung.json`, siehe oben). Die Fallwelle wird nur angezeigt. Nur Läufe nach der letzten Änderung von
    `TDBalance.cpp` und ihrer Plandatei zählen. Ergebnis `Ausgabe/Abgleich/abgleich.md`, Stand `abgleich_stand.json` (einchecken).
 3. **Eichen:** nur wenn der Abgleich durchfällt, an den Messungen aus `messungen.py`. Danach wieder Schritt 2.
 4. **Rechnen:** `sim_alle_modi.py`. Exit **3**, solange der Abgleich fehlt, durchgefallen ist oder die Modellannahmen
@@ -56,7 +94,9 @@ Läufe in Welle 6. Jede Stufe davor hatte dem Modell vertraut. Deshalb gilt jetz
 | `messungen.py` | Spielmessungen, eine Quelle für alle |
 | `eiche_verlust.py` | alte Verlustkurve (bis 03.12.) an `messungen.py` eichen (Overkill-bereinigt, kleinste Quadrate), danach `abgleich.py` |
 | `eiche_durchbruch.py` | Durchbruch-Verlust an `messungen.py` eichen (seit 04.12., `--ab`, `--schreiben`), danach `abgleich.py` |
-| `abgleich.py` | Pflichtprüfung Modell gegen Spiel |
+| `abgleich.py` | Pflichtprüfung Modell gegen Spiel (Kernschaden je Phase, `--streuung` schreibt `streuung.json`) |
+| `hebelkurve.py` | Hebelkurven und Zielbild-Ampel (Konzept 17.12.), auch einzeln: `--schluessel X --werte a,b,c --stufen S` |
+| `erzeuge_messplaene.py` | Messpläne `Strat-*-Mess` und Pakete `Balance-Kontrolle`, `Mess-Streuung` |
 
 ## Stand 23.11.2026 (Code 0.13.0: Strom, aktiver Spieler, Talente; davor 16.11. Turmlevel, Coupons, Festplatten)
 
@@ -179,7 +219,7 @@ Siehe `Ausgabe\Pipeline\sim_ergebnis.md`. Kurz:
   - Zehn der zwanzig Talente fehlen im Modell (Reparatur, Beute, Anzeige, Bollwerk, Hinrichtung, Nachschub, Munition sparen, Sammelbefehl).
   - Jäger 3 wirkt nur am Bossanteil der Welle, Kommandant 5 nur über `UebersteuernFlaecheFaktor`.
 - **Keine echte Fabrik**: Munition kommt aus einer Bilanz bis zum Erz (Kontingente, Strom), ohne Bänder, Wege, Platz und Fehler. In der Bohrung ist die Versorgung immer voll.
-- Kein Ort: keine Reichweite, keine Fronten-Aufteilung, keine Laufwege, keine Mauern. Flächenwirkung nur über Faktoren (`Mehrziel_*`, Flamme 2,7 × 2 Ziele: daher der sehr starke Flammenwerfer in der Bohrung).
+- Kein Ort: keine Reichweite, keine Laufwege, keine Mauern. Fronten nur über die Bauwelle der Türme (seit 17.12., `DurchbruchAltFront`). Flächenwirkung nur über Faktoren (`Mehrziel_*`, Flamme 2,7 × 2 Ziele: daher der sehr starke Flammenwerfer in der Bohrung).
 - Kernverlust aus Q ist eine Kurve aus Einsatz-Messungen bis W30 (R² 0,46). Alles danach und alles in Endlos/Bohrung ist hochgerechnet.
 - **24.11.2026:** Der Kernverlust hängt im Spiel nicht allein an Q und Turmzahl. Bei Q 0,25–0,3 verliert der Kern 29 %, bei Q 0,4–0,6 nur 14 % (spätere Wellen). Über Q ≈ 0,16 springt er von 1–6 % auf 20–40 % je Welle. Ab Welle 5 (Alpha-Hog) ist der Verlust je Q mehr als doppelt so hoch. Ein Knick und ein schadensgewichteter Druck verbessern die Kurve kaum. Gemessen wird deshalb jetzt der Kernschaden je Gegnerart.
 - Endlos: Wellendauer, Überlauf-Rest und Bauzeit sind grob. Die Bauzeit ist die wichtigste und unsicherste Annahme (siehe oben). Nach W50 begrenzt `Wellen.MaxGesamt` die Gegnerzahl, das Leben wächst nur linear: deshalb laufen einzelne Linien bis zur Rechengrenze.

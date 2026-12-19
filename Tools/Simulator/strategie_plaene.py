@@ -117,7 +117,7 @@ class PlanLauf(bk.FesterLauf):
     """Fester Plan mit der Forschung je Abschnitt und Doktrin/Gabel der Quellstrategie"""
     def __init__(self, s, ausbau, forschung, *a, **k):
         st.Lauf.__init__(self, s, *a, **k)
-        self.ausbau, self.feste_forschung, self.mun, self.tuerme = ausbau, forschung, {}, []
+        self.ausbau, self.feste_forschung, self.mun, self.tuerme, self.turm_mun = ausbau, forschung, {}, [], []
 
     def forsche(self, n, gabeln):
         for a, knoten in self.feste_forschung.items():

@@ -1,0 +1,15 @@
+{
+  "Name": "Angriffsring",
+  "_Hinweis": "19.12.2026 (Mess-Basis, Flammenwerfer auf Fels-S8): Weg zum Kern gilt als voll, wenn er im Angriffsring endet (Kern.AngriffsAbstand + 2,5 m, jede Kernseite); Lebensadern suchen die Kernseite ihrer Richtung, Freibereich der Wegpruefung = Angriffsring. Nachweis: Gewehr-Flamme-Mess ab W21 ohne ungepruefte Fronten und ohne Nachzuegler am Spawn; Regression: Paket Kern-Zugang-K1.",
+  "Plaene": [
+    "Strat-Gewehr-Flamme-Mess",
+    "KZ-1-Einsatz",
+    "KZ-2-Maschinen",
+    "KZ-6-Bohrung",
+    "KZ-3-Ring",
+    "KZ-4-Wegpruefung",
+    "Grundtest",
+    "EinsatzPhase",
+    "Bohrung"
+  ]
+}

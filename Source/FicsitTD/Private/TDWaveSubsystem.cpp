@@ -834,6 +834,47 @@ int32 UTDWaveSubsystem::StufeAusText(const FString& Text)
 	return -1;
 }
 
+// 17.12.2026 (Marius nach Front-Messung: "erste Welle einer neuen Front schwaecher", halb so viele): Zusatz fuer die Front-Ansage
+static FString NeueFrontErsterAngriff()
+{
+	const int32 Prozent = FMath::RoundToInt(100.f * FMath::Clamp(TDBalance::Wert(TEXT("Wellen.NeueFrontAnteil"), 0.5f), 0.f, 1.f));
+	return Prozent < 100 ? TDF(TEXT(" Beim ersten Angriff kommen von dort nur %d %% der Gegner."), TEXT(" On its first attack only %d%% of the enemies come from there."), Prozent) : FString();
+}
+
+// 17.12.2026: entfaellt der k-te Gegner (ab 0) der neuen Front in ihrer ersten Welle? Gleichmaessig verteilt, Anteil = Wellen.NeueFrontAnteil
+static bool NeueFrontEntfaellt(int32 k, float Anteil)
+{
+	return FMath::FloorToInt((k + 1) * Anteil) == FMath::FloorToInt(k * Anteil);
+}
+
+// 17.12.2026: dieselbe Kuerzung fuer die Wellenvorschau (gleiche Reihum-Reihenfolge wie SpawneKernWelle); gibt die Zahl der entfallenden zurueck
+static int32 NeueFrontKuerzen(TArray<FTDPlanGruppe>& Plan, int32 Fronten, int32 NeueFront, float Anteil)
+{
+	if (NeueFront <= 0 || Fronten <= NeueFront)
+	{
+		return 0;
+	}
+	int32 Reihum = 0, Gesehen = 0, Weg = 0;
+	for (FTDPlanGruppe& P : Plan)
+	{
+		const int32 Anzahl = P.Anzahl, Elite = P.Elite;
+		for (int32 i = 0; i < Anzahl; ++i)
+		{
+			if (P.bBoss || P.bNeu || Reihum++ % Fronten != NeueFront)
+			{
+				continue;
+			}
+			if (NeueFrontEntfaellt(Gesehen++, Anteil))
+			{
+				--P.Anzahl;
+				P.Elite -= i < Elite ? 1 : 0;
+				++Weg;
+			}
+		}
+	}
+	return Weg;
+}
+
 int32 UTDWaveSubsystem::AktiveFrontenFuer(int32 Welle) const
 {
 	// 0.11 (Marius 15.11.): Endlos-Wellen kommen immer aus genau einer Richtung
@@ -915,7 +956,39 @@ bool UTDWaveSubsystem::PfadAmZiel(const UNavigationPath* Pfad, const FVector& Zi
 	// 8 m: der Kern selbst ist nicht begehbar, aber Mauern direkt am Kern sollen als Sperre zaehlen (Test 0.18.3: mit 20 m galt ein eingemauerter Kern als frei)
 	// 0.9.3a (BautenP2 09.11.: 0 von 16 Fronten gueltig, alle "teilweise"): der Kern ist 16 x 16 m, der Weg endet 8-9 m vor der Mitte.
 	// Gleicher Abstand zur Kernkante wie vorher (halbe Breite 4 m + 4 m) -> halbe Breite 8,1 m + 4 m.
-	return FVector::Dist2D(Ende, Ziel) <= 1210.f && FMath::Abs(Ende.Z - Ziel.Z) <= 800.f;
+	if (FVector::Dist2D(Ende, Ziel) <= 1210.f && FMath::Abs(Ende.Z - Ziel.Z) <= 800.f)
+	{
+		return true;
+	}
+	// 19.12.2026 (Mess-Basis, Gewehr-Flamme-Mess dreimal: Flammenwerfer auf Ringplatz (12, -12) auf Fels-S8, danach alle Wege "Teilweg
+	// 12 m vor dem Kern", Wellen ungeprueft, 184 Nachzuegler mit "Weg VERSPERRT" am Spawn, der Kern nahm trotzdem Schaden): der Zielpunkt
+	// ist der Netzpunkt naechst der Kernmitte und liegt an EINER Kernseite. Schliessen Tuerme den Gang um den Kern, kommen die Gegner an
+	// eine andere Seite (hier die Suedost-Ecke, 12,1 m von der Mitte), greifen von dort an, der Weg galt aber als versperrt.
+	// Jetzt zaehlt jedes Wegende im Angriffsring: dort erreicht jeder Gegner den Kern (Hirn: Kern.AngriffsAbstand + Reichweite,
+	// kleinste Reichweite 2,5 m beim kleinen Stinger, ohne Koerperradius gerechnet).
+	return UTDWaveSubsystem::ImAngriffsring(Pfad->GetWorld(), Ende, Ziel);
+}
+
+float UTDWaveSubsystem::AngriffsringRadius()
+{
+	return TDBalance::Wert(TEXT("Kern.AngriffsRing"), TDBalance::Wert(TEXT("Kern.AngriffsAbstand"), 10.f) + 2.5f) * 100.f;
+}
+
+bool UTDWaveSubsystem::ImAngriffsring(const UWorld* World, const FVector& Ende, const FVector& Ziel)
+{
+	const UTDWaveSubsystem* S = World ? World->GetSubsystem<UTDWaveSubsystem>() : nullptr;
+	const ATDDefenseCore* Kern = S ? S->mKern.Get() : nullptr;
+	if (!Kern)
+	{
+		return false;
+	}
+	const FVector Mitte = Kern->GetActorLocation();
+	// nur fuer Wege zum Kern: der Zielpunkt muss selbst am Kern liegen (Netzpunkt der Kernmitte oder einer Kernseite)
+	if (FVector::Dist2D(Ziel, Mitte) > 1210.f)
+	{
+		return false;
+	}
+	return FVector::Dist2D(Ende, Mitte) <= AngriffsringRadius() && FMath::Abs(Ende.Z - Ziel.Z) <= 800.f;
 }
 
 /** Steht eine Verteidigung (Turm) in 60 m? Dort sollen keine Gegner erscheinen (Test 0.16.4: Turm an der Front erschoss Welle 1 in 2 s) */
@@ -1802,7 +1875,7 @@ bool UTDWaveSubsystem::SpringeZuWelle(int32 N)
 	Ansage(TD_ZWEI(TDF(TEXT("Test: nächste Welle ist %d (%d Front(en))%s."), TEXT("Test: next wave is %d (%d front(s))%s."), N, AktiveFrontenFuer(N), *BelohnText)));
 	if (AktiveFrontenFuer(N) > AktiveFrontenFuer(FMath::Max(1, N - 1)))
 	{
-		Ansage(TD_ZWEI(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), N, *FrontName(AktiveFrontenFuer(N) - 1))));
+		Ansage(TD_ZWEI(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), N, *FrontName(AktiveFrontenFuer(N) - 1)) + NeueFrontErsterAngriff()));
 	}
 	if (N % 10 == 0)
 	{
@@ -2427,6 +2500,45 @@ static ANavigationData* NetzFuerAgent(UNavigationSystemV1* Nav, const FNavAgentP
 	return Eigenes && Eigenes->IsRegistered() && Eigenes->GetConfig().AgentRadius > Std->GetConfig().AgentRadius ? Eigenes : nullptr;
 }
 
+/** 18.12. (B16 Ursache, Fels-S8 Front Nordwesten): die Netze des Spiels sind fuer 1,44 m hohe Agenten gebaut (Default und Alpha),
+ *  der Stinger ist 2,56 m hoch. Unter dem ueberhaengenden Fuss von CliffPillar_01 liegt Netz, die Kapsel steckt dort 1,0-1,3 m im
+ *  Fels: die Engine laesst ihn nicht aus dem NavWalking (kein freier Platz), er kommt nicht vom Fleck. Passt die echte Kapsel ueber
+ *  den Netzpunkt? Geprueft wird die Kapsel ab Fuss + Luft (Ungenauigkeit des Netzes, Hang) bis Fuss + volle Hoehe, nur gegen Welt
+ *  (WorldStatic), nicht gegen andere Gegner (das macht GedraengeBei). Treffer = Name des Hindernisses. */
+static bool KapselOhnePlatz(UWorld* World, const FVector& Fuss, float Radius, float HalbeHoehe, float Luft, FString* OutWas = nullptr)
+{
+	if (!World || Radius <= 0.f || HalbeHoehe <= 0.f)
+	{
+		return false;
+	}
+	const float Hoehe = 2.f * HalbeHoehe - Luft;
+	const float Halb = FMath::Max(Hoehe * 0.5f, Radius);
+	const FVector Mitte = Fuss + FVector(0.f, 0.f, 2.f * HalbeHoehe - Halb);
+	FCollisionQueryParams Abfrage(TEXT("TDSpawnKapsel"), false);
+	TArray<FOverlapResult> Treffer;
+	if (!World->OverlapMultiByObjectType(Treffer, Mitte, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeCapsule(Radius, Halb), Abfrage))
+	{
+		return false;
+	}
+	for (const FOverlapResult& O : Treffer)
+	{
+		if (O.bBlockingHit || O.GetComponent())
+		{
+			if (OutWas)
+			{
+				FString Modell = O.GetComponent() ? O.GetComponent()->GetName() : FString(TEXT("-"));
+				if (const UStaticMeshComponent* Netz = Cast<UStaticMeshComponent>(O.GetComponent()); Netz && Netz->GetStaticMesh())
+				{
+					Modell = Netz->GetStaticMesh()->GetName();
+				}
+				*OutWas = FString::Printf(TEXT("%s/%s"), O.GetActor() ? *O.GetActor()->GetClass()->GetName() : TEXT("-"), *Modell);
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
 const AFGCreature* UTDWaveSubsystem::GedraengeBei(const FVector& P, float Radius, float HalbeHoehe, float Luecke, float* OutAbstand) const
 {
 	for (const FTDWellenGegner& G : mGegner)
@@ -2476,6 +2588,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	// Freiraum, keine Klippenwand im Umkreis Wellen.SpawnFreiRadius (m, 0 = aus). Verworfene Punkte zaehlen in der Spawnprobe-Zeile.
 	const float SpawnFrei = TDBalance::Wert(TEXT("Wellen.SpawnFreiRadius"), 3.f) * 100.f;
 	int32 KlippeAbgelehnt = 0;
+	// 18.12. (B16 Ursache): der Spawnpunkt braucht Platz fuer die echte Kapsel (KapselOhnePlatz). Wellen.SpawnKapselLuft (m) = Abstand
+	// des Kapselbodens ueber dem Netzpunkt, 0 oder weniger = Probe aus (Gegenprobe wie vor dem 18.12.)
+	const float KapselLuft = TDBalance::Wert(TEXT("Wellen.SpawnKapselLuft"), 0.5f) * 100.f;
+	int32 KapselAbgelehnt = 0;
+	TMap<FString, int32> KapselHindernis;
 	int32 NachSpawnGeprueft = 0, NachSpawnUmgesetzt = 0, NachSpawnOhne = 0;
 	const ANavigationData* GenutztesNetz = nullptr;
 	// 03.12. (V1, Fels-S8 Nordwest, Flieger-Gegenprobe 02.12.: ein Alpha-Spitter stand 48 s 5 m vom Frontstart "steckt JA in
@@ -2579,6 +2696,12 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			{
 				bTrocken = false;
 				++KlippeAbgelehnt;
+			}
+			if (FString Was; bTrocken && KapselLuft > 0.f && KapselOhnePlatz(World, NavOrt.Location, EigenRadius, EigenHalb, KapselLuft, &Was))
+			{
+				bTrocken = false;
+				++KapselAbgelehnt;
+				KapselHindernis.FindOrAdd(Was)++;
 			}
 			if (bTrocken && Luecke > 0.f && !bErzwingen && GedraengeBei(Kapselmitte(NavOrt.Location), EigenRadius, EigenHalb, Luecke))
 			{
@@ -2824,6 +2947,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		G.Kreatur = Kreatur;
 		G.bKern = true;
 		mGegner.Add(G);
+		if (mSpawnFront >= 0)
+		{
+			mFrontVon.Add(Kreatur, mSpawnFront);
+			mMessFrontGespawnt[FMath::Min(mSpawnFront, 3)]++;
+		}
 		++Gespawnt;
 	}
 	if (bKartenSpawn)
@@ -2850,6 +2978,17 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe: %s x%d im Netz der Groesse %s: %d Punkte dort, %d im Standardnetz"), *Klasse->GetName(), Anzahl,
 			*SpawnNetzFuer(FNavigationSystem::GetCurrent<UNavigationSystemV1>(World), Klasse, FrontOrt)->GetName(), KlassenNetzTreffer, KlassenNetzOhne);
+	}
+	if (KapselAbgelehnt > 0)
+	{
+		// 18.12. (B16): Zeile "Spawnprobe Kapsel" - wie oft und woran die echte Kapsel am Netzpunkt keinen Platz hatte
+		TArray<FString> Teile;
+		for (const TPair<FString, int32>& P : KapselHindernis)
+		{
+			Teile.Add(FString::Printf(TEXT("%s x%d"), *P.Key, P.Value));
+		}
+		UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe Kapsel: %s x%d, %d Punkte ohne Platz fuer die Kapsel (r %.0f, h %.0f, ab %.0f cm ueber dem Netz) verworfen: %s"),
+			*Klasse->GetName(), Anzahl, KapselAbgelehnt, EigenRadius, 2.f * EigenHalb, KapselLuft, *FString::Join(Teile, TEXT(", ")));
 	}
 	if (ProbeAbgelehnt > 0 || AnDerFront > 0 || FrontNichtAufNetz > 0 || KlippeAbgelehnt > 0)
 	{
@@ -3056,6 +3195,12 @@ FTDWellenVorschau UTDWaveSubsystem::GetVorschau(int32 Welle)
 	else
 	{
 		Plan = PlanFuer(V.Welle, Art);
+	}
+	// 17.12.2026: erste Welle einer neuen Front - die Vorschau zeigt die Gegner, die wirklich kommen (wie SpawneKernWelle)
+	if (V.Welle > 1 && AktiveFrontenFuer(V.Welle) > AktiveFrontenFuer(V.Welle - 1))
+	{
+		const int32 Fronten = FMath::Max(1, FMath::Min(AktiveFrontenFuer(V.Welle), mFronten.Num()));
+		NeueFrontKuerzen(Plan, Fronten, AktiveFrontenFuer(V.Welle) - 1, FMath::Clamp(TDBalance::Wert(TEXT("Wellen.NeueFrontAnteil"), 0.5f), 0.f, 1.f));
 	}
 	V.bGueltig = true;
 	V.WellenGesamt = mWellenGesamt;
@@ -3515,6 +3660,12 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 	TArray<FTDNachschub> Normal, Neue, Bosse;
 	int32 Reihum = 0;
 	int32 PlanElite = 0;
+	// 17.12.2026 (Marius nach Front-Messung: erste Welle einer neuen Front schwaecher, "halb so viele"): Im Spiel kamen in der ersten
+	// Welle einer neuen Front 24-28 von 30 Gegnern an den Kern, weil alle Tuerme zur alten Front standen. Von ihrem Reihum-Anteil kommt
+	// nur Wellen.NeueFrontAnteil, der Rest entfaellt (nicht an die alten Fronten: das machte es im Modell schwerer).
+	const int32 NeueFront = Nummer > 1 && AktiveFrontenFuer(Nummer) > AktiveFrontenFuer(Nummer - 1) ? AktiveFrontenFuer(Nummer) - 1 : -1;
+	const float NeuAnteil = FMath::Clamp(TDBalance::Wert(TEXT("Wellen.NeueFrontAnteil"), 0.5f), 0.f, 1.f);
+	int32 NeuGesehen = 0, NeuWeg = 0;
 	for (const FTDPlanGruppe& P : mPlan)
 	{
 		UClass* Klasse = LoadClass<AFGCreature>(nullptr, *P.Pfad);
@@ -3535,6 +3686,14 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 			N.bElite = i < P.Elite;
 			N.bBoss = P.bBoss;
 			N.Front = P.bBoss || P.bNeu ? 0 : Reihum++ % Orte.Num();
+			if (NeueFront > 0 && N.Front == NeueFront)
+			{
+				if (NeueFrontEntfaellt(NeuGesehen++, NeuAnteil))
+				{
+					++NeuWeg;
+					continue;
+				}
+			}
 			PlanElite += N.bElite ? 1 : 0;
 			(P.bBoss ? Bosse : P.bNeu ? Neue : Normal).Add(N);
 		}
@@ -3557,6 +3716,10 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Endlos: %d Gegner Nachschub aus Welle %d kommen vor Welle %d"), Rest.Num(), mWelle - 1, mWelle);
 		Normal.Insert(Rest, 0);
+	}
+	if (NeuWeg > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Welle %d: erste Welle der neuen Front %d, %d von %d ihrer Gegner entfallen (Wellen.NeueFrontAnteil %.2f)"), Nummer, NeueFront + 1, NeuWeg, NeuGesehen, NeuAnteil);
 	}
 	mNachschub = MoveTemp(Normal);
 	ZeigeWellenLeiste();
@@ -3756,6 +3919,16 @@ void UTDWaveSubsystem::MesseWellenStart()
 	// Gegner-EHP: Lebenspunkte geteilt durch den DPS-gewichteten Resistenz-Faktor der vorhandenen Tuerme
 	mMessLP = 0.f;
 	mMessEHP = 0.f;
+	// 18.12.2026 (Abgleich, Klasse 2): Zusammensetzung der Welle (Art -> LP -> Anzahl) fuer Wellenplaene.csv, damit der Simulator die
+	// gespielten Wellen nachspielt (Tools/Simulator/messungen.py lade_wellenplaene)
+	TMap<FString, TMap<int32, int32>> PlanArten;
+	auto Art = [](const UClass* Klasse)
+	{
+		FString N = Klasse ? Klasse->GetName() : FString(TEXT("Unbekannt"));
+		N.RemoveFromStart(TEXT("Char_"));
+		N.RemoveFromEnd(TEXT("_C"));
+		return N;
+	};
 	for (const FTDWellenGegner& G : mGegner)
 	{
 		AFGCreature* Z = G.Kreatur.Get();
@@ -3776,6 +3949,7 @@ void UTDWaveSubsystem::MesseWellenStart()
 		}
 		mMessLP += Leben->GetMaxHealth();
 		mMessEHP += Leben->GetMaxHealth() / Faktor;
+		++PlanArten.FindOrAdd(Art(Z->GetClass())).FindOrAdd(FMath::RoundToInt(Leben->GetMaxHealth()));
 	}
 	// T5: noch ausstehender Nachschub zaehlt mit (Lebenspunkte aus der Klassenvorlage x LP-Faktor)
 	for (int32 i = mNachschubIndex; i < mNachschub.Num(); ++i)
@@ -3800,11 +3974,46 @@ void UTDWaveSubsystem::MesseWellenStart()
 		}
 		mMessLP += LP;
 		mMessEHP += LP / Faktor;
+		++PlanArten.FindOrAdd(Art(N.Klasse)).FindOrAdd(FMath::RoundToInt(LP));
+	}
+	{
+		TArray<FString> Teile;
+		PlanArten.KeySort([](const FString& A, const FString& B) { return A < B; });
+		for (TPair<FString, TMap<int32, int32>>& P : PlanArten)
+		{
+			P.Value.KeySort([](int32 A, int32 B) { return A < B; });
+			TArray<FString> Lp;
+			for (const TPair<int32, int32>& E : P.Value)
+			{
+				Lp.Add(FString::Printf(TEXT("%dx%d"), E.Key, E.Value));
+			}
+			Teile.Add(P.Key + TEXT("=") + FString::Join(Lp, TEXT(",")));
+		}
+		const FString Datei = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("FicsitTD"), TEXT("Wellenplaene.csv"));
+		FString Zeile = IFileManager::Get().FileExists(*Datei) ? FString() : FString(TEXT("Zeit;Plan;Lauf;Stufe;Welle;Elite;Gegner\n"));
+		Zeile += FString::Printf(TEXT("%s;%s;%d;%d;%d;%d;%s\n"), *FDateTime::Now().ToString(TEXT("%Y-%m-%d %H:%M:%S")),
+			GTestPlan.IsEmpty() ? TEXT("-") : *GTestPlan, GTestLauf, mStufe, mWelle, mElites, *FString::Join(Teile, TEXT("|")));
+		FFileHelper::SaveStringToFile(Zeile, *Datei, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 	}
 	const float Referenz = TDBalance::Wert(TEXT("Metrik.Referenzzeit"), 60.f);
 	mMessQ = mMessK > 0.f ? mMessEHP / (mMessK * Referenz) : 0.f;
 	mMessKernStart = Kern->GetTDHealth();
 	Kern->mMessTreffer.Reset();   // 24.11.: Kernschaden je Gegnerart
+	Kern->mMessSchadenNachSchild = 0.f;   // 17.12.: Messlauf (Test.KernMesslauf)
+	// 16.12.2026 (zweite Front messen): Zaehler je Front neu, tote Gegner aus der Zuordnung
+	for (int32 f = 0; f < 4; ++f)
+	{
+		mMessFrontGespawnt[f] = 0;
+		mMessFrontKern[f] = 0.f;
+		mMessFrontAmKern[f].Reset();
+	}
+	for (auto It = mFrontVon.CreateIterator(); It; ++It)
+	{
+		if (!It->Key.IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
 	const UTDEinsatzSubsystem* EinsatzMess = GetWorld()->GetSubsystem<UTDEinsatzSubsystem>();
 	mMessEP = EinsatzMess ? EinsatzMess->Konto() : Kern->mEinsatzPunkte;   // 0.10.0: Coupons als Items
 	mMessNaechste = BIG_NUMBER;
@@ -3814,6 +4023,26 @@ void UTDWaveSubsystem::MesseWellenStart()
 	MeldeKreaturen(FString::Printf(TEXT("Welle %d Start"), mWelle));
 	UE_LOG(LogFicsitTD, Log, TEXT("Metrik Welle %d Start: Q %.2f (EHP %.0f, LP %.0f, K %.0f DPS aus %d Tuermen, Referenz %.0f s), %d Gegner, %d Elite, EP ungenutzt %d"),
 		mWelle, mMessQ, mMessEHP, mMessLP, mMessK, mMessTuerme, Referenz, mWellenGroesse, mElites, mMessEP);
+}
+
+int32 UTDWaveSubsystem::FrontVon(const AActor* Gegner) const
+{
+	if (!Gegner)
+	{
+		return -1;
+	}
+	const int32* F = mFrontVon.Find(TWeakObjectPtr<AActor>(const_cast<AActor*>(Gegner)));
+	return F ? *F : -1;
+}
+
+void UTDWaveSubsystem::MeldeKernSchadenFront(const AActor* Wer, float Schaden)
+{
+	const int32 F = FrontVon(Wer);
+	if (F >= 0 && F < 4)
+	{
+		mMessFrontKern[F] += Schaden;
+		mMessFrontAmKern[F].Add(FObjectKey(Wer));
+	}
 }
 
 void UTDWaveSubsystem::MeldeMetrik(float Anteil)
@@ -3840,7 +4069,16 @@ void UTDWaveSubsystem::MeldeMetrik(float Anteil)
 		++Tuerme;
 	}
 	const float Auslastung = mMessK > 0.f && mWellenZeit > 0.f ? Schaden / (mMessK * mWellenZeit) : 0.f;
-	const float Verlust = 100.f * FMath::Max(0.f, mMessKernStart - Kern->GetTDHealth()) / FMath::Max(Kern->GetTDMaxHealth(), 1.f);
+	// 17.12.2026 (Konzept Balance ohne Dauertest): im Messlauf bleibt der Kern ueber 1 LP stehen, der Verlust ist dann der gezaehlte
+	// Schaden nach dem Schild (auch der Teil, der ihn haette fallen lassen). Sonst wie bisher die Lebensdifferenz der Welle.
+	const bool bMesslauf = TDBalance::Wert(TEXT("Test.KernMesslauf"), 0.f) > 0.f;
+	const float Verlust = 100.f * (bMesslauf ? Kern->mMessSchadenNachSchild : FMath::Max(0.f, mMessKernStart - Kern->GetTDHealth())) / FMath::Max(Kern->GetTDMaxHealth(), 1.f);
+	if (bMesslauf)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Messlauf Welle %d: Kernschaden nach Schild %.0f LP (%.1f %%), Kern %.0f %%, rechnerisch gefallen %s"),
+			mWelle, Kern->mMessSchadenNachSchild, Verlust, Anteil,
+			Kern->mMessFallWelle > 0 ? *FString::Printf(TEXT("in Welle %d"), Kern->mMessFallWelle) : TEXT("nein"));
+	}
 	const float Naechste = mMessNaechste < BIG_NUMBER ? mMessNaechste / 100.f : -1.f;
 	const float UptimeMittel = Tuerme ? 100.f * Uptime / Tuerme : 0.f;
 	const float OverkillAnteil = Schaden > 0.f ? 100.f * Overkill / Schaden : 0.f;
@@ -3862,6 +4100,34 @@ void UTDWaveSubsystem::MeldeMetrik(float Anteil)
 			Teile.Add(FString::Printf(TEXT("%s %.0f LP von %d Gegnern (%d Treffer)"), *P.Key, P.Value.Schaden, P.Value.Angreifer.Num(), P.Value.Treffer));
 		}
 		UE_LOG(LogFicsitTD, Log, TEXT("Kernschaden Welle %d: %s"), mWelle, Teile.Num() ? *FString::Join(Teile, TEXT(", ")) : TEXT("keiner"));
+	}
+	// 16.12.2026 (Marius: zweite Front messen): Gegner, Durchbrueche und Turmschaden je Front, dazu je Turm (Platz relativ zum Kern)
+	{
+		const int32 Aktiv = FMath::Clamp(AktiveFrontenFuer(mWelle), 1, 4);
+		float TurmFront[4] = { 0.f, 0.f, 0.f, 0.f };
+		TArray<FString> JeTurm;
+		const FVector Mitte = Kern->GetActorLocation();
+		for (TActorIterator<ATDTurretBase> It(GetWorld()); It; ++It)
+		{
+			const ATDTurretBase::FBilanz& TB = It->GetBilanz();
+			FString Werte;
+			for (int32 f = 0; f < Aktiv; ++f)
+			{
+				TurmFront[f] += TB.SchadenFront[f];
+				Werte += FString::Printf(TEXT("%s%.0f"), f ? TEXT("/") : TEXT(""), TB.SchadenFront[f]);
+			}
+			const FVector R = (It->GetActorLocation() - Mitte) / 100.f;
+			JeTurm.Add(FString::Printf(TEXT("%s L%d (%.0f, %.0f) %s"), *It->GetTurmName(), It->GetLevel(), R.X, R.Y, *Werte));
+		}
+		TArray<FString> JeFront;
+		for (int32 f = 0; f < Aktiv; ++f)
+		{
+			const FString Richtung = mFronten.IsValidIndex(f) ? Himmelsrichtung(mFronten[f].Winkel) : FString(TEXT("?"));
+			JeFront.Add(FString::Printf(TEXT("Front %d %s: %d Gegner, %d am Kern, Kernschaden %.0f LP, Turmschaden %.0f"),
+				f + 1, *Richtung, mMessFrontGespawnt[f], mMessFrontAmKern[f].Num(), mMessFrontKern[f], TurmFront[f]));
+		}
+		UE_LOG(LogFicsitTD, Log, TEXT("Fronten Welle %d: %s"), mWelle, *FString::Join(JeFront, TEXT(" | ")));
+		UE_LOG(LogFicsitTD, Log, TEXT("Turmschaden je Front Welle %d: %s"), mWelle, JeTurm.Num() ? *FString::Join(JeTurm, TEXT("; ")) : TEXT("keine Tuerme"));
 	}
 
 	// 0.9.6 P0: Spielerschaden der Welle und sein Anteil am gesamten Wellenschaden
@@ -4294,8 +4560,10 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 					// nach Wellen.SpawnWarteMax s kommt er trotzdem (gezaehlt als Hilfe "Spawn im Gedraenge", Ziel 0)
 					bool bKeinPlatz = false;
 					const bool bErzwingen = mSpawnWartet >= TDBalance::Wert(TEXT("Wellen.SpawnWarteMax"), 10.f);
+					mSpawnFront = F;   // 16.12.2026: Front fuer die Messung je Front (SpawneGruppe merkt sie je Gegner)
 					SpawneGruppe(N.Klasse, 1, mNachschubMitte, mNachschubOrte[F], N.LP, N.bElite ? 1 : 0, N.bBoss,
 						mNachschubWege.IsValidIndex(F) ? &mNachschubWege[F] : nullptr, &bKeinPlatz, bErzwingen);
+					mSpawnFront = -1;
 					if (bKeinPlatz)
 					{
 						mSpawnWartet += mNachschubTakt;
@@ -4421,7 +4689,7 @@ void UTDWaveSubsystem::LaufTick(float DeltaTime)
 	const int32 Danach = AktiveFrontenFuer(mWelle + 1);
 	for (int32 i = Jetzt; i < Danach; ++i)
 	{
-		Ansage(TD_ZWEI(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), mWelle + 1, *FrontName(i))));
+		Ansage(TD_ZWEI(TDF(TEXT("ACHTUNG: Ab Welle %d greifen sie auch aus %s an! Die neue Front ist auf Karte und Kompass markiert."), TEXT("WARNING: From wave %d they also attack from %s! The new front is marked on map and compass."), mWelle + 1, *FrontName(i)) + NeueFrontErsterAngriff()));
 	}
 	if ((mWelle + 1) % 10 == 0)
 	{

@@ -116,8 +116,9 @@ private:
 	/** Pruefstand: Munition je Turmtyp und Minute, Rest je Turm, belegte Bauplaetze */
 	TMap<FString, float> mVersorgung;
 	TMap<TWeakObjectPtr<class ATDTurretBase>, float> mVersorgtRest;
-	int32 mBauplatz = 0;
-	int32 mBauplatzInnen = 0;
+	/** 16.12.2026: belegte Ringplaetze als Bitmaske (Aussen 16, Innen 8) statt Zaehler, damit der Pruefstand frei waehlen kann */
+	uint32 mBelegtAussen = 0;
+	uint32 mBelegtInnen = 0;
 	int32 mBauplatzWeg = 0;
 	/** 0.78.1: Kern im Wellenlauf gefallen -> weitere Wellenlaeufe des Plans ueberspringen (keine Folgefehler) */
 	bool mKernGefallen = false;
