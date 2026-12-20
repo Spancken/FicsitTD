@@ -237,20 +237,20 @@
     "Quelle": "eiche_verlust.py 150 Wellen fester Plaene ab 2026-11-24 06:00 (messungen.py), Q um den gemessenen Overkill bereinigt"
   },
   "Mehrziel_Bolzenturm": {
-    "Wert": 0.739,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.72 x 1.026"
+    "Wert": 0.841,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.83 x 1.013"
   },
   "Mehrziel_Nobelisk-Werfer": {
-    "Wert": 0.677,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.646 x 1.047"
+    "Wert": 0.609,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.618 x 0.986"
   },
   "Mehrziel_Teslaspule": {
-    "Wert": 0.85,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.832 x 1.022"
+    "Wert": 0.58,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.579 x 1.001"
   },
   "Mehrziel_Flammenwerfer": {
     "Wert": 0.716,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.654 x 1.094"
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht: bisher 0.716 x 1.000"
   },
   "StreuungAbQ": {
     "Wert": 0.3,
@@ -462,31 +462,43 @@
     "Quelle": "15.12.2026 Nachmessung Gegnerleben 1,25: beim Durchbruch kostet eine Welle 6-8 s ihres vollen Schadens am Kern, fast unabhaengig von Q - Kurve gibt Sekunden, mal Schadenspotenzial der Welle"
   },
   "DurchbruchGrundQ": {
-    "Wert": 6.735,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+    "Wert": 7.988,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchGrundP": {
-    "Wert": 2.42,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+    "Wert": 2.502,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchSprung": {
-    "Wert": 5.055,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+    "Wert": 8.136,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchA": {
-    "Wert": 0.044,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+    "Wert": 0.154,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchB": {
-    "Wert": 1.345,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+    "Wert": 0.617,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchBreite": {
-    "Wert": 0.262,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+    "Wert": 0.227,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   },
   "DurchbruchAltFront": {
-    "Wert": 0.483,
-    "Quelle": "eiche_durchbruch.py 966 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+    "Wert": 1.0,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+  },
+  "KernAngriffSpitter": {
+    "Wert": 0.5,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+  },
+  "KernAngriffStinger": {
+    "Wert": 1.225,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
+  },
+  "KernAngriffGedraenge": {
+    "Wert": 53.855,
+    "Quelle": "eiche_durchbruch.py 415 Wellen fester Plaene ab 2026-12-03 11:00 (messungen.py), Q aus dem Modell-Nachspiel, Laeufe frueherer Balance-Staende mit der damaligen Balance, Vorhersage mit KernPanzer und KernSchild 2000 LP, Mehrziel je Turmart mitgeeicht"
   }
 }

@@ -1,0 +1,23 @@
+{
+  "Name": "Testpaket-Karten",
+  "_Hinweis": "20.12.2026 (Marius: Testversion Karten-Modus): Selbsttest vor dem Zip nach Satisfactory\\Testpakete. Alle Karten-Plaene (Start, Laden, Plaetze, Forschung, Flieger, Wertung, Stufen-Sperre, Pruefstand je Karte) plus Grundtest und Flieger als Regression fuer den Fix Beute in der Turmsicht. Etwa 45 min. Gruen = alle Plaene bestanden und keine Zeile 'Sicht verdeckt durch BP_ItemPickup' im Log. Volle Regression (Release, etwa 95 min) erst vor dem Release.",
+  "Plaene": [
+    "Karte-Start-Serpentine",
+    "Karte-Start-Gabelung",
+    "Karte-Start-Spirale",
+    "Karte-Laden",
+    "Karte-Plaetze",
+    "Karte-Forschung",
+    "Karte-Flieger",
+    "Karte-Wertung",
+    "Karte-Stufensperre",
+    "Laufbahn",
+    "Abschluss",
+    "Dienstakte",
+    "Karte-Pruefstand-Serpentine",
+    "Karte-Pruefstand-Gabelung",
+    "Karte-Pruefstand-Spirale",
+    "Grundtest",
+    "Flieger"
+  ]
+}

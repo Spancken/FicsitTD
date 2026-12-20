@@ -429,25 +429,57 @@ def front_tuerme(bauwellen, oeffnung, alt_anteil):
     return [sum(1.0 if b >= o else alt_anteil for b in bauwellen) for o in oeffnung]
 
 
-def front_last(fronten, erste, B):
+def front_last(fronten, erste, B, gekuerzt=False):
     """17.12.2026 (Marius: erste Welle einer neuen Front halb so viele): Druck (EHP) und Schadensanteil je Front relativ zur gleichen
     Aufteilung (Reihum, TDWaveSubsystem::SpawneKernWelle). erste: Indizes der Fronten, die in dieser Welle zum ersten Mal angreifen;
     von dort kommt nur Wellen.NeueFrontAnteil ihres Anteils, der Rest entfaellt. Verworfen (Modell): weniger Leben (40 %: Gewehr-Tesla
-    W17,5 statt W20,5) und den Rest an die alten Fronten geben (Albtraum 31 -> 24 %)."""
+    W17,5 statt W20,5) und den Rest an die alten Fronten geben (Albtraum 31 -> 24 %).
+    20.12.2026: gekuerzt = die Welle ist schon ohne die entfallenen Gegner (gespielte Welle aus Wellenplaene.csv, das Spiel protokolliert
+    nach dem Kuerzen). Dann nicht noch einmal kuerzen, sondern die vorhandenen Gegner auf die Fronten verteilen: alte Fronten
+    F / (F - 1 + Anteil), neue Anteil * F / (F - 1 + Anteil). Vorher halbierte das Nachspiel die neue Front ein zweites Mal."""
     anteil = B.get("Wellen.NeueFrontAnteil", 1.0)
     a, c = [1.0] * fronten, [1.0] * fronten
+    if gekuerzt and erste:
+        summe = fronten - len(erste) + anteil * len(erste)
+        a = [fronten * (anteil if i in erste else 1.0) / summe for i in range(fronten)]
+        return a, list(a)
     for i in erste:
         a[i], c[i] = anteil, anteil
     return a, c
 
 
-def wellen_potenzial(B, gegner, bezug_lp):
-    """15.12.2026: Schaden, den die ganze Welle je Sekunde am Kern anrichten kann (Summe Schaden/Takt), in % von bezug_lp"""
-    dps = 0.0
+def wellen_potenzial_teile(B, gegner, bezug_lp):
+    """20.12.2026: Schadenspotenzial der Welle getrennt nach Nahkampf (Hogs, Johnny, Sonstige), Spitter und Stinger, in % von bezug_lp
+    je s, dazu die Zahl der Gegner. wellen_potenzial setzt daraus das wirksame Potenzial zusammen; die Eichung braucht die Teile."""
+    teile = [0.0, 0.0, 0.0]
     for name, _ in gegner:
         f = gegner_familie(name)
-        dps += B.get(f"Gegner.{f}.Schaden", 25.0) / max(0.1, B.get(f"Gegner.{f}.Takt", 1.5))
-    return 100.0 * dps / max(1.0, bezug_lp)
+        teile[1 if f.startswith("Spitter") else 2 if f.startswith("Stinger") else 0] += (
+            100.0 * B.get(f"Gegner.{f}.Schaden", 25.0) / max(0.1, B.get(f"Gegner.{f}.Takt", 1.5)) / max(1.0, bezug_lp))
+    return teile[0], teile[1], teile[2], len(gegner)
+
+
+def potenzial_aus_teilen(teile, spitter=1.0, stinger=1.0, gedraenge=None):
+    """20.12.2026 (Restanalyse Modell gegen Spiel, 415 Wellen aus 5 Plaenen): beim Durchbruch greift nicht die ganze Welle den Kern an.
+    - Spitter-Wellen kosteten im Spiel in allen Plaenen weniger als im Modell, Hog-Wellen mehr: Spitter bleiben im Fernkampfabstand
+      stehen, im Feuer der Tuerme am Kern. Gewicht je Gruppe (KernAngriffSpitter, KernAngriffStinger; Nahkampf = 1).
+    - Je mehr Gegner, desto weniger verlor das Spiel gegenueber dem Modell: am Angriffsring (12,5 m) ist nur Platz fuer eine begrenzte
+      Zahl gleichzeitiger Angreifer. Wirksam sind N0 * (1 - exp(-n / N0)) von n Gegnern (KernAngriffGedraenge = N0, ohne Wert keine Grenze).
+    Eichung beider Teile: eiche_durchbruch.py."""
+    nah, sp, sti, n = teile
+    p = nah + spitter * sp + stinger * sti
+    if gedraenge and n > 0:
+        p *= gedraenge * (1.0 - math.exp(-n / gedraenge)) / n
+    return p
+
+
+def wellen_potenzial(B, gegner, bezug_lp, Z=None):
+    """15.12.2026: Schaden, den die Welle je Sekunde am Kern anrichten kann (Summe Schaden/Takt), in % von bezug_lp.
+    20.12.2026: mit Z wirksam (Gewicht je Gegnergruppe, Gedraenge am Kern, potenzial_aus_teilen); ohne Z die Summe aller Gegner."""
+    teile = wellen_potenzial_teile(B, gegner, bezug_lp)
+    if Z is None:
+        return teile[0] + teile[1] + teile[2]
+    return potenzial_aus_teilen(teile, Z.get("KernAngriffSpitter", 1.0), Z.get("KernAngriffStinger", 1.0), Z.get("KernAngriffGedraenge"))
 
 class Lauf:
     def __init__(self, s, B, Z, K, gabeln, tw, wi, stufe):
@@ -1217,8 +1249,9 @@ class Lauf:
             p += max(1, sim.runde(x * (1 - self.B.get("Doktrin.LevelRabatt", 0.25)))) if rabatt else x
         return p * self.Z["PreisFaktor"]
 
-    def kampf(self, gegner, elite, n, rng):
-        """K mit der wirksamsten freien Munition je Turm gegen diese Welle, Versorgung; Q -> Kernverlust"""
+    def kampf(self, gegner, elite, n, rng, gekuerzt=False):
+        """K mit der wirksamsten freien Munition je Turm gegen diese Welle, Versorgung; Q -> Kernverlust.
+        gekuerzt (20.12.2026): gespielte Welle, die neue Front ist schon gekuerzt (front_last)."""
         self.panzer_anwenden()
         lp_ges = sum(l for _, l in gegner) or 1.0
         tuerme = []
@@ -1292,7 +1325,7 @@ class Lauf:
             nf = front_tuerme(self.turm_bauwellen(n), oe, Z.get("DurchbruchAltFront", 1.0))
             # 17.12.2026 (Marius: erste Welle einer neuen Front halb so viele, Wellen.NeueFrontAnteil): Druck a_f und Schadensanteil c_f
             # je Front relativ zur gleichen Reihum-Aufteilung (front_last).
-            a, c = front_last(len(nf), [i for i, o in enumerate(oe) if i > 0 and o == n > 1], self.B)
+            a, c = front_last(len(nf), [i for i, o in enumerate(oe) if i > 0 and o == n > 1], self.B, gekuerzt)
             verlust = 0.0
             for nt, af, cf in zip(nf, a, c):
                 qk = Z["DurchbruchA"] * max(1.0, nt) ** Z["DurchbruchB"]
@@ -1303,7 +1336,8 @@ class Lauf:
                 # 15.12.2026 (Nachmessung Gegnerleben 1,25): bricht eine Welle durch, kostet sie im Spiel 6-8 s ihres vollen Schadens am
                 # Kern, fast unabhaengig von Q (W5-W8 aller festen Plaene 22-27 % je Welle). Die Kurve gibt deshalb Sekunden am Kern,
                 # mal Schadenspotenzial der Welle (Summe Schaden/Takt der Gegner, % des Bezugskerns je s). Eichung: eiche_durchbruch.py.
-                verlust *= wellen_potenzial(self.B, gegner, Z.get("VerlustBezugKernLP", 20000))
+                # 20.12.2026: wirksames Potenzial (Gegnergruppe, Gedraenge am Kern), siehe potenzial_aus_teilen
+                verlust *= wellen_potenzial(self.B, gegner, Z.get("VerlustBezugKernLP", 20000), Z)
         else:
             # Kurve statt Gerade (07.11.: Verlust wächst schneller als Q, verlust_fit.py)
             verlust = Z["VerlustGrund"] + Z["VerlustQ"] * qv ** Z.get("VerlustP", 1.0) + Z["VerlustUeber"] * max(0.0, qv - Z["QKritisch"]) ** 2 * 100

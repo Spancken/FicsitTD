@@ -61,3 +61,5 @@ Frühere Anläufe am selben Ort griffen nicht, weil sie nur das Netz (Insel im A
 **Changelog EN:** Large enemies no longer spawn where their body overlaps rock or terrain and they got stuck (Rocky Desert north-west).
 
 **Changelog DE:** Große Gegner erscheinen nicht mehr an Stellen, an denen ihr Körper in Fels oder Gelände steckt und sie hängen blieben (Felsenwüste Nordwest).
+
+**Angenommen 20.12.2026 (Marius: „Fix annehmen“):** `Wellen.SpawnKapselLuft` 0,5 bleibt Standard. Das Experiment-Fenster in `Tools/Simulator/messungen.py` (ab 19.12. 08:49) entfällt, Messläufe mit Fix zählen in Eichung und Abgleich. Kein eigener Prüfstand-Stand, weil das Modell den Spawnpunkt nicht rechnet.

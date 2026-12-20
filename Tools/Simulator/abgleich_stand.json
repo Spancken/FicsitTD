@@ -1,9 +1,9 @@
 {
-  "datum": "2026-12-19 08:56",
+  "datum": "2026-12-20 14:53",
   "bestanden": false,
   "ergebnis": "nicht bestanden",
-  "laeufe": 15,
-  "annahmen_hash": "34ee5a23685cb75337763d795ca0b347bf08bd2cdc9364735379bfc4a09a6faf",
+  "laeufe": 17,
+  "annahmen_hash": "c14c5fc236edced2f4ef36b96c93e1a1d164900fa22c570b81c75d5a6f3c6b94",
   "streuung_gemessen": true,
   "nachmessen": [
     "Strat-MonoBolzen-Mess",
@@ -18,32 +18,32 @@
       "phasen": {
         "P1": {
           "spiel": 45.3,
-          "modell": 38.1,
+          "modell": 37.0,
           "toleranz": 9.2
         },
         "P2": {
           "spiel": 85.3,
-          "modell": 68.8,
+          "modell": 76.8,
           "toleranz": 11.6
         },
         "P3": {
           "spiel": 26.6,
-          "modell": 41.1,
+          "modell": 27.8,
           "toleranz": 12.5
         },
         "P4": {
           "spiel": 35.0,
-          "modell": 6.6,
-          "toleranz": 5.8
+          "modell": 26.9,
+          "toleranz": 6.9
         },
         "P5": {
           "spiel": 82.1,
-          "modell": 71.9,
+          "modell": 39.9,
           "toleranz": 15.0
         },
         "P6": {
           "spiel": 88.5,
-          "modell": 89.7,
+          "modell": 19.7,
           "toleranz": 15.0
         }
       }
@@ -55,32 +55,32 @@
       "phasen": {
         "P1": {
           "spiel": 41.0,
-          "modell": 39.3,
+          "modell": 48.5,
           "toleranz": 13.1
         },
         "P2": {
           "spiel": 82.1,
-          "modell": 68.8,
+          "modell": 76.8,
           "toleranz": 17.5
         },
         "P3": {
           "spiel": 58.8,
-          "modell": 110.2,
+          "modell": 80.7,
           "toleranz": 11.3
         },
         "P4": {
           "spiel": 63.2,
-          "modell": 46.6,
+          "modell": 47.4,
           "toleranz": 10.5
         },
         "P5": {
           "spiel": 54.0,
-          "modell": 57.6,
+          "modell": 59.4,
           "toleranz": 15.3
         },
         "P6": {
           "spiel": 17.4,
-          "modell": 54.8,
+          "modell": 39.5,
           "toleranz": 10.3
         }
       }
@@ -92,44 +92,44 @@
       "phasen": {
         "P1": {
           "spiel": 25.9,
-          "modell": 12.8,
+          "modell": 18.5,
           "toleranz": 6.7
         },
         "P2": {
           "spiel": 66.8,
-          "modell": 61.4,
+          "modell": 48.3,
           "toleranz": 12.4
         },
         "P3": {
           "spiel": 40.4,
-          "modell": 24.0,
-          "toleranz": 11.3
+          "modell": 37.8,
+          "toleranz": 13.0
         },
         "P4": {
           "spiel": 33.6,
-          "modell": 26.4,
-          "toleranz": 6.9
+          "modell": 31.1,
+          "toleranz": 8.1
         },
         "P5": {
           "spiel": 20.0,
-          "modell": 35.2,
-          "toleranz": 8.1
+          "modell": 22.8,
+          "toleranz": 8.7
         },
         "P6": {
           "spiel": 29.1,
-          "modell": 55.2,
-          "toleranz": 6.4
+          "modell": 35.7,
+          "toleranz": 6.6
         }
       }
     },
     "P12-K1-Bolzen (Stand bis 2026-12-14 10:40) [Rasterplätze]": {
-      "urteil": "nachmessen",
+      "urteil": "ok",
       "gewertet": false,
       "laeufe": 1,
       "phasen": {
         "P1": {
           "spiel": 19.8,
-          "modell": 4.7,
+          "modell": 11.5,
           "toleranz": 15.0
         }
       }
@@ -141,7 +141,7 @@
       "phasen": {
         "P1": {
           "spiel": 59.8,
-          "modell": 58.9,
+          "modell": 52.7,
           "toleranz": 9.2
         }
       }
@@ -153,7 +153,7 @@
       "phasen": {
         "P1": {
           "spiel": 59.5,
-          "modell": 60.1,
+          "modell": 64.1,
           "toleranz": 13.1
         }
       }
@@ -165,18 +165,18 @@
       "phasen": {
         "P1": {
           "spiel": 42.4,
-          "modell": 32.4,
+          "modell": 26.8,
           "toleranz": 6.7
         },
         "P2": {
           "spiel": 80.9,
-          "modell": 65.5,
+          "modell": 56.1,
           "toleranz": 12.4
         },
         "P3": {
           "spiel": 45.0,
-          "modell": 44.1,
-          "toleranz": 11.3
+          "modell": 49.3,
+          "toleranz": 13.0
         }
       }
     },
@@ -187,19 +187,19 @@
       "phasen": {
         "P1": {
           "spiel": 36.3,
-          "modell": 25.5,
+          "modell": 27.1,
           "toleranz": 15.0
         }
       }
     },
     "Strat-Gewehr-Flamme (Stand bis 2026-12-17 13:17) [Prüfstand bis 2026-12-18 07:52]": {
-      "urteil": "nachmessen",
+      "urteil": "ok",
       "gewertet": false,
       "laeufe": 2,
       "phasen": {
         "P1": {
           "spiel": 44.8,
-          "modell": 58.9,
+          "modell": 52.7,
           "toleranz": 9.2
         }
       }
@@ -211,30 +211,30 @@
       "phasen": {
         "P1": {
           "spiel": 61.9,
-          "modell": 60.1,
+          "modell": 64.1,
           "toleranz": 13.1
         }
       }
     },
     "Strat-Gewehr-Tesla (Stand bis 2026-12-17 13:17) [Prüfstand bis 2026-12-18 07:52]": {
-      "urteil": "daneben",
+      "urteil": "ok",
       "gewertet": false,
       "laeufe": 4,
       "phasen": {
         "P1": {
           "spiel": 28.5,
-          "modell": 32.4,
+          "modell": 26.8,
           "toleranz": 6.7
         },
         "P2": {
           "spiel": 64.4,
-          "modell": 65.5,
+          "modell": 56.1,
           "toleranz": 12.4
         },
         "P3": {
           "spiel": 61.4,
-          "modell": 44.1,
-          "toleranz": 11.3
+          "modell": 49.3,
+          "toleranz": 13.0
         }
       }
     },
@@ -245,7 +245,7 @@
       "phasen": {
         "P1": {
           "spiel": 36.3,
-          "modell": 25.5,
+          "modell": 27.1,
           "toleranz": 15.0
         }
       }
@@ -253,37 +253,37 @@
     "Strat-Gewehr-Tesla [Prüfstand bis 2026-12-18 07:52]": {
       "urteil": "daneben",
       "gewertet": false,
-      "laeufe": 8,
+      "laeufe": 7,
       "phasen": {
         "P1": {
           "spiel": 27.5,
-          "modell": 32.4,
+          "modell": 26.8,
           "toleranz": 6.7
         },
         "P2": {
           "spiel": 60.6,
-          "modell": 65.5,
+          "modell": 56.1,
           "toleranz": 12.4
         },
         "P3": {
           "spiel": 44.7,
-          "modell": 40.7,
-          "toleranz": 11.3
+          "modell": 43.2,
+          "toleranz": 13.0
         },
         "P4": {
           "spiel": 69.6,
-          "modell": 33.3,
-          "toleranz": 6.9
+          "modell": 41.3,
+          "toleranz": 8.1
         },
         "P5": {
           "spiel": 29.8,
-          "modell": 40.5,
-          "toleranz": 8.1
+          "modell": 28.0,
+          "toleranz": 8.7
         },
         "P6": {
           "spiel": 46.6,
-          "modell": 68.4,
-          "toleranz": 6.4
+          "modell": 48.1,
+          "toleranz": 6.6
         }
       }
     },
@@ -294,32 +294,32 @@
       "phasen": {
         "P1": {
           "spiel": 56.0,
-          "modell": 60.1,
+          "modell": 64.1,
           "toleranz": 13.1
         },
         "P2": {
           "spiel": 89.4,
-          "modell": 71.7,
+          "modell": 85.1,
           "toleranz": 17.5
         },
         "P3": {
           "spiel": 86.9,
-          "modell": 105.2,
+          "modell": 90.8,
           "toleranz": 11.3
         },
         "P4": {
           "spiel": 97.1,
-          "modell": 55.4,
+          "modell": 67.1,
           "toleranz": 10.5
         },
         "P5": {
           "spiel": 125.1,
-          "modell": 124.1,
+          "modell": 80.2,
           "toleranz": 15.3
         },
         "P6": {
           "spiel": 74.7,
-          "modell": 76.9,
+          "modell": 66.3,
           "toleranz": 10.3
         }
       }
@@ -327,37 +327,37 @@
     "Strat-Gewehr-Tesla [Wellen wie gespielt]": {
       "urteil": "daneben",
       "gewertet": true,
-      "laeufe": 3,
+      "laeufe": 4,
       "phasen": {
         "P1": {
-          "spiel": 28.6,
-          "modell": 32.4,
+          "spiel": 29.1,
+          "modell": 26.8,
           "toleranz": 6.7
         },
         "P2": {
-          "spiel": 58.1,
-          "modell": 63.7,
+          "spiel": 58.3,
+          "modell": 55.7,
           "toleranz": 12.4
         },
         "P3": {
-          "spiel": 52.3,
-          "modell": 42.2,
-          "toleranz": 11.3
+          "spiel": 50.1,
+          "modell": 52.6,
+          "toleranz": 13.0
         },
         "P4": {
-          "spiel": 49.4,
-          "modell": 51.3,
-          "toleranz": 6.9
-        },
-        "P5": {
-          "spiel": 13.8,
-          "modell": 34.0,
+          "spiel": 50.4,
+          "modell": 42.2,
           "toleranz": 8.1
         },
+        "P5": {
+          "spiel": 14.9,
+          "modell": 23.8,
+          "toleranz": 8.7
+        },
         "P6": {
-          "spiel": 13.3,
-          "modell": 47.3,
-          "toleranz": 6.4
+          "spiel": 12.8,
+          "modell": 27.3,
+          "toleranz": 6.6
         }
       }
     },
@@ -368,32 +368,32 @@
       "phasen": {
         "P1": {
           "spiel": 50.3,
-          "modell": 60.1,
+          "modell": 64.1,
           "toleranz": 13.1
         },
         "P2": {
           "spiel": 83.1,
-          "modell": 71.5,
+          "modell": 82.1,
           "toleranz": 17.5
         },
         "P3": {
           "spiel": 69.3,
-          "modell": 88.9,
+          "modell": 83.6,
           "toleranz": 11.3
         },
         "P4": {
           "spiel": 65.7,
-          "modell": 45.4,
+          "modell": 47.0,
           "toleranz": 10.5
         },
         "P5": {
           "spiel": 57.9,
-          "modell": 54.9,
+          "modell": 60.2,
           "toleranz": 15.3
         },
         "P6": {
           "spiel": 10.4,
-          "modell": 23.0,
+          "modell": 7.5,
           "toleranz": 10.3
         }
       }
@@ -405,60 +405,70 @@
       "phasen": {
         "P1": {
           "spiel": 20.2,
-          "modell": 13.7,
+          "modell": 20.3,
           "toleranz": 5.8
         },
         "P2": {
           "spiel": 21.8,
-          "modell": 8.8,
+          "modell": 18.5,
           "toleranz": 5.0
         },
         "P3": {
           "spiel": 2.6,
-          "modell": 0.0,
+          "modell": 1.6,
           "toleranz": 5.4
         },
         "P4": {
           "spiel": 48.4,
-          "modell": 17.1,
+          "modell": 36.6,
           "toleranz": 8.1
         },
         "P5": {
           "spiel": 229.0,
-          "modell": 162.6,
+          "modell": 207.0,
           "toleranz": 14.8
         },
         "P6": {
           "spiel": 347.4,
-          "modell": 397.1,
+          "modell": 393.3,
           "toleranz": 22.1
         }
       }
     },
     "Strat-Gewehr-Flamme [Wellen wie gespielt]": {
-      "urteil": "daneben",
+      "urteil": "ok",
       "gewertet": true,
-      "laeufe": 5,
+      "laeufe": 6,
       "phasen": {
         "P1": {
-          "spiel": 48.1,
-          "modell": 58.9,
+          "spiel": 48.5,
+          "modell": 52.7,
           "toleranz": 9.2
         },
         "P2": {
-          "spiel": 84.9,
-          "modell": 71.6,
+          "spiel": 85.1,
+          "modell": 83.9,
           "toleranz": 11.6
         },
         "P3": {
-          "spiel": 25.8,
-          "modell": 24.8,
+          "spiel": 26.2,
+          "modell": 31.6,
           "toleranz": 12.5
         },
         "P4": {
-          "spiel": 8.7,
-          "modell": 2.1,
-          "toleranz": 5.8
+          "spiel": 8.1,
+          "modell": 11.4,
+          "toleranz": 6.9
+        },
+        "P5": {
+          "spiel": 22.3,
+          "modell": 18.2,
+          "toleranz": 15.0
+        },
+        "P6": {
+          "spiel": 9.9,
+          "modell": 2.6,
+          "toleranz": 15.0
         }
       }
     },
@@ -469,42 +479,42 @@
       "phasen": {
         "P1": {
           "spiel": 31.2,
-          "modell": 46.1,
+          "modell": 30.8,
           "toleranz": 6.0
         },
         "P2": {
           "spiel": 60.8,
-          "modell": 50.8,
+          "modell": 57.1,
           "toleranz": 9.8
         },
         "P3": {
           "spiel": 26.2,
-          "modell": 7.3,
+          "modell": 11.6,
           "toleranz": 6.3
         },
         "P4": {
           "spiel": 33.1,
-          "modell": 14.8,
+          "modell": 17.0,
           "toleranz": 8.8
         },
         "P5": {
           "spiel": 26.8,
-          "modell": 26.5,
+          "modell": 21.6,
           "toleranz": 5.6
         },
         "P6": {
           "spiel": 30.3,
-          "modell": 44.2,
+          "modell": 31.1,
           "toleranz": 5.7
         },
         "P7": {
           "spiel": 65.5,
-          "modell": 99.1,
+          "modell": 80.7,
           "toleranz": 8.5
         },
         "P8": {
           "spiel": 195.1,
-          "modell": 183.1,
+          "modell": 193.3,
           "toleranz": 10.7
         }
       }

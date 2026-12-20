@@ -92,7 +92,9 @@ def _zahl(x, std=0.0):
 # 19.12.2026: Zeitfenster (von, bis, Grund) mit Experiment-Läufen, die nicht in Eichung und Abgleich gehören (lokale Zeit wie
 # Metriken.csv, bis "" = offen). Ein Experiment, das Marius annimmt, wird zum Balance- oder Prüfstand-Stand und fliegt hier raus.
 EXPERIMENTE = [
-    ("2026-12-19 08:49", "", "Paket Stinger-Spalt mit Spawn-Fix Wellen.SpawnKapselLuft 0,5 (B16, noch nicht angenommen)"),
+    # 20.12.2026: Marius hat den Stinger-Spawn-Fix (Wellen.SpawnKapselLuft 0,5, B16) angenommen. Das Fenster ab 19.12. 08:49 entfällt.
+    # Kein eigener Balance- oder Prüfstand-Stand: Das Modell rechnet den Spawnpunkt nicht, ein Stand würde die Messgruppen nur teilen.
+    # Läufe davor hatten den Fix aus (Balance.json SpawnKapselLuft 0 bzw. vor dem Fix), danach an; beide zählen gleich.
 ]
 
 
@@ -197,6 +199,10 @@ def ungepruefte_starts(logs=None):
     return aus
 
 
+# 20.12.2026: Wellendauer, ab der eine Welle als hängend gilt (normal bis etwa 220 s, späte MonoTesla-Wellen mit Mantas)
+WELLE_HAENGT_S = 600
+
+
 def laeufe(wellen, starts=None):
     """Wellen in Läufe gruppieren: neuer Lauf bei anderem Plan oder nicht steigender Welle.
     19.12.2026 (Mess-Basis, Gewehr-Flamme-Mess: ein Turm schloss ab W21 den letzten Weg, alle Fronten ungeprüft, 178 Nachzügler
@@ -216,6 +222,16 @@ def laeufe(wellen, starts=None):
                 l["wellen"] = l["wellen"][:i]
                 break
             vorher = w["zeit"]
+    # 20.12.2026 (Nobelisk-Mess 19.12. 09:18, W1 1914 s und 191 % Kernverlust): eine Welle, die weit länger lief als jede normale,
+    # hing - dort stand ein Hog 14 m vor dem Kern und kein Turm sah ihn ("Sicht verdeckt durch BP_ItemPickup_Spawnable_C", liegende
+    # Beute). Wie bei ungeprüften Fronten endet der Lauf für Eichung und Abgleich vor dieser Welle.
+    for l in aus:
+        for i, w in enumerate(l["wellen"]):
+            if w["dauer"] > WELLE_HAENGT_S:
+                l["abgeschnitten_ab"] = min(l.get("abgeschnitten_ab", w["welle"]), w["welle"])
+                l["haengt_ab"] = w["welle"]
+                l["wellen"] = l["wellen"][:i]
+                break
     aus = [l for l in aus if l["wellen"]]
     for l in aus:
         letzte = l["wellen"][-1]

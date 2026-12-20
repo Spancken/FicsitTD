@@ -1,0 +1,8 @@
+{
+  "Name": "Mess-Mono",
+  "_Hinweis": "Nachmessen (20.12.2026, Abgleich Baustein C): je ein dritter Messlauf für MonoBolzen (bis W30, etwa 17 min) und MonoTesla-Vor-W50 (bis W50, etwa 65 min), mit Stinger-Spawn-Fix. Etwa 85 min. Danach python Tools\\Simulator\\abgleich.py --streuung, eiche_durchbruch.py --je-turmart --schreiben, abgleich.py.",
+  "Plaene": [
+    "Strat-MonoBolzen-Mess",
+    "Strat-MonoTesla-Vor-W50-Mess"
+  ]
+}

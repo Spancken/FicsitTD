@@ -1,15 +1,15 @@
 {
-  "datum": "2026-12-19 08:49",
+  "datum": "2026-12-20 14:36",
   "hinweis": "abgleich.py --streuung: halbe Spannweite des Kernschadens je Phase (Prozentpunkte) über die Messläufe eines Plans im selben Stand. Toleranz = Wert + SPIELRAUM.",
   "plaene": {
     "Strat-Gewehr-Tesla": {
       "P1": 1.7,
       "P2": 7.4,
-      "P3": 6.3,
-      "P4": 1.9,
-      "P5": 3.1,
-      "P6": 1.4,
-      "laeufe": 3
+      "P3": 8.0,
+      "P4": 3.1,
+      "P5": 3.7,
+      "P6": 1.6,
+      "laeufe": 4
     },
     "Strat-Gewehr-Nobelisk": {
       "P1": 8.1,
@@ -33,8 +33,8 @@
       "P1": 4.2,
       "P2": 6.6,
       "P3": 7.5,
-      "P4": 0.8,
-      "laeufe": 5
+      "P4": 1.9,
+      "laeufe": 6
     },
     "Strat-MonoTesla-Vor-W50": {
       "P1": 1.0,

@@ -25,6 +25,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Creature/FGCreature.h"
+#include "FGItemPickup.h"
 #include "EngineUtils.h"
 #include "TDKartenPlaetze.h"
 #include "Engine/StaticMesh.h"
@@ -1998,7 +1999,9 @@ static bool TDSichtFrei(const ATDTurretBase* Turm, const FVector& Von, const FVe
 			return true;
 		}
 		// Test 0.27.1: andere Kreaturen (auch tote) und Logistik verdeckten das Ziel - der Turm hatte dann gar keins
-		if (Getroffen && (Getroffen->IsA<AFGCreature>() || UTDEinsatzSubsystem::IstLogistik(Getroffen->GetClass())))
+		// 20.12.2026 (Nobelisk-Messlauf 19.12., W1 1914 s): liegende Beute (AFGItemPickup, Drops aus TDLaufProtokoll) nahm
+		// die Sicht auf einen Hog 14 m vor dem Kern ("Sicht verdeckt durch BP_ItemPickup_Spawnable_C"), die Welle hing
+		if (Getroffen && (Getroffen->IsA<AFGCreature>() || Getroffen->IsA<AFGItemPickup>() || UTDEinsatzSubsystem::IstLogistik(Getroffen->GetClass())))
 		{
 			Query.AddIgnoredActor(Getroffen);
 			continue;

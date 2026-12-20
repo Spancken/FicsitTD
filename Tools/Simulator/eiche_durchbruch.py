@@ -33,6 +33,12 @@ Oeffnung der Fronten aus der Balance (Stufen.Normal). DurchbruchAltFront wird mi
 Laeufe mit Rasterplaetzen (vor dem frontbewussten Pruefstand, messungen.PRUEFSTAND_STAENDE) rechnen mit Anteil 1: dort standen die
 fruehen Tuerme nicht einseitig zur ersten Front. Der Anteil kommt damit nur aus Laeufen ab 16.12. 15:45.
 
+20.12.2026 (Restanalyse nach dem Abgleich vom 19.12.: Mittel je Plan stimmen, Phasen nicht): Der Rest hing an keinem Merkmal der Welle
+(Welle, Q, Turmzahl, Fronten, Boss), wohl aber an der Mischung: Spitter-Wellen kosteten im Spiel in allen 5 Plaenen weniger als im
+Modell, Hog-Wellen mehr, viele Gegner weniger. Das Potenzial wird deshalb wirksam zusammengesetzt (strategien.potenzial_aus_teilen):
+KernAngriffSpitter, KernAngriffStinger (Gewicht je Gruppe, Nahkampf = 1) und KernAngriffGedraenge (Platz am Angriffsring). Probe
+auf 415 Wellen: Fehler 29 524 -> 15 689, Phasen ausserhalb der Abgleich-Toleranz 20 -> 12 von 31. Werden mit den Kurvenwerten geeicht.
+
   python eiche_durchbruch.py [--ab "2026-12-03 11:00"] [--modell Durchbruch|Potenzial] [--je-turmart] [--schreiben]
 Danach Pflicht: python abgleich.py
 """
@@ -53,15 +59,19 @@ import strategien as st
 HIER = os.path.dirname(os.path.abspath(__file__))
 ANNAHMEN = os.path.join(HIER, "strategie_annahmen.json")
 PLAENE = ("P12-K1-Bolzen", "Strat-Gewehr-Tesla", "Strat-MonoBolzen", "Strat-MonoTesla-Vor-W50", "Strat-Gewehr-Flamme", "Strat-Gewehr-Nobelisk")
-NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "DurchbruchA", "DurchbruchB", "DurchbruchBreite", "DurchbruchAltFront")
+# 20.12.2026: die letzten drei setzen das wirksame Potenzial zusammen (strategien.potenzial_aus_teilen; nur Kurvenform Potenzial)
+NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "DurchbruchA", "DurchbruchB", "DurchbruchBreite", "DurchbruchAltFront",
+         "KernAngriffSpitter", "KernAngriffStinger", "KernAngriffGedraenge")
+VORGABE = {"KernAngriffSpitter": 1.0, "KernAngriffStinger": 1.0, "KernAngriffGedraenge": 5000.0}   # ohne Eintrag: wie vor dem 20.12.
 NK = len(NAMEN)   # danach folgen mit --je-turmart die Faktoren r_Typ
 TYPEN = ("Bolzenturm", "Nobelisk-Werfer", "Flammenwerfer", "Teslaspule")
 # Laeufe frueherer Balance-Staende mit den damaligen Werten nachspielen (14.12.: messungen.BALANCE_STAENDE statt ALT_BIS/ALT_BALANCE)
-GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + [(0.3, 3.0)] * len(TYPEN)
+ANGRIFF_GRENZEN = [(0.0, 2.0), (0.0, 2.0), (2.0, 5000.0)]
+GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + ANGRIFF_GRENZEN + [(0.3, 3.0)] * len(TYPEN)
 # Potenzial: GrundQ und Sprung in Sekunden am Kern
-GRENZEN_POT = [(0.0, 200), (0.5, 8.0), (0, 30), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + [(0.3, 3.0)] * len(TYPEN)
-STARTS = {"Durchbruch": ([80.0, 1.8, 9.0, 0.08, 0.78, 0.05, 0.216], [40.0, 2.0, 15.0, 0.12, 0.5, 0.05, 0.5]),
-          "Potenzial": ([5.2, 4.0, 7.2, 0.104, 0.79, 0.33, 0.216], [0.3, 3.0, 8.5, 0.27, 0.42, 0.28, 0.5])}
+GRENZEN_POT = [(0.0, 200), (0.5, 8.0), (0, 30), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + ANGRIFF_GRENZEN + [(0.3, 3.0)] * len(TYPEN)
+STARTS = {"Durchbruch": ([80.0, 1.8, 9.0, 0.08, 0.78, 0.05, 0.216, 1.0, 1.0, 5000.0], [40.0, 2.0, 15.0, 0.12, 0.5, 0.05, 0.5, 1.0, 1.0, 5000.0]),
+          "Potenzial": ([5.2, 4.0, 7.2, 0.104, 0.79, 0.33, 0.216, 0.5, 1.0, 40.0], [0.3, 3.0, 8.5, 0.27, 0.42, 0.28, 0.5, 0.5, 1.2, 60.0])}
 MODELL = "Durchbruch"   # main() setzt die gewaehlte Form
 
 
@@ -91,11 +101,12 @@ def nachspiel(name, stand, laeufe=15, z_stand=None, feste_wellen=None):
             L.verbrenne(n, zyk, D)
             g, e = feste_wellen[n] if feste_wellen and n in feste_wellen else wellen.erzeuge(n, rng_w)
             q, _, _ = L.kampf(g, e, n, rng)
-            roh.setdefault(n, []).append((q, dict(L.k_anteil), st.wellen_potenzial(B, g, Z.get("VerlustBezugKernLP", 20000))))
+            # 20.12.2026: Potenzial in Teilen (Nahkampf, Spitter, Stinger, Anzahl), die Eichung setzt es mit KernAngriff* zusammen
+            roh.setdefault(n, []).append((q, dict(L.k_anteil), st.wellen_potenzial_teile(B, g, Z.get("VerlustBezugKernLP", 20000))))
             L.kern = max(L.kern, 1.0)   # weiterspielen: verglichen wird der Verlust je Welle, nicht der Verlauf
             L.belohnung(n, len(g), e, n % 10 == 0)
     werte = {n: (statistics.median(x[0] for x in v), [statistics.median(x[1].get(t, 0.0) for x in v) for t in TYPEN],
-                 statistics.median(x[2] for x in v)) for n, v in roh.items()}
+                 tuple(statistics.median(x[2][i] for x in v) for i in range(4))) for n, v in roh.items()}
     return werte, B.get("Stufen.Normal.KernLP", 20000), B, pa
 
 
@@ -129,7 +140,9 @@ def daten(ab_zeit):
             q, anteil, pot = werte[w["welle"]]
             pz, schild = kern_wirkung(B, pa, w["welle"], kern_lp)
             zeilen.append(dict(plan=ab.basis(l["plan"]), neu=not alt, welle=w["welle"], q=q, anteil=anteil, bau=list(bauwellen), oeff=oeffnung(B, w["welle"]), alt_fest=z_stand.get("DurchbruchAltFront"), pot=pot,
-                               verl=max(0.0, w["verlust"]) / skala, panzer=pz, schild=schild / skala))
+                               verl=max(0.0, w["verlust"]) / skala, panzer=pz, schild=schild / skala,
+                               # 20.12.2026: Aufteilung auf die Fronten wie im Kampf (front_last), gespielte Wellen sind schon gekuerzt
+                               neu_anteil=B.get("Wellen.NeueFrontAnteil", 1.0), gekuerzt=bool(fw and w["welle"] in fw)))
     return zeilen
 
 
@@ -158,17 +171,21 @@ def kern_wirkung(B, pa, welle, kern_lp):
 
 
 def vorhersage_roh(z, k):
-    gq, gp, sprung, a, b, breite, alt = k[:NK]
+    gq, gp, sprung, a, b, breite, alt, w_sp, w_st, n0 = k[:NK]
     q = z["q"]
     if len(k) > NK:
         q /= max(0.05, 1.0 + sum(s * (r - 1.0) for s, r in zip(z["anteil"], k[NK:])))
     nf = st.front_tuerme(z["bau"], z["oeff"], alt if z.get("alt_fest") is None else z["alt_fest"])
+    # 20.12.2026: Aufteilung auf die Fronten wie strategien.Lauf.kampf (vorher fehlte front_last hier ganz)
+    erste = [i for i, o in enumerate(z["oeff"]) if i > 0 and o == z["welle"] > 1]
+    fa, _ = st.front_last(len(nf), erste, {"Wellen.NeueFrontAnteil": z.get("neu_anteil", 1.0)}, z.get("gekuerzt", False))
     v = 0.0
-    for nt in nf:
+    for nt, af in zip(nf, fa):
         qk = a * max(1.0, nt) ** b
-        x = max(-60.0, min(60.0, (q / qk - 1.0) / max(0.005, breite)))
-        v += (gq * q ** gp + sprung / (1.0 + math.exp(-x))) / len(nf)
-    return v * z["pot"] if MODELL == "Potenzial" else v
+        qf = q * af
+        x = max(-60.0, min(60.0, (qf / qk - 1.0) / max(0.005, breite)))
+        v += af * (gq * qf ** gp + sprung / (1.0 + math.exp(-x))) / len(nf)
+    return v * st.potenzial_aus_teilen(z["pot"], w_sp, w_st, n0 if n0 < 5000 else None) if MODELL == "Potenzial" else v
 
 
 def vorhersage(z, k):
@@ -225,13 +242,13 @@ def main():
     zl = daten(a.ab)
     print(f"Kurvenform {MODELL}" + (f" (bisher {alt_modell}: 'Stand jetzt' rechnet die alten Werte in der neuen Form)" if MODELL != alt_modell else ""))
     print(f"{len(zl)} Wellen aus {len(set(z['plan'] for z in zl))} Plaenen ab {a.ab}")
-    jetzt = [roh[n]["Wert"] for n in NAMEN]
+    jetzt = [roh[n]["Wert"] if n in roh else VORGABE[n] for n in NAMEN]
     bericht(zl, jetzt, "Stand jetzt")
     zusatz = [1.0] * len(TYPEN) if a.je_turmart else []
     bestes = None
     for start in (jetzt,) + STARTS[MODELL]:
         start = [min(hi, max(lo, v)) for v, (lo, hi) in zip(start, GRENZEN_POT if MODELL == "Potenzial" else GRENZEN)]
-        k, f = suche(zl, list(start) + zusatz, [20, 0.3, 5, 0.02, 0.1, 0.02, 0.1] + [0.2] * len(zusatz))
+        k, f = suche(zl, list(start) + zusatz, [20, 0.3, 5, 0.02, 0.1, 0.02, 0.1, 0.2, 0.2, 20.0] + [0.2] * len(zusatz))
         if bestes is None or f < bestes[1]:
             bestes = (k, f)
     k, f = bestes

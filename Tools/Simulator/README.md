@@ -37,6 +37,14 @@ Rechnet ohne Spiel, wie viel Gegnerdruck auf wie viel Abwehr trifft, für alle S
 > Abgebrochene Messläufe zählen mit ihren vollständigen Phasen. `messungen.EXPERIMENTE` hält Experiment-Läufe heraus.
 > Eichung auf 5 Pläne geschrieben (Fehler 183 267 -> 29 422), Abgleich nicht bestanden: Phasenverteilung, nicht Zahlenwerte.
 
+> **Stand 20.12.2026: wirksame Angreifer am Kern** (Zettel `2026-12-20_modell-kern-angreifer.md`). Restanalyse: Der Rest hing an
+> keinem Merkmal der Welle, aber an ihrer Mischung (Spitter-Wellen im Spiel billiger, Hog-Wellen teurer, viele Gegner billiger). Das
+> Potenzial wird deshalb wirksam gerechnet (`strategien.potenzial_aus_teilen`): Gewicht je Gruppe `KernAngriffSpitter` (0,47) und
+> `KernAngriffStinger` (1,22), Nahkampf 1, dazu Gedränge am Angriffsring `KernAngriffGedraenge` (59 Angreifer, N0 · (1 − e^(−n/N0))).
+> Eichung 29 619 -> 15 437, Abgleich weiter nicht bestanden, Phasen daneben 20 -> 11 von 31, Gewehr-Flamme besteht. Nachmittags: kein
+> Front-Effekt (Rest nach Wellen seit Öffnung ohne Richtung), aber `front_last(gekuerzt)`: gespielte Wellen sind schon gekürzt, das
+> Nachspiel halbierte die neue Front ein zweites Mal, die Eichung kannte die Aufteilung nicht. Neu geeicht 15 505, Abgleich 12 von 31.
+
 > **Stand 17.12.2026: Modell bestätigt** (Front-Messung, Marius: Turmzuordnung nach Bauzeit). Jeder Turm merkt sich seine Bauwelle;
 > die Durchbruchschwelle gilt je aktiver Front mit den Türmen, die ab ihrer Öffnung gebaut wurden, plus `DurchbruchAltFront` (0,437)
 > × ältere Türme (`strategien.front_tuerme`, ersetzt `DurchbruchFrontExp`). Läufe vor 16.12. 15:45 hatten Rasterplätze

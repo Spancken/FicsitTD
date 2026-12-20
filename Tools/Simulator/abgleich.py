@@ -119,7 +119,8 @@ def modell_kurve(name, stufe, laeufe=40, stand=None, z_stand=None, feste_wellen=
             L.baue(n, zyklus, D)
             L.verbrenne(n, zyklus, D)
             gegner, elite = feste_wellen[n] if feste_wellen and n in feste_wellen else wellen.erzeuge(n, rng_w)
-            _, _, verlust = L.kampf(gegner, elite, n, rng)
+            # 20.12.2026: gespielte Wellen sind schon gekuerzt (erste Welle einer neuen Front), nicht noch einmal kuerzen
+            _, _, verlust = L.kampf(gegner, elite, n, rng, gekuerzt=bool(feste_wellen and n in feste_wellen))
             v[n] = verlust
             if L.kern <= 0:
                 # Messlauf wie im Spiel (Test.KernMesslauf): rechnerisch gefallen, der Kern bleibt knapp über 0 und es geht weiter
