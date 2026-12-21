@@ -1,14 +1,11 @@
 {
-  "datum": "2026-12-20 14:53",
+  "datum": "2026-12-21 07:42",
   "bestanden": false,
   "ergebnis": "nicht bestanden",
-  "laeufe": 17,
+  "laeufe": 19,
   "annahmen_hash": "c14c5fc236edced2f4ef36b96c93e1a1d164900fa22c570b81c75d5a6f3c6b94",
   "streuung_gemessen": true,
-  "nachmessen": [
-    "Strat-MonoBolzen-Mess",
-    "Strat-MonoTesla-Vor-W50-Mess"
-  ],
+  "nachmessen": [],
   "hinweis": "abgleich.py (Kernschaden je Phase, 17.12.2026); sim_alle_modi.py meldet 'Modell nicht bestaetigt', solange bestanden false ist oder der Hash nicht passt",
   "plaene": {
     "Strat-Gewehr-Flamme (Stand bis 2026-12-14 10:40) [Rasterplätze]": {
@@ -39,12 +36,12 @@
         "P5": {
           "spiel": 82.1,
           "modell": 39.9,
-          "toleranz": 15.0
+          "toleranz": 9.5
         },
         "P6": {
           "spiel": 88.5,
           "modell": 19.7,
-          "toleranz": 15.0
+          "toleranz": 6.8
         }
       }
     },
@@ -399,44 +396,44 @@
       }
     },
     "Strat-MonoBolzen [Wellen wie gespielt]": {
-      "urteil": "nachmessen",
+      "urteil": "daneben",
       "gewertet": true,
-      "laeufe": 2,
+      "laeufe": 3,
       "phasen": {
         "P1": {
-          "spiel": 20.2,
+          "spiel": 19.1,
           "modell": 20.3,
-          "toleranz": 5.8
+          "toleranz": 7.1
         },
         "P2": {
-          "spiel": 21.8,
-          "modell": 18.5,
-          "toleranz": 5.0
+          "spiel": 21.1,
+          "modell": 19.1,
+          "toleranz": 6.0
         },
         "P3": {
-          "spiel": 2.6,
-          "modell": 1.6,
-          "toleranz": 5.4
+          "spiel": 3.0,
+          "modell": 1.3,
+          "toleranz": 5.7
         },
         "P4": {
-          "spiel": 48.4,
-          "modell": 36.6,
-          "toleranz": 8.1
+          "spiel": 53.3,
+          "modell": 37.4,
+          "toleranz": 14.0
         },
         "P5": {
-          "spiel": 229.0,
-          "modell": 207.0,
-          "toleranz": 14.8
+          "spiel": 237.5,
+          "modell": 207.1,
+          "toleranz": 22.6
         },
         "P6": {
-          "spiel": 347.4,
+          "spiel": 348.1,
           "modell": 393.3,
           "toleranz": 22.1
         }
       }
     },
     "Strat-Gewehr-Flamme [Wellen wie gespielt]": {
-      "urteil": "ok",
+      "urteil": "daneben",
       "gewertet": true,
       "laeufe": 6,
       "phasen": {
@@ -461,61 +458,61 @@
           "toleranz": 6.9
         },
         "P5": {
-          "spiel": 22.3,
-          "modell": 18.2,
-          "toleranz": 15.0
+          "spiel": 17.8,
+          "modell": 20.4,
+          "toleranz": 9.5
         },
         "P6": {
-          "spiel": 9.9,
-          "modell": 2.6,
-          "toleranz": 15.0
+          "spiel": 11.7,
+          "modell": 2.7,
+          "toleranz": 6.8
         }
       }
     },
     "Strat-MonoTesla-Vor-W50 [Wellen wie gespielt]": {
-      "urteil": "nachmessen",
+      "urteil": "daneben",
       "gewertet": true,
-      "laeufe": 2,
+      "laeufe": 3,
       "phasen": {
         "P1": {
-          "spiel": 31.2,
-          "modell": 30.8,
-          "toleranz": 6.0
+          "spiel": 33.0,
+          "modell": 30.7,
+          "toleranz": 8.3
         },
         "P2": {
-          "spiel": 60.8,
-          "modell": 57.1,
+          "spiel": 60.0,
+          "modell": 58.2,
           "toleranz": 9.8
         },
         "P3": {
-          "spiel": 26.2,
-          "modell": 11.6,
-          "toleranz": 6.3
+          "spiel": 27.1,
+          "modell": 11.5,
+          "toleranz": 7.0
         },
         "P4": {
-          "spiel": 33.1,
+          "spiel": 32.8,
           "modell": 17.0,
           "toleranz": 8.8
         },
         "P5": {
-          "spiel": 26.8,
+          "spiel": 25.7,
           "modell": 21.6,
-          "toleranz": 5.6
+          "toleranz": 7.0
         },
         "P6": {
-          "spiel": 30.3,
+          "spiel": 31.3,
           "modell": 31.1,
-          "toleranz": 5.7
+          "toleranz": 6.8
         },
         "P7": {
-          "spiel": 65.5,
-          "modell": 80.7,
-          "toleranz": 8.5
+          "spiel": 66.9,
+          "modell": 80.8,
+          "toleranz": 8.9
         },
         "P8": {
-          "spiel": 195.1,
-          "modell": 193.3,
-          "toleranz": 10.7
+          "spiel": 189.9,
+          "modell": 193.2,
+          "toleranz": 15.7
         }
       }
     }

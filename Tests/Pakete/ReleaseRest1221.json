@@ -1,0 +1,10 @@
+{
+  "Name": "ReleaseRest1221",
+  "_Hinweis": "21.12.2026: Rest der Release-Regression vom 20.12. (abgebrochen nach 30/45 bei Labyrinth, Stand 302e822), dazu der dritte Messlauf MonoBolzen aus Mess-Mono. Etwa 50 min.",
+  "Plaene": [
+    "Front-Gras-S8", "Startfenster", "Bestwerte", "Laufbahn", "Abschluss", "Kern-Fern",
+    "Bohrung-Zwei-Plaetze", "Fels-S8-Erkundung", "Fenster-im-Bild", "Material-am-Kern",
+    "Strom-Wechsel", "Turmlevel-Klicks", "Dienstakte", "Rang-Kurve", "Halt-Laden",
+    "Strat-MonoBolzen-Mess"
+  ]
+}
