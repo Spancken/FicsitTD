@@ -4,13 +4,34 @@ Rechnet ohne Spiel, wie viel Gegnerdruck auf wie viel Abwehr trifft, für alle S
 
 ## Ablauf seit 24.11.2026: messen, abgleichen, eichen, rechnen
 
+> **Seit 21.12.2026: Abnahme mit Fehlerband** (Marius angenommen, `Satisfactory/Notizen/Konzept-Abnahme-Modell-2026-12-21.md`).
+> Ersetzt das Bestanden je Phase (Baustein C vom 17.12.). Befund: Ein Wiederholungslauf desselben Plans trifft 96/109 Phasen, das
+> Modell 74/109. Der Modellfehler ist systematisch je Plan, im Mittel ±0. Über 15 Wellen ist das Modell im RMS so genau wie ein
+> Wiederholungslauf (19,5 gegen 18,4 Punkte).
+>
+> - **Summenprüfung** (`abgleich.py`): Kernschaden je Plan über 15 Wellen (`BLOCK`), Spiel = Mittel der Läufe, Modell = Mittel der
+>   Nachspiele auf denselben Wellen. Daraus das **Fehlerband u**: relativer Fehler je Plan-Block (RMS, Nenner mindestens `BODEN` 50 Punkte)
+>   = u je Plan; u der Mischung = Wurzel(Mittel² + u_plan² / Zahl der Pläne). Gibt es `fehlerband_kreuz.json` zum selben Modellstand
+>   (`eiche_durchbruch.py --kreuz`), gilt je Wert das Größere.
+> - **Bestanden**: Das Band des Erfolgs je Stufe bei Verlust ×(1 ± u Mischung) ist höchstens 20 Punkte breit, halbe Breite ≤ ±10
+>   (3 Wellen-Zufälle, `BAND_SEEDS`; nicht je Seite, weil die Mitte selbst rauscht),
+>   und keine Hebelprobe ist daneben. Der Verlust wird über die Kern-LP der Stufe verschoben, nicht im Modell. Exit 0/1/2.
+> - **Hebelprobe**: Hat ein Plan gewertete Läufe in zwei Balance-Ständen, muss die Änderung der 15-Wellen-Summen im Spiel dieselbe
+>   Richtung haben wie im Modell und in der Toleranz liegen. Das liefert jede Balance-Kontrolle nach einer Hebel-Änderung.
+> - **Ampel und Hebelkurven** (`hebelkurve.py`, `sim_alle_modi.py`) lesen das Band aus `abgleich_stand.json` (`erfolg_band`,
+>   `linien_band`) und legen es um ihre eigene Mitte: grün = ganzes Band im Ziel, gelb = Mitte im Ziel (Bestätigungslauf entscheidet),
+>   rot = Mitte außerhalb. Linienklassen mit u je Plan. „Ziel bei“ nennt in Klammern die Werte für die Bandränder.
+> - **Spannung je Phase und Glückswelle** kommen aus den Messläufen guter Pläne im heutigen Stand (`spiel_kennzahlen`), nicht aus dem Modell.
+> - Phasen (5 Wellen) und Fallwelle stehen im Abgleich nur noch zur Anzeige; „nachmessen“ entfällt.
+> - Modelländerungen (Klasse 2) zählen, wenn sie u in der Kreuzprüfung verkleinern.
+
 > **Seit 17.12.2026: Konzept „Balance ohne Dauertest“** (Marius angenommen, `Satisfactory/Notizen/Konzept-Balance-ohne-Dauertest-2026-12-17.md`).
 > Ersetzt die Prüfregeln vom 24.11. (Fallwelle ±2, Kern ±15), 14.12. (Kippregel) und 16.12. (Streuung so lassen).
 >
 > - **Messlauf** (`Test.KernMesslauf` 1, Pläne `Strat-*-Mess` aus `erzeuge_messplaene.py`): Der Kern fällt nicht (bleibt bei 1 LP),
 >   der volle Schaden nach dem Schild zählt in `Metriken.csv`. Jeder Lauf liefert alle Phasen; die Fallwelle steht nur als
 >   „wäre gefallen“ im Log.
-> - **Abgleich** vergleicht den **Kernschaden je Phase** (Summe über 5 Wellen) statt der Fallwelle. Toleranz = gemessene Streuung
+> - **Abgleich** (bis 21.12., seitdem nur Anzeige) vergleicht den **Kernschaden je Phase** (Summe über 5 Wellen) statt der Fallwelle. Toleranz = gemessene Streuung
 >   (`streuung.json`, Paket `Mess-Streuung`, `abgleich.py --streuung`) + 5 Punkte, bis dahin 15 Punkte. Daneben mit weniger als
 >   3 Läufen: „nachmessen“ (Exit 3), das Werkzeug nennt die Pläne. Daneben mit 3 Läufen: Modell eichen (Klasse 2).
 > - **Hebelkurven und Zielbild-Ampel** (`hebelkurve.py`, in jedem Bericht von `sim_alle_modi.py`): Erfolg bis W50 je Hebelwert und
@@ -33,6 +54,22 @@ Rechnet ohne Spiel, wie viel Gegnerdruck auf wie viel Abwehr trifft, für alle S
 > Abgleich 18.12. 16:03 (Mess-Streuung belegt) nicht bestanden: Spiel verliert spät weniger als das Modell, Tesla W16-20 mehr.
 > Marius 18.12.: breite Messbasis. Läufe vor dem Rezeptwechsel-Fix nur anzeigen und nicht eichen; Paket `Mess-Basis`
 > (`erzeuge_messplaene.MESSBASIS`) misst MonoBolzen, Gewehr-Flamme und MonoTesla-Vor-W50 nach.
+>
+> **Stand 21.12.2026: Archiv, Kreuzprüfung, Verlustmodell „Kernzone“ gebaut und abgelehnt** (Notizen `Konzept-Modell-Mono-Linien-2026-12-21.md`,
+> `Konzept-Modell-Kernzone-2026-12-21.md`).
+> - Das Spiel behält nur rund 10 Logs. `messungen.py --sichern` (ruft `Teste-Mod.ps1` nach jedem Lauf auf) sichert deshalb die Logzeilen
+>   „Kernschaden Welle“, „Fronten Welle“ und „Bilanz Welle“ (je Turmart zusammengefasst) unter `Saved\FicsitTD\` in `Kernschaden.csv`,
+>   `Fronten.csv` und `Turmbilanz.csv`.
+> - `eiche_durchbruch.py --kreuz` ist die Abnahme für jede Modelländerung: Läufe werden je Plan nach Startzeit nummeriert, für jede Nummer
+>   wird ohne diese Läufe geeicht und an ihnen geprüft, wie im Abgleich (Phasen gegen die Streuungs-Toleranz).
+> - `--durchlass` (Durchlass je Turmart × Gegnergruppe) hat die Kreuzprüfung nicht bestanden (74 → 71/109) und ist nicht eingetragen.
+> - Messpläne ohne Himmelsturm enden bei W44 (`erzeuge_messplaene.MANTA_AB`).
+> - Verlustmodell „Gegnerart“ (`strategien.gegnerart_verlust`, `eiche_gegnerart.py`) ist ebenfalls abgelehnt, in der Kreuzprüfung bestenfalls 35/109. Belastbar ist daraus nur das Ankunftsgesetz je Gegnerart über t = EHP / Nenn-DPS.
+> - Verlustmodell „Kernzone“ ist schon in der Eichung schlechter als „Potenzial“: 43 bis 60 statt 74 von 109 Phasen. Es ist nicht eingetragen, der Code bleibt unwirksam im Simulator (`strategien.kernzone_verlust`, Eichung `eiche_kernzone.py [--kreuz] [--schreiben]`):
+>   1. Ankunft je Front am Angriffsring über Q im Anmarsch.
+>   2. Schaden je Ankömmling über die Überlebenszeit am Kern.
+>   - Statt `Mehrziel_*` gibt es je Turmart eine Wirkung im Anmarsch und eine am Kern (`Anmarsch_*`, `AmKern_*`, Startwerte gemessen).
+>   - Aktiv nur mit `VerlustModell = "Kernzone"`.
 > 19.12.: Ein Lauf endet für Eichung und Abgleich vor der ersten Welle mit ungeprüften Fronten (`messungen.ungepruefte_starts`).
 > Abgebrochene Messläufe zählen mit ihren vollständigen Phasen. `messungen.EXPERIMENTE` hält Experiment-Läufe heraus.
 > Eichung auf 5 Pläne geschrieben (Fehler 183 267 -> 29 422), Abgleich nicht bestanden: Phasenverteilung, nicht Zahlenwerte.
@@ -101,9 +138,11 @@ Läufe in Welle 6. Jede Stufe davor hatte dem Modell vertraut. Deshalb gilt jetz
 | `verlust_fit.py` | alte Eichung der Verlustkurve (07.11.), wird durch die Eichung an `messungen.py` ersetzt |
 | `messungen.py` | Spielmessungen, eine Quelle für alle |
 | `eiche_verlust.py` | alte Verlustkurve (bis 03.12.) an `messungen.py` eichen (Overkill-bereinigt, kleinste Quadrate), danach `abgleich.py` |
-| `eiche_durchbruch.py` | Durchbruch-Verlust an `messungen.py` eichen (seit 04.12., `--ab`, `--schreiben`), danach `abgleich.py` |
-| `abgleich.py` | Pflichtprüfung Modell gegen Spiel (Kernschaden je Phase, `--streuung` schreibt `streuung.json`) |
-| `hebelkurve.py` | Hebelkurven und Zielbild-Ampel (Konzept 17.12.), auch einzeln: `--schluessel X --werte a,b,c --stufen S` |
+| `eiche_durchbruch.py` | Durchbruch-Verlust an `messungen.py` eichen (seit 04.12., `--ab`, `--schreiben`), `--kreuz` schreibt das Fehlerband außerhalb der Eichung (`fehlerband_kreuz.json`, 21.12.), danach `abgleich.py` |
+| `eiche_gegnerart.py` | Verlustmodell je Gegnerart eichen (21.12., abgelehnt 35/109; Ankunft je Art aber belastbar), `--kreuz` |
+| `eiche_kernzone.py` | Verlustmodell Kernzone eichen (21.12., `--kreuz`, `--schreiben`), Ankunft je Front aus `Fronten.csv` |
+| `abgleich.py` | Pflichtprüfung Modell gegen Spiel: seit 21.12. Summen über 15 Wellen, Fehlerband, Band der Stufen-Erfolge, Hebelprobe, Spiel-Kennzahlen; Phasen nur Anzeige (`--streuung` schreibt `streuung.json`) |
+| `hebelkurve.py` | Hebelkurven und Zielbild-Ampel (Konzept 17.12.) mit Fehlerband aus dem Abgleich (21.12.), auch einzeln: `--schluessel X --werte a,b,c --stufen S` |
 | `erzeuge_messplaene.py` | Messpläne `Strat-*-Mess` und Pakete `Balance-Kontrolle`, `Mess-Streuung` |
 
 ## Stand 23.11.2026 (Code 0.13.0: Strom, aktiver Spieler, Talente; davor 16.11. Turmlevel, Coupons, Festplatten)

@@ -26,6 +26,10 @@ REFERENZ = ["Strat-Gewehr-Tesla", "Strat-Gewehr-Nobelisk"]   # Konzept 17.12., B
 MESSBASIS = ["Strat-MonoBolzen", "Strat-Gewehr-Flamme", "Strat-MonoTesla-Vor-W50"]
 ENDUNG = "-Mess"
 SCHALTER = {"Test.KernMesslauf": 1}
+# 21.12.2026 (MonoTesla-Mess 21.12. 07:41, Zeitlimit in W45): ab Flieger.Manta.AbWelle (45) kreist ein Manta um den Kern, den kein
+# Bodenturm trifft. Im Messlauf faellt der Kern nicht, die Welle endet nie. Messplaene ohne Himmelsturm enden deshalb vor dieser Welle;
+# die Flieger rechnet das Modell getrennt (strategien.Lauf.flieger_schaden).
+MANTA_AB = 45
 
 
 def basisname(name):
@@ -48,8 +52,32 @@ def messplan(basis):
             schritte.append({"balance": dict(SCHALTER)})
     if not any(isinstance(s, dict) and "balance" in s and "Test.KernMesslauf" in s["balance"] for s in schritte):
         raise SystemExit(f"{basis}: Schritt 'td kern stop' fehlt, Schalter nicht gesetzt")
+    if not any(isinstance(s, dict) and s.get("baue") == "Himmelsturm" for s in schritte):
+        letzte = max((i for i, s in enumerate(schritte) if isinstance(s, dict) and int(s.get("wellenlauf", 0)) >= MANTA_AB), default=None)
+        if letzte is not None:
+            erste = min(i for i, s in enumerate(schritte) if isinstance(s, dict) and int(s.get("wellenlauf", 0)) >= MANTA_AB)
+            schritte[erste] = dict(schritte[erste], wellenlauf=MANTA_AB - 1)
+            schritte = [s for i, s in enumerate(schritte) if not (erste < i <= letzte and isinstance(s, dict) and "wellenlauf" in s)]
+            m["_Hinweis"] += f" Ohne Himmelsturm bis W{MANTA_AB - 1}: ab W{MANTA_AB} trifft kein Turm den Manta, im Messlauf endete die Welle nie."
     m["Schritte"] = schritte
     return m
+
+
+def nur_gekuerzt(alt, neu):
+    """21.12.2026: True, wenn der neue Plan der alte ist, nur mit frueherem Ende (bis zum ersten Wellenlauf, der sich aendert, gleich,
+    danach fehlen nur Wellenlaeufe). abgleich.py verwirft Laeufe, die aelter sind als die Plandatei; die Wellen vor dem Schnitt
+    liefen aber mit demselben Plan und bleiben gueltig."""
+    a, n = alt.get("Schritte", []), neu.get("Schritte", [])
+    i = 0
+    while i < min(len(a), len(n)) and a[i] == n[i]:
+        i += 1
+    if i == len(n):
+        return True
+    if not (isinstance(n[i], dict) and "wellenlauf" in n[i] and isinstance(a[i], dict) and "wellenlauf" in a[i]
+            and int(n[i]["wellenlauf"]) < int(a[i]["wellenlauf"])):
+        return False
+    rest_a = [s for s in a[i + 1:] if not (isinstance(s, dict) and "wellenlauf" in s)]
+    return rest_a == n[i + 1:]
 
 
 def main():
@@ -61,8 +89,14 @@ def main():
         if os.path.exists(ziel) and open(ziel, encoding="utf-8-sig").read() == text:
             print("Plan", m["Name"], "unverändert")
             continue
+        alt = json.load(open(ziel, encoding="utf-8-sig")) if os.path.exists(ziel) else None
+        zeit = os.path.getmtime(ziel) if alt else None
         open(ziel, "w", encoding="utf-8").write(text)
-        print("Plan", m["Name"])
+        if alt and nur_gekuerzt(alt, m):
+            os.utime(ziel, (zeit, zeit))   # frühere Läufe bleiben gültig (nur das Ende ist weg)
+            print("Plan", m["Name"], "gekürzt, Zeitstempel behalten")
+        else:
+            print("Plan", m["Name"])
     mess = [b + ENDUNG for b in REFERENZ]
     pakete = {
         "Balance-Kontrolle": ("Konzept Balance ohne Dauertest (17.12.2026), Baustein E: Bestätigungslauf nach einer Balance-Änderung, "

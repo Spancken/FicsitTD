@@ -257,6 +257,141 @@ def kernschaden(logs=None):
     return aus
 
 
+# 21.12.2026 (Konzept Modell Mono-Linien, Marius: "Ja, A umsetzen"): Kernschaden je Gegnergruppe dauerhaft sichern. Das Spiel behält
+# nur rund 10 Logs; das Archiv sammelt die Zeilen "Kernschaden Welle N" aus allen noch vorhandenen Logs (Spiel-Logs und Kopien unter
+# E:\Modding\Logs) und wächst mit jedem Aufruf. Zeit in Ortszeit wie Metriken.csv.
+KERNSCHADEN_ARCHIV = os.path.join(SAVED, "FicsitTD", "Kernschaden.csv")
+LOG_KOPIEN = r"E:\Modding\Logs"
+GRUPPEN = ("Nah", "Spitter", "Stinger", "Flieger")
+
+
+def kern_gruppe(art):
+    """Familie aus der Kernschaden-Zeile (UTDWaveSubsystem::OptikFamilie) -> Gruppe des Modells (wellen_potenzial_teile)"""
+    if "Spitter" in art:
+        return "Spitter"
+    if "Stinger" in art:
+        return "Stinger"
+    if art in ("Manta", "Vogel") or "Flieger" in art or "Bird" in art:
+        return "Flieger"
+    return "Nah"
+
+
+def sichere_kernschaden(logs=None, pfad=KERNSCHADEN_ARCHIV):
+    """Kernschaden-Zeilen aller vorhandenen Logs ins Archiv übernehmen. Rückgabe {(Zeit lokal, Welle): {Gruppe: LP}}"""
+    import datetime
+    archiv = {}
+    if os.path.exists(pfad):
+        for r in csv.DictReader(open(pfad, encoding="utf-8"), delimiter=";"):
+            archiv[(r["Zeit"], int(r["Welle"]))] = {g: float(r[g]) for g in GRUPPEN}
+    if logs is None:
+        logs = glob.glob(os.path.join(LOGS, "FactoryGame*.log")) + glob.glob(os.path.join(LOG_KOPIEN, "*FactoryGame*.log"))
+    neu = 0
+    for zeit_utc, welle, arten in kernschaden(logs):
+        ort = datetime.datetime.strptime(zeit_utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc).astimezone()
+        schl = (ort.strftime("%Y-%m-%d %H:%M:%S"), welle)
+        if schl in archiv:
+            continue
+        g = {x: 0.0 for x in GRUPPEN}
+        for art, (lp, _, _) in arten.items():
+            g[kern_gruppe(art)] += lp
+        archiv[schl] = g
+        neu += 1
+    if neu:
+        os.makedirs(os.path.dirname(pfad), exist_ok=True)
+        with open(pfad, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(("Zeit", "Welle") + GRUPPEN)
+            for (zeit, welle), g in sorted(archiv.items()):
+                w.writerow((zeit, welle) + tuple(round(g[x], 1) for x in GRUPPEN))
+    return archiv
+
+
+def kernschaden_der_welle(w, archiv, spanne_s=20):
+    """{Gruppe: LP} der Kernschaden-Zeile, die zur Metrik-Zeile w gehört (gleiche Welle, Zeit höchstens spanne_s auseinander), sonst None.
+    Die Zeile entsteht im selben Aufruf wie die Metrik (TDWaveSubsystem, Wellenende)."""
+    import datetime
+    t = datetime.datetime.strptime(w["zeit"], "%Y-%m-%d %H:%M:%S")
+    best = None
+    for d in range(-spanne_s, spanne_s + 1):
+        z = (t + datetime.timedelta(seconds=d)).strftime("%Y-%m-%d %H:%M:%S")
+        if (z, w["welle"]) in archiv and (best is None or abs(d) < best[0]):
+            best = (abs(d), archiv[(z, w["welle"])])
+    return best[1] if best else None
+
+
+# 21.12.2026 (Konzept Modell Kernzone, Marius: "Ja, umsetzen"): dazu die Zeilen "Fronten Welle N" (Gegner, am Kern, Kernschaden je
+# Front; Eichziel der Ankunft) und je Turmart die Zusammenfassung der "Bilanz Welle N"-Zeilen (Uptime, Treffer je Schuss, Wirkung je
+# Nenn-DPS; Startwerte der Wirkung im Anmarsch und am Kern). Gleiche Zeitregel wie das Kernschaden-Archiv.
+FRONTEN_ARCHIV = os.path.join(SAVED, "FicsitTD", "Fronten.csv")
+TURMBILANZ_ARCHIV = os.path.join(SAVED, "FicsitTD", "Turmbilanz.csv")
+_ZEIT = r"^\[(\d{4})\.(\d\d)\.(\d\d)-(\d\d)\.(\d\d)\.(\d\d):\d+\]\[\s*\d+\]LogFicsitTD: "
+_FR = re.compile(_ZEIT + r"Fronten Welle (\d+): (.*)")
+_FR1 = re.compile(r"Front (\d+) [^:]+: (\d+) Gegner, (\d+) am Kern, Kernschaden (\d+) LP, Turmschaden (\d+)")
+_BI = re.compile(_ZEIT + r"Bilanz Welle (\d+): (\S+) \[.*?: (\d+) Schuss, (\d+) Treffer, \d+ Schaden, ([\d.]+) Schaden/s .*?Nenn ([\d.]+) DPS, Uptime (\d+) %")
+
+
+def _ortszeit(j, mo, t, h, mi, s):
+    import datetime
+    u = datetime.datetime(int(j), int(mo), int(t), int(h), int(mi), int(s), tzinfo=datetime.timezone.utc)
+    return u.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def sichere_fronten(logs=None):
+    """Fronten- und Turmbilanz-Zeilen aller vorhandenen Logs ins Archiv. Rückgabe (fronten, turmbilanz):
+    fronten {(Zeit lokal, Welle): [(Gegner, am Kern, Kernschaden LP) je Front]},
+    turmbilanz {(Zeit lokal, Welle): {Typ: (Türme, Uptime %, Treffer je Schuss, Wirkung je Nenn-DPS)}}"""
+    fronten, bilanz = {}, {}
+    if os.path.exists(FRONTEN_ARCHIV):
+        for r in csv.DictReader(open(FRONTEN_ARCHIV, encoding="utf-8"), delimiter=";"):
+            fronten.setdefault((r["Zeit"], int(r["Welle"])), {})[int(r["Front"])] = (int(r["Gegner"]), int(r["AmKern"]), float(r["Kernschaden"]))
+    if os.path.exists(TURMBILANZ_ARCHIV):
+        for r in csv.DictReader(open(TURMBILANZ_ARCHIV, encoding="utf-8"), delimiter=";"):
+            bilanz.setdefault((r["Zeit"], int(r["Welle"])), {})[r["Typ"]] = (int(r["Tuerme"]), float(r["Uptime"]), float(r["TrefferJeSchuss"]), float(r["WirkungJeNenn"]))
+    alt_f, alt_b = set(fronten), set(bilanz)
+    if logs is None:
+        logs = glob.glob(os.path.join(LOGS, "FactoryGame*.log")) + glob.glob(os.path.join(LOG_KOPIEN, "*FactoryGame*.log"))
+    for p in logs:
+        roh = {}   # Bilanz-Zeilen einer Welle stehen vor der Fronten-Zeile mit gleicher Zeit (Wellenende)
+        for zeile in open(p, encoding="utf-8", errors="replace"):
+            m = _BI.match(zeile)
+            if m:
+                zeit, welle = _ortszeit(*m.groups()[:6]), int(m.group(7))
+                typ, schuss, treffer, sps, nenn, up = m.groups()[7:]
+                a = roh.setdefault((zeit, welle), {}).setdefault(typ, [0, 0.0, 0, 0, 0.0, 0.0])
+                a[0] += 1; a[1] += float(up); a[2] += int(schuss); a[3] += int(treffer); a[4] += float(sps); a[5] += float(nenn)
+                continue
+            m = _FR.match(zeile)
+            if m:
+                zeit, welle = _ortszeit(*m.groups()[:6]), int(m.group(7))
+                if (zeit, welle) not in alt_f:
+                    fronten[(zeit, welle)] = {int(n): (int(g), int(k), float(ks)) for n, g, k, ks, _ in _FR1.findall(m.group(8))}
+        for schl, typen in roh.items():
+            if schl not in alt_b:
+                bilanz[schl] = {t: (a[0], a[1] / a[0], a[3] / max(1, a[2]), a[4] / max(0.1, a[5])) for t, a in typen.items()}
+    if set(fronten) != alt_f:
+        os.makedirs(os.path.dirname(FRONTEN_ARCHIV), exist_ok=True)
+        with open(FRONTEN_ARCHIV, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(("Zeit", "Welle", "Front", "Gegner", "AmKern", "Kernschaden"))
+            for (zeit, welle), fr in sorted(fronten.items()):
+                for n, (g, k, ks) in sorted(fr.items()):
+                    w.writerow((zeit, welle, n, g, k, round(ks, 1)))
+    if set(bilanz) != alt_b:
+        with open(TURMBILANZ_ARCHIV, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(("Zeit", "Welle", "Typ", "Tuerme", "Uptime", "TrefferJeSchuss", "WirkungJeNenn"))
+            for (zeit, welle), typen in sorted(bilanz.items()):
+                for t, (n, up, tps, rel) in sorted(typen.items()):
+                    w.writerow((zeit, welle, t, n, round(up, 1), round(tps, 3), round(rel, 4)))
+    fronten = {k: [v[n] for n in sorted(v)] for k, v in fronten.items()}
+    return fronten, bilanz
+
+
+def archiv_der_welle(w, archiv, spanne_s=20):
+    """Eintrag eines Archivs {(Zeit lokal, Welle): ...} zur Metrik-Zeile w (gleiche Welle, Zeit höchstens spanne_s auseinander)"""
+    return kernschaden_der_welle(w, archiv, spanne_s)
+
+
 def plan_ausbau(name):
     """Ausbau und Forschung eines Testplans wie in den Plänen geschrieben: {Abschnitt: [(Typ, Anzahl, Level, Rezept)]}.
     Abschnitt = letzte gespielte Welle vor dem Schritt (0 = vor Welle 1). Anzahl 0 = vorhandene Türme aufwerten.
@@ -291,7 +426,13 @@ def plan_ausbau(name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ab", default="")
+    ap.add_argument("--sichern", action="store_true", help="nur Kernschaden-Zeilen der Logs ins Archiv übernehmen (Teste-Mod.ps1, 21.12.2026)")
     a = ap.parse_args()
+    if a.sichern:
+        print(f"Kernschaden-Archiv: {len(sichere_kernschaden())} Wellen ({KERNSCHADEN_ARCHIV})")
+        fr, bi = sichere_fronten()
+        print(f"Fronten-Archiv: {len(fr)} Wellen, Turmbilanz: {len(bi)} Wellen")
+        return
     ls = laeufe(lade_wellen(a.ab))
     for l in ls:
         g = sum(w["gueltig"] for w in l["wellen"])

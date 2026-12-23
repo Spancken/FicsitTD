@@ -1,5 +1,5 @@
 {
-  "datum": "2026-12-20 16:46",
+  "datum": "2026-12-21 16:24",
   "hinweis": "SHA-256 der Quelldateien, gegen die sim_alle_modi.py zuletzt gerechnet hat",
   "code_stand": {
     "Source/FicsitTD/Private/TDBalance.cpp": "aebb1b7b48bc4be718bdf323c2de3d87c159b9bb034a6dc7fc7a650d33867f1e",

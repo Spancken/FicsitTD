@@ -1,0 +1,92 @@
+{
+  "plan": 0.145,
+  "mittel": 0.008,
+  "mischung": 0.066,
+  "plaene": 5,
+  "bloecke": 10,
+  "je_block": [
+    {
+      "plan": "Strat-Gewehr-Flamme",
+      "block": "W1-15",
+      "spiel": 158.9,
+      "modell": 169.7,
+      "rel": 0.068,
+      "laeufe": 5
+    },
+    {
+      "plan": "Strat-Gewehr-Flamme",
+      "block": "W16-30",
+      "spiel": 36.9,
+      "modell": 48.3,
+      "rel": 0.227,
+      "laeufe": 2
+    },
+    {
+      "plan": "Strat-Gewehr-Nobelisk",
+      "block": "W1-15",
+      "spiel": 202.7,
+      "modell": 228.3,
+      "rel": 0.126,
+      "laeufe": 3
+    },
+    {
+      "plan": "Strat-Gewehr-Nobelisk",
+      "block": "W16-30",
+      "spiel": 133.9,
+      "modell": 113.9,
+      "rel": -0.15,
+      "laeufe": 3
+    },
+    {
+      "plan": "Strat-Gewehr-Tesla",
+      "block": "W1-15",
+      "spiel": 137.5,
+      "modell": 138.0,
+      "rel": 0.004,
+      "laeufe": 4
+    },
+    {
+      "plan": "Strat-Gewehr-Tesla",
+      "block": "W16-30",
+      "spiel": 78.1,
+      "modell": 94.0,
+      "rel": 0.203,
+      "laeufe": 4
+    },
+    {
+      "plan": "Strat-MonoBolzen",
+      "block": "W1-15",
+      "spiel": 43.2,
+      "modell": 42.0,
+      "rel": -0.024,
+      "laeufe": 3
+    },
+    {
+      "plan": "Strat-MonoBolzen",
+      "block": "W16-30",
+      "spiel": 638.9,
+      "modell": 646.9,
+      "rel": 0.012,
+      "laeufe": 3
+    },
+    {
+      "plan": "Strat-MonoTesla-Vor-W50",
+      "block": "W1-15",
+      "spiel": 120.0,
+      "modell": 100.5,
+      "rel": -0.163,
+      "laeufe": 3
+    },
+    {
+      "plan": "Strat-MonoTesla-Vor-W50",
+      "block": "W16-30",
+      "spiel": 89.8,
+      "modell": 70.0,
+      "rel": -0.221,
+      "laeufe": 3
+    }
+  ],
+  "datum": "2026-12-21 19:08",
+  "annahmen_hash": "6fb0de8169677b5c794a14bc14fdc0dc5f919448e267bc257c308d6021d09d65",
+  "hinweis": "eiche_durchbruch.py --kreuz ab 2026-12-03 11:00: je Laufnummer ohne diese Laeufe geeicht, an ihnen die 15-Wellen-Summen je Plan verglichen (Konzept Abnahme 21.12.2026). abgleich.py nimmt je Wert das Groessere aus diesem und dem eigenen Band."
+}

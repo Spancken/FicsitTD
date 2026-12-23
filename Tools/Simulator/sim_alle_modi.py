@@ -204,6 +204,10 @@ def markdown(res, stand_datum):
          "Modell und Grenzen: `Tools/Simulator/README.md`.", ""]
     if not res.get("modell_bestaetigt", True):
         z += [f"> **Modell nicht gegen Spiel bestätigt:** {res.get('abgleich')}. Die Bänder unten sind für die Balance **nicht verwendbar**.", ""]
+    if res.get("fehlerband"):
+        fb = res["fehlerband"]
+        z += [f"Fehlerband des Modells (Konzept Abnahme, 21.12.2026): Verlust ±{fb['mischung']:.0%} für Stufen-Erfolge, ±{fb['plan']:.0%} je Linie. "
+              "Ampel grün = ganzes Band im Ziel, gelb = Mitte im Ziel und Band ragt hinaus (Bestätigungslauf entscheidet), rot = Mitte außerhalb.", ""]
     if res.get("zielbild"):
         z += hk.markdown_ampel(res["zielbild"])
     z += ["## Einsatz (Modus 1, 50 Wellen)", "", "| Stufe | Läufe | Erfolg W50 | Erfolg W30 | Scheitern (Median) | Kern-Tief | Q W10 | Q W20 | Q W30 | ok |",
@@ -250,8 +254,11 @@ def abgleich_status():
     if s.get("annahmen_hash") != abgleich.annahmen_hash():
         return False, f"Modell seit dem Abgleich vom {s.get('datum')} geaendert, Abgleich neu noetig"
     if not s.get("bestanden"):
-        return False, f"Abgleich vom {s.get('datum')} nicht bestanden ({s.get('laeufe')} Laeufe, Ausgabe/Abgleich/abgleich.md)"
-    return True, f"Abgleich vom {s.get('datum')} bestanden ({s.get('laeufe')} Laeufe)"
+        return False, (f"Abgleich vom {s.get('datum')} nicht bestanden ({s.get('laeufe')} Laeufe"
+                       + (f"; {'; '.join(s['gruende'])}" if s.get("gruende") else "") + ", Ausgabe/Abgleich/abgleich.md)")
+    fb = s.get("fehlerband") or {}
+    return True, (f"Abgleich vom {s.get('datum')} bestanden ({s.get('laeufe')} Laeufe, Fehlerband ±{fb.get('mischung', 0):.0%} Mischung, "
+                  f"±{fb.get('plan', 0):.0%} je Plan)")
 
 
 def main():
@@ -299,8 +306,13 @@ def main():
                                          "Anteil_Median": ant[len(ant) // 2], "Anteil_P10": ant[len(ant) // 10], "Anteil_P90": ant[len(ant) * 9 // 10]}
         # 17.12.2026 (Konzept Balance ohne Dauertest, Bausteine A und D): Zielbild-Ampel und Hebelkurven in jedem Bericht.
         # Die Ampel ist das Spielspass-Zielbild; sie aendert res["ok"] (Baender) nicht, die Baender bleiben die technische Pruefung.
-        res["zielbild"] = [list(x) for x in hk.zielbild_ampel(einsatz_erg, all(e["ok"] for e in modi["Endlos"].values()))]
-        res["hebelkurven"] = [] if a.ohne_hebel else hk.standard_kurven(B, {s: einsatz_erg[s] for s in hk.STUFEN if s in einsatz_erg})
+        # 21.12.2026 (Konzept Abnahme mit Fehlerband): Ampel und Hebelkurven mit dem Band aus dem letzten Abgleich; Spannung je Phase
+        # und Glueckswelle aus den Messlaeufen des Spiels (abgleich_stand.json), nicht aus dem Modell
+        band = hk.lade_band()
+        res["fehlerband"] = band["u"] if band else None
+        res["zielbild"] = [list(x) for x in hk.zielbild_ampel(einsatz_erg, all(e["ok"] for e in modi["Endlos"].values()), band=band,
+                                                                spiel=hk.lade_abgleich().get("spiel_kennzahlen"))]
+        res["hebelkurven"] = [] if a.ohne_hebel else hk.standard_kurven(B, {s: einsatz_erg[s] for s in hk.STUFEN if s in einsatz_erg}, band)
         modi["Aus"] = {"ok": True, "hinweis": "Spielmodus 0: normales Satisfactory, nichts zu simulieren"}
         res["ok"] = all(e["ok"] for m in ("Einsatz", "Endlos", "Bohrung") for e in modi[m].values())
         res["modell_bestaetigt"], res["abgleich"] = abgleich_status()

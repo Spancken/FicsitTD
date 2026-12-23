@@ -1,6 +1,6 @@
 {
   "Name": "Balance-Kontrolle",
-  "_Hinweis": "Konzept Balance ohne Dauertest (17.12.2026), Baustein E: Bestätigungslauf nach einer Balance-Änderung, je Referenzplan ein Messlauf bis W30. Etwa 35 min. Danach python Tools\\Simulator\\abgleich.py.",
+  "_Hinweis": "Konzept Balance ohne Dauertest (17.12.2026), Baustein E: Bestätigungslauf nach einer Balance-Änderung, je Referenzplan ein Messlauf bis W30. Etwa 35 min. Danach python Tools\\Simulator\\abgleich.py. Seit 21.12.2026 (Konzept Abnahme mit Fehlerband): Der Abgleich macht daraus die Hebelprobe (Änderung der 15-Wellen-Summen gegenüber dem alten Balance-Stand, Spiel gegen Modell), rechnet das Fehlerband neu und misst Spannung je Phase und Glückswelle für die Zielbild-Ampel.",
   "Plaene": [
     "Strat-Gewehr-Tesla-Mess",
     "Strat-Gewehr-Nobelisk-Mess"

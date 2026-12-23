@@ -459,27 +459,232 @@ def wellen_potenzial_teile(B, gegner, bezug_lp):
     return teile[0], teile[1], teile[2], len(gegner)
 
 
-def potenzial_aus_teilen(teile, spitter=1.0, stinger=1.0, gedraenge=None):
+def potenzial_aus_teilen(teile, spitter=1.0, stinger=1.0, gedraenge=None, nah=1.0):
     """20.12.2026 (Restanalyse Modell gegen Spiel, 415 Wellen aus 5 Plaenen): beim Durchbruch greift nicht die ganze Welle den Kern an.
     - Spitter-Wellen kosteten im Spiel in allen Plaenen weniger als im Modell, Hog-Wellen mehr: Spitter bleiben im Fernkampfabstand
       stehen, im Feuer der Tuerme am Kern. Gewicht je Gruppe (KernAngriffSpitter, KernAngriffStinger; Nahkampf = 1).
     - Je mehr Gegner, desto weniger verlor das Spiel gegenueber dem Modell: am Angriffsring (12,5 m) ist nur Platz fuer eine begrenzte
       Zahl gleichzeitiger Angreifer. Wirksam sind N0 * (1 - exp(-n / N0)) von n Gegnern (KernAngriffGedraenge = N0, ohne Wert keine Grenze).
     Eichung beider Teile: eiche_durchbruch.py."""
-    nah, sp, sti, n = teile
-    p = nah + spitter * sp + stinger * sti
+    p_nah, sp, sti, n = teile
+    p = nah * p_nah + spitter * sp + stinger * sti
     if gedraenge and n > 0:
         p *= gedraenge * (1.0 - math.exp(-n / gedraenge)) / n
     return p
 
 
-def wellen_potenzial(B, gegner, bezug_lp, Z=None):
+DURCHLASS_TYPEN = ("Bolzenturm", "Nobelisk-Werfer", "Flammenwerfer", "Teslaspule")
+DURCHLASS_GRUPPEN = ("Nah", "Spitter", "Stinger")
+
+
+def durchlass_gewichte(Z, k_anteil=None):
+    """21.12.2026 (Konzept Modell Mono-Linien, Marius: "Ja, A umsetzen"): Gewicht je Gegnergruppe (Nahkampf, Spitter, Stinger) nach den
+    Tuermen im Feuer. Bisher galt ein Gewicht je Gruppe fuer alle Turmarten (KernAngriffSpitter/-Stinger, Nahkampf 1); im Spiel liessen
+    Bolzen- und Teslatuerme in den Hog-Wellen W11-20 doppelt so viel durch wie das Modell rechnete, die Gewehr-Kombis nicht.
+    Gewicht_g = Summe_t Anteil_t an K * Grundgewicht_g * Durchlass_<Typ>_<Gruppe> (ohne Eintrag 1; Gewehrturm, Spieler und
+    Kerngeschuetz bleiben beim Grundgewicht). Ohne k_anteil die Grundgewichte. Eichung: eiche_durchbruch.py --durchlass."""
+    grund = (1.0, Z.get("KernAngriffSpitter", 1.0), Z.get("KernAngriffStinger", 1.0))
+    if not k_anteil:
+        return grund
+    summe = sum(k_anteil.values())
+    if summe <= 0:
+        return grund
+    aus = []
+    for gi, g in enumerate(DURCHLASS_GRUPPEN):
+        rest, w = 1.0, 0.0
+        for t in DURCHLASS_TYPEN:
+            a = k_anteil.get(t, 0.0) / summe
+            rest -= a
+            w += a * Z.get(f"Durchlass_{t}_{g}", 1.0)
+        aus.append(grund[gi] * (w + max(0.0, rest)))
+    return tuple(aus)
+
+
+def wellen_potenzial(B, gegner, bezug_lp, Z=None, k_anteil=None):
     """15.12.2026: Schaden, den die Welle je Sekunde am Kern anrichten kann (Summe Schaden/Takt), in % von bezug_lp.
-    20.12.2026: mit Z wirksam (Gewicht je Gegnergruppe, Gedraenge am Kern, potenzial_aus_teilen); ohne Z die Summe aller Gegner."""
+    20.12.2026: mit Z wirksam (Gewicht je Gegnergruppe, Gedraenge am Kern, potenzial_aus_teilen); ohne Z die Summe aller Gegner.
+    21.12.2026: mit k_anteil (Anteil je Turmart an K) Gewicht je Gruppe nach den Tuermen (durchlass_gewichte)."""
     teile = wellen_potenzial_teile(B, gegner, bezug_lp)
     if Z is None:
         return teile[0] + teile[1] + teile[2]
-    return potenzial_aus_teilen(teile, Z.get("KernAngriffSpitter", 1.0), Z.get("KernAngriffStinger", 1.0), Z.get("KernAngriffGedraenge"))
+    nah, sp, sti = durchlass_gewichte(Z, k_anteil)
+    return potenzial_aus_teilen(teile, sp, sti, Z.get("KernAngriffGedraenge"), nah)
+
+
+# 21.12.2026 (Konzept Modell Kernzone, Notizen/Konzept-Modell-Kernzone-2026-12-21.md, Marius: "Ja, umsetzen"): Verlust in zwei Schritten
+# statt Durchbruch-Kurve und fester Mehrziel-Faktoren. (1) Ankunft: Anteil der Gegner je Front, die den Angriffsring erreichen, aus
+# Q im Anmarsch (Nenn-DPS x Wirkung im Anmarsch je Turmart). (2) Schaden je Ankoemmling: Angriffsrate x Ueberlebenszeit am Kern
+# (Rest-LP / Nenn-DPS x Wirkung am Kern je Turmart), mehr gleichzeitige Ankoemmlinge teilen das Feuer. Messung 19.-21.12. (10 Messlaeufe):
+# Wirkung je Nenn-DPS bei wenigen / vielen Gegnern am Kern (Bilanz-Zeilen), siehe KERNZONE_MESSUNG. Eichung: eiche_kernzone.py.
+KERNZONE_TYPEN = ("Bolzenturm", "Gewehrturm", "Nobelisk-Werfer", "Flammenwerfer", "Teslaspule")
+KERNZONE_MESSUNG = {"Bolzenturm": (0.28, 0.48), "Gewehrturm": (0.33, 0.42), "Nobelisk-Werfer": (3.83, 9.16),
+                    "Flammenwerfer": (0.21, 0.95), "Teslaspule": (0.48, 1.08)}
+# 21.12.2026 (erste Eichung: Ankunft je Front daneben, neue Front laesst beim Oeffnen 52-70 % durch, spaeter 2-26 %, Front 1 dann am
+# meisten): ein Turm deckt vor allem die Front, fuer die er gebaut wurde. Mitwirkung an fremden Fronten je Turmart aus den Zeilen
+# "Turmschaden je Front" (Schaden je Gegner an fremder / eigener Front, Mittel ueber 2788 Turm-Wellen; kurze Reichweite = wenig).
+KERNZONE_MITWIRKUNG = {"Bolzenturm": 0.35, "Gewehrturm": 0.41, "Nobelisk-Werfer": 0.33, "Flammenwerfer": 0.11, "Teslaspule": 0.17}
+
+
+def kernzone_fronten(tuerme, oe):
+    """Front je Turm wie der Pruefstand (schwaechste Front zuerst): in Bauwelle-Reihenfolge an die offene Front (Oeffnung <= Bauwelle)
+    mit den wenigsten Tuermen, bei Gleichstand die neueste. tuerme: [(Typ, Nenn-DPS, Bauwelle)]; Bauwelle 0 = am Kern (alle Fronten)."""
+    zahl = [0] * len(oe)
+    aus = []
+    for typ, _, bw in tuerme:
+        if bw <= 0:
+            aus.append(-1)
+            continue
+        offen = [i for i, o in enumerate(oe) if o <= bw] or [0]
+        f = min(offen, key=lambda i: (zahl[i], -i))
+        zahl[f] += 1
+        aus.append(f)
+    return aus
+
+
+def kernzone_teile(B, gegner, tuerme):
+    """Kennzahlen einer Welle fuer das Kernzone-Modell. tuerme: [(Typ, Nenn-DPS, Resistenz-Art)] (Typ 'Sonstige' fuer Kerngeschuetz
+    und Spieler). Rueckgabe dict: ehp (LP gegen die Nenn-Mischung), n, kn {Typ: Nenn-DPS}, s (Nah, Spitter, Stinger) = Summe
+    Angriffsrate x EHP (LP^2/s)."""
+    kn = {}
+    for typ, d, *_ in tuerme:
+        kn[typ] = kn.get(typ, 0.0) + d
+    KN = sum(kn.values())
+    ehp, teile = 0.0, [0.0, 0.0, 0.0]
+    for name, l in gegner:
+        fn = sum(t[1] * sim.resistenz(B, t[2], name) for t in tuerme) / KN if KN else 1.0
+        e = l / max(fn, 0.05)
+        ehp += e
+        f = gegner_familie(name)
+        rate = B.get(f"Gegner.{f}.Schaden", 25.0) / max(0.1, B.get(f"Gegner.{f}.Takt", 1.5))
+        teile[1 if f.startswith("Spitter") else 2 if f.startswith("Stinger") else 0] += rate * e
+    return {"ehp": ehp, "n": len(gegner), "kn": kn, "s": tuple(teile), "tuerme": [(t[0], t[1], t[3] if len(t) > 3 else 0) for t in tuerme],
+            "je": gegnerart_teile(B, gegner, tuerme, KN)}
+
+
+# 21.12.2026 abends (Kernzone abgelehnt, Marius: "Ansatz je Gegnerart"): Verlust je Gegner statt je Welle. Messung 18.-21.12. (9 Laeufe,
+# 1248 Art-Wellen, Zeilen "Kernschaden Welle" gegen Wellenplaene.csv): Ankunft am Kern und Treffer je Ankoemmling steigen je Gegnerart
+# glatt mit t = EHP des Gegners / Nenn-DPS aller Tuerme (Nah: t 0,1-0,15 s 5 %, 0,3-0,4 s 47 %, 0,8-1,2 s 70 %, ueber 3,2 s 91 %),
+# gegen das Q der ganzen Welle streuen sie stark. Schwere Gegner (Alpha-, Klippen-, Nuklear-Hog, Alpha-Spitter) machen so den Schaden.
+# Verlust = Summe je Gegner Ankunft(t) x Treffer(t) x Schaden je Treffer der Familie. Eichung: eiche_gegnerart.py.
+GEGNERART_GRUPPEN = ("Nah", "Spitter", "Stinger")
+
+
+def optik_familie(name):
+    """wie UTDWaveSubsystem::OptikFamilie (Namen der Zeile 'Kernschaden Welle')"""
+    for teil, a in (("Manta", "Manta"), ("Vogel", "Vogel"), ("Johnny", "Johnny"), ("NuclearHog", "NuclearHog"), ("CliffHog", "CliffHog"),
+                    ("AlphaHog", "AlphaHog"), ("Hog", "Hog"), ("Aquatic", "WasserSpitter")):
+        if teil in name:
+            return a
+    if "Spitter" in name:
+        return "SpitterAlpha" if "Alpha" in name else "Spitter"
+    if "Stinger_Child" in name:
+        return "StingerKlein"
+    if "EliteStinger" in name:
+        return "StingerElite"
+    if "Stinger" in name:
+        return "Stinger"
+    return "Hog"
+
+
+def gegnerart_gruppe(art):
+    if art in ("Manta", "Vogel"):
+        return None
+    return "Spitter" if "Spitter" in art else "Stinger" if "Stinger" in art else "Nah"
+
+
+def gegnerart_teile(B, gegner, tuerme, KN):
+    """je Optik-Art: [Anzahl, Summe EHP, Schaden je Treffer] (EHP gegen die Nenn-Mischung der Tuerme)"""
+    je = {}
+    for name, l in gegner:
+        fn = sum(t[1] * sim.resistenz(B, t[2], name) for t in tuerme) / KN if KN else 1.0
+        art = optik_familie(name)
+        a = je.setdefault(art, [0, [], B.get(f"Gegner.{gegner_familie(name)}.Schaden", 25.0)])
+        a[0] += 1
+        a[1].append(l / max(fn, 0.05))
+    return je
+
+
+def gegnerart_ankunft(Z, gruppe, t):
+    p0, w = Z["GegnerartP0"], Z["GegnerartBreite"]
+    u = (math.log(max(t, 1e-4)) - math.log(Z[f"GegnerartT0_{gruppe}"])) / max(0.02, w)
+    return p0 + (1.0 - p0) / (1.0 + math.exp(-max(-60.0, min(60.0, u))))
+
+
+def gegnerart_treffer(Z, gruppe, t):
+    return Z[f"GegnerartH_{gruppe}"] * max(t, 1e-4) ** Z["GegnerartGamma"]
+
+
+def gegnerart_k(kn, Z):
+    """wirksame DPS gegen einen Gegner: Nenn-DPS je Turmart x Wirkung (Bolzenturm und Sonstige 1, Flaechentuerme mehr)"""
+    return sum(d * (Z.get(f"GegnerartWirkung_{t}", 1.0) if t in KERNZONE_TYPEN else 1.0) for t, d in kn.items())
+
+
+def gegnerart_verlust(je, KN, Z, bezug_lp):
+    """Kernverlust in % von bezug_lp (vor Panzer und Schild) und je Art (erwartete Ankoemmlinge, erwartete Treffer).
+    KN: wirksame DPS (gegnerart_k)"""
+    lp, aus = 0.0, {}
+    for art, (n, ehps, schaden) in je.items():
+        g = gegnerart_gruppe(art)
+        if g is None:
+            continue
+        an = tr = 0.0
+        for e in ehps:
+            t = e / max(1.0, KN)
+            p = gegnerart_ankunft(Z, g, t)
+            an += p
+            tr += p * gegnerart_treffer(Z, g, t)
+        lp += tr * schaden
+        aus[art] = (an, tr)
+    return 100.0 * lp / max(1.0, bezug_lp), aus
+
+
+def kernzone_wirkung(Z, typ, zone):
+    """Wirkung je Nenn-DPS im Anmarsch (zone 0) oder am Kern (zone 1); Sonstige wie der Bolzenturm"""
+    t = typ if typ in KERNZONE_TYPEN else "Bolzenturm"
+    return Z.get(("Anmarsch_" if zone == 0 else "AmKern_") + t, KERNZONE_MESSUNG[t][zone])
+
+
+def kernzone_ankunft(kz, Z, nf, c):
+    """Anteil der Gegner je Front, die den Angriffsring erreichen. nf: wirksame Turmzahl je Front (front_tuerme), c: Anteil der Front
+    relativ zur gleichen Aufteilung (front_last). Logistisch in ln Q mit Boden KernzoneP0; mehr Tuerme an der Front = laenger im Feuer."""
+    F = len(c)
+    oe = kz.get("oe") or [1] * F
+    oe = (list(oe) + [oe[-1]] * F)[:F]
+    zu = kernzone_fronten(kz["tuerme"], oe)
+    ka, zahl = [0.0] * F, [0.0] * F
+    for (typ, d, _), f in zip(kz["tuerme"], zu):
+        a = kernzone_wirkung(Z, typ, 0) * d
+        t = typ if typ in KERNZONE_TYPEN else "Bolzenturm"
+        m = Z.get("Mitwirkung_" + t, KERNZONE_MITWIRKUNG[t])
+        for i in range(F):
+            g = 1.0 if f < 0 or f == i else m
+            ka[i] += g * a
+            zahl[i] += g
+    p0, x0, w, beta = Z["KernzoneP0"], Z["KernzoneX0"], Z["KernzoneBreite"], Z["KernzoneBeta"]
+    aus = []
+    for i, cf in enumerate(c):
+        # Gegner der Front (EHP-Anteil c_f / F) gegen die Anmarsch-Wirkung, die diese Front deckt
+        qa = kz["ehp"] * cf / F / (60.0 * ka[i]) if ka[i] > 0 else 99.0
+        x = max(1e-6, qa * max(1.0, zahl[i]) ** -beta)
+        u = (math.log(x) - math.log(x0)) / max(0.01, w)
+        aus.append(p0 + (1.0 - p0) / (1.0 + math.exp(-max(-60.0, min(60.0, u)))))
+    return aus
+
+
+def kernzone_verlust(kz, Z, nf, c, bezug_lp):
+    """Kernverlust der Welle in % von bezug_lp (vor Panzer und Schild) und die Ankunft je Front"""
+    p = kernzone_ankunft(kz, Z, nf, c)
+    F = len(nf)
+    P = sum(cf / F * pf for cf, pf in zip(c, p))
+    kc = sum(d * kernzone_wirkung(Z, t, 1) for t, d in kz["kn"].items())
+    n_an = kz["n"] * P
+    s_nah, s_sp, s_st = kz["s"]
+    sw = s_nah + Z.get("KernAngriffSpitter", 1.0) * s_sp + Z.get("KernAngriffStinger", 1.0) * s_st
+    schaden = Z["KernzoneRest"] * P * sw / max(1.0, kc) * (1.0 + n_an / max(1.0, Z["KernzoneN1"]))
+    n0 = Z.get("KernAngriffGedraenge")
+    if n0 and n_an > 1e-6:
+        schaden *= n0 * (1.0 - math.exp(-n_an / n0)) / n_an
+    return 100.0 * schaden / max(1.0, bezug_lp), p
 
 class Lauf:
     def __init__(self, s, B, Z, K, gabeln, tw, wi, stufe):
@@ -1291,6 +1496,11 @@ class Lauf:
             tuerme.append((0, ART["Gewehrturm"], sp, sp))
         K = sum(t[2] for t in tuerme)
         KN = sum(t[3] for t in tuerme)
+        # 21.12.2026 (Konzept Kernzone): Nenn-DPS je Turmart; Kerngeschuetz und Spieler stehen hinter den Tuermen der Liste
+        typen = [typ for typ, _ in self.tuerme] + ["Sonstige"] * (len(tuerme) - len(self.tuerme))
+        bw = list(self.turm_bauwellen(n)) + [0] * (len(tuerme) - len(self.tuerme))
+        self.kz = kernzone_teile(self.B, gegner, [(ty, t[3], t[1], b) for ty, t, b in zip(typen, tuerme, bw)])
+        self.kz["oe"] = self.front_oeffnung(n)
         # 13.12.2026 (Nacheichung ab W12): Anteil jeder Turmart an K, damit eiche_durchbruch.py die Mehrziel-Faktoren mit eichen kann
         self.k_anteil = {}
         for (typ, _), t in zip(self.tuerme, tuerme):
@@ -1310,8 +1520,16 @@ class Lauf:
         # Streckung: mehr Gegner als gleichzeitig erlaubt kommen nacheinander, der Druck verteilt sich über die längere Welle
         # (Messung 06.11.: R² 0,22 -> 0,45 mit Exponent 1,5)
         qv = q / max(1.0, len(gegner) / self.B.get("Wellen.MaxGleichzeitig", 60)) ** Z.get("VerlustStreckung", 0.0)
-        durchbruch = Z.get("VerlustModell") in ("Durchbruch", "Potenzial")
-        if durchbruch:
+        durchbruch = Z.get("VerlustModell") in ("Durchbruch", "Potenzial", "Kernzone", "Gegnerart")
+        if Z.get("VerlustModell") == "Gegnerart":
+            verlust, self.ga_je = gegnerart_verlust(self.kz["je"], gegnerart_k(self.kz["kn"], Z), Z, Z.get("VerlustBezugKernLP", 20000))
+        elif Z.get("VerlustModell") == "Kernzone":
+            oe = self.front_oeffnung(n)
+            nf = front_tuerme(self.turm_bauwellen(n), oe, Z.get("DurchbruchAltFront", 1.0))
+            a, c = front_last(len(nf), [i for i, o in enumerate(oe) if i > 0 and o == n > 1], self.B, gekuerzt)
+            self.kz["nf"], self.kz["c"] = nf, c
+            verlust, self.kz_ankunft = kernzone_verlust(self.kz, Z, nf, c, Z.get("VerlustBezugKernLP", 20000))
+        elif durchbruch:
             # 04.12.2026 (Spur S, Testfenster 1+2: Q im Modell = Q im Spiel, aber der Kern faellt im Spiel in einer Welle von 80-90 % auf 0):
             # im Spiel bricht die Welle durch, sobald die Tuerme nicht mehr schneller toeten, als Gegner nachkommen (P12-K1 W5: 29 von
             # 37 Hogs am Kern, 151 Treffer). Die Schwelle waechst mit der Turmzahl (laengere Strecke im Feuer): Q_krit = a * Tuerme^b.
@@ -1337,7 +1555,7 @@ class Lauf:
                 # Kern, fast unabhaengig von Q (W5-W8 aller festen Plaene 22-27 % je Welle). Die Kurve gibt deshalb Sekunden am Kern,
                 # mal Schadenspotenzial der Welle (Summe Schaden/Takt der Gegner, % des Bezugskerns je s). Eichung: eiche_durchbruch.py.
                 # 20.12.2026: wirksames Potenzial (Gegnergruppe, Gedraenge am Kern), siehe potenzial_aus_teilen
-                verlust *= wellen_potenzial(self.B, gegner, Z.get("VerlustBezugKernLP", 20000), Z)
+                verlust *= wellen_potenzial(self.B, gegner, Z.get("VerlustBezugKernLP", 20000), Z, self.k_anteil)
         else:
             # Kurve statt Gerade (07.11.: Verlust wächst schneller als Q, verlust_fit.py)
             verlust = Z["VerlustGrund"] + Z["VerlustQ"] * qv ** Z.get("VerlustP", 1.0) + Z["VerlustUeber"] * max(0.0, qv - Z["QKritisch"]) ** 2 * 100

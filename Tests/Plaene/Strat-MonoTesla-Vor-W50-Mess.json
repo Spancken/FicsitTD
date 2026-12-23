@@ -1,6 +1,6 @@
 {
   "Name": "Strat-MonoTesla-Vor-W50-Mess",
-  "_Hinweis": "Messlauf von Strat-MonoTesla-Vor-W50 (Konzept Balance ohne Dauertest 17.12.2026): gleicher Ausbau, Kern fällt nicht (Test.KernMesslauf), Schaden je Welle zählt voll. Erzeugt von Tools\\Simulator\\erzeuge_messplaene.py.",
+  "_Hinweis": "Messlauf von Strat-MonoTesla-Vor-W50 (Konzept Balance ohne Dauertest 17.12.2026): gleicher Ausbau, Kern fällt nicht (Test.KernMesslauf), Schaden je Welle zählt voll. Erzeugt von Tools\\Simulator\\erzeuge_messplaene.py. Ohne Himmelsturm bis W44: ab W45 trifft kein Turm den Manta, im Messlauf endete die Welle nie.",
   "NeuesSpiel": {
     "Startort": "Rocky Desert"
   },
@@ -261,12 +261,7 @@
       "max": 1200
     },
     {
-      "wellenlauf": 45,
-      "zeitraffer": 4,
-      "max": 1200
-    },
-    {
-      "wellenlauf": 50,
+      "wellenlauf": 44,
       "zeitraffer": 4,
       "max": 1200
     },

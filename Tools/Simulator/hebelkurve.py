@@ -7,6 +7,13 @@ Die Zielbild-Ampel prüft dieselben Läufe gegen das Spielspaß-Zielbild (Bauste
   python hebelkurve.py                                   alle Standard-Hebel, Bericht nach Ausgabe/Hebel/hebelkurven.md
   python hebelkurve.py --schluessel Stufen.Albtraum.GegnerLP --werte 1.5,1.6,1.7,1.8 --stufen Albtraum
 sim_alle_modi.py ruft standard_kurven() und zielbild_ampel() für jeden Simulationsbericht.
+
+21.12.2026 (Konzept Abnahme mit Fehlerband, Satisfactory/Notizen/Konzept-Abnahme-Modell-2026-12-21.md, angenommen):
+Das Modell gilt mit einem gemessenen Fehlerband u (abgleich.py -> abgleich_stand.json "fehlerband"). Kurven und Ampel rechnen
+zusätzlich mit Verlust x (1 - u) und x (1 + u), über die Kern-LP der Stufe (kein Eingriff ins Modell). Mischung der Stufe: u der
+Mischung; Linienklassen (Mono, Duo, Breit): u je Plan. Ampel grün = ganzes Band im Ziel, gelb = Mitte im Ziel, Band ragt
+hinaus (Bestätigungslauf entscheidet), rot = Mitte außerhalb. Spannung je Phase und Glückswelle kommen aus den Messläufen des
+Spiels (abgleich_stand.json "spiel_kennzahlen"), nicht aus dem Modell.
 """
 import argparse
 import concurrent.futures as cf
@@ -21,6 +28,7 @@ import strategien as st
 HIER = os.path.dirname(os.path.abspath(__file__))
 AUS = os.path.join(HIER, "Ausgabe", "Hebel")
 STREUUNG = os.path.join(HIER, "streuung.json")
+ABGLEICH_STAND = os.path.join(HIER, "abgleich_stand.json")
 STUFEN = ("Normal", "Hart", "Albtraum")
 STAND = "091"
 
@@ -42,8 +50,9 @@ def liste():
 
 def _lauf(args):
     """Ein Massenlauf (eine Stufe, ein Hebelwert) in einem eigenen Prozess"""
-    stufe, ueber = args
-    erg, _ = st.massenlauf(stufe, 50, 1, seed=7, balance_ueber=ueber or None, z_ueber={"Verlauf": 1}, strategie_liste=liste(), stand=STAND)
+    stufe, ueber = args[:2]
+    seed = args[2] if len(args) > 2 else 7   # 21.12.2026: weitere Wellen-Zufälle für das Fehlerband (abgleich.erfolg_band)
+    erg, _ = st.massenlauf(stufe, 50, 1, seed=seed, balance_ueber=ueber or None, z_ueber={"Verlauf": 1}, strategie_liste=liste(), stand=STAND)
     return erg
 
 
@@ -57,6 +66,38 @@ def rechne(auftraege, prozesse=None):
 
 def erfolg(erg):
     return sum(r["Erfolg"] for r in erg) / len(erg)
+
+
+def lade_abgleich():
+    return json.load(open(ABGLEICH_STAND, encoding="utf-8")) if os.path.exists(ABGLEICH_STAND) else {}
+
+
+def lade_fehlerband():
+    """Fehlerband des Modells aus dem letzten Abgleich: {"mischung": u, "plan": u, ...} (relativ), sonst None"""
+    fb = lade_abgleich().get("fehlerband")
+    return fb if fb and fb.get("mischung") is not None else None
+
+
+def mit_fehler(B, stufe, ueber, f):
+    """Verlust x f über die Kern-LP der Stufe (Konzept Abnahme 4.2): Balance-Overrides für einen Lauf"""
+    if f == 1.0:
+        return ueber
+    u = dict(ueber or {})
+    k = f"Stufen.{stufe}.KernLP"
+    u[k] = u.get(k, B.get(k, 20000.0)) / f
+    return u
+
+
+def lade_band():
+    """Bandbreiten aus dem letzten Abgleich (abgleich.erfolg_band, 3 Wellen-Zufälle): {"stufen": {Stufe: (d_lo, d_hi)},
+    "linien": {Kennzahl: (d_lo, d_hi)}, "u": Fehlerband} als Abstand zur Mitte, sonst None. Ampel und Hebelkurven legen diese
+    Abstände um ihre eigene Mitte, statt verrauschte Einzelläufe am Bandrand zu rechnen."""
+    ab_ = lade_abgleich()
+    eb, fb = ab_.get("erfolg_band"), ab_.get("fehlerband")
+    if not eb or not fb:
+        return None
+    return {"stufen": {s: (v["lo"] - v["mitte"], v["hi"] - v["mitte"]) for s, v in eb.items()},
+            "linien": {k: (v["lo"], v["hi"]) for k, v in (ab_.get("linien_band") or {}).items()}, "u": fb}
 
 
 def standard_hebel(B):
@@ -79,8 +120,10 @@ def standard_hebel(B):
     return h
 
 
-def kurven(hebel, basis=None):
-    """Hebelkurven: je Hebel, Stufe und Wert der Erfolg bis W50. basis: {Stufe: Ergebnisliste} des heutigen Stands (wird nicht neu gerechnet)."""
+def kurven(hebel, basis=None, band=None):
+    """Hebelkurven: je Hebel, Stufe und Wert der Erfolg bis W50. basis: {Stufe: Ergebnisliste} des heutigen Stands (wird nicht neu gerechnet).
+    band: lade_band() (21.12.2026, Konzept Abnahme): je Wert zusätzlich Kurve + Bandabstand der Stufe ("lo", "hi") und die Werte,
+    an denen die Bandränder das Ziel treffen. Annahme: Die Bandbreite hängt im Wertebereich nicht vom Hebelwert ab."""
     basis = basis or {}
     auftraege, wo = [], []
     for i, h in enumerate(hebel):
@@ -95,12 +138,20 @@ def kurven(hebel, basis=None):
     for (i, s, w), e in zip(wo, erg):
         aus[i]["Kurve"][s][w] = round(erfolg(e), 3)
     for h in aus:
+        if band:
+            h["FehlerBand"] = band["u"]["mischung"]
         for s in h["Stufen"]:
             if s in basis:
                 h["Kurve"][s][h["Jetzt"]] = round(erfolg(basis[s]), 3)
             h["Kurve"][s] = dict(sorted(h["Kurve"][s].items()))
             ziel = ZIEL_ERFOLG.get(s)
             h.setdefault("Vorschlag", {})[s] = ablesen(h["Kurve"][s], ziel) if ziel is not None else None
+            d = band["stufen"].get(s) if band else None
+            if d:
+                h.setdefault("Band", {})[s] = {w: {"lo": round(max(0.0, e + d[0]), 3), "hi": round(min(1.0, e + d[1]), 3)} for w, e in h["Kurve"][s].items()}
+                if ziel is not None:
+                    # mehr Verlust (lo) braucht einen kleineren Hebelwert fuer dasselbe Ziel: Ziel - d auf der Mittelkurve ablesen
+                    h.setdefault("VorschlagBand", {})[s] = [ablesen(h["Kurve"][s], ziel - d[0]), ablesen(h["Kurve"][s], ziel - d[1])]
     return aus
 
 
@@ -113,8 +164,8 @@ def ablesen(kurve, ziel):
     return None
 
 
-def standard_kurven(B, basis=None):
-    return kurven(standard_hebel(B), basis)
+def standard_kurven(B, basis=None, band=None):
+    return kurven(standard_hebel(B), basis, band)
 
 
 def klasse(linie):
@@ -133,45 +184,91 @@ def phasen_median(erg):
     return {p: statistics.median(x) for p, x in sorted(je.items())}
 
 
-def zielbild_ampel(einsatz, endlos_ok=None):
-    """einsatz: {Stufe: Ergebnisliste mit Verlauf}. Liefert Liste (Spielgefühl, Kennzahl, Wert, Ziel, Ampel grün/rot/offen)."""
+def ampel3(mitte, lo, hi, a, b):
+    """21.12.2026 (Konzept Abnahme 4.2): grün = ganzes Band in [a, b], gelb = nur die Mitte, rot = Mitte außerhalb. Ohne Band zweistufig."""
+    eps = 1e-9
+    if lo is None or hi is None:
+        return "grün" if a - eps <= mitte <= b + eps else "rot"
+    lo, hi = min(lo, hi, mitte), max(lo, hi, mitte)
+    if a - eps <= lo and hi <= b + eps:
+        return "grün"
+    return "gelb (Band ragt hinaus, Bestätigungslauf)" if a - eps <= mitte <= b + eps else "rot"
+
+
+def linien_kennzahlen(n):
+    """Normal-Ergebnisse -> (Mono-Mittel, stärkste Linie, deren Erfolg, Duo-Mittel, Breit-Mittel, Kern-Tiefpunkt guter Pläne oder None)"""
+    je = {}
+    for r in n:
+        je.setdefault(r["Linie"], []).append(r["Erfolg"])
+    q = {l: sum(v) / len(v) for l, v in je.items()}
+    mono = statistics.mean(v for l, v in q.items() if klasse(l) == "Mono")
+    duo = statistics.mean(v for l, v in q.items() if klasse(l) == "Duo")
+    breit = statistics.mean(v for l, v in q.items() if klasse(l) == "Breit")
+    top = max(q, key=q.get)
+    kt = [r["KernMin"] for r in n if klasse(r["Linie"]) != "Mono" and r["Erfolg"]]
+    return mono, top, q[top], duo, breit, (statistics.median(kt) if kt else None)
+
+
+def _band_text(mitte, lo, hi, fmt):
+    if lo is None or hi is None:
+        return fmt(mitte)
+    lo, hi = min(lo, hi), max(lo, hi)
+    return f"{fmt(mitte)} ({fmt(lo)}–{fmt(hi)})"
+
+
+def zielbild_ampel(einsatz, endlos_ok=None, band=None, spiel=None):
+    """einsatz: {Stufe: Ergebnisliste mit Verlauf}. Liefert Liste (Spielgefühl, Kennzahl, Wert, Ziel, Ampel grün/gelb/rot/offen).
+    band: lade_band() (Fehlerband des Modells als Abstände zur Mitte, 21.12.2026), spiel: abgleich_stand.json "spiel_kennzahlen" (Messläufe)."""
     z = []
+    pct = lambda x: f"{x:.0%}"
     for s in STUFEN:
         if s not in einsatz:
             continue
         e, ziel = erfolg(einsatz[s]), ZIEL_ERFOLG[s]
-        z.append(("Stufen fühlen sich verschieden an", f"Erfolg W50 {s}", f"{e:.0%}", f"{ziel:.0%} ±{ZIEL_ERFOLG_BREITE:.0%}",
-                  "grün" if abs(e - ziel) <= ZIEL_ERFOLG_BREITE + 1e-9 else "rot"))
+        b = (band or {}).get("stufen", {}).get(s)
+        lo, hi = (max(0.0, e + b[0]), min(1.0, e + b[1])) if b else (None, None)
+        z.append(("Stufen fühlen sich verschieden an", f"Erfolg W50 {s}" + (" (Band: Verlust ±u Mischung)" if b else ""),
+                  _band_text(e, lo, hi, pct), f"{ziel:.0%} ±{ZIEL_ERFOLG_BREITE:.0%}",
+                  ampel3(e, lo, hi, ziel - ZIEL_ERFOLG_BREITE, ziel + ZIEL_ERFOLG_BREITE)))
     n = einsatz.get("Normal")
     if n:
-        je = {}
-        for r in n:
-            je.setdefault(r["Linie"], []).append(r["Erfolg"])
-        q = {l: sum(v) / len(v) for l, v in je.items()}
-        mono = statistics.mean(v for l, v in q.items() if klasse(l) == "Mono")
-        duo = statistics.mean(v for l, v in q.items() if klasse(l) == "Duo")
-        breit = statistics.mean(v for l, v in q.items() if klasse(l) == "Breit")
-        top = max(q, key=q.get)
-        z.append(("Vielfalt lohnt, Mono darf scheitern", "Mono im Mittel (Normal)", f"{mono:.0%}", f"{MONO_BAND[0]:.0%}–{MONO_BAND[1]:.0%}",
-                  "grün" if MONO_BAND[0] <= mono <= MONO_BAND[1] else "rot"))
-        z.append(("Vielfalt lohnt, Mono darf scheitern", "stärkste Linie (Normal)", f"{top} {q[top]:.0%}", f"≤ {LINIE_MAX:.0%}",
-                  "grün" if q[top] <= LINIE_MAX else "rot"))
-        z.append(("Vielfalt lohnt, Mono darf scheitern", "Duo / Breit über Mono (Normal)", f"{(duo - mono) * 100:+.0f} / {(breit - mono) * 100:+.0f} Punkte",
-                  f"je ≥ +{KOMBI_ABSTAND * 100:.0f}", "grün" if min(duo, breit) - mono >= KOMBI_ABSTAND - 1e-9 else "rot"))
-        gut = [r for r in n if klasse(r["Linie"]) != "Mono"]
-        kt = [r["KernMin"] for r in gut if r["Erfolg"]]
-        if kt:
-            k = statistics.median(kt)
-            z.append(("Normal fordert, ist aber schaffbar", "Kern-Tiefpunkt guter Pläne (Duo/Breit, Siege, Median)", f"{k:.0f} %",
-                      f"{KERN_TIEF_BAND[0]:.0f}–{KERN_TIEF_BAND[1]:.0f} %", "grün" if KERN_TIEF_BAND[0] <= k <= KERN_TIEF_BAND[1] else "rot"))
-        ph = phasen_median(gut)
-        abfall = [f"P{p}→P{p + 1}" for p in ph if p + 1 in ph and ph[p + 1] < ph[p] - PHASE_TOLERANZ]
-        z.append(("Spannung über 50 Wellen", "Kernschaden je Phase (Median, gute Pläne)", " ".join(f"P{p} {v:.0f}" for p, v in ph.items()),
+        mono, top, top_e, duo, breit, kt = linien_kennzahlen(n)
+        lb = (band or {}).get("linien")
+        dl = lambda k, x: (None, None) if not lb or k not in lb or x is None else (x + lb[k][0], x + lb[k][1])
+        ab_m = min(duo, breit) - mono
+        (m_lo, m_hi), (t_lo, t_hi), (a_lo, a_hi), (k_lo, k_hi) = dl("mono", mono), dl("top", top_e), dl("abstand", ab_m), dl("kern_tief", kt)
+        r_lo = (m_lo, None, t_lo, None, None, k_lo)
+        r_hi = (m_hi, None, t_hi, None, None, k_hi)
+        zusatz = " (Band: Verlust ±u je Plan)" if lb else ""
+        z.append(("Vielfalt lohnt, Mono darf scheitern", "Mono im Mittel (Normal)" + zusatz, _band_text(mono, r_lo[0], r_hi[0], pct),
+                  f"{MONO_BAND[0]:.0%}–{MONO_BAND[1]:.0%}", ampel3(mono, r_lo[0], r_hi[0], *MONO_BAND)))
+        z.append(("Vielfalt lohnt, Mono darf scheitern", "stärkste Linie (Normal)" + zusatz,
+                  f"{top} " + _band_text(top_e, r_lo[2], r_hi[2], pct), f"≤ {LINIE_MAX:.0%}", ampel3(top_e, r_lo[2], r_hi[2], -1.0, LINIE_MAX)))
+        ab_lo, ab_hi = a_lo, a_hi
+        z.append(("Vielfalt lohnt, Mono darf scheitern", "Duo / Breit über Mono (Normal)" + zusatz,
+                  f"{(duo - mono) * 100:+.0f} / {(breit - mono) * 100:+.0f} Punkte" + (f" (kleinerer Abstand {min(ab_lo, ab_hi) * 100:+.0f} bis {max(ab_lo, ab_hi) * 100:+.0f})" if ab_lo is not None else ""),
+                  f"je ≥ +{KOMBI_ABSTAND * 100:.0f}", ampel3(ab_m, ab_lo, ab_hi, KOMBI_ABSTAND, 10.0)))
+        if kt is not None:
+            z.append(("Normal fordert, ist aber schaffbar", "Kern-Tiefpunkt guter Pläne (Duo/Breit, Siege, Median)" + zusatz,
+                      _band_text(kt, r_lo[5], r_hi[5], lambda x: f"{x:.0f} %"), f"{KERN_TIEF_BAND[0]:.0f}–{KERN_TIEF_BAND[1]:.0f} %",
+                      ampel3(kt, r_lo[5], r_hi[5], *KERN_TIEF_BAND)))
+    # 21.12.2026 (Konzept Abnahme 4.4): Spannungsbogen und Glückswelle aus den Messläufen des Spiels, nicht aus dem Modell
+    # (das Modell trifft 5-Wellen-Phasen systematisch schlechter als ein Wiederholungslauf: 13,5 gegen 8,2 Punkte RMS)
+    if spiel and spiel.get("phasen"):
+        ph = {int(p): v for p, v in spiel["phasen"].items()}
+        abfall = [f"P{p}→P{p + 1}" for p in sorted(ph) if p + 1 in ph and ph[p + 1] < ph[p] - PHASE_TOLERANZ]
+        quelle = f"Spiel, {spiel.get('laeufe', '?')} Messläufe guter Pläne"
+        z.append(("Spannung über 50 Wellen", f"Kernschaden je Phase (Median, {quelle})", " ".join(f"P{p} {v:.0f}" for p, v in sorted(ph.items())),
                   f"kein Abfall über {PHASE_TOLERANZ:.0f} Punkte", "grün" if not abfall else "rot (" + ", ".join(abfall) + ")"))
-        normal_max = statistics.median(max((x[2] for x in r.get("Verlauf", []) if x[0] % 10), default=0) for r in gut)
-        boss_max = statistics.median(max((x[2] for x in r.get("Verlauf", []) if not x[0] % 10), default=0) for r in gut)
-        z.append(("Keine Glückswelle", "größter Kernschaden einer Welle (gute Pläne, Median)", f"{normal_max:.0f} / Boss {boss_max:.0f}",
-                  f"≤ {WELLE_MAX:.0f} / Boss ≤ {BOSS_MAX:.0f}", "grün" if normal_max <= WELLE_MAX and boss_max <= BOSS_MAX else "rot"))
+        wm, bm = spiel.get("welle_max"), spiel.get("boss_max")
+        z.append(("Keine Glückswelle", f"größter Kernschaden einer Welle (Median, {quelle})",
+                  f"{wm:.0f} / Boss {bm:.0f}" if bm is not None else f"{wm:.0f} / Boss –",
+                  f"≤ {WELLE_MAX:.0f} / Boss ≤ {BOSS_MAX:.0f}", "grün" if wm <= WELLE_MAX and (bm is None or bm <= BOSS_MAX) else "rot"))
+    else:
+        z.append(("Spannung über 50 Wellen", "Kernschaden je Phase (Messläufe des Spiels)", "nicht gemessen", f"kein Abfall über {PHASE_TOLERANZ:.0f} Punkte",
+                  "offen (Balance-Kontrolle, dann abgleich.py)"))
+        z.append(("Keine Glückswelle", "größter Kernschaden einer Welle (Messläufe des Spiels)", "nicht gemessen", f"≤ {WELLE_MAX:.0f} / Boss ≤ {BOSS_MAX:.0f}",
+                  "offen (Balance-Kontrolle, dann abgleich.py)"))
     if endlos_ok is not None:
         z.append(("Endlos trägt", "Median-Welle Endlos je Stufe", "siehe Endlos-Tabelle", "Simulator-Band", "grün" if endlos_ok else "rot"))
     if os.path.exists(STREUUNG):
@@ -190,15 +287,32 @@ def zielbild_ampel(einsatz, endlos_ok=None):
 def markdown_kurven(kurven_liste):
     z = ["## Hebelkurven (Erfolg bis W50 je Wert, Modell)", "",
          "Je Hebel der Einsatz-Erfolg über den Wertebereich, heutiger Wert **fett**. „Ziel bei“ ist der Wert, an dem die Kurve das "
-         "Stufenziel trifft (zwischen zwei Rechenpunkten abgelesen). Konzept Balance ohne Dauertest, Baustein D.", ""]
+         "Stufenziel trifft (zwischen zwei Rechenpunkten abgelesen). Konzept Balance ohne Dauertest, Baustein D."]
+    if any(h.get("FehlerBand") for h in kurven_liste):
+        u = next(h["FehlerBand"] for h in kurven_liste if h.get("FehlerBand"))
+        z[-1] += (f" In Klammern das Fehlerband des Modells (Verlust ±{u:.0%}, Konzept Abnahme 21.12.2026); „Ziel bei“ nennt in Klammern "
+                  "die Werte, an denen die Ränder das Ziel treffen.")
+    z.append("")
     for h in kurven_liste:
         z += [f"### {h['Hebel']} (`{h['Schluessel']}`)", "", "| Stufe | " + " | ".join((f"**{w:g}**" if w == h["Jetzt"] else f"{w:g}") for w in h["Werte"]) + " | Ziel bei |",
               "|---|" + "---|" * (len(h["Werte"]) + 1)]
         for s in h["Stufen"]:
             k = h["Kurve"][s]
+            bd = h.get("Band", {}).get(s, {})
             v = h["Vorschlag"].get(s)
             ziel = f"{v:g} ({ZIEL_ERFOLG[s]:.0%})" if v is not None else f"außerhalb ({ZIEL_ERFOLG[s]:.0%})"
-            z.append(f"| {s} | " + " | ".join(f"{k[w]:.0%}" if w in k else "–" for w in h["Werte"]) + f" | {ziel} |")
+            vb = h.get("VorschlagBand", {}).get(s)
+            if vb:
+                ziel += " [" + " – ".join(f"{x:g}" if x is not None else "außerhalb" for x in vb) + "]"
+            zellen = []
+            for w in h["Werte"]:
+                if w not in k:
+                    zellen.append("–")
+                elif w in bd:
+                    zellen.append(f"{k[w]:.0%} ({min(bd[w].values()):.0%}–{max(bd[w].values()):.0%})")
+                else:
+                    zellen.append(f"{k[w]:.0%}")
+            z.append(f"| {s} | " + " | ".join(zellen) + f" | {ziel} |")
         z.append("")
     return z
 
@@ -220,15 +334,16 @@ def main():
     except Exception:
         pass
     B = st.lade_alles(stand=STAND)[0]
+    band = lade_band()
     if a.schluessel:
         werte = [float(x) for x in a.werte.split(",")]
         hebel = [{"Hebel": a.schluessel, "Schluessel": a.schluessel, "Stufen": a.stufen.split(","), "Werte": werte, "Jetzt": B.get(a.schluessel)}]
-        k = kurven(hebel)
+        k = kurven(hebel, band=band)
         z = markdown_kurven(k)
     else:
         basis = dict(zip(STUFEN, rechne([(s, {}) for s in STUFEN])))
-        k = standard_kurven(B, basis)
-        z = markdown_ampel(zielbild_ampel(basis)) + markdown_kurven(k)
+        k = standard_kurven(B, basis, band)
+        z = markdown_ampel(zielbild_ampel(basis, band=band, spiel=lade_abgleich().get("spiel_kennzahlen"))) + markdown_kurven(k)
     os.makedirs(AUS, exist_ok=True)
     open(os.path.join(AUS, "hebelkurven.md"), "w", encoding="utf-8").write("# FicsitTD Hebelkurven\n\n" + "\n".join(z) + "\n")
     json.dump(k, open(os.path.join(AUS, "hebelkurven.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)

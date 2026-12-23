@@ -165,6 +165,8 @@ if ($bilder) {
 # 14.11.2026: Laeuft der Rechner unter Last (Bildrate unter 15/s), ist der Lauf ungueltig statt bestanden/durchgefallen (Exit 2)
 & python (Join-Path $hier "pruefe_bildrate.py") $start.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss") $bericht
 $ungueltig = ($LASTEXITCODE -eq 2)
+# 21.12.2026 (Konzept Modell Mono-Linien): Kernschaden je Gegnergruppe ins Archiv, bevor das Spiel das Log rotiert
+& python (Join-Path (Split-Path $hier) "Tools\Simulator\messungen.py") --sichern | Out-Host
 Write-Host "== Bericht: $bericht"
 Write-Host $zeilen[4]
 if ($ungueltig) { Write-Host "== LAUF UNGUELTIG (Rechner ausgelastet) - Ergebnis nicht werten, wiederholen"; exit 2 }

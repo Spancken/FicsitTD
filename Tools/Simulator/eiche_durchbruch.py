@@ -39,10 +39,21 @@ Modell, Hog-Wellen mehr, viele Gegner weniger. Das Potenzial wird deshalb wirksa
 KernAngriffSpitter, KernAngriffStinger (Gewicht je Gruppe, Nahkampf = 1) und KernAngriffGedraenge (Platz am Angriffsring). Probe
 auf 415 Wellen: Fehler 29 524 -> 15 689, Phasen ausserhalb der Abgleich-Toleranz 20 -> 12 von 31. Werden mit den Kurvenwerten geeicht.
 
-  python eiche_durchbruch.py [--ab "2026-12-03 11:00"] [--modell Durchbruch|Potenzial] [--je-turmart] [--schreiben]
+21.12.2026 (Konzept Modell Mono-Linien, Marius: "Ja, A umsetzen"): --durchlass eicht je Turmart und Gegnergruppe einen Faktor
+Durchlass_<Typ>_<Gruppe> auf das Grundgewicht der Gruppe (strategien.durchlass_gewichte; Gewehrturm bleibt Bezug). Dafuer zwei
+Zusaetze im Fehlermass: (1) wo das Archiv den Kernschaden je Gruppe kennt (messungen.sichere_kernschaden, Logzeilen "Kernschaden
+Welle N"), zaehlt auch die Aufteilung des Verlusts auf Nahkampf/Spitter/Stinger; Fliegerschaden geht dort vom gemessenen Verlust ab,
+das Modell rechnet Flieger getrennt. (2) Zug zur 1: DURCHLASS_PRIOR * Summe ln(Faktor)^2, damit duenn gemessene Paare nicht ausreissen.
+--kreuz prueft ehrlich: je Plan werden die Laeufe nach Startzeit nummeriert; fuer jede Nummer wird ohne diese Laeufe geeicht und an
+ihnen gemessen (Phasen gegen die Toleranz aus streuung.json wie abgleich.py). Angenommen wird nur, was auch dort besteht.
+21.12.2026 (Konzept Abnahme mit Fehlerband): --kreuz misst ausserdem das Fehlerband u ueber die 15-Wellen-Summen je Plan (abgleich.fehlerband)
+und schreibt es nach fehlerband_kreuz.json (ohne Zusatzmodell oder mit --schreiben). Eine Modellaenderung zaehlt, wenn sie u verkleinert.
+
+  python eiche_durchbruch.py [--ab "2026-12-03 11:00"] [--modell Durchbruch|Potenzial] [--je-turmart] [--durchlass] [--kreuz] [--schreiben]
 Danach Pflicht: python abgleich.py
 """
 import argparse
+import datetime
 import json
 import math
 import os
@@ -65,6 +76,13 @@ NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "Durchbruch
 VORGABE = {"KernAngriffSpitter": 1.0, "KernAngriffStinger": 1.0, "KernAngriffGedraenge": 5000.0}   # ohne Eintrag: wie vor dem 20.12.
 NK = len(NAMEN)   # danach folgen mit --je-turmart die Faktoren r_Typ
 TYPEN = ("Bolzenturm", "Nobelisk-Werfer", "Flammenwerfer", "Teslaspule")
+# 21.12.2026: Durchlass je Turmart und Gegnergruppe (--durchlass), Reihenfolge Typ x Gruppe wie strategien.DURCHLASS_*
+DL_NAMEN = tuple(f"Durchlass_{t}_{g}" for t in st.DURCHLASS_TYPEN for g in st.DURCHLASS_GRUPPEN)
+DL_GRENZE = (0.2, 5.0)
+DURCHLASS_PRIOR = 2000.0   # Fehlereinheiten je ln(Faktor)^2 (Faktor 2 kostet etwa 960)
+FAMILIE_GEWICHT = 1.0      # Gewicht des Fehlers der Aufteilung je Gruppe gegen den Gesamtfehler
+JE_TURMART = False         # main() setzt die Schalter; danach folgen in k die r_Typ, dann die Durchlass-Faktoren
+DURCHLASS = False
 # Laeufe frueherer Balance-Staende mit den damaligen Werten nachspielen (14.12.: messungen.BALANCE_STAENDE statt ALT_BIS/ALT_BALANCE)
 ANGRIFF_GRENZEN = [(0.0, 2.0), (0.0, 2.0), (2.0, 5000.0)]
 GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + ANGRIFF_GRENZEN + [(0.3, 3.0)] * len(TYPEN)
@@ -113,6 +131,7 @@ def nachspiel(name, stand, laeufe=15, z_stand=None, feste_wellen=None):
 def daten(ab_zeit):
     """Zeilen je Welle; Verlust und Schild in % des Bezugskerns (VerlustBezugKernLP), wie die Kurve rechnet"""
     Z = st.lade_alles()[2]
+    archiv = me.sichere_kernschaden()   # 21.12.2026: Kernschaden je Gegnergruppe, wo ein Log die Welle noch kennt
     bezug = Z.get("VerlustBezugKernLP", 20000)
     spiele, zeilen = {}, []
     wplaene = me.lade_wellenplaene()   # 18.12.2026: gespielte Wellen nachspielen, wo protokolliert
@@ -139,8 +158,16 @@ def daten(ab_zeit):
                 continue
             q, anteil, pot = werte[w["welle"]]
             pz, schild = kern_wirkung(B, pa, w["welle"], kern_lp)
-            zeilen.append(dict(plan=ab.basis(l["plan"]), neu=not alt, welle=w["welle"], q=q, anteil=anteil, bau=list(bauwellen), oeff=oeffnung(B, w["welle"]), alt_fest=z_stand.get("DurchbruchAltFront"), pot=pot,
-                               verl=max(0.0, w["verlust"]) / skala, panzer=pz, schild=schild / skala,
+            verl = max(0.0, w["verlust"]) / skala
+            ks, gruppen = me.kernschaden_der_welle(w, archiv), None
+            if ks and sum(ks.values()) > 0:
+                # 21.12.2026: Anteile Nah/Spitter/Stinger am Bodenschaden; Flieger gehen vom Verlust ab (Modell rechnet sie getrennt)
+                ges = sum(ks.values())
+                verl *= 1.0 - ks["Flieger"] / ges
+                boden = ges - ks["Flieger"]
+                gruppen = [ks[g] / boden for g in st.DURCHLASS_GRUPPEN] if boden > 0 else None
+            zeilen.append(dict(plan=ab.basis(l["plan"]), lauf=l["start"], skala=skala, neu=not alt, welle=w["welle"], q=q, anteil=anteil, bau=list(bauwellen), oeff=oeffnung(B, w["welle"]), alt_fest=z_stand.get("DurchbruchAltFront"), pot=pot,
+                               verl=verl, gruppen=gruppen, panzer=pz, schild=schild / skala,
                                # 20.12.2026: Aufteilung auf die Fronten wie im Kampf (front_last), gespielte Wellen sind schon gekuerzt
                                neu_anteil=B.get("Wellen.NeueFrontAnteil", 1.0), gekuerzt=bool(fw and w["welle"] in fw)))
     return zeilen
@@ -170,11 +197,22 @@ def kern_wirkung(B, pa, welle, kern_lp):
     return pz, schild
 
 
+def gewichte(z, k):
+    """21.12.2026: Gewicht je Gruppe (Nah, Spitter, Stinger) wie strategien.durchlass_gewichte, aus den Anteilen je Turmart der Zeile"""
+    w_sp, w_st = k[7], k[8]
+    grund = (1.0, w_sp, w_st)
+    if not DURCHLASS:
+        return grund
+    m = k[NK + (len(TYPEN) if JE_TURMART else 0):]
+    rest = max(0.0, 1.0 - sum(z["anteil"]))
+    return tuple(grund[gi] * (rest + sum(a * m[ti * 3 + gi] for ti, a in enumerate(z["anteil"]))) for gi in range(3))
+
+
 def vorhersage_roh(z, k):
     gq, gp, sprung, a, b, breite, alt, w_sp, w_st, n0 = k[:NK]
     q = z["q"]
-    if len(k) > NK:
-        q /= max(0.05, 1.0 + sum(s * (r - 1.0) for s, r in zip(z["anteil"], k[NK:])))
+    if JE_TURMART:
+        q /= max(0.05, 1.0 + sum(s * (r - 1.0) for s, r in zip(z["anteil"], k[NK:NK + len(TYPEN)])))
     nf = st.front_tuerme(z["bau"], z["oeff"], alt if z.get("alt_fest") is None else z["alt_fest"])
     # 20.12.2026: Aufteilung auf die Fronten wie strategien.Lauf.kampf (vorher fehlte front_last hier ganz)
     erste = [i for i, o in enumerate(z["oeff"]) if i > 0 and o == z["welle"] > 1]
@@ -185,15 +223,34 @@ def vorhersage_roh(z, k):
         qf = q * af
         x = max(-60.0, min(60.0, (qf / qk - 1.0) / max(0.005, breite)))
         v += af * (gq * qf ** gp + sprung / (1.0 + math.exp(-x))) / len(nf)
-    return v * st.potenzial_aus_teilen(z["pot"], w_sp, w_st, n0 if n0 < 5000 else None) if MODELL == "Potenzial" else v
+    if MODELL != "Potenzial":
+        return v
+    g_nah, g_sp, g_st = gewichte(z, k)
+    return v * st.potenzial_aus_teilen(z["pot"], g_sp, g_st, n0 if n0 < 5000 else None, g_nah)
 
 
 def vorhersage(z, k):
     return max(0.0, vorhersage_roh(z, k) / z.get("panzer", 1.0) - z.get("schild", 0.0))
 
 
+def aufteilung(z, k):
+    """21.12.2026: Anteile des vorhergesagten Bodenschadens je Gruppe (Gewicht x Potenzial der Gruppe; das Gedraenge wirkt auf alle gleich)"""
+    g = gewichte(z, k)
+    teile = [g[i] * z["pot"][i] for i in range(3)]
+    s = sum(teile)
+    return [t / s for t in teile] if s > 0 else [1 / 3] * 3
+
+
 def fehler(zl, k):
-    return sum((z["verl"] - vorhersage(z, k)) ** 2 for z in zl)
+    f = 0.0
+    for z in zl:
+        v = vorhersage(z, k)
+        f += (z["verl"] - v) ** 2
+        if DURCHLASS and z.get("gruppen") and MODELL == "Potenzial":
+            f += FAMILIE_GEWICHT * sum((z["verl"] * s - v * m) ** 2 for s, m in zip(z["gruppen"], aufteilung(z, k)))
+    if DURCHLASS:
+        f += DURCHLASS_PRIOR * sum(math.log(max(1e-6, x)) ** 2 for x in k[NK + (len(TYPEN) if JE_TURMART else 0):])
+    return f
 
 
 def suche(zl, k, schritte, maxrunden=4000):
@@ -204,7 +261,7 @@ def suche(zl, k, schritte, maxrunden=4000):
         for i, s in enumerate(schritte):
             for d in (s, -s):
                 t = list(best)
-                lo, hi = (GRENZEN_POT if MODELL == "Potenzial" else GRENZEN)[i]
+                lo, hi = grenzen()[i]
                 t[i] = min(hi, max(lo, t[i] + d))
                 ft = fehler(zl, t)
                 if ft < f - 1e-9:
@@ -212,6 +269,108 @@ def suche(zl, k, schritte, maxrunden=4000):
         if not besser:
             schritte = [s / 2 for s in schritte]
     return best, f
+
+
+def grenzen():
+    g = (GRENZEN_POT if MODELL == "Potenzial" else GRENZEN)[:NK]
+    if JE_TURMART:
+        g = g + [(0.3, 3.0)] * len(TYPEN)
+    if DURCHLASS:
+        g = g + [DL_GRENZE] * len(DL_NAMEN)
+    return g
+
+
+def namen():
+    return NAMEN + (tuple(f"r_{t}" for t in TYPEN) if JE_TURMART else ()) + (DL_NAMEN if DURCHLASS else ())
+
+
+def eiche(zl, jetzt, alle_starts=True):
+    """beste Suche ueber den Stand jetzt und die festen Starts; Zusatzwerte (r_Typ, Durchlass) beginnen bei 1"""
+    zusatz = [1.0] * (len(namen()) - NK)
+    starts = (jetzt[:NK],) + (STARTS[MODELL] if alle_starts else ())
+    bestes = None
+    for i, start in enumerate(starts):
+        voll = list(start) + (list(jetzt[NK:]) if i == 0 and len(jetzt) > NK else zusatz)
+        voll = [min(hi, max(lo, v)) for v, (lo, hi) in zip(voll, grenzen())]
+        k, f = suche(zl, voll, [20, 0.3, 5, 0.02, 0.1, 0.02, 0.1, 0.2, 0.2, 20.0] + [0.2] * len(zusatz))
+        if bestes is None or f < bestes[1]:
+            bestes = (k, f)
+    return bestes
+
+
+def phasen_urteil(zl, k, streuung):
+    """21.12.2026 (--kreuz): je Lauf Phasensummen Spiel/Modell in % des Kerns der Zeit, gegen die Toleranz wie abgleich.py.
+    Rueckgabe (Phasen innerhalb, Phasen gesamt, Liste der Abweichungen)."""
+    laeufe = {}
+    for z in zl:
+        laeufe.setdefault((z["plan"], z["lauf"]), []).append(z)
+    drin = ges = 0
+    daneben = []
+    for (plan, lauf), zs in sorted(laeufe.items()):
+        je = {}
+        for z in zs:
+            p = (z["welle"] - 1) // ab.PHASE + 1
+            s, m, n = je.get(p, (0.0, 0.0, 0))
+            je[p] = (s + z["verl"] * z["skala"], m + vorhersage(z, k) * z["skala"], n + 1)
+        for p, (s, m, n) in sorted(je.items()):
+            if n < ab.PHASE:
+                continue
+            tol, _ = ab.toleranz(streuung, plan, p)
+            ges += 1
+            if abs(s - m) <= tol:
+                drin += 1
+            else:
+                daneben.append(f"{plan} {lauf[5:16]} P{p} {s:.0f}/{m:.0f} (±{tol:.0f})")
+    return drin, ges, daneben
+
+
+def kreuz(zl, jetzt):
+    """21.12.2026: je Laufnummer (Reihenfolge der Starts im Plan) ohne diese Laeufe eichen und an ihnen pruefen"""
+    nummer = {}
+    for plan in {z["plan"] for z in zl}:
+        for i, lauf in enumerate(sorted({z["lauf"] for z in zl if z["plan"] == plan})):
+            nummer[(plan, lauf)] = i
+    streuung = ab.lade_streuung()
+    alt_drin = neu_drin = gesamt = 0
+    vorher = []   # 21.12.2026 (Konzept Abnahme): Vorhersage ohne die eigenen Laeufe, fuer das Fehlerband
+    for f in sorted(set(nummer.values())):
+        aus = [z for z in zl if nummer[(z["plan"], z["lauf"])] == f]
+        ein = [z for z in zl if nummer[(z["plan"], z["lauf"])] != f]
+        if not aus or not ein:
+            continue
+        k, _ = eiche(ein, jetzt, alle_starts=False)
+        vorher += [(z, vorhersage(z, k)) for z in aus]
+        d_alt, g, _ = phasen_urteil(aus, jetzt, streuung)
+        d_neu, _, daneben = phasen_urteil(aus, k, streuung)
+        alt_drin, neu_drin, gesamt = alt_drin + d_alt, neu_drin + d_neu, gesamt + g
+        print(f"  Laufnummer {f + 1}: {len(aus)} Wellen ausgelassen | Phasen in Toleranz bisher {d_alt}/{g}, neu {d_neu}/{g}"
+              f" | Fehler bisher {fehler(aus, jetzt):.0f}, neu {fehler(aus, k):.0f}")
+        for x in daneben:
+            print(f"      daneben: {x}")
+    print(f"Kreuzpruefung: Phasen in Toleranz bisher {alt_drin}/{gesamt}, neu {neu_drin}/{gesamt}")
+    fb = fehlerband_aus(vorher)
+    ein_fb = fehlerband_aus([(z, vorhersage(z, jetzt)) for z in zl])
+    if fb:
+        print(f"Fehlerband ({ab.BLOCK}-Wellen-Summen je Plan): ausserhalb der Eichung u je Plan {fb['plan']:.1%}, Mischung {fb['mischung']:.1%}, "
+              f"Mittel {fb['mittel']:+.1%}" + (f" | in der Eichung (Stand jetzt) {ein_fb['plan']:.1%} / {ein_fb['mischung']:.1%}" if ein_fb else ""))
+    return fb
+
+
+def fehlerband_aus(paare_z):
+    """[(Zeile, Vorhersage in % des Bezugskerns)] -> abgleich.fehlerband ueber die Blocksummen je Plan (Spiel und Modell je Lauf)"""
+    laeufe = {}
+    for z, v in paare_z:
+        s, m = laeufe.setdefault((z["plan"], z["lauf"]), ({}, {}))
+        s[z["welle"]] = z["verl"] * z["skala"]
+        m[z["welle"]] = v * z["skala"]
+    je = {}
+    for (plan, _), (s, m) in laeufe.items():
+        sb, mb = ab.block_summen(ab.phasen_summen(s, 999)), ab.block_summen(ab.phasen_summen(m, 999))
+        for b in sb:
+            x = je.setdefault((plan, b), ([], []))
+            x[0].append(sb[b])
+            x[1].append(mb[b])
+    return ab.fehlerband([(p, b, s, m) for (p, b), (s, m) in sorted(je.items())])
 
 
 def bericht(zl, k, titel):
@@ -233,26 +392,26 @@ def main():
     ap.add_argument("--ab", default="2026-12-03 11:00")
     ap.add_argument("--je-turmart", action="store_true", help="Mehrziel-Faktoren je Turmart mit eichen")
     ap.add_argument("--modell", choices=("Durchbruch", "Potenzial"), help="Kurvenform (Standard: VerlustModell der Annahmen)")
+    ap.add_argument("--durchlass", action="store_true", help="Durchlass je Turmart und Gegnergruppe mit eichen (21.12.2026)")
+    ap.add_argument("--kreuz", action="store_true", help="Kreuzpruefung: je Laufnummer ohne diese Laeufe eichen, an ihnen pruefen")
     ap.add_argument("--schreiben", action="store_true")
     a = ap.parse_args()
     roh = json.load(open(ANNAHMEN, encoding="utf-8"))
-    global MODELL
+    global MODELL, JE_TURMART, DURCHLASS
+    JE_TURMART, DURCHLASS = a.je_turmart, a.durchlass
     alt_modell = roh.get("VerlustModell", {}).get("Wert", "Durchbruch")
     MODELL = a.modell or alt_modell
     zl = daten(a.ab)
     print(f"Kurvenform {MODELL}" + (f" (bisher {alt_modell}: 'Stand jetzt' rechnet die alten Werte in der neuen Form)" if MODELL != alt_modell else ""))
     print(f"{len(zl)} Wellen aus {len(set(z['plan'] for z in zl))} Plaenen ab {a.ab}")
-    jetzt = [roh[n]["Wert"] if n in roh else VORGABE[n] for n in NAMEN]
+    # Stand jetzt: Kurvenwerte, r_Typ 1 (Mehrziel steckt schon im Q), Durchlass wie eingetragen
+    jetzt = ([roh[n]["Wert"] if n in roh else VORGABE[n] for n in NAMEN] + ([1.0] * len(TYPEN) if JE_TURMART else [])
+             + ([roh[n]["Wert"] if n in roh else 1.0 for n in DL_NAMEN] if DURCHLASS else []))
+    print(f"davon mit Kernschaden je Gruppe: {sum(1 for z in zl if z.get('gruppen'))} Wellen")
     bericht(zl, jetzt, "Stand jetzt")
-    zusatz = [1.0] * len(TYPEN) if a.je_turmart else []
-    bestes = None
-    for start in (jetzt,) + STARTS[MODELL]:
-        start = [min(hi, max(lo, v)) for v, (lo, hi) in zip(start, GRENZEN_POT if MODELL == "Potenzial" else GRENZEN)]
-        k, f = suche(zl, list(start) + zusatz, [20, 0.3, 5, 0.02, 0.1, 0.02, 0.1, 0.2, 0.2, 20.0] + [0.2] * len(zusatz))
-        if bestes is None or f < bestes[1]:
-            bestes = (k, f)
-    k, f = bestes
-    print("Neu: " + ", ".join(f"{n} {v:.3f}" for n, v in zip(NAMEN + tuple(f"r_{t}" for t in TYPEN), k)))
+    kreuz_fb = kreuz(zl, jetzt) if a.kreuz else None
+    k, f = eiche(zl, jetzt)
+    print("Neu: " + ", ".join(f"{n} {v:.3f}" for n, v in zip(namen(), k)))
     bericht(zl, k, "Neu geeicht")
     if a.schreiben:
         shutil.copy(ANNAHMEN, os.path.join(HIER, "Archiv", "strategie_annahmen_vor_eiche_durchbruch.json"))
@@ -264,12 +423,22 @@ def main():
                                 {"Wert": "Durchbruch", "Quelle": "04.12.2026 Spur S: Kern bricht im Spiel an einer Schwelle ein, die mit der Turmzahl waechst (Testfenster 1+2)"})
         for n, v in zip(NAMEN, k):
             roh[n] = {"Wert": round(v, 3), "Quelle": quelle}
+        if DURCHLASS:
+            for n, v in zip(DL_NAMEN, k[NK + (len(TYPEN) if JE_TURMART else 0):]):
+                roh[n] = {"Wert": round(v, 3), "Quelle": f"{quelle}, Durchlass je Turmart und Gegnergruppe (Konzept Modell Mono-Linien 21.12.2026)"}
         if a.je_turmart:
-            for t, r in zip(TYPEN, k[NK:]):
+            for t, r in zip(TYPEN, k[NK:NK + len(TYPEN)]):
                 alt = roh[f"Mehrziel_{t}"]["Wert"]
                 roh[f"Mehrziel_{t}"] = {"Wert": round(alt * r, 3), "Quelle": f"{quelle}: bisher {alt} x {r:.3f}"}
         json.dump(roh, open(ANNAHMEN, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         print("geschrieben:", ANNAHMEN, "- jetzt python abgleich.py" + (" (vorher ein zweites Mal eichen: Q ist neu)" if a.je_turmart else ""))
+    if kreuz_fb and (a.schreiben or (MODELL == alt_modell and not JE_TURMART and not DURCHLASS)):
+        # 21.12.2026 (Konzept Abnahme): Fehlerband der Kreuzpruefung fuer abgleich.py, gueltig fuer den Modellstand nach diesem Lauf
+        json.dump(dict(kreuz_fb, datum=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), annahmen_hash=ab.annahmen_hash(),
+                       hinweis=f"eiche_durchbruch.py --kreuz ab {a.ab}: je Laufnummer ohne diese Laeufe geeicht, an ihnen die {ab.BLOCK}-Wellen-Summen "
+                               "je Plan verglichen (Konzept Abnahme 21.12.2026). abgleich.py nimmt je Wert das Groessere aus diesem und dem eigenen Band."),
+                  open(ab.KREUZ, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        print("Fehlerband der Kreuzpruefung geschrieben:", ab.KREUZ)
 
 
 if __name__ == "__main__":
