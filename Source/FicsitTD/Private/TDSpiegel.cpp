@@ -64,7 +64,8 @@ void UTDWaveSubsystem::FuelleNetz(ATDZustand& Z)
 	}
 	Z.mWellenGroesse = mWellenGroesse;
 	Z.mBohrStufe = mBohrStufe;
-	Z.mRichtungen = mRichtungen;
+	Z.mRichtungen = mRichtungen.De;
+	Z.mRichtungenEn = mRichtungen.En;
 	Z.mZugangWartet = mLauf == ETDLauf::Aufbau && mZugangWarte > 0.f && mZugangGemeldet;
 	Z.mZugangSperre = Z.mZugangWartet ? mKernZugang.Sperre : FString();
 	// Testfenster 2 (26.11.): der Start ist angefordert, die Welle haelt aber noch (Frontpruefung, Netzumbau)
@@ -91,7 +92,8 @@ void UTDWaveSubsystem::FuelleNetz(ATDZustand& Z)
 	float LP = 0.f, MaxLP = 0.f;
 	int32 Lebend = 0, Gesamt = 0;
 	const bool bBoss = GetBossStatus(Name, LP, MaxLP, Lebend, Gesamt);
-	Z.mBossName = bBoss ? Name : FString();
+	Z.mBossName = bBoss ? mBossName.De : FString();
+	Z.mBossNameEn = bBoss ? mBossName.En : FString();
 	Z.mBossLP = FMath::RoundToFloat(LP);
 	Z.mBossMaxLP = FMath::RoundToFloat(MaxLP);
 	Z.mBossLebend = Lebend;
@@ -197,7 +199,7 @@ void UTDWaveSubsystem::UebernimmNetz(const ATDZustand& Z)
 	mCountdown = Z.mStartHaelt ? 0.f : Rest >= 0.f ? Rest : FMath::Max(1.f, mZwischenCountdown);
 	mWellenZeit = Z.mWellenStart >= 0.f ? FMath::Max(0.f, TDServerZeit(this) - Z.mWellenStart) : 0.f;
 	mWellenGroesse = Z.mWellenGroesse;
-	mRichtungen = Z.mRichtungen;
+	mRichtungen = FTDZwei(Z.mRichtungen, Z.mRichtungenEn);
 	mZugangWarte = Z.mZugangWartet ? 1.f : 0.f;
 	mZugangGemeldet = Z.mZugangWartet;
 	mKernZugang.Sperre = Z.mZugangSperre;
@@ -226,7 +228,7 @@ void UTDWaveSubsystem::UebernimmNetz(const ATDZustand& Z)
 	}
 
 	// Boss
-	mBossName = Z.mBossName;
+	mBossName = FTDZwei(Z.mBossName, Z.mBossNameEn);
 	mSpiegelBossLP = Z.mBossLP;
 	mSpiegelBossMaxLP = Z.mBossMaxLP;
 	mSpiegelBossLebend = Z.mBossLebend;
@@ -401,6 +403,18 @@ void ATDDefenseCore::UebernimmNetz(const ATDZustand& Z)
 	mLaufEnde = Z.mLaufEnde;
 	mLaufEndWelle = Z.mLaufEndWelle;
 	mLaufPlatz = Z.mLaufPlatz;
+	// 22.12. (K11): Karte des Laufs. Die Null-Bereiche und das Netz bleiben Sache des Servers (TDKartenProbe).
+	if (mLaufKarte != Z.mLaufKarte)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Zustand (Mitspieler): Karte des Laufs %s (Version %d), Ursprung %s, Blockhoehe %.0f"),
+			Z.mLaufKarte.IsEmpty() ? TEXT("keine") : *Z.mLaufKarte, Z.mLaufKarteVersion, *Z.mKarteUrsprung.ToCompactString(), Z.mKarteBlockOben);
+	}
+	mLaufKarte = Z.mLaufKarte;
+	mLaufKarteVersion = Z.mLaufKarteVersion;
+	mKarteUrsprung = Z.mKarteUrsprung;
+	mKarteWegOben = Z.mKarteWegOben;
+	mKarteBlockOben = Z.mKarteBlockOben;
+	mKartePlaetzeMax = Z.mKartePlaetzeMax;
 	mLaufSaat = Z.mLaufSaat;
 	mBonusOffen = Z.mBonusOffenZahl;
 	mEndlosBonusOffen = Z.mBonusOffen && Z.mBonusOffenZahl <= 0;
@@ -477,6 +491,13 @@ void ATDZustand::SammleKern(const ATDDefenseCore* Kern)
 	mPionierXP = Kern ? Kern->mPionierXP : 0;
 	mPionierBonusPunkte = Kern ? Kern->mPionierBonusPunkte : 0;
 	mLaufPlatz = Kern ? Kern->mLaufPlatz : FString();
+	// 22.12. (K11): Karte des Laufs - Platzmarken, Einrasten und Bauregeln des Mitspielers lesen sie am Kern
+	mLaufKarte = Kern ? Kern->mLaufKarte : FString();
+	mLaufKarteVersion = Kern ? Kern->mLaufKarteVersion : 0;
+	mKarteUrsprung = Kern ? Kern->mKarteUrsprung : FVector::ZeroVector;
+	mKarteWegOben = Kern ? Kern->mKarteWegOben : 0.f;
+	mKarteBlockOben = Kern ? Kern->mKarteBlockOben : 0.f;
+	mKartePlaetzeMax = Kern ? Kern->mKartePlaetzeMax : -1;
 	TArray<FTDNetzPaar> Gekauft, Talente;
 	if (Kern)
 	{

@@ -1,0 +1,195 @@
+{
+  "Name": "Karte-Koop-Host",
+  "_Hinweis": "22.12.2026 (Fahrplan 0.15, K11, Nachtrag K6): HOST auf der Serpentine (Testspielstand FicsitTD_Karte.sav aus dem Plan Karte-Laden), Gegenstueck Karte-Koop-Client. Der Host versetzt den Mitspieler und gibt ihm Material. Zellen: (2,0) Block, (1,0) und (3,0) Platz, (5,1) und (6,1) Weg. Der Mitspieler baut mit der Bau-Pistole: einmal erlaubt, einmal auf den belegten Platz, einmal im Graben mit abgeschalteten Bauregeln auf SEINEM Rechner - dann darf nur der Server ablehnen.",
+  "Spielstand": "Koop_FicsitTD_Karte",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 30,
+  "MaxMinuten": 18,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Host: richtige Mod-Version geladen"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 0,
+      "text": "Host: dieser Rechner ist kein Mitspieler"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Modus",
+      "soll": 4,
+      "text": "Host: Spielmodus Karten"
+    },
+    {
+      "balance": {
+        "Einsatz.Abschluss.Fenster": 2,
+        "Einsatz.Ring.SignaleImmer": 1
+      }
+    },
+    {
+      "profil": "leeren"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "zeit": 240
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "plaetze": 42,
+      "belegt": 0,
+      "text": "Host: 42 Turmplaetze, alle frei"
+    },
+    {
+      "warteBis": "Mitspieler",
+      "max": 240
+    },
+    {
+      "warte": 10
+    },
+    {
+      "mitspielerNach": [
+        2,
+        0
+      ],
+      "gibRezept": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "anzahl": 4
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Turmplaetze",
+      "belegt": 1,
+      "zeit": 180
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "plaetze": 42,
+      "belegt": 1,
+      "text": "Host: Turm des Mitspielers steht auf seinem Platz"
+    },
+    {
+      "_Hinweis": "der Mitspieler versucht jetzt den belegten Platz, danach geht er in den Graben",
+      "warte": 25
+    },
+    {
+      "mitspielerNach": [
+        5,
+        1
+      ]
+    },
+    {
+      "_Hinweis": "der Mitspieler baut im Graben mit abgeschalteten eigenen Bauregeln",
+      "warte": 45
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "eines Mitspielers abgelehnt (NurPlatz)",
+      "min": 1,
+      "text": "Host: der Server lehnt den regelwidrigen Bau des Mitspielers selbst ab"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "BauregelVerstoesse",
+      "soll": 0,
+      "text": "Host: kein Bau steht trotz Regel"
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "belegt": 1,
+      "text": "Host: weiter genau ein Platz belegt"
+    },
+    {
+      "baue": "Bolzenturm",
+      "zelle": [
+        3,
+        0
+      ]
+    },
+    {
+      "warte": 20
+    },
+    {
+      "foto": "KarteKoop_01_Host"
+    },
+    {
+      "_Hinweis": "Welle 1 zu zweit: beide melden sich bereit; der Pruefstand setzt weitere Tuerme (ueber dem Kontingent), Strom und Munition frei",
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 200
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 3,
+      "level": 2,
+      "plaetze": true
+    },
+    {
+      "fernruf": "WelleStarten"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 180
+    },
+    {
+      "warteBis": "WelleVorbei",
+      "max": 360
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "welle": 1,
+      "text": "Host: Welle 1 zu zweit auf der Karte abgewehrt"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufGegnerNebenWeg",
+      "soll": 0,
+      "text": "Host: kein Gegner neben dem Weg"
+    },
+    {
+      "_Hinweis": "der Mitspieler prueft seine Statistik",
+      "warte": 10
+    },
+    {
+      "laufende": {
+        "modus": "Karten",
+        "platz": "Karte:Serpentine",
+        "stufe": 1,
+        "welle": 31,
+        "gesamt": 50,
+        "kern": 0,
+        "sieg": false,
+        "gewertet": true
+      }
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Host: Abschlussfenster offen"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 20
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Host: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

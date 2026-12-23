@@ -34,6 +34,7 @@ foreach ($paar in $paketDaten.Paare) {
     $start = Get-Date
     $arg = @{ OhneModPruefung = $true; HostPlan = $paar.Host; ClientPlan = $paar.Client }
     if ($paar.SpracheClient) { $arg.SpracheClient = $paar.SpracheClient }
+    if ($paar.Spielstand) { $arg.Spielstand = $paar.Spielstand }   # 22.12.: eigener Testspielstand je Paar (Karte-Koop)
     Write-Host "==== Lauf ${nr}: $($paar.Host) / $($paar.Client) $(if ($paar.SpracheClient) { "(Mitspieler $($paar.SpracheClient))" })"
     & (Join-Path $hier "Starte-Koop.ps1") @arg | Out-Host
     $max = if ($paar.MaxMinuten) { [int]$paar.MaxMinuten } else { 30 }

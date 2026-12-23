@@ -617,6 +617,7 @@ bool TDPlattformAbrissGesperrt(const AActor* Bau)
 }
 
 int32 GTDAbrissHooks = 0;
+bool GTDTestOhneBauregel = false;   // 22.12. (K11), siehe TDEinsatz.h
 
 bool TDPlattformAbrissGesperrtAn(UWorld* World, const UClass* Klasse, const FVector& Ort)
 {
@@ -1133,8 +1134,9 @@ void UTDEinsatzSubsystem::WelleBeendet(int32 Welle, float KernAnteil)
 		if (Inventar && Biomasse)
 		{
 			// Test 0.53: bei vollem Inventar verfiel die Biomasse, danach fehlte der Strom - jetzt wartet der Rest am Kern
-			const FString Text = GibMaterial({ { Biomasse, Bio } });
-			Melde(TD_ZWEI(TDF(TEXT("Biomasse für die Brenner: %s."), TEXT("Biomass for the burners: %s."), *Text)));
+			FTDZwei Text;
+			GibMaterial({ { Biomasse, Bio } }, &Text);
+			Melde(TD_ZWEI(TDF(TEXT("Biomasse für die Brenner: %s."), TEXT("Biomass for the burners: %s."), *Text.Jetzt())));
 		}
 	}
 	// Forschungspunkte (Schritt B): je Welle, Bonus bei gutem Kern und nach dem Boss; als Item ins Inventar (MAM-Kosten)
@@ -1253,7 +1255,7 @@ void UTDEinsatzSubsystem::SammleBaumaterial(const FString& Key, int32 Anzahl, TM
 	}
 }
 
-FString UTDEinsatzSubsystem::GibMaterial(const TMap<UClass*, int32>& Items)
+FString UTDEinsatzSubsystem::GibMaterial(const TMap<UClass*, int32>& Items, FTDZwei* OutZwei)
 {
 	TD_NUR_SERVER(FString())
 	ATDDefenseCore* Kern = mKern.Get();
@@ -1277,13 +1279,17 @@ FString UTDEinsatzSubsystem::GibMaterial(const TMap<UClass*, int32>& Items)
 			Wartet += Item.Value - Rein;
 		}
 	}
-	FString Text = FString::Join(Teile, TEXT(", "));
+	FTDZwei Text(FString::Join(Teile, TEXT(", ")));
 	if (Wartet > 0)
 	{
-		Text += bInsDepot ? TDF(TEXT(" (%d Teile liegen am Kern: E am Kern holt sie)"), TEXT(" (%d items are at the Core: press E at the Core to collect them)"), Wartet)
-			: TDF(TEXT(" (%d Teile warten am Kern, Inventar voll: E am Kern holt sie)"), TEXT(" (%d items waiting at the Core, inventory full: press E at the Core to collect them)"), Wartet);
+		Text += TD_ZWEI(bInsDepot ? TDF(TEXT(" (%d Teile liegen am Kern: E am Kern holt sie)"), TEXT(" (%d items are at the Core: press E at the Core to collect them)"), Wartet)
+			: TDF(TEXT(" (%d Teile warten am Kern, Inventar voll: E am Kern holt sie)"), TEXT(" (%d items waiting at the Core, inventory full: press E at the Core to collect them)"), Wartet));
 	}
-	return Text;
+	if (OutZwei)
+	{
+		*OutZwei = Text;
+	}
+	return Text.Jetzt();
 }
 
 int32 UTDEinsatzSubsystem::GibOffenesMaterial()
@@ -3349,7 +3355,7 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 		if (!Oel.IsEmpty())
 		{
 			UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Oel-Hinweis: %s"), *Oel);
-			Melde(Oel);
+			Melde(TD_ZWEI(UTDKernplatz::OelHinweis(GetWorld(), Kern->GetActorLocation())));
 		}
 	}
 	// 0.12 E4: Shop-Preise aus den Kaufzaehlern (ohne Einsatz Grundpreise)
@@ -3602,7 +3608,7 @@ void UTDEinsatzSubsystem::HeileVerteidigung()
 
 // ---- 0.11 Endlos-Wellen (Marius 15.11. nach dem Gegencheck) ----
 
-void UTDEinsatzSubsystem::GibEndlosCoupons(int32 Anzahl, const FString& Grund)
+void UTDEinsatzSubsystem::GibEndlosCoupons(int32 Anzahl, const FTDZwei& Grund)
 {
 	TD_NUR_SERVER()
 	ATDDefenseCore* Kern = mKern.Get();
@@ -3612,7 +3618,7 @@ void UTDEinsatzSubsystem::GibEndlosCoupons(int32 Anzahl, const FString& Grund)
 	}
 	Kern->mEinsatzPunkte += Anzahl;
 	GibOffeneCoupons();
-	Melde(TD_ZWEI(TDF(TEXT("%s: +%d Coupons (Konto %d)."), TEXT("%s: +%d Coupons (balance %d)."), *Grund, Anzahl, Konto())));
+	Melde(TD_ZWEI(TDF(TEXT("%s: +%d Coupons (Konto %d)."), TEXT("%s: +%d Coupons (balance %d)."), *Grund.Jetzt(), Anzahl, Konto())));
 }
 
 void UTDEinsatzSubsystem::BieteEndlosBonusAn(int32 Welle)

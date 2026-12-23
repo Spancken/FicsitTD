@@ -493,7 +493,7 @@ bool UTDWaveSubsystem::HalteStartFuerKernZugang(float DeltaTime)
 			mZugangGemeldet = true;
 			UE_LOG(LogFicsitTD, Warning, TEXT("Wellenstart %d wartet: Kern abgeriegelt (Front %d, Sperre %s, %s)"), mWelle + 1, Z.Front, *Z.Sperre, *Z.SperreKlasse);
 			TDNetz::Melde(TDNetz::EArt::Abriegelung);
-			Ansage(KernZugangText(Z));
+			Ansage(TD_ZWEI(KernZugangText(Z)));
 			MarkiereSperrstelle(true);
 			mZugangAnsageUhr = TDBalance::Wert(TEXT("KernZugang.Wiederholung"), 30.f);
 		}
@@ -503,7 +503,7 @@ bool UTDWaveSubsystem::HalteStartFuerKernZugang(float DeltaTime)
 			if (mZugangAnsageUhr <= 0.f)
 			{
 				mZugangAnsageUhr = TDBalance::Wert(TEXT("KernZugang.Wiederholung"), 30.f);
-				Ansage(KernZugangText(Z));
+				Ansage(TD_ZWEI(KernZugangText(Z)));
 				MarkiereSperrstelle(true);
 			}
 		}

@@ -82,6 +82,7 @@
 #include "Hologram/FGHologram.h"
 #include "FGCharacterPlayer.h"
 #include "Equipment/FGBuildGun.h"
+#include "Equipment/FGBuildGunBuild.h"
 #include "NavigationSystem.h"
 #include "AbstractInstanceManager.h"
 #include "InstanceData.h"
@@ -2679,6 +2680,178 @@ bool UTDAutotest::Schritt(UWorld* World, const TSharedPtr<FJsonObject>& S, float
 		Ergebnis(TEXT("Hologramm"), S->HasField(TEXT("text")) ? S->GetStringField(TEXT("text")) : Wort, bOk,
 			!bDa ? FString(TEXT("kein Hologramm")) : Liste.IsEmpty() ? FString(TEXT("keine Gruende")) : Liste);
 		return true;
+	}
+	if (S->HasField(TEXT("mitspielerNach")))
+	{
+		// 22.12. (K11, Host): den Mitspieler auf eine Kartenzelle stellen - {"mitspielerNach": [x, y]}; "gibRezept" (Klassenpfad) mit
+		// "anzahl" legt ihm die Zutaten fuer so viele Bauten ins Inventar (nur der Server darf das)
+		const TArray<TSharedPtr<FJsonValue>>* NZelle = nullptr;
+		ATDDefenseCore* KernN = nullptr;
+		for (TActorIterator<ATDDefenseCore> It(World); It && !KernN; ++It) { KernN = *It; }
+		AFGCharacterPlayer* Anderer = nullptr;
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It && !Anderer; ++It)
+		{
+			const APlayerController* PCN = It->Get();
+			Anderer = PCN && !PCN->IsLocalController() ? Cast<AFGCharacterPlayer>(PCN->GetPawn()) : nullptr;
+		}
+		bool bOk = false;
+		FString Ist = !KernN ? TEXT("kein Kern") : TEXT("kein Mitspieler");
+		if (KernN && Anderer && S->TryGetArrayField(TEXT("mitspielerNach"), NZelle) && NZelle->Num() == 2)
+		{
+			const FIntPoint Z(int32((*NZelle)[0]->AsNumber()), int32((*NZelle)[1]->AsNumber()));
+			FVector Ort = TDKartenPlaetze::Mitte(KernN, Z);
+			const TCHAR Art = TDKartenPlaetze::Art(KernN, Z);
+			Ort.Z = (Art == TEXT('T') || Art == TEXT('#') ? KernN->mKarteBlockOben : KernN->mKarteWegOben) + 150.f;
+			bOk = Anderer->TeleportTo(Ort, Anderer->GetActorRotation(), false, true);
+			Ist = FString::Printf(TEXT("Zelle (%d, %d) %s, %s"), Z.X, Z.Y, *Ort.ToCompactString(), bOk ? TEXT("versetzt") : TEXT("Versetzen abgelehnt"));
+			if (S->TryGetStringField(TEXT("gibRezept"), Wort))
+			{
+				UClass* RezeptN = LoadClass<UFGRecipe>(nullptr, *Wort);
+				const int32 Mal = S->HasField(TEXT("anzahl")) ? int32(S->GetNumberField(TEXT("anzahl"))) : 1;
+				int32 Arten = 0;
+				if (RezeptN && Anderer->GetInventory())
+				{
+					for (const FItemAmount& Zutat : UFGRecipe::GetIngredients(World, TSubclassOf<UFGRecipe>(RezeptN)))
+					{
+						Arten += Anderer->GetInventory()->AddStack(FInventoryStack(Zutat.Amount * Mal, Zutat.ItemClass), true) > 0 ? 1 : 0;
+					}
+				}
+				Ist += FString::Printf(TEXT(", Material fuer %d Bauten (%d Sorten)"), Mal, Arten);
+				bOk = bOk && Arten > 0;
+			}
+		}
+		Ergebnis(TEXT("Spieler"), TEXT("Mitspieler auf Kartenzelle"), bOk, Ist);
+		return true;
+	}
+	if (S->TryGetStringField(TEXT("mitspielerBaut"), Wort))
+	{
+		// 22.12. (K11, Mitspieler): bauen wie von Hand - Bau-Pistole mit Rezept, Blick auf die Zielzelle, Abzug. Der Bau laeuft ueber
+		// den Server. "von": [x, y] Standzelle, "zelle": [x, y] Ziel, "erwartet": Grund im Hologramm ("" = keiner), "gebaut": steht
+		// danach ein Turm mehr auf der Zielzelle? "ohneRegel": true schaltet die Bauregeln dieses Rechners ab (nur der Server prueft).
+		static int32 BPhase = 0;
+		static float BSeit = 0.f, BLetzterSprung = -10.f;
+		static int32 BVorher = 0;
+		static FString BGruende;
+		if (mSchrittUhr <= Dt + 0.01f)
+		{
+			BPhase = 0;
+			BSeit = 0.f;
+			BLetzterSprung = -10.f;
+			BVorher = 0;
+			BGruende.Reset();
+		}
+		UClass* RezeptB = LoadClass<UFGRecipe>(nullptr, *Wort);
+		ATDDefenseCore* KernB = nullptr;
+		for (TActorIterator<ATDDefenseCore> It(World); It && !KernB; ++It) { KernB = *It; }
+		APlayerController* PCB = World->GetFirstPlayerController();
+		AFGCharacterPlayer* Ich = PCB ? Cast<AFGCharacterPlayer>(PCB->GetPawn()) : nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* VonFeld = nullptr;
+		const TArray<TSharedPtr<FJsonValue>>* ZielFeld = nullptr;
+		const FString Titel = S->HasField(TEXT("text")) ? S->GetStringField(TEXT("text")) : Wort;
+		auto Ende = [&](bool bOk, const FString& Ist)
+		{
+			GTDTestOhneBauregel = false;
+			if (Ich && Ich->IsBuildGunEquipped())
+			{
+				Ich->UnequipBuildGun();
+			}
+			Ergebnis(TEXT("Bau-Pistole"), Titel, bOk, Ist);
+			return true;
+		};
+		if (!RezeptB || !KernB || !KernB->IstKartenKern() || !Ich || !Ich->GetBuildGun() || !S->TryGetArrayField(TEXT("von"), VonFeld) || VonFeld->Num() != 2
+			|| !S->TryGetArrayField(TEXT("zelle"), ZielFeld) || ZielFeld->Num() != 2)
+		{
+			return Ende(false, FString::Printf(TEXT("Rezept %d, Kern %d, Kartenkern %d, Figur %d"), RezeptB ? 1 : 0, KernB ? 1 : 0, KernB && KernB->IstKartenKern() ? 1 : 0, Ich ? 1 : 0));
+		}
+		auto OrtVon = [KernB](const FIntPoint& Z)
+		{
+			FVector O = TDKartenPlaetze::Mitte(KernB, Z);
+			const TCHAR A = TDKartenPlaetze::Art(KernB, Z);
+			O.Z = A == TEXT('T') || A == TEXT('#') ? KernB->mKarteBlockOben : KernB->mKarteWegOben;
+			return O;
+		};
+		const FIntPoint BVon(int32((*VonFeld)[0]->AsNumber()), int32((*VonFeld)[1]->AsNumber()));
+		const FIntPoint BZiel(int32((*ZielFeld)[0]->AsNumber()), int32((*ZielFeld)[1]->AsNumber()));
+		auto ZaehleZiel = [&]()
+		{
+			int32 N = 0;
+			for (TActorIterator<ATDTurretBase> It(World); It; ++It)
+			{
+				FIntPoint Z;
+				N += TDKartenPlaetze::Zelle(KernB, It->GetActorLocation(), Z) && Z == BZiel ? 1 : 0;
+			}
+			return N;
+		};
+		if (BPhase == 0)
+		{
+			// Stand abwarten: der Host versetzt die Figur, dieser Rechner hilft alle 3 s nach
+			const FVector Steh = OrtVon(BVon);
+			const float Weg = FVector::Dist2D(Ich->GetActorLocation(), Steh);
+			const bool bDa = Weg < 300.f && FMath::Abs(Ich->GetActorLocation().Z - Steh.Z) < 300.f;
+			if (!bDa)
+			{
+				BSeit = mSchrittUhr;
+				if (mSchrittUhr - BLetzterSprung >= 3.f)
+				{
+					BLetzterSprung = mSchrittUhr;
+					Ich->TeleportTo(Steh + FVector(0.f, 0.f, 150.f), Ich->GetActorRotation(), false, true);
+				}
+				return mSchrittUhr < 60.f ? false : Ende(false, FString::Printf(TEXT("steht nach 60 s nicht auf der Standzelle, %.0f m entfernt"), Weg / 100.f));
+			}
+			if (mSchrittUhr - BSeit < 2.f)
+			{
+				return false;
+			}
+			GTDTestOhneBauregel = S->HasField(TEXT("ohneRegel")) && S->GetBoolField(TEXT("ohneRegel"));
+			BVorher = ZaehleZiel();
+			Ich->HotKeyRecipe(RezeptB);
+			BPhase = 1;
+			BSeit = mSchrittUhr;
+			return false;
+		}
+		const UFGBuildGunStateBuild* BauZustand = Cast<UFGBuildGunStateBuild>(Ich->GetBuildGun()->GetBuildGunStateFor(EBuildGunState::BGS_BUILD));
+		AFGHologram* HoloB = BauZustand ? BauZustand->GetHologram() : nullptr;
+		if (BPhase == 1)
+		{
+			FVector Auge;
+			FRotator Blick;
+			PCB->GetPlayerViewPoint(Auge, Blick);
+			PCB->SetControlRotation((OrtVon(BZiel) - Auge).Rotation());
+			if (!HoloB || mSchrittUhr - BSeit < 4.f)
+			{
+				return mSchrittUhr - BSeit < 20.f ? false : Ende(false, FString::Printf(TEXT("kein Hologramm nach 20 s (Bau-Pistole in der Hand: %d)"), Ich->IsBuildGunEquipped() ? 1 : 0));
+			}
+			TArray<TSubclassOf<UFGConstructDisqualifier>> Liste;
+			HoloB->GetConstructDisqualifiers(Liste);
+			TArray<FString> Namen;
+			for (const TSubclassOf<UFGConstructDisqualifier>& D : Liste)
+			{
+				Namen.Add(GetNameSafe(D.Get()));
+			}
+			BGruende = FString::Join(Namen, TEXT(", "));
+			UE_LOG(LogFicsitTD, Log, TEXT("Autotest: Bau-Pistole, Ziel (%d, %d), Hologramm %.0f cm neben der Zellmitte, Gruende [%s]%s"), BZiel.X, BZiel.Y,
+				FVector::Dist2D(HoloB->GetActorLocation(), OrtVon(BZiel)), *BGruende, GTDTestOhneBauregel ? TEXT(", Bauregeln hier aus") : TEXT(""));
+			Ich->GetBuildGun()->OnPrimaryFirePressed();
+			BPhase = 2;
+			BSeit = mSchrittUhr;
+			return false;
+		}
+		if (BPhase == 2)
+		{
+			Ich->GetBuildGun()->OnPrimaryFireReleased();
+			BPhase = 3;
+			return false;
+		}
+		if (mSchrittUhr - BSeit < 6.f)
+		{
+			return false;
+		}
+		const int32 Neu = ZaehleZiel() - BVorher;
+		const FString Erwartet = S->HasField(TEXT("erwartet")) ? S->GetStringField(TEXT("erwartet")) : FString();
+		const bool bSoll = S->HasField(TEXT("gebaut")) && S->GetBoolField(TEXT("gebaut"));
+		// ohne erwarteten Grund muss das Hologramm ganz ohne Grund sein, sonst sagt "nicht gebaut" nichts ueber den Server
+		const bool bGrundOk = Erwartet.IsEmpty() ? BGruende.IsEmpty() : BGruende.Contains(Erwartet);
+		return Ende(bGrundOk && Neu == (bSoll ? 1 : 0), FString::Printf(TEXT("Gruende [%s], %d neue Tuerme auf Zelle (%d, %d)"), *BGruende, Neu, BZiel.X, BZiel.Y));
 	}
 	if (S->HasField(TEXT("netzunterbau")))
 	{

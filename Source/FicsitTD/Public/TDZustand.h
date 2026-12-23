@@ -239,6 +239,20 @@ public:
 	int32 mPionierBonusPunkte = 0;
 	UPROPERTY(Replicated)
 	FString mLaufPlatz;
+	/** 22.12. (Fahrplan 0.15 K11): Karte des Laufs und ihre Lage. Ohne sie ist der Kern beim Mitspieler kein Kartenkern:
+	 *  keine Platzmarken, kein Einrasten, falsche Bauregeln (Ring statt Kartengebiet), anderer Wellenplan. */
+	UPROPERTY(Replicated)
+	FString mLaufKarte;
+	UPROPERTY(Replicated)
+	int32 mLaufKarteVersion = 0;
+	UPROPERTY(Replicated)
+	FVector mKarteUrsprung = FVector::ZeroVector;
+	UPROPERTY(Replicated)
+	float mKarteWegOben = 0.f;
+	UPROPERTY(Replicated)
+	float mKarteBlockOben = 0.f;
+	UPROPERTY(Replicated)
+	int32 mKartePlaetzeMax = -1;
 	UPROPERTY(Replicated)
 	TArray<FTDNetzPaar> mGekauft;
 	/** 30.11. (Gegencheck 0.14 L3): Ausruestung je Spieler, "<PlayerId>|<Posten>" (die Kennung im Spielerstatus wird nicht repliziert) */
@@ -262,12 +276,15 @@ public:
 	int32 mWellenGroesse = 0;
 	UPROPERTY(Replicated)
 	int32 mBohrStufe = 0;
-	/** Himmelsrichtungen der laufenden Welle und Name der Sperre, in der Sprache des Servers (E5: Schluessel) */
+	/** Himmelsrichtungen der laufenden Welle, deutsch und englisch (23.12.: vorher nur in der Sprache des Servers) */
 	UPROPERTY(Replicated)
 	FString mRichtungen;
+	UPROPERTY(Replicated)
+	FString mRichtungenEn;
 	/** Der Wellenstart wartet, weil der Kern abgeriegelt ist (leer = wartet nicht auf einen Bau) */
 	UPROPERTY(Replicated)
 	bool mZugangWartet = false;
+	/** Name der Sperre, in der Sprache des Servers */
 	UPROPERTY(Replicated)
 	FString mZugangSperre;
 	/** Der Wellenstart ist angefordert, haelt aber noch (Netzumbau, Frontpruefung) - Befund Testfenster 2 */
@@ -277,6 +294,8 @@ public:
 	TArray<FTDNetzArt> mArten;
 	UPROPERTY(Replicated)
 	FString mBossName;
+	UPROPERTY(Replicated)
+	FString mBossNameEn;
 	UPROPERTY(Replicated)
 	float mBossLP = 0.f;
 	UPROPERTY(Replicated)

@@ -295,7 +295,8 @@ void UTDWaveSubsystem::BohrWelleBeendet(float KernAnteil)
 	}
 	const int32 Erz = FMath::RoundToInt(BohrWert(mBohrStufe, TEXT("ErzJeWelle"), TDBohrStufen[mBohrStufe].ErzJeWelle) * mBohrReinheit);
 	mBohrErz += Erz;
-	const FString Text = Einsatz->GibMaterial({ { Knoten->GetResourceClass().Get(), Erz } });
+	FTDZwei Text;
+	Einsatz->GibMaterial({ { Knoten->GetResourceClass().Get(), Erz } }, &Text);
 	UE_LOG(LogFicsitTD, Log, TEXT("Bohrung: Welle %d abgewehrt, +%d %s (gesamt %d), Kern %.0f %%"), mWelle, Erz, *mBohrRohstoff, mBohrErz, KernAnteil);
 	// 16.11. (Fahrplan P3, Simulation): der Bohrer repariert sich zwischen den Wellen (sonst summierte sich der Verlust, Mittel/Schwer
 	// brauchten 33/57 Bolzentuerme). Bohrung.Reparatur = Anteil der Kern-LP je abgewehrter Welle.
@@ -308,7 +309,7 @@ void UTDWaveSubsystem::BohrWelleBeendet(float KernAnteil)
 			Kern->HealTD(Kern->GetTDMaxHealth() * TDBalance::Wert(TEXT("Forschung.KernNotrep.Anteil"), 0.1f));
 		}
 	}
-	Ansage(TD_ZWEI(TDF(TEXT("Bohrung: Welle %d abgewehrt - %s."), TEXT("Drilling: wave %d repelled - %s."), mWelle, *Text)));
+	Ansage(TD_ZWEI(TDF(TEXT("Bohrung: Welle %d abgewehrt - %s."), TEXT("Drilling: wave %d repelled - %s."), mWelle, *Text.Jetzt())));
 }
 
 void UTDWaveSubsystem::BohrungEnde(bool bErfolg, const FTDZwei& Grund, bool bAbschluss)

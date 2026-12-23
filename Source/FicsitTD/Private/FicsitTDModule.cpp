@@ -22,6 +22,7 @@
 #include "FGSporeFlower.h"
 #include "Hologram/FGHologram.h"
 #include "TDEinsatz.h"
+#include "TDNetz.h"
 #include "TDWaveSubsystem.h"
 #include "TDBalance.h"
 #include "FGResearchManager.h"
@@ -754,6 +755,10 @@ void FFicsitTDModule::StartupModule()
 	SUBSCRIBE_METHOD_AFTER(AFGHologram::ValidatePlacementAndCost, [](AFGHologram* Self, UFGInventoryComponent* Inventar)
 	{
 		UWorld* World = Self ? Self->GetWorld() : nullptr;
+		if (GTDTestOhneBauregel && TDNetz::IstClient(Self))
+		{
+			return;   // Selbsttest: nur der Server soll ablehnen
+		}
 		if (UTDEinsatzSubsystem* Einsatz = World ? World->GetSubsystem<UTDEinsatzSubsystem>() : nullptr)
 		{
 			Einsatz->PruefeHologramm(Self);

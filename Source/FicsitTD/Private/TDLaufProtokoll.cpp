@@ -423,6 +423,6 @@ void UTDLaufProtokoll::SammleBeute()
 	mBeuteLiegt.Reset();
 	if (Gebracht > 0)
 	{
-		Melde(FString::Printf(TEXT("%d liegengebliebene Beutestücke sind zum Kern gebracht worden (E am Kern holt sie)."), Gebracht));
+		Melde(TD_ZWEI(TDF(TEXT("%d liegengebliebene Beutestücke sind zum Kern gebracht worden (E am Kern holt sie)."), TEXT("%d leftover loot items have been brought to the Core (press E at the Core to collect them)."), Gebracht)));
 	}
 }

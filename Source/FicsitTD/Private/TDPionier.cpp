@@ -879,8 +879,8 @@ bool UTDPionier::Bollwerk(const AActor* Bau)
 	{
 		const_cast<ATDTurretBase*>(Turm)->ZeigeFaehigkeit(1, Turm->GetActorLocation());   // 0.10.0: Bollwerk sichtbar
 	}
-	const FString Name = Turm ? Turm->GetTurmAnzeige() : TDT(TEXT("Ein Bau"), TEXT("A building"));
-	P->Melde(TD_ZWEI(TDF(TEXT("Bollwerk: %s hält mit halben LP (wieder bereit in der nächsten Welle)."), TEXT("Bulwark: %s holds at half HP (ready again next wave)."), *Name)));
+	const FTDZwei Name = TD_ZWEI(Turm ? Turm->GetTurmAnzeige() : TDT(TEXT("Ein Bau"), TEXT("A building")));
+	P->Melde(TD_ZWEI(TDF(TEXT("Bollwerk: %s hält mit halben LP (wieder bereit in der nächsten Welle)."), TEXT("Bulwark: %s holds at half HP (ready again next wave)."), *Name.Jetzt())));
 	UE_LOG(LogFicsitTD, Log, TEXT("Pionier: Bollwerk rettet %s"), *Bau->GetName());
 	return true;
 }

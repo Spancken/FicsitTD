@@ -93,6 +93,9 @@ public:
 FICSITTD_API bool TDPlattformAbrissGesperrt(const AActor* Bau);
 /** Zahl der eingerichteten Hooks der Abrisssperre (FicsitTDModule, 0 = keine, z. B. im Editor) */
 extern FICSITTD_API int32 GTDAbrissHooks;
+/** 22.12. (K11, nur Selbsttest "mitspielerBaut"): Bauregeln im Hologramm DIESES Rechners aus. So schickt der Mitspieler einen
+ *  regelwidrigen Bau ab, und der Test zeigt, ob der Server ihn selbst ablehnt. Auf dem Server nie gesetzt. */
+extern FICSITTD_API bool GTDTestOhneBauregel;
 /** Dieselbe Pruefung fuer Klasse und Ort (Selbsttest ohne Actor) */
 FICSITTD_API bool TDPlattformAbrissGesperrtAn(UWorld* World, const UClass* Klasse, const FVector& Ort);
 
@@ -263,7 +266,8 @@ public:
 	void GebaeudeZerstoert(const UClass* BauKlasse);
 	static UClass* FPKlasse();
 	/** Items ins Inventar des lokalen Spielers; was nicht passt, merkt sich der Kern (mMaterialOffen). Rueckgabe: Text fuer den Chat */
-	FString GibMaterial(const TMap<UClass*, int32>& Items);
+	/** OutZwei: derselbe Text in beiden Sprachen fuer Meldungen an alle (Namen der Items bleiben in der Sprache des Servers) */
+	FString GibMaterial(const TMap<UClass*, int32>& Items, struct FTDZwei* OutZwei = nullptr);
 	/** Baukosten (Rezeptzutaten) von Anzahl Gebaeuden eines Kontingent-Schluessels sammeln */
 	void SammleBaumaterial(const FString& Key, int32 Anzahl, TMap<UClass*, int32>& Out) const;
 	ATDDefenseCore* GetKern() const { return mKern.Get(); }
@@ -352,7 +356,7 @@ public:
 	/** Einsatz beenden: Kontingente und Sperren fallen weg, Kern voll und abreissbar */
 	FString BeendeNachEnde();
 	/** 0.11 Endlos-Wellen (Marius 15.11.): Coupons ausserhalb der Wellenabrechnung (Vorzieh-Bonus) mit einer Chatzeile */
-	void GibEndlosCoupons(int32 Anzahl, const FString& Grund);
+	void GibEndlosCoupons(int32 Anzahl, const struct FTDZwei& Grund);
 	/** Nach einer Endlos-Bosswelle: Bonuswahl anbieten (Kern-Menue, drei Knoepfe) */
 	void BieteEndlosBonusAn(int32 Welle);
 	bool EndlosBonusOffen() const;

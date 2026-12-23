@@ -1,0 +1,262 @@
+{
+  "Name": "Karte-Koop-Client",
+  "_Hinweis": "22.12.2026 (Fahrplan 0.15, K11): MITSPIELER auf der Serpentine, Gegenstueck zu Karte-Koop-Host. Belegt: Karte des Hosts bekannt, Platzmarken, Einrasten, Platzregel, Bau ueber den Server, gleiche Belegung, Server lehnt regelwidrigen Bau ab, Bestwert unter Karte:Serpentine im eigenen Profil.",
+  "Spielstand": "Koop_FicsitTD_Karte",
+  "Bildrate": 60,
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 15,
+  "MaxMinuten": 17,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "Mitspieler: Mod-Version"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Client",
+      "soll": 1,
+      "text": "Mitspieler: dieser Rechner ist ein Mitspieler"
+    },
+    {
+      "pruefe": "Zustand",
+      "feld": "Modus",
+      "soll": 4,
+      "text": "Mitspieler: Spielmodus Karten"
+    },
+    {
+      "balance": {
+        "Einsatz.Abschluss.Fenster": 2,
+        "Einsatz.Ring.SignaleImmer": 1
+      }
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte des Laufs Serpentine",
+      "min": 1,
+      "zeit": 60
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "plaetze": 42,
+      "belegt": 0,
+      "text": "Mitspieler: 42 Turmplaetze, alle frei"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Turmplaetze",
+      "frei": 42,
+      "zeit": 20
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "Fronten",
+      "soll": 1,
+      "text": "Mitspieler: eine Front (Eingang der Karte)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "PlanGleich",
+      "soll": 1,
+      "text": "Mitspieler: Wellenplan stimmt mit dem Server ueberein"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "zelle": [
+        1,
+        0
+      ],
+      "versatz": [
+        2.5,
+        -1.5
+      ],
+      "einrasten": true,
+      "erwartet": "",
+      "text": "Mitspieler: Bolzenturm rastet auf die Platzmitte ein, kein Grund"
+    },
+    {
+      "hologramm": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "zelle": [
+        2,
+        0
+      ],
+      "erwartet": "TDCDNurTurmplatz",
+      "text": "Mitspieler: Bolzenturm neben dem Platz ist rot"
+    },
+    {
+      "hologramm": "/Game/FactoryGame/Recipes/Buildings/Recipe_ConstructorMk1.Recipe_ConstructorMk1_C",
+      "winkel": 180,
+      "abstand": 20,
+      "erwartet": "TDCDKartengebiet",
+      "text": "Mitspieler: Fabrikgebaeude im Kartengebiet ist rot"
+    },
+    {
+      "_Hinweis": "der Host versetzt die Figur und gibt Material, sobald beide verbunden sind",
+      "warte": 20
+    },
+    {
+      "mitspielerBaut": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "von": [
+        2,
+        0
+      ],
+      "zelle": [
+        1,
+        0
+      ],
+      "erwartet": "",
+      "gebaut": true,
+      "text": "Mitspieler: baut einen Bolzenturm auf den freien Platz (1,0)"
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "belegt": 1,
+      "frei": 41,
+      "text": "Mitspieler: Platz (1,0) belegt, Marke weg"
+    },
+    {
+      "mitspielerBaut": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "von": [
+        2,
+        0
+      ],
+      "zelle": [
+        1,
+        0
+      ],
+      "erwartet": "TDCDPlatzBelegt",
+      "gebaut": false,
+      "text": "Mitspieler: zweiter Turm auf demselben Platz geht nicht"
+    },
+    {
+      "mitspielerBaut": "/FicsitTD/Buildings/BoltTurret/Recipe_TD_BoltTurret.Recipe_TD_BoltTurret_C",
+      "von": [
+        5,
+        1
+      ],
+      "zelle": [
+        6,
+        1
+      ],
+      "ohneRegel": true,
+      "erwartet": "",
+      "gebaut": false,
+      "text": "Mitspieler: Turm im Graben, eigene Bauregeln aus - der Server lehnt ab"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "Turmplaetze",
+      "belegt": 2,
+      "zeit": 90
+    },
+    {
+      "pruefe": "Turmplaetze",
+      "belegt": 2,
+      "frei": 40,
+      "text": "Mitspieler: sieht den Turm des Hosts auf (3,0)"
+    },
+    {
+      "foto": "KarteKoop_02_Client"
+    },
+    {
+      "fernruf": "WelleStarten"
+    },
+    {
+      "warteBis": "ZustandWelle",
+      "max": 180
+    },
+    {
+      "warte": 3
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "KarteKoop_04_Client_Welle1",
+      "_Hinweis": "Blick des Mitspielers im Graben; die freie Kamera auf 'gegner' geht nur beim Host (Gegnerliste nur dort)"
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "StatusGegner",
+      "min": 1,
+      "text": "Mitspieler: Seitenleiste kennt die Gegner der Welle"
+    },
+    {
+      "warteBis": "TurmZiel",
+      "max": 150
+    },
+    {
+      "pruefe": "Spiegel",
+      "feld": "TuermeMitZiel",
+      "min": 1,
+      "text": "Mitspieler: mindestens ein Turm hat ein Ziel"
+    },
+    {
+      "warteBis": "ZustandAufbau",
+      "max": 360
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "WelleAbgewehrt",
+      "welle": 1,
+      "text": "Mitspieler: Statistik zeigt Welle 1 als abgewehrt"
+    },
+    {
+      "_Hinweis": "23.12.: Bausteine der Ansage kamen in der Sprache des Hosts an (Richtung, Wellenart, Tipp). Der Mitspieler laeuft englisch, der Host deutsch",
+      "pruefe": "LogEnthaelt",
+      "suche": "Chat (Mitspieler): WAVE 1/50 (Rush): 17 enemies from Northwest",
+      "min": 1,
+      "text": "Mitspieler: Wellenansage ganz auf Englisch"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Tip: Hogs ram the walls",
+      "min": 1,
+      "text": "Mitspieler: Tipp der Ansage auf Englisch"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "halten sie auf",
+      "min": 0,
+      "max": 0,
+      "text": "Mitspieler: kein deutscher Tipp im Chat"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Lauf-Ende beim Mitspieler: Karten Karte:Serpentine Stufe 1, Welle 31",
+      "min": 1,
+      "zeit": 180
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "Bestwert",
+      "modus": "Karten",
+      "platz": "Karte:Serpentine",
+      "stufe": 1,
+      "spieler": 2,
+      "soll": 31000,
+      "text": "Mitspieler: Bestwert der Karte zu zweit im Profil"
+    },
+    {
+      "pruefe": "Abschlussfenster",
+      "soll": 1,
+      "text": "Mitspieler: Abschlussfenster offen"
+    },
+    {
+      "foto": "KarteKoop_03_Client_Abschluss"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "Mitspieler: keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -58,6 +58,16 @@ $schirm = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $breite = [int]($schirm.Width / 2)
 $hoehe = [Math]::Min($schirm.Height, [int]($breite * 9 / 16))
 
+# 23.12.2026 (Karte-Koop): "?loadgame=" uebergeht die Sitzungseinstellungen aus dem Kopf des Spielstands, der Host lief dann im
+# Standardmodus 1. Den Spielmodus hier aus dem Kopf lesen und mitgeben (nur diesen Eintrag: Kommas trennen bei -ini die Werte).
+$modusOption = ""
+$standDatei = Join-Path $Testspielstaende "$Spielstand.sav"
+if (Test-Path $standDatei) {
+    $bytes = [IO.File]::ReadAllBytes($standDatei)
+    $kopf = [Text.Encoding]::GetEncoding(28591).GetString($bytes, 0, [Math]::Min(8192, $bytes.Length))
+    if ($kopf -match 'SessionSettings=[^?\x00]*?(FicsitTD\.ModusInt=[A-Za-z0-9+/]+=*)') { $modusOption = "?SessionSettings=$($Matches[1])" }
+}
+
 function Baue-Argumente([string] $Rolle) {
     $istHost = $Rolle -eq "Host"
     $x = if ($istHost) { 0 } else { $breite }
@@ -70,7 +80,7 @@ function Baue-Argumente([string] $Rolle) {
     if ($OhneModPruefung) { $befehle += "SML.SkipRemoteModListCheck 1" }
     if ($istHost) {
         # wie das Startskript der SML-Doku (-loadLatestSave mit -multiplayer): direkt in den Spielstand, als Listen-Server
-        $a += "-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level,[/Script/EngineSettings.GameMapsSettings]:LocalMapOptions=?skipOnboarding?listen?loadgame=$koopStand"
+        $a += "-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GameDefaultMap=/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level,[/Script/EngineSettings.GameMapsSettings]:LocalMapOptions=?skipOnboarding?listen?loadgame=$koopStand$modusOption"
     } else {
         $befehle += "open 127.0.0.1"
     }

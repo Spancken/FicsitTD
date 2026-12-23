@@ -46,6 +46,7 @@ struct FICSITTD_API FTDZwei
 	/** 27.11. (Befund F, Testfenster 5): Fassung fuer die gerade geltende Sprache - innerhalb von TD_ZWEI die erzwungene. Damit
 	 *  laesst sich ein fertiger zweisprachiger Baustein (Wertung, Bericht) in einen TD_ZWEI-Ausdruck einsetzen. */
 	const FString& Jetzt() const { return TDSprache::Englisch() ? En : De; }
+	FTDZwei& operator+=(const FTDZwei& Rest) { De += Rest.De; En += Rest.En; return *this; }
 };
 
 namespace TDSprache

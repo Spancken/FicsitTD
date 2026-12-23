@@ -418,7 +418,7 @@ private:
 	TMap<FString, TObjectPtr<class UMaterialInstanceDynamic>> mHuellen;
 	/** T4: Bosse der laufenden Welle fuer den Lebensbalken */
 	TArray<TWeakObjectPtr<AFGCreature>> mBosse;
-	FString mBossName;
+	FTDZwei mBossName;
 	UPROPERTY()
 	TObjectPtr<class UUserWidget> mBossBalken;
 	float mBossPuls = 0.f;
@@ -774,7 +774,7 @@ private:
 	float mWellenZeit = 0.f;
 	int32 mWellenGroesse = 0;
 	int32 mElites = 0;
-	FString mRichtungen;
+	FTDZwei mRichtungen;   // 23.12. (Koop): beide Sprachen, jeder Rechner zeigt seine
 	int32 mStufe = 1;
 	/** 16.11. (Nachpruefung N4): die gerade ausgewertete Welle lief ueber (Endlos) - andere Chatzeile */
 	bool mLetzterUeberlauf = false;

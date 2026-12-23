@@ -80,6 +80,12 @@ void ATDZustand::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(ATDZustand, mPionierXP);
 	DOREPLIFETIME(ATDZustand, mPionierBonusPunkte);
 	DOREPLIFETIME(ATDZustand, mLaufPlatz);
+	DOREPLIFETIME(ATDZustand, mLaufKarte);   // 22.12. (K11): Karte des Laufs
+	DOREPLIFETIME(ATDZustand, mLaufKarteVersion);
+	DOREPLIFETIME(ATDZustand, mKarteUrsprung);
+	DOREPLIFETIME(ATDZustand, mKarteWegOben);
+	DOREPLIFETIME(ATDZustand, mKarteBlockOben);
+	DOREPLIFETIME(ATDZustand, mKartePlaetzeMax);
 	DOREPLIFETIME(ATDZustand, mGekauft);
 	DOREPLIFETIME(ATDZustand, mGekauftJeSpieler);
 	DOREPLIFETIME(ATDZustand, mTalente);
@@ -91,11 +97,13 @@ void ATDZustand::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(ATDZustand, mWellenGroesse);
 	DOREPLIFETIME(ATDZustand, mBohrStufe);
 	DOREPLIFETIME(ATDZustand, mRichtungen);
+	DOREPLIFETIME(ATDZustand, mRichtungenEn);
 	DOREPLIFETIME(ATDZustand, mZugangWartet);
 	DOREPLIFETIME(ATDZustand, mZugangSperre);
 	DOREPLIFETIME(ATDZustand, mStartHaelt);
 	DOREPLIFETIME(ATDZustand, mArten);
 	DOREPLIFETIME(ATDZustand, mBossName);
+	DOREPLIFETIME(ATDZustand, mBossNameEn);
 	DOREPLIFETIME(ATDZustand, mBossLP);
 	DOREPLIFETIME(ATDZustand, mBossMaxLP);
 	DOREPLIFETIME(ATDZustand, mBossLebend);
@@ -125,6 +133,11 @@ void ATDZustand::Multi_Chat_Implementation(const FString& De, const FString& En,
 	// laeuft auf jedem Rechner: die Fassung fuer die Sprache dieses Rechners in den eigenen Chat
 	const bool bEnglisch = TDSprache::EnglischHier();
 	TDChat::Lokal(this, bEnglisch ? En : De, bEnglisch ? SenderEn : SenderDe, Farbe);
+	if (!HasAuthority())
+	{
+		// der Server schreibt seine Ansagen selbst ins Log; hier die Fassung, die der Mitspieler sieht (Koop-Test)
+		UE_LOG(LogFicsitTD, Log, TEXT("Chat (Mitspieler): %s"), bEnglisch ? *En : *De);
+	}
 }
 
 void ATDZustand::Multi_Ada_Implementation(const FString& Key)
