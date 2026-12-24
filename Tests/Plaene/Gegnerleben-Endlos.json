@@ -1,0 +1,46 @@
+{
+  "Name": "Gegnerleben-Endlos",
+  "_Hinweis": "24.12.2026 (Marius: Einsatz schwerer): Einsatz.<Stufe>.LPFaktor wirkt nur im Einsatz. Prüft das Gegnerleben der ersten Welle in der Logzeile 'Gegnerleben Welle'. Endlos auf Normal bleibt bei 1,0 (1,25 x 0,8).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 2,
+    "Stufe": 2
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "zeitraffer": 8
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 700
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Endlos, Normal): x1.000",
+      "min": 1,
+      "text": "Endlos Normal: Gegnerleben unverändert 1,0"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

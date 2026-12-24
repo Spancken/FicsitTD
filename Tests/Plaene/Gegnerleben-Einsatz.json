@@ -1,0 +1,123 @@
+{
+  "Name": "Gegnerleben-Einsatz",
+  "_Hinweis": "24.12.2026 (Marius: Einsatz schwerer): Einsatz.<Stufe>.LPFaktor wirkt nur im Einsatz. Prüft das Gegnerleben der ersten Welle in der Logzeile 'Gegnerleben Welle'. Einsatz auf Normal, Hart und Albtraum: 1,5 / 1,5 / 1,6.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td einsatz stop"
+    },
+    {
+      "befehl": "td kern stop"
+    },
+    {
+      "befehl": "td einsatz start normal 50"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 240
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Einsatz, Normal): x1.500",
+      "min": 1,
+      "text": "Einsatz Normal: Gegnerleben 1,5"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td einsatz stop"
+    },
+    {
+      "befehl": "td kern stop"
+    },
+    {
+      "befehl": "td einsatz start hart 50"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 240
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Einsatz, Hart): x1.500",
+      "min": 1,
+      "text": "Einsatz Hart: Gegnerleben 1,5"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td einsatz stop"
+    },
+    {
+      "befehl": "td kern stop"
+    },
+    {
+      "befehl": "td einsatz start albtraum 50"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 240
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Einsatz, Albtraum): x1.600",
+      "min": 1,
+      "text": "Einsatz Albtraum: Gegnerleben 1,6"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

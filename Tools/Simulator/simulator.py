@@ -132,10 +132,11 @@ def runde(x):
 
 # ---------------------------------------------------------------- Wellen wie im Spiel
 class Wellen:
-    def __init__(self, B, katalog, phasen, grund_lp, stufe, endlos=False):
+    def __init__(self, B, katalog, phasen, grund_lp, stufe, endlos=False, bohrung=False):
         self.B, self.katalog, self.phasen, self.lp, self.stufe = B, katalog, phasen, grund_lp, stufe
         # 0.11 Endlos-Wellen: immer genau eine Front (UTDWaveSubsystem::AktiveFrontenFuer)
         self.endlos = endlos
+        self.bohrung = bohrung   # 24.12.2026: ohne Einsatz.<Stufe>.LPFaktor
 
     def w(self, k, std=0.0):
         return self.B.get(k, std)
@@ -148,6 +149,8 @@ class Wellen:
         je = self.w("Endlos.LPJeWelle", self.w("Wellen.LPJeWelle", 0.08)) if self.endlos else self.w("Wellen.LPJeWelle", 0.08)   # 23.11.
         ab31 = self.w("Endlos.LPJeWelleAb31", self.w("Wellen.LPJeWelleAb31", 0.1)) if self.endlos else self.w("Wellen.LPJeWelleAb31", 0.1)   # 23.11.
         f = self.s("GegnerLP") * (1 + je * min(n - 1, 30) + ab31 * max(n - 31, 0))
+        if not self.endlos and not self.bohrung:
+            f *= self.w(f"Einsatz.{self.stufe}.LPFaktor", 1.0)   # 24.12.2026: nur Einsatz (UTDWaveSubsystem::EinsatzLPFaktor)
         if self.endlos:
             # 23.11.: eigener LP-Faktor je Stufe im Endlos (wie TDWaveSubsystem.cpp), damit Einsatz und Endlos getrennt einstellbar sind
             f *= self.w(f"Endlos.{self.stufe}.LPFaktor", 1.0)

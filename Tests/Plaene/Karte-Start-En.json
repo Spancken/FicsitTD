@@ -176,6 +176,12 @@
       "warte": 1
     },
     {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Karte, Normal): x1.250",
+      "min": 1,
+      "text": "Karte Normal: Gegnerleben unverändert 1,25 (ohne Einsatz-Faktor)"
+    },
+    {
       "befehl": "td startfenster"
     },
     {

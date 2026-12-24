@@ -5,7 +5,7 @@ Je Hebel rechnet das Modell den Einsatz-Erfolg bis W50 über einen Wertebereich:
 Die Zielbild-Ampel prüft dieselben Läufe gegen das Spielspaß-Zielbild (Baustein A).
 
   python hebelkurve.py                                   alle Standard-Hebel, Bericht nach Ausgabe/Hebel/hebelkurven.md
-  python hebelkurve.py --schluessel Stufen.Albtraum.GegnerLP --werte 1.5,1.6,1.7,1.8 --stufen Albtraum
+  python hebelkurve.py --schluessel Einsatz.Albtraum.LPFaktor --werte 1.0,1.05,1.1,1.15 --stufen Albtraum
 sim_alle_modi.py ruft standard_kurven() und zielbild_ampel() für jeden Simulationsbericht.
 
 21.12.2026 (Konzept Abnahme mit Fehlerband, Satisfactory/Notizen/Konzept-Abnahme-Modell-2026-12-21.md, angenommen):
@@ -104,9 +104,10 @@ def standard_hebel(B):
     """Hebel-Katalog (Konzept Baustein D) mit Wertebereich um den heutigen Wert. Turmwerte je Linie: über --schluessel."""
     h = []
     for s in STUFEN:
-        lp = B[f"Stufen.{s}.GegnerLP"]
-        h.append({"Hebel": f"Gegnerleben {s}", "Schluessel": f"Stufen.{s}.GegnerLP", "Stufen": [s],
-                  "Werte": [round(lp + d, 2) for d in (-0.2, -0.1, 0.0, 0.1, 0.2)], "Jetzt": lp})
+        # 24.12.2026: der Hebel des Einsatzes ist Einsatz.<Stufe>.LPFaktor (Stufen.<Stufe>.GegnerLP gilt auch fuer Endlos, Bohrung, Karten)
+        lp = B[f"Einsatz.{s}.LPFaktor"]
+        h.append({"Hebel": f"Gegnerleben {s}", "Schluessel": f"Einsatz.{s}.LPFaktor", "Stufen": [s],
+                  "Werte": sorted({round(lp + d, 4) for d in (-0.15, -0.075, 0.0, 0.075, 0.15)}), "Jetzt": round(lp, 4)})
     for s in STUFEN:
         bu = B[f"Stufen.{s}.Budget"]
         h.append({"Hebel": f"Gegnerzahl {s}", "Schluessel": f"Stufen.{s}.Budget", "Stufen": [s],

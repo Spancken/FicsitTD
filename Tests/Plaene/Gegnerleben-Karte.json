@@ -1,0 +1,51 @@
+{
+  "Name": "Gegnerleben-Karte",
+  "_Hinweis": "24.12.2026 (Marius: Einsatz schwerer): Einsatz.<Stufe>.LPFaktor wirkt nur im Einsatz. Prüft das Gegnerleben der ersten Welle in der Logzeile 'Gegnerleben Welle'. Karte auf Normal bleibt bei 1,25.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Karte": "Serpentine"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte gebaut, Netz bereit"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 240
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Karte, Normal): x1.250",
+      "min": 1,
+      "text": "Karte Normal: Gegnerleben unverändert 1,25 (ohne Einsatz-Faktor)"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "Name": "Gegnerleben-Bohrung",
+  "_Hinweis": "24.12.2026 (Marius: Einsatz schwerer): Einsatz.<Stufe>.LPFaktor wirkt nur im Einsatz. Prüft das Gegnerleben der ersten Welle in der Logzeile 'Gegnerleben Welle'. Bohrung (immer Normal) bleibt bei 1,25.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 3
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 12,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warte": 10
+    },
+    {
+      "befehl": "td bohrung platz -61337 228043"
+    },
+    {
+      "warte": 20
+    },
+    {
+      "befehl": "td bohrung leicht"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bohrung gestartet: Leicht",
+      "min": 1,
+      "text": "Bohrung gestartet"
+    },
+    {
+      "zeitraffer": 6
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "warte": 2
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Bohrung, Normal): x1.250",
+      "min": 1,
+      "text": "Bohrung: Gegnerleben unverändert 1,25 (ohne Einsatz-Faktor)"
+    },
+    {
+      "befehl": "td bohrung abbrechen"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

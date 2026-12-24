@@ -244,7 +244,7 @@ BOHR_AUFBAUTEN = [("Bolzenturm", 1, "Armierungsbolzen"), ("Bolzenturm", 2, "Armi
 def bohrung_lauf(daten, stufe, laeufe=5, seed=3, quote=0.8, max_n=60):
     """Je Aufbau die kleinste Turmzahl, mit der mindestens `quote` der Laeufe die Bohrung schaffen"""
     B, A, Z, katalog, phasen, K, gabeln = daten
-    wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], "Normal")
+    wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], "Normal", bohrung=True)
     von, bis, _ = bohr_werte(B, stufe)
     saetze = []
     for s_i in range(laeufe):

@@ -3542,6 +3542,11 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 	}
 }
 
+float UTDWaveSubsystem::EinsatzLPFaktor() const
+{
+	return mEndlos || mBohrung || AufKarte() ? 1.f : TDBalance::Wert(FString::Printf(TEXT("Einsatz.%s.LPFaktor"), GetStufe(mStufe).Name), 1.f);
+}
+
 float UTDWaveSubsystem::LPFaktorFuer(int32 Nummer) const
 {
 	// Lebenspunkte je Gegner = Grund-LP der Art x dieser Faktor (UTDGegnerHirn::Spawne)
@@ -3554,7 +3559,7 @@ float UTDWaveSubsystem::LPFaktorFuer(int32 Nummer) const
 	// Endlos behaelt seinen eigenen Zuwachs (Endlos.LPJeWelleAb31 0,1)
 	const float Ab31 = mEndlos ? TDBalance::Wert(TEXT("Endlos.LPJeWelleAb31"), TDBalance::Wert(TEXT("Wellen.LPJeWelleAb31"), 0.1f))
 		: TDBalance::Wert(TEXT("Wellen.LPJeWelleAb31"), 0.1f);
-	float LPFaktor = S.LP * (1.f + JeWelle * FMath::Min(Nummer - 1, 30) + Ab31 * FMath::Max(Nummer - 31, 0));
+	float LPFaktor = S.LP * EinsatzLPFaktor() * (1.f + JeWelle * FMath::Min(Nummer - 1, 30) + Ab31 * FMath::Max(Nummer - 31, 0));
 	// 16.11. (Fahrplan P2, Simulation): Endlos - nach W50 waechst die Gegnerzahl nicht mehr (Wellen.MaxGesamt), die Coupons aber weiter;
 	// ohne Wachstum gab es keinen Bestwert. Ab Endlos.LPWachstumAbWelle je Welle Endlos.LPWachstum mehr Leben (zinsartig).
 	if (mEndlos)
@@ -3592,7 +3597,9 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 	const FTDStufe& S = GetStufe(mStufe);
 	mElites = 0;
 	const float LPFaktor = LPFaktorFuer(Nummer);   // 24.11.: eigene Funktion, auch fuer den ADA-Hinweis vor der Welle
-	mWellenWachstum = LPFaktor / FMath::Max(S.LP, 0.01f);
+	mWellenWachstum = LPFaktor / FMath::Max(S.LP * EinsatzLPFaktor(), 0.01f);
+	UE_LOG(LogFicsitTD, Log, TEXT("Gegnerleben Welle %d (%s, %s): x%.3f"), Nummer,
+		mEndlos ? TEXT("Endlos") : mBohrung ? TEXT("Bohrung") : AufKarte() ? TEXT("Karte") : TEXT("Einsatz"), S.Name, LPFaktor);
 	if (mPlanWelle != Nummer)
 	{
 		PlaneWelle(Nummer);
@@ -6658,7 +6665,7 @@ void UTDWaveSubsystem::SpawneFlieger(int32 Nummer)
 		const int32 Anzahl = FMath::Clamp(FMath::RoundToInt((TDBalance::Wert(TEXT("Flieger.Manta.Anzahl"), 1.f) + TDBalance::Wert(TEXT("Flieger.Manta.JeWelle"), 0.25f) * (Nummer - MantaAb)) * Budget),
 			1, TDBalance::Ganz(TEXT("Flieger.Manta.Max"), 6));
 		// Leben waechst wie bei den Bodengegnern (LPFaktorFuer), Grundwert gilt in der Einfuehrungswelle
-		MantaLP = TDBalance::Wert(TEXT("Flieger.Manta.LP"), 1500.f) * S.LP * LPFaktorFuer(Nummer) / FMath::Max(0.01f, LPFaktorFuer(MantaAb));
+		MantaLP = TDBalance::Wert(TEXT("Flieger.Manta.LP"), 1500.f) * S.LP * EinsatzLPFaktor() * LPFaktorFuer(Nummer) / FMath::Max(0.01f, LPFaktorFuer(MantaAb));
 		const float Schaden = TDBalance::Wert(TEXT("Flieger.Manta.Schaden"), 10.f) * Wachstum;
 		for (int32 i = 0; i < Anzahl; ++i)
 		{

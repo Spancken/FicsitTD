@@ -71,6 +71,7 @@ def pruefe_modell(B, A, K, katalog, phasen):
             fehler.append(f"Turmlevel: keine Level-Pakete fuer {t} in TDTurretBase.cpp")
     pflicht = [f"Stufen.{s}.{w}" for s in STUFEN for w in ("Budget", "GegnerLP", "KernLP", "NeueFrontAbWelle", "EliteAbWelle")]
     pflicht += [f"Endlos.{s}.{w}" for s in STUFEN for w in ("ErsteWelle", "Abstand")]
+    pflicht += [f"Einsatz.{s}.LPFaktor" for s in STUFEN]
     pflicht += ["Endlos.MinPause", "Endlos.UeberlaufPause", "Endlos.BossPause", "Endlos.AbstandMin", "Endlos.AbstandJeWelle",
                 "Endlos.NachschubTakt", "Endlos.NachschubPaket", "Endlos.StromAnteil", "Endlos.VorziehSekundenJeCoupon",
                 "Bonus.Coupons.Basis", "Bonus.Coupons.JePhase", "Einsatz.Bonus.KernMax", "Endlos.BudgetFaktor", "Endlos.LPWachstum", "Endlos.LPWachstumAbWelle", "Tuerme.Level.Preis2", "Tuerme.Level.Preis5",

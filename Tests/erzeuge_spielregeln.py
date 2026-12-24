@@ -46,6 +46,9 @@ def tabellen(B, ns):
           # 23.11.2026 (Marius: Einsatz schwerer): Endlos hat eigenen Zuwachs und je Stufe einen Ausgleich, damit es auf dem Stand vor dem 23.11. bleibt
           f"- Endlos-Wellen: Zuwachs {w('Endlos.LPJeWelle')} statt {w('Wellen.LPJeWelle')} je Welle, Gegner-LP zusätzlich × "
           + " / ".join(f"{s} {w(f'Endlos.{s}.LPFaktor', '1')}" for s in ("Erkundung", "Normal", "Hart", "Albtraum")),
+          # 24.12.2026 (Marius: Einsatz 50/35/20 %)
+          "- Nur im Einsatz: Gegner-LP zusätzlich × "
+          + " / ".join(f"{s} {w(f'Einsatz.{s}.LPFaktor', '1')}" for s in ("Erkundung", "Normal", "Hart", "Albtraum")) + " (Endlos, Bohrung und Karten ohne diesen Faktor)",
           f"- Bosswellen: Gegnerbudget × {w('Wellen.BossBudget')} plus Boss",
           f"- höchstens {w('Wellen.MaxGleichzeitig')} gleichzeitig, {w('Wellen.MaxGesamt')} je Welle (Nachschub alle {w('Wellen.NachschubTakt')} s je {w('Wellen.NachschubPaket')})",
           # 17.12.2026 (Marius nach Front-Messung): erste Welle einer neuen Front schwaecher

@@ -1,18 +1,20 @@
 {
-  "datum": "2026-12-21 19:22",
-  "bestanden": true,
-  "ergebnis": "bestanden",
-  "gruende": [],
-  "laeufe": 19,
-  "annahmen_hash": "6fb0de8169677b5c794a14bc14fdc0dc5f919448e267bc257c308d6021d09d65",
+  "datum": "2026-12-24 18:11",
+  "bestanden": false,
+  "ergebnis": "nicht bestanden",
+  "gruende": [
+    "Hebelprobe daneben (Modell eichen, Klasse 2)"
+  ],
+  "laeufe": 22,
+  "annahmen_hash": "10c25b93d47e1213ac46c0e1249eb296596e52bc3c4b3e1ec0f22dc5f81813a7",
   "streuung_gemessen": true,
   "hinweis": "abgleich.py (Konzept Abnahme mit Fehlerband, 21.12.2026); sim_alle_modi.py meldet 'Modell nicht bestaetigt', solange bestanden false ist oder der Hash nicht passt; hebelkurve.py liest fehlerband und spiel_kennzahlen",
   "fehlerband": {
-    "plan": 0.145,
-    "mittel": 0.008,
-    "mischung": 0.066,
-    "plaene": 5,
-    "bloecke": 10,
+    "plan": 0.117,
+    "mittel": -0.035,
+    "mischung": 0.059,
+    "plaene": 6,
+    "bloecke": 16,
     "je_block": [
       {
         "plan": "Strat-Gewehr-Tesla",
@@ -73,10 +75,10 @@
       {
         "plan": "Strat-Gewehr-Flamme",
         "block": "W16-30",
-        "spiel": 36.9,
-        "modell": 45.7,
-        "rel": 0.175,
-        "laeufe": 2
+        "spiel": 44.7,
+        "modell": 45.0,
+        "rel": 0.006,
+        "laeufe": 5
       },
       {
         "plan": "Strat-MonoTesla-Vor-W50",
@@ -93,58 +95,147 @@
         "modell": 69.7,
         "rel": -0.224,
         "laeufe": 3
+      },
+      {
+        "plan": "Strat-Gewehr-Tesla",
+        "block": "W1-15",
+        "spiel": 199.7,
+        "modell": 184.3,
+        "rel": -0.077,
+        "laeufe": 1
+      },
+      {
+        "plan": "Strat-Gewehr-Tesla",
+        "block": "W16-30",
+        "spiel": 131.4,
+        "modell": 139.2,
+        "rel": 0.059,
+        "laeufe": 1
+      },
+      {
+        "plan": "Strat-Gewehr-Nobelisk",
+        "block": "W1-15",
+        "spiel": 299.8,
+        "modell": 285.9,
+        "rel": -0.046,
+        "laeufe": 1
+      },
+      {
+        "plan": "Strat-Gewehr-Nobelisk",
+        "block": "W16-30",
+        "spiel": 213.0,
+        "modell": 198.7,
+        "rel": -0.067,
+        "laeufe": 1
+      },
+      {
+        "plan": "Strat-Breit",
+        "block": "W1-15",
+        "spiel": 174.2,
+        "modell": 138.0,
+        "rel": -0.208,
+        "laeufe": 1
+      },
+      {
+        "plan": "Strat-Breit",
+        "block": "W16-30",
+        "spiel": 198.2,
+        "modell": 193.6,
+        "rel": -0.023,
+        "laeufe": 1
       }
     ],
-    "quelle": "Nachspiel der gewerteten Läufe (in der Eichung), Kreuzprüfung vom 2026-12-21 19:08 (je Wert das Größere)"
+    "quelle": "Nachspiel der gewerteten Läufe (in der Eichung), ohne Kreuzprüfung zum heutigen Modell (eiche_durchbruch.py --kreuz)"
   },
   "erfolg_band": {
     "Normal": {
-      "lo": 0.681,
-      "mitte": 0.697,
-      "hi": 0.715
+      "lo": 0.447,
+      "mitte": 0.49,
+      "hi": 0.522
     },
     "Hart": {
-      "lo": 0.401,
-      "mitte": 0.506,
-      "hi": 0.528
+      "lo": 0.268,
+      "mitte": 0.363,
+      "hi": 0.421
     },
     "Albtraum": {
-      "lo": 0.308,
-      "mitte": 0.361,
-      "hi": 0.409
+      "lo": 0.199,
+      "mitte": 0.231,
+      "hi": 0.285
     }
   },
   "linien_band": {
     "mono": {
-      "lo": -0.053,
-      "hi": 0.05
+      "lo": -0.061,
+      "hi": 0.044
     },
     "top": {
-      "lo": 0.0,
-      "hi": 0.0
+      "lo": -0.083,
+      "hi": 0.014
     },
     "abstand": {
-      "lo": -0.003,
-      "hi": 0.033
+      "lo": -0.022,
+      "hi": -0.156
     },
     "kern_tief": {
-      "lo": -12.086,
-      "hi": 12.787
+      "lo": -8.726,
+      "hi": 3.695
     }
   },
-  "hebelprobe": [],
-  "spiel_kennzahlen": {
-    "laeufe": 13,
-    "phasen": {
-      "1": 46.6,
-      "2": 81.3,
-      "3": 45.2,
-      "4": 48.6,
-      "5": 18.2,
-      "6": 11.8
+  "hebelprobe": [
+    {
+      "plan": "Strat-Gewehr-Tesla",
+      "von": 3,
+      "nach": 4,
+      "block": "W1-15",
+      "spiel": 62.2,
+      "modell": 49.2,
+      "toleranz": 27.1,
+      "ok": true
     },
-    "welle_max": 35.0,
-    "boss_max": 5.4
+    {
+      "plan": "Strat-Gewehr-Tesla",
+      "von": 3,
+      "nach": 4,
+      "block": "W16-30",
+      "spiel": 53.3,
+      "modell": 45.9,
+      "toleranz": 19.2,
+      "ok": true
+    },
+    {
+      "plan": "Strat-Gewehr-Nobelisk",
+      "von": 3,
+      "nach": 4,
+      "block": "W1-15",
+      "spiel": 97.1,
+      "modell": 56.0,
+      "toleranz": 34.8,
+      "ok": false
+    },
+    {
+      "plan": "Strat-Gewehr-Nobelisk",
+      "von": 3,
+      "nach": 4,
+      "block": "W16-30",
+      "spiel": 79.1,
+      "modell": 84.0,
+      "toleranz": 30.0,
+      "ok": true
+    }
+  ],
+  "spiel_kennzahlen": {
+    "laeufe": 3,
+    "phasen": {
+      "1": 51.9,
+      "2": 85.5,
+      "3": 84.5,
+      "4": 79.2,
+      "5": 99.8,
+      "6": 25.0
+    },
+    "welle_max": 51.4,
+    "boss_max": 8.8
   },
   "plaene": {
     "Strat-Gewehr-Flamme (Stand bis 2026-12-14 10:40) [Rasterplätze]": {
@@ -386,7 +477,7 @@
         }
       }
     },
-    "Strat-Gewehr-Tesla [Prüfstand bis 2026-12-18 07:52]": {
+    "Strat-Gewehr-Tesla (Stand bis 2026-12-24 10:50) [Prüfstand bis 2026-12-18 07:52]": {
       "urteil_phasen": "daneben",
       "gewertet": false,
       "laeufe": 7,
@@ -423,7 +514,7 @@
         }
       }
     },
-    "Strat-Gewehr-Nobelisk [Prüfstand bis 2026-12-18 07:52]": {
+    "Strat-Gewehr-Nobelisk (Stand bis 2026-12-24 10:50) [Prüfstand bis 2026-12-18 07:52]": {
       "urteil_phasen": "daneben",
       "gewertet": false,
       "laeufe": 5,
@@ -460,7 +551,7 @@
         }
       }
     },
-    "Strat-Gewehr-Tesla [Wellen wie gespielt]": {
+    "Strat-Gewehr-Tesla (Stand bis 2026-12-24 10:50) [Wellen wie gespielt]": {
       "urteil_phasen": "daneben",
       "gewertet": true,
       "laeufe": 4,
@@ -497,7 +588,7 @@
         }
       }
     },
-    "Strat-Gewehr-Nobelisk [Wellen wie gespielt]": {
+    "Strat-Gewehr-Nobelisk (Stand bis 2026-12-24 10:50) [Wellen wie gespielt]": {
       "urteil_phasen": "daneben",
       "gewertet": true,
       "laeufe": 3,
@@ -534,7 +625,7 @@
         }
       }
     },
-    "Strat-MonoBolzen [Wellen wie gespielt]": {
+    "Strat-MonoBolzen (Stand bis 2026-12-24 10:50) [Wellen wie gespielt]": {
       "urteil_phasen": "daneben",
       "gewertet": true,
       "laeufe": 3,
@@ -571,7 +662,7 @@
         }
       }
     },
-    "Strat-Gewehr-Flamme [Wellen wie gespielt]": {
+    "Strat-Gewehr-Flamme (Stand bis 2026-12-24 10:50) [Wellen wie gespielt]": {
       "urteil_phasen": "daneben",
       "gewertet": true,
       "laeufe": 6,
@@ -597,18 +688,18 @@
           "toleranz": 6.9
         },
         "P5": {
-          "spiel": 17.8,
-          "modell": 20.4,
+          "spiel": 24.4,
+          "modell": 27.0,
           "toleranz": 9.5
         },
         "P6": {
-          "spiel": 11.7,
-          "modell": 2.7,
+          "spiel": 12.2,
+          "modell": 3.2,
           "toleranz": 6.8
         }
       }
     },
-    "Strat-MonoTesla-Vor-W50 [Wellen wie gespielt]": {
+    "Strat-MonoTesla-Vor-W50 (Stand bis 2026-12-24 10:50) [Wellen wie gespielt]": {
       "urteil_phasen": "daneben",
       "gewertet": true,
       "laeufe": 3,
@@ -652,6 +743,117 @@
           "spiel": 189.9,
           "modell": 193.2,
           "toleranz": 15.7
+        }
+      }
+    },
+    "Strat-Gewehr-Tesla [Wellen wie gespielt]": {
+      "urteil_phasen": "daneben",
+      "gewertet": true,
+      "laeufe": 1,
+      "phasen": {
+        "P1": {
+          "spiel": 36.1,
+          "modell": 32.3,
+          "toleranz": 6.7
+        },
+        "P2": {
+          "spiel": 79.0,
+          "modell": 74.4,
+          "toleranz": 12.4
+        },
+        "P3": {
+          "spiel": 84.5,
+          "modell": 77.6,
+          "toleranz": 13.0
+        },
+        "P4": {
+          "spiel": 79.2,
+          "modell": 62.8,
+          "toleranz": 8.1
+        },
+        "P5": {
+          "spiel": 27.1,
+          "modell": 35.5,
+          "toleranz": 8.7
+        },
+        "P6": {
+          "spiel": 25.0,
+          "modell": 40.9,
+          "toleranz": 6.6
+        }
+      }
+    },
+    "Strat-Gewehr-Nobelisk [Wellen wie gespielt]": {
+      "urteil_phasen": "daneben",
+      "gewertet": true,
+      "laeufe": 1,
+      "phasen": {
+        "P1": {
+          "spiel": 77.8,
+          "modell": 76.3,
+          "toleranz": 13.1
+        },
+        "P2": {
+          "spiel": 111.0,
+          "modell": 101.1,
+          "toleranz": 17.5
+        },
+        "P3": {
+          "spiel": 110.9,
+          "modell": 108.4,
+          "toleranz": 11.3
+        },
+        "P4": {
+          "spiel": 89.8,
+          "modell": 70.9,
+          "toleranz": 10.5
+        },
+        "P5": {
+          "spiel": 104.9,
+          "modell": 101.8,
+          "toleranz": 15.3
+        },
+        "P6": {
+          "spiel": 18.3,
+          "modell": 26.0,
+          "toleranz": 10.3
+        }
+      }
+    },
+    "Strat-Breit [Wellen wie gespielt]": {
+      "urteil_phasen": "daneben",
+      "gewertet": true,
+      "laeufe": 1,
+      "phasen": {
+        "P1": {
+          "spiel": 51.9,
+          "modell": 34.7,
+          "toleranz": 15.0
+        },
+        "P2": {
+          "spiel": 85.5,
+          "modell": 64.3,
+          "toleranz": 15.0
+        },
+        "P3": {
+          "spiel": 36.8,
+          "modell": 39.0,
+          "toleranz": 15.0
+        },
+        "P4": {
+          "spiel": 64.0,
+          "modell": 49.9,
+          "toleranz": 15.0
+        },
+        "P5": {
+          "spiel": 99.8,
+          "modell": 90.7,
+          "toleranz": 15.0
+        },
+        "P6": {
+          "spiel": 34.3,
+          "modell": 53.0,
+          "toleranz": 15.0
         }
       }
     }

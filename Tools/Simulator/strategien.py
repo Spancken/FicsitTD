@@ -787,7 +787,8 @@ class Lauf:
             return 0.0
         B = self.B
         ab = int(B.get("Flieger.Manta.AbWelle", 45))
-        lp = (B.get("Flieger.Manta.LP", 1500) * B.get(f"Stufen.{self.stufe}.GegnerLP", 1.25)
+        ein = 1.0 if type(self).__name__ == "EndlosLauf" else B.get(f"Einsatz.{self.stufe}.LPFaktor", 1.0)   # 24.12.2026: nur Einsatz
+        lp = (B.get("Flieger.Manta.LP", 1500) * B.get(f"Stufen.{self.stufe}.GegnerLP", 1.25) * ein
               * self.wellen_wachstum(n) / max(0.01, self.wellen_wachstum(ab)))
         dps = self.himmelstuerme * self.Z.get("HimmelsturmDPS", 160)
         dauer = self.Z.get("WellenDauerFlieger", 120)

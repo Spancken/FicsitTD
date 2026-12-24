@@ -24,6 +24,9 @@ REFERENZ = ["Strat-Gewehr-Tesla", "Strat-Gewehr-Nobelisk"]   # Konzept 17.12., B
 # 18.12.2026 (Marius: breite Messbasis): die übrigen Eichpläne von eiche_durchbruch.py mit echter Munition und Wellenprotokoll messen.
 # P12-K1-Bolzen fehlt bewusst: nur bis W10, ohne Schritt 'td kern stop'; Bolzen deckt Strat-MonoBolzen ab.
 MESSBASIS = ["Strat-MonoBolzen", "Strat-Gewehr-Flamme", "Strat-MonoTesla-Vor-W50"]
+# 24.12.2026 (Marius: ein Lauf mit allen Turmarten, bevor Turmwerte geändert werden): Plan aus
+# strategie_plaene.py --nur Breit --laeufe 20 --je-art 1 --ohne-paket
+BREIT = ["Strat-Breit"]
 ENDUNG = "-Mess"
 SCHALTER = {"Test.KernMesslauf": 1}
 # 21.12.2026 (MonoTesla-Mess 21.12. 07:41, Zeitlimit in W45): ab Flieger.Manta.AbWelle (45) kreist ein Manta um den Kern, den kein
@@ -81,7 +84,7 @@ def nur_gekuerzt(alt, neu):
 
 
 def main():
-    for b in REFERENZ + MESSBASIS:
+    for b in REFERENZ + MESSBASIS + BREIT:
         m = messplan(b)
         ziel = os.path.join(PLAENE, m["Name"] + ".json")
         text = json.dumps(m, ensure_ascii=False, indent=2)
@@ -100,13 +103,17 @@ def main():
     mess = [b + ENDUNG for b in REFERENZ]
     pakete = {
         "Balance-Kontrolle": ("Konzept Balance ohne Dauertest (17.12.2026), Baustein E: Bestätigungslauf nach einer Balance-Änderung, "
-                              "je Referenzplan ein Messlauf bis W30. Etwa 35 min. Danach python Tools\\Simulator\\abgleich.py.", mess),
+                              "je Referenzplan ein Messlauf bis W30. Etwa 35 min. Danach python Tools\\Simulator\\abgleich.py. Seit 21.12.2026 (Konzept "
+                              "Abnahme mit Fehlerband): Der Abgleich macht daraus die Hebelprobe (Änderung der 15-Wellen-Summen gegenüber dem alten "
+                              "Balance-Stand, Spiel gegen Modell), rechnet das Fehlerband neu und misst Spannung je Phase und Glückswelle für die Zielbild-Ampel.", mess),
         "Mess-Streuung": ("Konzept Balance ohne Dauertest (17.12.2026), Baustein C: einmalig je Referenzplan drei Messläufe bis W30, "
                      "danach python Tools\\Simulator\\abgleich.py --streuung. Etwa 100 min.", mess * 3),
         "Mess-Basis": ("Breite Messbasis (18.12.2026, Marius): je weiterem Eichplan zwei Messläufe mit echter Munition und Wellenprotokoll "
                        "(Gewehr-Flamme und MonoBolzen bis W30, MonoTesla bis W50). Etwa 150 min. Danach python Tools\\Simulator\\abgleich.py "
                        "--streuung, eiche_durchbruch.py --je-turmart, abgleich.py.", [b + ENDUNG for b in MESSBASIS for _ in range(2)]),
     }
+    pakete["Balance-Breit"] = ("Alle Turmarten (24.12.2026, Marius): ein Messlauf bis W30 mit Bolzen, Gewehr, Nobelisk, Tesla und Flamme, "
+                               "bevor Turmwerte geändert werden. Etwa 18 min.", [b + ENDUNG for b in BREIT])
     for name, (hinweis, plaene) in pakete.items():
         json.dump({"Name": name, "_Hinweis": hinweis, "Plaene": plaene}, open(os.path.join(PAKETE, name + ".json"), "w", encoding="utf-8"),
                   ensure_ascii=False, indent=2)

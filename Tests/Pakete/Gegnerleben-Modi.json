@@ -1,0 +1,10 @@
+{
+  "Name": "Gegnerleben-Modi",
+  "_Hinweis": "24.12.2026 (Marius: Einsatz schwerer): Einsatz.<Stufe>.LPFaktor wirkt nur im Einsatz. Prüft das Gegnerleben der ersten Welle in der Logzeile 'Gegnerleben Welle'. Je Modus ein kurzer Plan, etwa 15 min.",
+  "Plaene": [
+    "Gegnerleben-Einsatz",
+    "Gegnerleben-Endlos",
+    "Gegnerleben-Karte",
+    "Gegnerleben-Bohrung"
+  ]
+}

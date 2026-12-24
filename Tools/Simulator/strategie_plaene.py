@@ -197,6 +197,9 @@ def main():
     # 0.83.1 (Gesamt082: Mono-Pläne bis W30 hatten in W1-4 nur einen Turm, der Kern fiel bis W4 auf 10 %): die Strategie kauft
     # in W1-3 nach, der Plan konnte das erst an W4 - frühe Abschnitte einzeln abbilden
     ap.add_argument("--grob", action="store_true", help="alte Abschnitte ohne W1-3")
+    # 24.12.2026 (Lauf mit allen Turmarten): die beste Strategie "Breit" baut fast nur Bolzen und Gewehr, ohne Flammenwerfer
+    ap.add_argument("--je-art", type=int, default=0, help="nur Pläne mit mindestens so vielen Türmen jeder Turmart der Linie")
+    ap.add_argument("--ohne-paket", action="store_true", help="Paket Strategie nicht neu schreiben")
     a = ap.parse_args()
     global VORZIEHEN, BIS, ABSCHNITTE
     VORZIEHEN = a.vorziehen
@@ -218,6 +221,12 @@ def main():
         if not ok:
             continue
         ausbau, forschung = verdichten(stand)
+        je = collections.Counter()
+        for v in ausbau.values():
+            for typ, anz, *_ in v:
+                je[typ] += anz
+        if any(je[typ] < a.je_art for typ in s["Gewichte"]):
+            continue
         ende = nachspielen(s, ausbau, forschung, B, Z, K, gabeln, listen)
         wert = (sum(e > BIS for e in ende) / len(ende), statistics.mean(ende))
         if not s["Linie"].startswith(a.nur):
@@ -254,7 +263,7 @@ def main():
     open(os.path.join(bk.AUS, "strategie_plaene" + ("_vor" if VORZIEHEN else "") + (f"_w{BIS}" if BIS != 30 else "") + ".md"), "w", encoding="utf-8").write(
         "# Spielpläne aus Modellstrategien\n\nVorhersage mit 100 Wellen-Zufällen (Seed 11), Auswahl mit "
         f"{a.laeufe} Zufällen (Seed 7).\n\n" + "\n".join(tabelle) + "\n")
-    if not a.nur_modell:
+    if not a.nur_modell and not a.ohne_paket:
         paket = {"Name": "Strategie", "_Hinweis": "Beste Modellstrategie je Linie als fester Plan bis W30 (Balance-Kreislauf 3.3).",
                  "Plaene": namen}
         pp = os.path.join(bk.TESTS, "Pakete", "Strategie.json")

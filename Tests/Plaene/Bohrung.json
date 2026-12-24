@@ -35,6 +35,7 @@
     { "zeitraffer": 6 },
     { "warteBis": "WelleLaeuft", "max": 200 },
     { "foto": "Bohrung_Welle" },
+    { "pruefe": "LogEnthaelt", "suche": "Gegnerleben Welle 1 (Bohrung, Normal): x1.250", "min": 1, "text": "Bohrung: Gegnerleben unverändert 1,25 (ohne Einsatz-Faktor)" },
     { "warteBis": "BohrungVorbei", "max": 700 },
     { "zeitraffer": 1 },
     { "pruefe": "LogEnthaelt", "suche": "Bohrung beendet (Leicht, Erfolg)", "min": 1, "text": "Bohrung Leicht geschafft" },

@@ -24,7 +24,8 @@
     },
     {
       "balance": {
-        "Stufen.Normal.GegnerLP": 1.1
+        "Stufen.Normal.GegnerLP": 1.1,
+        "Einsatz.Normal.LPFaktor": 1.0
       }
     },
     {

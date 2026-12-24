@@ -34,13 +34,15 @@ FESTE_PLAENE = ("Strat-", "P12-K")
 # 14.12.2026: Balance-Stände. Ein Spiellauf vor "bis" lief mit diesen Standardwerten von TDBalance.cpp (statt der heutigen).
 # Abgleich und Eichung spielen ihn damit nach. Neue Zeile oben anhängen, wenn sich Standardwerte ändern, die das Modell rechnet;
 # "bis" = Zeit, ab der das neu gebaute Mod im Spiel lag (Zeitstempel der installierten DLL). Jede Zeile nennt alle Werte, die von heute abweichen.
+_OHNE_EINSATZFAKTOR = {"Einsatz.Normal.LPFaktor": 1.0, "Einsatz.Hart.LPFaktor": 1.0, "Einsatz.Albtraum.LPFaktor": 1.0}   # bis 24.12.2026 gab es Einsatz.<Stufe>.LPFaktor nicht
 BALANCE_STAENDE = [
     ("2026-12-13 16:00", {"Stufen.Normal.GegnerLP": 1.25, "Stufen.Normal.KernLP": 15000, "Wellen.LPJeWelleAb31": 1.5, "Wellen.NeueFrontAnteil": 1.0,   # vor der Einsatz-Balance 13.12.
                           "Stufen.Hart.GegnerLP": 1.25, "Stufen.Albtraum.GegnerLP": 1.35,
-                          "Endlos.Hart.LPFaktor": 0.8, "Endlos.Albtraum.LPFaktor": 0.8148}),
+                          "Endlos.Hart.LPFaktor": 0.8, "Endlos.Albtraum.LPFaktor": 0.8148, **_OHNE_EINSATZFAKTOR}),
     ("2026-12-14 10:40:03", {"Stufen.Normal.GegnerLP": 1.1, "Stufen.Hart.GegnerLP": 1.25, "Stufen.Albtraum.GegnerLP": 1.35,  # vor 14.12. (Nacheichung ab W12)
-                          "Endlos.Hart.LPFaktor": 0.8, "Endlos.Albtraum.LPFaktor": 0.8148, "Wellen.NeueFrontAnteil": 1.0}),
-    ("2026-12-17 13:17:57", {"Wellen.NeueFrontAnteil": 1.0}),   # vor 17.12. (Marius: erste Welle einer neuen Front halb so viele)
+                          "Endlos.Hart.LPFaktor": 0.8, "Endlos.Albtraum.LPFaktor": 0.8148, "Wellen.NeueFrontAnteil": 1.0, **_OHNE_EINSATZFAKTOR}),
+    ("2026-12-17 13:17:57", {"Wellen.NeueFrontAnteil": 1.0, **_OHNE_EINSATZFAKTOR}),   # vor 17.12. (Marius: erste Welle einer neuen Front halb so viele)
+    ("2026-12-24 10:50:14", dict(_OHNE_EINSATZFAKTOR)),   # vor 24.12. (Marius: Einsatz schwerer, 50/35/20 %)
 ]
 
 
