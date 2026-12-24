@@ -415,6 +415,19 @@
     },
     {
       "pruefe": "LogEnthaelt",
+      "suche": "Chat (Mitspieler): Bought: ",
+      "min": 2,
+      "text": "Mitspieler: Käufe im AWESOME-Shop auf Englisch gemeldet (Bolzenturm, Armierpistole)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Chat (Mitspieler): Gekauft",
+      "min": 0,
+      "max": 0,
+      "text": "Mitspieler: keine deutsche Kaufmeldung"
+    },
+    {
+      "pruefe": "LogEnthaelt",
       "suche": "Startkit",
       "min": 0,
       "max": 0,

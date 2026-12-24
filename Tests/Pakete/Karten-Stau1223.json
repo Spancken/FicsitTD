@@ -1,0 +1,5 @@
+{
+  "Name": "Karten-Stau1223",
+  "_Hinweis": "23.12.2026: Nachweis Stau-Probe jede Sekunde (Karten) und Flieger in Schritten von 50 ms. Gabelung und Karte-Flieger je zweimal. Etwa 30 min.",
+  "Plaene": ["Karte-Flieger", "Karte-Pruefstand-Gabelung", "Karte-Pruefstand-Serpentine", "Karte-Pruefstand-Spirale", "Karte-Flieger", "Karte-Pruefstand-Gabelung"]
+}

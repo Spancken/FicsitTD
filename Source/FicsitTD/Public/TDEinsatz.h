@@ -293,7 +293,8 @@ public:
 	/** 0.12 E4.1: Summe der naechsten Anzahl Kaeufe nach der Preisstaffel */
 	int32 PreisFuer(const FString& Key, int32 Anzahl) const;
 	/** 0.12 E4.1: Wirkung eines bezahlten Kaufs (Zaehler, Laufprotokoll, Kontingent mit Material oder Ausruestung); Antwortzeile */
-	FString WirkeKauf(const FString& Key, int32 Gekauft, int32 Kosten);
+	/** 23.12.2026: zweisprachig - der AWESOME-Shop meldet den Kauf an alle, jeder Rechner zeigt seine Fassung */
+	FTDZwei WirkeKauf(const FString& Key, int32 Gekauft, int32 Kosten);
 	/** Warenkorb aus dem Kern-Menue: alles oder nichts (Summe muss ins Konto passen) */
 	FString KaufeKorb(const TMap<FString, int32>& Korb);
 	/** Gebaeudesymbol zum Kontingent-Schluessel (aus dem Bau-Rezept) */
@@ -403,7 +404,7 @@ private:
 	FTDProfilAntwort mLetzteAntwort;
 public:
 private:
-	FString SpielerWirkung(const FTDSpielerPosten& P, int32 Menge);
+	FTDZwei SpielerWirkung(const FTDSpielerPosten& P, int32 Menge);
 	/** 21.11. (C9, C14): Klingenlaeufer nur zeigen, wenn der Spieler keine besitzt (Ersatz); Nobelisken erst mit dem Zuender */
 	bool SpielerPostenSichtbar(const FTDSpielerPosten& P) const;
 	void Verbinde();

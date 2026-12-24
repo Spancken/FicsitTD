@@ -1,0 +1,5 @@
+{
+  "Name": "Karten-Rest1223",
+  "_Hinweis": "23.12.2026: Rest des abgebrochenen Karten-Pakets (09:38). Karte-Flieger und Karte-Pruefstand-Gabelung je zweimal, um Einzelfall und echten Fehler zu trennen. Etwa 30 min.",
+  "Plaene": ["Karte-Flieger", "Karte-Pruefstand-Gabelung", "Karte-Pruefstand-Spirale", "Grundtest", "Flieger", "Karte-Flieger", "Karte-Pruefstand-Gabelung"]
+}

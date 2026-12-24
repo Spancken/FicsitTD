@@ -153,6 +153,7 @@ footer { padding-block: 28px; color: var(--muted); font-size: .86rem; border-top
   <nav class="toc">
     <a href="#start"><span class="en">Start</span><span class="de">Start</span></a>
     <a href="#operation"><span class="en">Operation</span><span class="de">Einsatz</span></a>
+    <a href="#maps"><span class="en">Maps</span><span class="de">Karten</span></a>
     <a href="#turrets"><span class="en">Turrets</span><span class="de">Türme</span></a>
     <a href="#buildings"><span class="en">Buildings</span><span class="de">Bauten</span></a>
     <a href="#enemies"><span class="en">Enemies</span><span class="de">Gegner</span></a>
@@ -252,6 +253,50 @@ footer { padding-block: 28px; color: var(--muted); font-size: .86rem; border-top
   <p class="de">Die Schwierigkeit wählst du in den Sitzungseinstellungen unter <b>Stufe</b> (Erkundung, Normal, Hart, Albtraum); Standard ist dein Startbiom. Sie bestimmt Kern-LP, ab wann Eliten kommen und wann neue Fronten öffnen. Hart und Albtraum sind noch ungetestet. Ein Einsatz hat <b>50 Wellen</b> in fünf Phasen, jede zehnte Welle mit Boss. Nach Welle 10, 20, 30 und 40 gibt es einen kurzen Phasenbericht und am Kern drei Bonus-Karten zur Wahl: Coupons, eine Kern-Karte und eine Ausbau-Karte, die von Boss zu Boss wechselt. Eine Niederlage löscht nie deine Fabrik. Fällt der Kern, bietet das Kern-Menü <b>Welle wiederholen</b> (lädt den Stand vom Start dieser Welle) oder <b>Einsatz beenden</b> (keine Kontingente mehr, die Welt bleibt frei zum Weiterbauen, in diesem Spielstand startet kein neuer Einsatz). Nach Sieg oder Niederlage zeigen Abschlussbericht und Abschlussfenster den ganzen Lauf, und deine beste Welle je Kernplatz und Stufe steht in deinem Spielerprofil (siehe <a href="#career">Laufbahn</a>). Hart wird nach einem Einsatz-Sieg auf Normal frei, Albtraum nach einem Sieg auf Hart (0.14). Ein neuer Lauf ist ein neues Spiel.</p>
   <figure class="shot"><img src="img/niederlage.jpg" alt="Core Menu after a defeat with Retry and End buttons" loading="lazy">
     <figcaption><span class="en">After a defeat: retry the wave or end the operation (the picture still shows the old Restart button).</span><span class="de">Nach einer Niederlage: Welle wiederholen oder Einsatz beenden (das Bild zeigt noch den alten Knopf „Neu starten“).</span></figcaption></figure>
+</div></section>
+
+<section id="maps"><div class="wrap">
+  <h2><span class="en">Maps (0.15)</span><span class="de">Karten (0.15)</span></h2>
+  <p class="en">Game Mode “Maps”: classic tower defense on a finished map. The mod builds it at a fixed place in the world, with a trench as the enemies' road, turret spots on the blocks beside it and the Defense Core at the end. 50 waves, the same turrets, ammo chains and research as in an operation. Pick the map and the difficulty in the start window of a <b>new game</b>; after landing you fly to the map and start in the yard next to it.</p>
+  <p class="de">Spielmodus „Karten“: klassische Turmverteidigung auf einer fertigen Karte. Der Mod baut sie an einem festen Ort der Welt, mit einem Graben als Weg der Gegner, Turmplätzen auf den Blöcken daneben und dem Abwehrkern am Ende. 50 Wellen, dieselben Türme, Munitionsketten und Forschung wie im Einsatz. Karte und Stufe wählst du im Startfenster eines <b>neuen Spiels</b>; nach der Landung fliegst du zur Karte und beginnst im Werkhof daneben.</p>
+  <table>
+    <tr><th><span class="en">Map</span><span class="de">Karte</span></th><th><span class="en">Place</span><span class="de">Ort</span></th><th><span class="en">Road</span><span class="de">Weg</span></th><th><span class="en">Map challenge: win with at most</span><span class="de">Kartenherausforderung: Sieg mit höchstens</span></th></tr>
+    <tr><td><b><span class="en">Switchback</span><span class="de">Serpentine</span></b></td><td><span class="en">Grass Fields</span><span class="de">Grasfelder</span></td><td><span class="en">One entrance, one long road in three loops. Spots between two lanes see the road twice.</span><span class="de">Ein Eingang, ein langer Weg in drei Schleifen. Plätze zwischen zwei Bahnen sehen den Weg doppelt.</span></td><td>12 <span class="en">turret spots in use</span><span class="de">belegten Turmplätzen</span></td></tr>
+    <tr><td><b><span class="en">Fork</span><span class="de">Gabelung</span></b></td><td><span class="en">Rocky Desert</span><span class="de">Felsenwüste</span></td><td><span class="en">Two entrances, the second one opens from wave 11. Both roads meet at a choke point in front of the Core.</span><span class="de">Zwei Eingänge, der zweite kommt ab Welle 11 dazu. Beide Wege treffen sich vor dem Kern an einer Engstelle.</span></td><td>14</td></tr>
+    <tr><td><b><span class="en">Spiral</span><span class="de">Spirale</span></b></td><td><span class="en">Dune Desert</span><span class="de">Dünenwüste</span></td><td><span class="en">One entrance, the road winds around the Core.</span><span class="de">Ein Eingang, der Weg windet sich um den Kern.</span></td><td>10</td></tr>
+  </table>
+  <div class="two">
+    <div>
+      <h3><span class="en">Building on a map</span><span class="de">Bauen auf der Karte</span></h3>
+      <ul class="en">
+        <li><b>Turrets only go on turret spots</b>, one per spot. The hologram snaps to the spot, and free spots glow green in build mode. If a turret falls, its spot is free again.</li>
+        <li><b>The factory belongs next to the map</b>, for example in the yard. Factory buildings are locked on the map and 4 m around it; belts, pipes and power poles are fine there, also on the blocks. There is no “unstable ground” ring.</li>
+        <li><b>The road stays as it is:</b> walls, barriers, gates, foundations and ramps are locked on the map, and so are support buildings (Radio Mast, Shield Generator, Lure Fire, Drone Pad, Oil Slick, Jammer, Electric Fence). The map itself cannot be dismantled.</li>
+        <li><b>Enemies follow the trench</b> and leave the turrets on their spots alone. Flyers follow the road, too, 12 m above it.</li>
+        <li><b>Co-op:</b> maps can be played together with a host. Every player sees the turret spots, and the host checks every building. Best waves count per number of players.</li>
+      </ul>
+      <ul class="de">
+        <li><b>Türme stehen nur auf Turmplätzen</b>, einer je Platz. Das Hologramm rastet auf dem Platz ein, im Baumodus leuchten die freien Plätze grün. Fällt ein Turm, ist sein Platz wieder frei.</li>
+        <li><b>Die Fabrik gehört neben die Karte</b>, zum Beispiel in den Werkhof. Auf der Karte und 4 m darum sind Fabrikgebäude gesperrt; Bänder, Rohre und Strommasten gehen dort, auch auf den Blöcken. Einen Ring „instabiler Boden“ gibt es nicht.</li>
+        <li><b>Der Weg bleibt, wie er ist:</b> Mauern, Sperren, Tore, Fundamente und Rampen sind auf der Karte gesperrt, ebenso Stützbauten (Funkmast, Schildgenerator, Lockfeuer, Drohnenplatz, Ölschlick, Störfeld, Elektrozaun). Die Karte selbst lässt sich nicht abreißen.</li>
+        <li><b>Gegner folgen dem Graben</b> und lassen die Türme auf ihren Plätzen in Ruhe. Auch Flieger folgen dem Weg, 12 m darüber.</li>
+        <li><b>Koop:</b> Karten lassen sich mit einem Host gemeinsam spielen. Jeder Spieler sieht die Turmplätze, und der Host prüft jeden Bau. Bestwerte zählen je Spielerzahl.</li>
+      </ul>
+    </div>
+    <div>
+      <h3><span class="en">Research, difficulty and medals</span><span class="de">Forschung, Stufen und Medaillen</span></h3>
+      <ul class="en">
+        <li><b>Research:</b> nodes for walls and support buildings are greyed out in the MAM (“locked on maps”). Four nodes only exist here: <b>Guidance Beacon</b> (all turrets +10 % range), <b>Turret Clock I and II</b> (switch in the turret window: +25 % fire rate at double or +50 % at triple power draw) and <b>Mass Production</b> (turret quotas 25 % cheaper).</li>
+        <li><b>Difficulty:</b> maps have their own lock. Hard unlocks after a map win on Normal, Nightmare after a map win on Hard, on any map. Operation wins do not count, and the other way round.</li>
+        <li><b>Three medals</b> per map and difficulty: win, win with the Core above 90 %, and the map challenge (see the table; what counts is the number of spots in use at the start of each wave). The Career tab lists them.</li>
+      </ul>
+      <ul class="de">
+        <li><b>Forschung:</b> Knoten für Mauern und Stützbauten sind im MAM grau („auf Karten gesperrt“). Vier Knoten gibt es nur hier: <b>Leitsender</b> (alle Türme +10 % Reichweite), <b>Turmtakt I und II</b> (Schalter im Turmfenster: +25 % Feuerrate bei doppeltem oder +50 % bei dreifachem Strombedarf) und <b>Serienfertigung</b> (Turmkontingente 25 % billiger).</li>
+        <li><b>Stufen:</b> Karten haben eine eigene Sperre. Hart wird nach einem Kartensieg auf Normal frei, Albtraum nach einem Kartensieg auf Hart, auf irgendeiner Karte. Siege im Einsatz zählen nicht, und umgekehrt.</li>
+        <li><b>Drei Medaillen</b> je Karte und Stufe: Sieg, Sieg mit Kern über 90 % und die Kartenherausforderung (siehe Tabelle; es zählen die belegten Plätze zu Beginn jeder Welle). Der Reiter Laufbahn zeigt sie.</li>
+      </ul>
+    </div>
+  </div>
 </div></section>
 
 <section id="turrets"><div class="wrap">
@@ -683,7 +728,7 @@ footer { padding-block: 28px; color: var(--muted); font-size: .86rem; border-top
     <li><b>Singularity Launcher:</b> unlocks after wave 50, so only in Endless mode.</li>
     <li><b>Tesla Coils and power:</b> each coil draws 125 MW while charging. Several coils can trip the fuse and silence every turret on that grid without a warning. Keep a power reserve or a separate grid.</li>
     <li><b>Co-op</b> has only been tested with two game instances on one PC, not yet on two PCs. Dedicated servers are not supported. Every player needs FICSIT Tower Defense 0.14.x.</li>
-    <li><b>Co-op language:</b> some texts still come in the host's language: front lines at the start, the supply warning, the Shop's “Bought” line, the oil hint, most drilling lines, the front marker in the compass and the reasons in the hologram.</li>
+    <li><b>Co-op language:</b> since 0.15 announcements and shop messages arrive in each player's own language. Still in the host's language: item names, turret names in the power warning, some drilling lines, the front marker in the compass and the reasons in the hologram.</li>
     <li><b>Summary window:</b> the victory window after wave 50 has only been checked with test data, not after a real 50-wave run.</li>
     <li><b>Retry wave</b> after a defeat is not yet tested in real play. If the wave-start save is missing, you get a message instead; load <code>&lt;session&gt;_TD_Wxx_Start</code> yourself.</li>
     <li><b>Many saves:</b> the mod saves before and after every wave and keeps them, up to 100 saves per operation. Saves carry the session name (<code>&lt;session&gt;_TD_Wxx_*</code>); delete old ones by hand, including <code>FicsitTD_Wxx_*</code> from older versions. Endless mode and drilling do not save per wave.</li>
@@ -702,7 +747,7 @@ footer { padding-block: 28px; color: var(--muted); font-size: .86rem; border-top
     <li><b>Singularitätswerfer:</b> wird erst nach Welle 50 frei, also nur im Endlos-Modus.</li>
     <li><b>Teslaspulen und Strom:</b> Jede Spule zieht beim Laden 125 MW. Mehrere Spulen können die Sicherung auslösen und alle Türme im Netz ohne Warnung verstummen lassen. Stromreserve oder eigenes Netz einplanen.</li>
     <li><b>Koop</b> ist bisher nur mit zwei Spielinstanzen auf einem Rechner getestet, noch nicht auf zwei Rechnern. Dedizierte Server werden nicht unterstützt. Jeder Spieler braucht FICSIT Tower Defense 0.14.x.</li>
-    <li><b>Sprache im Koop:</b> Einige Texte kommen noch in der Sprache des Hosts: Frontenzeilen beim Start, die Versorgungswarnung, die Zeile „Gekauft“ des Shops, der Öl-Hinweis, die meisten Zeilen der Bohrung, die Frontmarke im Kompass und die Sperrgründe im Hologramm.</li>
+    <li><b>Sprache im Koop:</b> Seit 0.15 kommen Ansagen und Kaufmeldungen in der Sprache jedes Spielers an. Noch in der Sprache des Hosts: Namen von Items, Turmnamen in der Stromwarnung, einzelne Zeilen der Bohrung, die Frontmarke im Kompass und die Gründe im Hologramm.</li>
     <li><b>Abschlussfenster:</b> Das Sieg-Fenster nach Welle 50 ist nur mit Testdaten geprüft, nicht nach einem echten Lauf über 50 Wellen.</li>
     <li><b>Welle wiederholen</b> nach einer Niederlage ist im echten Spiel noch nicht getestet. Fehlt der Stand vom Wellenstart, kommt eine Meldung; dann <code>&lt;Sitzung&gt;_TD_Wxx_Start</code> selbst laden.</li>
     <li><b>Viele Spielstände:</b> Die Mod speichert vor und nach jeder Welle und behält sie, bis zu 100 je Einsatz. Die Stände tragen den Namen des Spiels (<code>&lt;Sitzung&gt;_TD_Wxx_*</code>); alte von Hand löschen, auch <code>FicsitTD_Wxx_*</code> aus älteren Versionen. Endlos und Bohrung speichern nicht je Welle.</li>

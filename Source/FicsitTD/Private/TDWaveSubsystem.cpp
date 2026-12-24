@@ -684,8 +684,13 @@ static FString PhasenName(int32 Ph)
 	default: return KernPhasen[FMath::Clamp(Ph, 0, KernPhasenAnzahl - 1)].Name;
 	}
 }
-static FString PhasenBeschreibung(int32 Ph)
+static FString PhasenBeschreibung(int32 Ph, bool bKarte)
 {
+	// 23.12.: auf Karten sind Mauern gesperrt, der Tipp darf sie nicht empfehlen
+	if (bKarte && Ph == 0)
+	{
+		return TDT(TEXT("Hogs stürmen im Rudel durch den Graben - Bolzentürme nah am Weg halten sie auf."), TEXT("Hogs charge through the trench in packs - Bolt Turrets close to the path stop them."));
+	}
 	switch (Ph)
 	{
 	case 0: return TDT(TEXT("Hogs rammen die Mauern - Bolzen und Mauern halten sie auf."), TEXT("Hogs ram the walls - bolts and walls stop them."));
@@ -735,10 +740,10 @@ static FString WellenArtName(int32 Art)
 /** 0-basierte Phase einer Welle; >= KernPhasenAnzahl = endlos */
 static int32 PhaseVon(int32 Welle) { return FMath::Max(0, Welle - 1) / 10; }
 /** Wellen-Tipp nach der Phase, nicht nach der Wellenart (Test 0.51: W10 mit nur Hogs bekam "Flammenwerfer gegen Massen") */
-static FString TippFuer(int32 Welle)
+static FString TippFuer(int32 Welle, bool bKarte)
 {
 	const int32 Ph = PhaseVon(Welle);
-	return Ph < KernPhasenAnzahl ? PhasenBeschreibung(Ph) : TDT(TEXT("Endlos: alle Arten im Mix - Feuer, Strom und Explosionen mischen."), TEXT("Endless: all species mixed - combine fire, power and explosions."));
+	return Ph < KernPhasenAnzahl ? PhasenBeschreibung(Ph, bKarte) : TDT(TEXT("Endlos: alle Arten im Mix - Feuer, Strom und Explosionen mischen."), TEXT("Endless: all species mixed - combine fire, power and explosions."));
 }
 
 static constexpr int32 KernMaxGegner = 60;
@@ -3223,7 +3228,7 @@ FTDWellenVorschau UTDWaveSubsystem::GetVorschau(int32 Welle)
 	V.bGueltig = true;
 	V.WellenGesamt = mWellenGesamt;
 	V.Art = WellenArtName(Art);
-	V.Tipp = TippFuer(V.Welle);
+	V.Tipp = TippFuer(V.Welle, AufKarte());
 	V.bZusammensetzung = GetStufe(mStufe).bZusammensetzung;
 	V.Countdown = V.bLaeuft || mManuell || !V.bAktuell ? -1.f : mCountdown;
 	V.Gruppen = Plan;
@@ -3764,7 +3769,7 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 		const int32 Ph = PhaseVon(Nummer);
 		if (Ph < KernPhasenAnzahl)
 		{
-			Ansage(TD_ZWEI(FString::Printf(TEXT("PHASE %d: %s - %s"), Ph + 1, *PhasenName(Ph), *PhasenBeschreibung(Ph))));
+			Ansage(TD_ZWEI(FString::Printf(TEXT("PHASE %d: %s - %s"), Ph + 1, *PhasenName(Ph), *PhasenBeschreibung(Ph, AufKarte()))));
 		}
 		else if (Nummer == 51 || Ph == KernPhasenAnzahl)
 		{
@@ -3779,7 +3784,7 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 	{
 		const FTDZwei ArtText = TD_ZWEI(WellenArtName(Art));
 		const FTDZwei EliteText = TD_ZWEI(mElites > 0 ? TDF(TEXT(", davon %d Elite"), TEXT(", %d of them Elite"), mElites) : FString());
-		const FTDZwei TippText = TD_ZWEI(TDT(TEXT("Tipp: "), TEXT("Tip: ")) + TippFuer(Nummer));
+		const FTDZwei TippText = TD_ZWEI(TDT(TEXT("Tipp: "), TEXT("Tip: ")) + TippFuer(Nummer, AufKarte()));
 		Ansage(TD_ZWEI(TDF(TEXT("WELLE %d%s (%s): %d Gegner%s aus %s, %.0f m entfernt.%s %s"), TEXT("WAVE %d%s (%s): %d enemies%s from %s, %.0f m away.%s %s"), Nummer,
 			*GesamtText, *ArtText.Jetzt(), Gespawnt, *EliteText.Jetzt(), *mRichtungen.Jetzt(), Abstand / 100.f, *Boss.Jetzt(), *TippText.Jetzt())));
 	}

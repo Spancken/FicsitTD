@@ -3,7 +3,7 @@ titel: Karten im Koop – Turmplätze und Bauregeln auch beim Mitspieler
 typ: behoben
 modi: karten
 sichtbar: ja
-doku: nein
+doku: ja
 simulation: nicht-noetig
 tests: Karte-Koop-Host, Karte-Koop-Client
 experiment:
@@ -23,6 +23,8 @@ experiment:
 - Lauf 06:42: Spielmodus Karten auf beiden Seiten, Welle 1 zu zweit abgewehrt (17 Gegner, kein Gegner neben dem Weg, Statistik auf beiden Seiten). Host 29/0, Mitspieler 34/1. Der eine Fehler war der Testplan: Die freie Kamera sucht Gegner in einer Liste, die nur der Host führt.
 - Lauf 07:09 (nach dem Sprach-Fix): Host 29/0, Mitspieler 37/1, wieder nur diese Kamera. Die Schritte sind danach aus dem Mitspieler-Plan entfernt, der Plan ist seitdem nicht noch einmal gelaufen.
 - Im ersten Lauf lief der Host im Standardmodus 1, weil `?loadgame=` die Sitzungseinstellungen im Kopf des Spielstands übergeht. `Starte-Koop.ps1` gibt den Modus jetzt mit.
+
+- Lauf 24.12., 06:55 (`2026-12-24_0655_Koop`, Plan ohne die Kamera-Schritte): Host 29/0, Mitspieler 36/0, keine Warnungen.
 
 **Offen:** spätere Wellen zu zweit, die anderen Karten im Koop, zwei echte Rechner (G4).
 

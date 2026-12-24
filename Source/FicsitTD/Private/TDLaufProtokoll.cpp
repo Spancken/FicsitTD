@@ -392,6 +392,20 @@ void UTDLaufProtokoll::WirfBeute(AFGCreature* Kreatur)
 		if (AFGItemPickup_Spawnable* Drop = AFGItemPickup_Spawnable::CreateItemDrop(GetWorld(), S, Ort, FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f)))
 		{
 			mBeuteLiegt.Add(Drop);
+			// 23.12.: einmal je Sitzung festhalten, wie das Spiel liegende Beute kollidieren laesst (Ausweichprobe der Gegner, Turmsicht)
+			static bool bGemeldet = false;
+			if (!bGemeldet)
+			{
+				bGemeldet = true;
+				TArray<UPrimitiveComponent*> Teile;
+				Drop->GetComponents(Teile);
+				for (const UPrimitiveComponent* Teil : Teile)
+				{
+					UE_LOG(LogFicsitTD, Log, TEXT("Beute: Kollision %s/%s: an %d, Objekttyp %d, Antwort Pawn %d, Sicht %d"), *Drop->GetClass()->GetName(), *Teil->GetName(),
+						static_cast<int32>(Teil->GetCollisionEnabled()), static_cast<int32>(Teil->GetCollisionObjectType()),
+						static_cast<int32>(Teil->GetCollisionResponseToChannel(ECC_Pawn)), static_cast<int32>(Teil->GetCollisionResponseToChannel(ECC_Visibility)));
+				}
+			}
 		}
 	}
 	if (Stapel.Num() > 0)

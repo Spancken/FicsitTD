@@ -138,7 +138,13 @@ void ATDFlieger::Tick(float DeltaSeconds)
 		Destroy();
 		return;
 	}
-	Fliege(DeltaSeconds);
+	// 23.12. (Karte-Flieger 09:48): ein Bild von 414 ms trug einen Vogel in einem Schritt fast 6 m geradeaus, 4,6 m neben die Bahn (Grenze 4 m).
+	// Lange Bilder in Schritte von hoechstens 50 ms teilen - die Bahn haengt damit nicht mehr an der Bildrate.
+	const int32 Schritte = FMath::Clamp(FMath::CeilToInt(DeltaSeconds / 0.05f), 1, 40);
+	for (int32 i = 0; i < Schritte && !IsActorBeingDestroyed(); ++i)
+	{
+		Fliege(DeltaSeconds / Schritte);
+	}
 }
 
 float ATDFlieger::BodenZ(const FVector& Ort)

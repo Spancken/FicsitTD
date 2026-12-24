@@ -2212,10 +2212,10 @@ void UTDKernplatz::WarteNetzFuerEinsatz()
 	}
 	Fortschritt(4);
 	// 0.15 K5 (Marius 05.12.: "Bis K11 weglassen"): Die Begruessung ist eine feste Aufnahme mit dem Satz zum Bohrbeben
-	// (60 m ohne Fabrik). Auf Karten stimmt er nicht; eine eigene Karten-Ansage kommt mit den Karten-Ansagen in K11.
+	// (60 m ohne Fabrik). Auf Karten stimmt er nicht, dort spricht ADA die eigene Ansage "KarteStart" (K11, auch beim Mitspieler).
 	if (bKarte)
 	{
-		UE_LOG(LogFicsitTD, Log, TEXT("ADA-Begruessung: auf Karten ausgelassen (eigene Ansage folgt in K11)"));
+		TDAda::Sage(this, Kern, TEXT("KarteStart"));
 	}
 	else
 	{

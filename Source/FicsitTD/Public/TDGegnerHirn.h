@@ -138,6 +138,7 @@ private:
 	float mBester = 0.f;
 	float mStill = 0.f;
 	float mVordermannSumme = 0.f;   // 0.9.4 Diagnose: Sekunden insgesamt hinter einem Wellengegner gewartet
+	float mStauProbe = 1.f;   // 23.12. (Karten): naechste Stau-Probe bei diesem Stand von mStill (s)
 	float mStau = 0.f;   // 0.83.1: Sekunden im Stau hinter einem Wellengegner
 	int8 mAufKarte = -1;   // 06.12. (K8): -1 noch nicht geprueft, 0 nein, 1 ja (Karte gebaut)
 	bool mSprungGemeldet = false;   // 06.12. (K8, Z6): Steigflug auf der Karte schon gemeldet

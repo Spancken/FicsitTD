@@ -115,9 +115,23 @@
     },
     {
       "pruefe": "LogEnthaelt",
-      "suche": "ADA-Begruessung: auf Karten ausgelassen",
+      "suche": "Hinweis: Auf Karten gibt es keine Fundamente",
       "min": 1,
-      "text": "keine Einsatz-Begrüßung auf Karten (eigene Ansage in K11)"
+      "text": "Start-Hinweis für Karten"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Abwehrmauern und Tore gibt es im Shop",
+      "min": 0,
+      "text": "kein Verweis auf Mauern im Shop",
+      "max": 0
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "ADA-Ansage KarteStart (Stimme",
+      "min": 1,
+      "text": "ADA begrüßt auf der Karte mit eigener Ansage und Stimme (einmal, K11)",
+      "max": 1
     },
     {
       "pruefe": "LogEnthaelt",

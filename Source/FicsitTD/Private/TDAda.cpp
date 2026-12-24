@@ -117,6 +117,10 @@ namespace
 		{ TEXT("BossWieder"), TEXT(""),
 			TEXT("Bosswelle. FICSIT hat aufgehört, die Bosse zu zählen. Sie bitte nicht."),
 			TEXT("Boss wave. FICSIT has stopped counting the bosses. Please do not.") },
+		// 0.15 (K11): Begruessung auf Karten - ohne Bohrbeben und 60 m, dafuer Turmplaetze und Werkhof
+		{ TEXT("KarteStart"), TEXT(""),
+			TEXT("Willkommen, Pionier. FICSIT hat dieses Gelände für Sie vermessen, gegossen und beschriftet. Die Kreaturen folgen dem Graben bis zum Abwehrkern. Fällt er, ist der Einsatz gescheitert. Türme stehen nur auf den markierten Plätzen, Ihre Fabrik gehört in den Werkhof neben der Karte. Die erste Welle beginnt erst, wenn Sie sie am Kern starten. Planen Sie sorgfältig. Der Beton hat es auch getan."),
+			TEXT("Welcome, Pioneer. FICSIT has surveyed, poured and labeled this site for you. The creatures follow the trench to the Defense Core. If it falls, the operation has failed. Turrets only stand on the marked spots, and your factory belongs in the yard next to the map. The first wave only begins when you start it at the Core. Plan carefully. The concrete did.") },
 		// 0.14 (E6): Ende eines Laufs und neuer Bestwert
 		{ TEXT("Sieg"), TEXT(""),
 			TEXT("Einsatz abgeschlossen. Der Abwehrkern steht, die Bedrohung nicht mehr. FICSIT verbucht das als erwartetes Ergebnis. Gut gemacht steht nicht im Protokoll, gilt aber."),

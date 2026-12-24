@@ -299,11 +299,6 @@ static void TDShopMelde(const UObject* Kontext, const FTDZwei& Text)
 	UE_LOG(LogFicsitTD, Log, TEXT("Shop: %s"), *Text.De);
 }
 
-static void TDShopMelde(const UObject* Kontext, const FString& Text)
-{
-	TDShopMelde(Kontext, FTDZwei(Text));
-}
-
 /** true = Kauf ablehnen */
 static bool TDShopVorKauf(AFGBuildableResourceSinkShop* Self, UFGInventoryComponent* Inventar, const FTDShopListe& Liste)
 {
@@ -456,8 +451,8 @@ static void TDShopNachKauf(bool bErgebnis, AFGBuildableResourceSinkShop* Self, U
 	const int32 Ende = Inventar && Coupon ? Inventar->GetNumItems(Coupon) : 0;
 	for (const TPair<FString, int32>& P : Kauf.Stueck)
 	{
-		const FString Text = Einsatz ? Einsatz->WirkeKauf(P.Key, P.Value, Kauf.Soll.FindRef(P.Key)) : FString();
-		if (!Text.IsEmpty())
+		const FTDZwei Text = Einsatz ? Einsatz->WirkeKauf(P.Key, P.Value, Kauf.Soll.FindRef(P.Key)) : FTDZwei();
+		if (!Text.De.IsEmpty())
 		{
 			TDShopMelde(Self, Text);
 		}

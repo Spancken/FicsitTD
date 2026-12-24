@@ -1602,7 +1602,7 @@ bool UTDEinsatzSubsystem::HoleTurmErbe(const FString& Turm, int32& Kills, int32&
 	return true;
 }
 
-FString UTDEinsatzSubsystem::SpielerWirkung(const FTDSpielerPosten& P, int32 Menge)
+FTDZwei UTDEinsatzSubsystem::SpielerWirkung(const FTDSpielerPosten& P, int32 Menge)
 {
 	// A6 E7: Festplatten aus dem Inventar gegen Coupons (nie mehr als vorhanden)
 	if (P.Art == 4)
@@ -1618,34 +1618,34 @@ FString UTDEinsatzSubsystem::SpielerWirkung(const FTDSpielerPosten& P, int32 Men
 		}
 		UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Festplattenabgabe %d von %d Stueck, +%d Coupons, Festplatten im Inventar %d"), Weg, Menge, Lohn, FPImInventar());
 		return Weg > 0
-			? TDF(TEXT("Abgegeben: %d Festplatte(n), +%d Coupons."), TEXT("Returned: %d Hard Drive(s), +%d Coupons."), Weg, Lohn)
-			: TDT(TEXT("Keine Festplatte im Inventar, nichts abgegeben."), TEXT("No Hard Drive in your inventory, nothing returned."));
+			? TD_ZWEI(TDF(TEXT("Abgegeben: %d Festplatte(n), +%d Coupons."), TEXT("Returned: %d Hard Drive(s), +%d Coupons."), Weg, Lohn))
+			: TD_ZWEI(TDT(TEXT("Keine Festplatte im Inventar, nichts abgegeben."), TEXT("No Hard Drive in your inventory, nothing returned.")));
 	}
 	if (P.Art == 3)
 	{
 		ATDDefenseCore* Kern = mKern.Get();
 		if (!Kern)
 		{
-			return FString();
+			return FTDZwei();
 		}
 		const float Geheilt = Kern->HealTD(Kern->GetTDMaxHealth() * Menge / 100.f);
 		UE_LOG(LogFicsitTD, Log, TEXT("Einsatz: Kern repariert +%.0f LP, jetzt %.0f/%.0f"), Geheilt, Kern->GetTDHealth(), Kern->GetTDMaxHealth());
-		return TDF(TEXT("Kern +%.0f LP, jetzt %.0f %%."), TEXT("Core +%.0f HP, now %.0f %%."), Geheilt, 100.f * Kern->GetTDHealth() / FMath::Max(Kern->GetTDMaxHealth(), 1.f));
+		return TD_ZWEI(TDF(TEXT("Kern +%.0f LP, jetzt %.0f %%."), TEXT("Core +%.0f HP, now %.0f %%."), Geheilt, 100.f * Kern->GetTDHealth() / FMath::Max(Kern->GetTDMaxHealth(), 1.f)));
 	}
 	if (P.Art == 1 || P.Art == 2)
 	{
 		AFGUnlockSubsystem* Freischaltung = AFGUnlockSubsystem::Get(GetWorld());
 		if (!Freischaltung)
 		{
-			return TDT(TEXT("(Freischaltung nicht erreichbar)"), TEXT("(unlocks not available)"));
+			return TD_ZWEI(TDT(TEXT("(Freischaltung nicht erreichbar)"), TEXT("(unlocks not available)")));
 		}
 		if (P.Art == 1)
 		{
 			Freischaltung->UnlockInventorySlots(Menge);
-			return TDF(TEXT("+%d Inventarplätze, jetzt %d."), TEXT("+%d inventory slots, now %d."), Menge, Freischaltung->GetNumTotalInventorySlots());
+			return TD_ZWEI(TDF(TEXT("+%d Inventarplätze, jetzt %d."), TEXT("+%d inventory slots, now %d."), Menge, Freischaltung->GetNumTotalInventorySlots()));
 		}
 		Freischaltung->UnlockArmEquipmentSlots(Menge);
-		return TDF(TEXT("+%d Handplatz, jetzt %d."), TEXT("+%d hand slot, now %d."), Menge, Freischaltung->GetNumTotalArmEquipmentSlots());
+		return TD_ZWEI(TDF(TEXT("+%d Handplatz, jetzt %d."), TEXT("+%d hand slot, now %d."), Menge, Freischaltung->GetNumTotalArmEquipmentSlots()));
 	}
 	TMap<UClass*, int32> Item;
 	if (UClass* Klasse = LoadClass<UFGItemDescriptor>(nullptr, P.Item))
@@ -1661,7 +1661,13 @@ FString UTDEinsatzSubsystem::SpielerWirkung(const FTDSpielerPosten& P, int32 Men
 			Item.FindOrAdd(Klasse) += Beigabe;
 		}
 	}
-	return Item.Num() ? TDT(TEXT("Erhalten: "), TEXT("Received: ")) + GibMaterial(Item) + TEXT(".") : TDT(TEXT("(Ausrüstung nicht gefunden)"), TEXT("(equipment not found)"));
+	if (!Item.Num())
+	{
+		return TD_ZWEI(TDT(TEXT("(Ausrüstung nicht gefunden)"), TEXT("(equipment not found)")));
+	}
+	FTDZwei Erhalten;
+	GibMaterial(Item, &Erhalten);
+	return TD_ZWEI(TDT(TEXT("Erhalten: "), TEXT("Received: ")) + Erhalten.Jetzt() + TEXT("."));
 }
 
 bool UTDEinsatzSubsystem::SpielerPostenSichtbar(const FTDSpielerPosten& P) const
@@ -2032,7 +2038,7 @@ FString UTDEinsatzSubsystem::Kaufe(const FString& Name, int32 Anzahl)
 		return TDF(TEXT("Zu wenig FICSIT-Coupons (Konto %d Coupons)."), TEXT("Not enough FICSIT Coupons (balance %d Coupons)."), Konto());
 	}
 	NimmCoupons(GetWorld(), Kern, Kosten);
-	return WirkeKauf(E->Key, Gekauft, Kosten);
+	return WirkeKauf(E->Key, Gekauft, Kosten).Jetzt();
 }
 
 bool UTDEinsatzSubsystem::KernVerkauftNicht() const
@@ -2178,14 +2184,14 @@ int32 UTDEinsatzSubsystem::PreisFuer(const FString& Key, int32 Anzahl) const
 	return Summe;
 }
 
-FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 Kosten)
+FTDZwei UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 Kosten)
 {
-	TD_NUR_SERVER(FString())
+	TD_NUR_SERVER(FTDZwei())
 	ATDDefenseCore* Kern = mKern.Get();
 	const FTDLadenEintrag* E = LadenFuer(Key);
 	if (!Kern || !E || Gekauft <= 0)
 	{
-		return FString();
+		return FTDZwei();
 	}
 	// 23.11. (Gegencheck 0.13): Festplatte abgeben zaehlt nur Stuecke, die wirklich im Inventar lagen (keine Scheinkaeufe im Laufprotokoll)
 	if (FCString::Strcmp(E->Key, TEXT("Festplattenabgabe")) == 0)
@@ -2193,7 +2199,7 @@ FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 
 		Gekauft = FMath::Min(Gekauft, FPImInventar());
 		if (Gekauft <= 0)
 		{
-			return TDT(TEXT("Keine Festplatte im Inventar, nichts abgegeben."), TEXT("No Hard Drive in your inventory, nothing returned."));
+			return TD_ZWEI(TDT(TEXT("Keine Festplatte im Inventar, nichts abgegeben."), TEXT("No Hard Drive in your inventory, nothing returned.")));
 		}
 	}
 	// 30.11. (Gegencheck 0.14 L3): Ausruestung je Spieler - der Preis folgt dem Stand des Kaeufers, ein Mitspieler zaehlt zusaetzlich unter seiner Kennung
@@ -2224,21 +2230,25 @@ FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 
 	TDShop::SetzePreise(this);
 	if (const FTDSpielerPosten* SP = SpielerFuer(E->Key))
 	{
+		const FTDZwei Wirkung = SpielerWirkung(*SP, Gekauft * LadenPaket(*E));   // einmal ausfuehren, dann nur noch lesen (TD_ZWEI)
 		if (SP->Art == 4)
 		{
-			const FString Wirkung = SpielerWirkung(*SP, Gekauft * LadenPaket(*E));
-			return TDF(TEXT("%s Konto %d Coupons."), TEXT("%s Balance %d Coupons."), *Wirkung, Konto());
+			return TD_ZWEI(TDF(TEXT("%s Konto %d Coupons."), TEXT("%s Balance %d Coupons."), *Wirkung.Jetzt(), Konto()));
 		}
-		return TDF(TEXT("Gekauft: %s für %d Coupons. %s Konto %d Coupons."), TEXT("Bought: %s for %d Coupons. %s Balance %d Coupons."),
-			*TDAnzeige(E->Key), Kosten, *SpielerWirkung(*SP, Gekauft * LadenPaket(*E)), Konto());
+		return TD_ZWEI(TDF(TEXT("Gekauft: %s für %d Coupons. %s Konto %d Coupons."), TEXT("Bought: %s for %d Coupons. %s Balance %d Coupons."),
+			*TDAnzeige(E->Key), Kosten, *Wirkung.Jetzt(), Konto()));
 	}
 	// Mit dem Kontingent kommt das Baumaterial (Marius 02.11.: sonst fehlte es z. B. fuer Mauern und Miner)
 	TMap<UClass*, int32> Material;
 	SammleBaumaterial(E->Key, Gekauft * LadenPaket(*E), Material);
-	const FString MaterialText = Material.Num() ? GibMaterial(Material) : FString();
+	FTDZwei MaterialText;
+	if (Material.Num())
+	{
+		GibMaterial(Material, &MaterialText);
+	}
 	// 02.12.2026 (Bonus-Karte Ausbau "Kontingent-Gutschrift"): Kontingent-Kaeufe werden aus der Gutschrift erstattet - gleich fuer
 	// Kern-Menue, /td kaufe und AWESOME-Shop (alle gehen hier durch). Erstattet wird ins Depot bzw. Inventar wie jeder Lohn.
-	FString Erstattet;
+	FTDZwei Erstattet;
 	const bool bKontingent = !FString(E->Key).StartsWith(TEXT("Festplatte"));
 	if (bKontingent && Kosten > 0 && Kern->mGutschriftKontingent > 0)
 	{
@@ -2247,11 +2257,11 @@ FString UTDEinsatzSubsystem::WirkeKauf(const FString& Key, int32 Gekauft, int32 
 		Kern->mEinsatzPunkte += Zurueck;
 		GibOffeneCoupons();
 		UE_LOG(LogFicsitTD, Log, TEXT("Bonus: Kontingent-Gutschrift erstattet %d von %d Coupons (%s), Rest der Gutschrift %d"), Zurueck, Kosten, E->Key, Kern->mGutschriftKontingent);
-		Erstattet = TDF(TEXT(" Kontingent-Gutschrift: %d Coupons erstattet (Rest %d)."), TEXT(" Quota credit: %d Coupons refunded (%d left)."), Zurueck, Kern->mGutschriftKontingent);
+		Erstattet = TD_ZWEI(TDF(TEXT(" Kontingent-Gutschrift: %d Coupons erstattet (Rest %d)."), TEXT(" Quota credit: %d Coupons refunded (%d left)."), Zurueck, Kern->mGutschriftKontingent));
 	}
-	return TDF(TEXT("Gekauft: %s +%d für %d Coupons. Jetzt %d/%d, Konto %d Coupons.%s%s"), TEXT("Bought: %s +%d for %d Coupons. Now %d/%d, balance %d Coupons.%s%s"),
+	return TD_ZWEI(TDF(TEXT("Gekauft: %s +%d für %d Coupons. Jetzt %d/%d, Konto %d Coupons.%s%s"), TEXT("Bought: %s +%d for %d Coupons. Now %d/%d, balance %d Coupons.%s%s"),
 		*TDAnzeige(E->Key), Gekauft * LadenPaket(*E), Kosten,
-		Belegt(E->Key), Grenze(E->Key), Konto(), MaterialText.IsEmpty() ? TEXT("") : *(TDT(TEXT(" Material: "), TEXT(" Materials: ")) + MaterialText), *Erstattet);
+		Belegt(E->Key), Grenze(E->Key), Konto(), MaterialText.De.IsEmpty() ? TEXT("") : *(TDT(TEXT(" Material: "), TEXT(" Materials: ")) + MaterialText.Jetzt()), *Erstattet.Jetzt()));
 }
 
 FString UTDEinsatzSubsystem::KaufeKorb(const TMap<FString, int32>& Korb)
@@ -3335,8 +3345,13 @@ void UTDEinsatzSubsystem::Starte(ATDDefenseCore* Kern, int32 Stufe, int32 Wellen
 	Meldungen.Append(StatusText());
 	UE_LOG(LogFicsitTD, Log, TEXT("Einsatz gestartet (Stufe %d, %d Wellen)"), Stufe, Wellen);
 	// 23.11. (Gegencheck Konzept R5, Marius: "keine Fundamente im Einsatz" bleibt): einmal je Einsatz erklaeren, warum
-	Melde(TD_ZWEI(TDT(TEXT("Hinweis: Im Einsatz gibt es keine Fundamente, Wände und Rampen des Spiels. Sie würden den Gegnern jeden Weg versperren. Abwehrmauern und Tore gibt es im Shop."),
-		TEXT("Note: during an operation there are no foundations, walls or ramps from the base game. They would block every enemy path. Defense walls and gates are in the Shop."))));
+	// 23.12.: auf Karten sind auch Abwehrmauern und Tore gesperrt, dort nicht auf den Shop verweisen
+	const bool bAufKarte = Kern && Kern->IstKartenKern();
+	Melde(TD_ZWEI(bAufKarte
+		? TDT(TEXT("Hinweis: Auf Karten gibt es keine Fundamente, Wände, Rampen, Abwehrmauern und Tore. Die Karte gibt den Weg vor."),
+			TEXT("Note: on maps there are no foundations, walls, ramps, defense walls or gates. The map sets the path."))
+		: TDT(TEXT("Hinweis: Im Einsatz gibt es keine Fundamente, Wände und Rampen des Spiels. Sie würden den Gegnern jeden Weg versperren. Abwehrmauern und Tore gibt es im Shop."),
+			TEXT("Note: during an operation there are no foundations, walls or ramps from the base game. They would block every enemy path. Defense walls and gates are in the Shop."))));
 	// 24.11. (Marius: frueh entschaerfen; kalibrierter Simulator: ohne Startkapital scheiterte jeder zweite Lauf bis W8, mit 20-30
 	// Coupons keiner): Startkapital fuer die ersten Tuerme, einmal je Einsatz (wie das Startkit), Endlos-Wellen bleiben beim Alten
 	const int32 StartCoupons = TDBalance::Ganz(TEXT("Einsatz.Start.Coupons"), 40);

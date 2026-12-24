@@ -1,0 +1,192 @@
+{
+  "Name": "Karte-Start-En",
+  "_Hinweis": "23.12.2026 (Fahrplan-0.15, K11): Karten-Modus auf Englisch (Paket ReleaseEn, -Sprache en). Aufgabe, Starthilfe, Startfenster, Kernfenster, Turmfenster mit Turmtakt und Wellenansage; Fotos auf deutsche Reste und abgeschnittene Texte pruefen. Dazu ADAs Karten-Begruessung (KarteStart).",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Karte": "Serpentine"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 14,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Serpentine: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte am festen Ort gebaut, Netz traegt den Weg vom ersten Eingang zum Kern"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "ADA-Ansage KarteStart (Stimme, in ",
+      "min": 1,
+      "max": 1,
+      "text": "ADA begrüßt auf der Karte mit eigener Ansage und Stimme (einmal)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Welcome, Pioneer. FICSIT has surveyed",
+      "min": 1,
+      "text": "Karten-Begrüßung auf Englisch"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "TASK: Build the HUB (free, build menu Special, next to the map)",
+      "min": 1,
+      "text": "HUB-Aufgabe auf Englisch mit Bauort neben der Karte"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "AUFGABE: Baue die HUB",
+      "min": 0,
+      "text": "keine deutsche HUB-Aufgabe",
+      "max": 0
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "60 m from the Core",
+      "min": 0,
+      "text": "kein Ring-Abstand in englischen Aufgaben auf einer Karte",
+      "max": 0
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Note: on maps there are no foundations",
+      "min": 1,
+      "text": "Start-Hinweis für Karten (Englisch)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Defense walls and gates are in the Shop",
+      "min": 0,
+      "text": "kein Verweis auf Mauern im Shop",
+      "max": 0
+    },
+    {
+      "pruefe": "Starthilfe",
+      "zeile": true,
+      "text": "Starthilfe-Zeile steht (Text im Ist, muss Englisch sein)"
+    },
+    {
+      "foto": "Karte_En_01_HUD"
+    },
+    {
+      "oeffne": "Kern"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Karte_En_03_Kern"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "baue": "Bolzenturm",
+      "zelle": [
+        1,
+        0
+      ]
+    },
+    {
+      "warte": 2
+    },
+    {
+      "erforsche": "Turmfertigung2"
+    },
+    {
+      "erforsche": "Turmtakt1"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "oeffne": "Bolzenturm"
+    },
+    {
+      "warte": 2
+    },
+    {
+      "foto": "Karte_En_04_Turmfenster_Turmtakt"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 240
+    },
+    {
+      "warte": 4
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "WAVE 1/50",
+      "min": 1,
+      "text": "Wellenansage auf Englisch"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "WELLE 1/50",
+      "min": 0,
+      "text": "keine deutsche Wellenansage",
+      "max": 0
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Tip: Hogs charge through the trench",
+      "min": 1,
+      "text": "Tipp auf Karten ohne Mauern (Englisch)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Hogs ram the walls",
+      "min": 0,
+      "text": "kein Mauer-Tipp auf einer Karte",
+      "max": 0
+    },
+    {
+      "foto": "Karte_En_05_Welle1"
+    },
+    {
+      "schliesse": true
+    },
+    {
+      "warte": 1
+    },
+    {
+      "befehl": "td startfenster"
+    },
+    {
+      "warte": 3
+    },
+    {
+      "foto": "Karte_En_06_Startfenster"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

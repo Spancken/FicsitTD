@@ -33,6 +33,7 @@
 #include "EngineUtils.h"
 #include "Engine/World.h"
 #include "FGHealthComponent.h"
+#include "FGItemPickup.h"
 #include "TDSicherheitsnetz.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "AI/Navigation/AvoidanceManager.h"
@@ -108,7 +109,7 @@ namespace TDHirn
 	}
 
 	/** Ist der Weg in Richtung frei? Kugel in Koerperbreite 3 m voraus; flache Flaechen (Boden) zaehlen nicht */
-	static bool RichtungFrei(UWorld* World, const AActor* Kreatur, const FVector& Richtung, float Radius)
+	static bool RichtungFrei(UWorld* World, const AActor* Kreatur, const FVector& Richtung, float Radius, FString* OutWas = nullptr)
 	{
 		const FVector Start = Kreatur->GetActorLocation();
 		const FVector Ende = Start + Richtung * (300.f + Radius);
@@ -137,8 +138,19 @@ namespace TDHirn
 		World->SweepMultiByObjectType(Treffer, Start + Hoch, Ende + Hoch, FQuat::Identity, Objekte, FCollisionShape::MakeCapsule(Radius, Halb), Query);
 		for (const FHitResult& Hit : Treffer)
 		{
+			// 23.12. (Karten-Stau1223, Serpentine W43): ein Nuklear-Hog stand 8 s im geraden Graben, 1 m voraus frei, die Probe 4,5 m voraus
+			// "blockiert" - er lenkte rueckwaerts in den Nachbarn. Liegende Beute ist kein Hindernis (wie in der Turmsicht seit 20.12.)
+			if (Hit.GetActor() && Hit.GetActor()->IsA<AFGItemPickup>())
+			{
+				continue;
+			}
 			if (Hit.bBlockingHit && Hit.ImpactNormal.Z < Begehbar)
 			{
+				if (OutWas)
+				{
+					*OutWas = FString::Printf(TEXT("%s/%s in %.1f m"), Hit.GetActor() ? *Hit.GetActor()->GetClass()->GetName() : TEXT("-"),
+						Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"), Hit.Distance / 100.f);
+				}
 				return false;
 			}
 		}
@@ -149,6 +161,10 @@ namespace TDHirn
 		const FVector Voraus = Start + Richtung * (200.f + Radius);
 		if (!World->LineTraceSingleByChannel(Boden, Voraus + FVector(0.f, 0.f, 200.f), Voraus - FVector(0.f, 0.f, TDBalance::Wert(TEXT("Gegner.Abgrund"), 6.f) * 100.f), ECC_WorldStatic, Query))
 		{
+			if (OutWas)
+			{
+				*OutWas = TEXT("kein Boden voraus");
+			}
 			return false;
 		}
 		return true;
@@ -1161,16 +1177,25 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 		mStill = 0.f;
 		mStau = 0.f;
 	}
-	else if (mStill >= 8.f && GetRestweg() > 4000.f)
+	else if (GetRestweg() > 4000.f && (mStill >= 8.f || (mAufKarte > 0 && mStill >= 1.f)))
 	{
+		// 23.12. (Karten-Paket 09:38, Gabelung): die Stau-Probe lief nur am Ende der 8 s. Ein Nuklear-Hog stand 8 s im Stau, sein Vordermann
+		// fiel eine halbe Sekunde vor dem Ende des naechsten Fensters, er lief schon wieder an (306 von 650) und wurde trotzdem versetzt.
+		// Auf Karten jetzt jede Sekunde nach dem Vordermann sehen: Wartezeit zaehlt nicht als Stillstand, die 8 s laufen erst ab freier Bahn.
+		if (mStill < mStauProbe - 1.f)
+		{
+			mStauProbe = 1.f;   // mStill wurde seitdem zurueckgesetzt
+		}
+		const bool bProbe = mAufKarte > 0 && mStill >= mStauProbe;
 		// 06.12. (K8, Z6, Karten-Wellen Lauf 8: drei Nuklear-Hogs/Elite-Stinger 41-48 m vor dem Kern an der Einmuendung der Gabelung
 		// versetzt): auf der Karte ist der Weg eine 8-m-Spur, vor dem Kernfeld staut sich die Welle (vorn greifen die Gegner den Kern an).
 		// Die Sonde 2,5 m geradeaus fand den Vordermann nur, wenn er genau vorn stand, und nach Gegner.StauGeduld wurde ohnehin versetzt.
 		// Hier: Stau ist, wenn ein Wellengegner mit kuerzerem Restweg (gleich gemessen ueber die Zellmitten) an der Kapsel steht -
 		// dann wartet er ohne Zeitgrenze. Die Vorfahrt ist eine strenge Reihenfolge, zwei Gegner koennen sich nicht gegenseitig halten;
 		// wer vorn ohne Vordermann haengt, wird weiter versetzt (und gezaehlt).
-		if (mAufKarte > 0)
+		if (bProbe)
 		{
+			mStauProbe += 1.f;
 			const FVector Hier = Kreatur->GetActorLocation();
 			const float MeinRest = TDKartenProbe::Restweg(GetWorld(), Hier);
 			const UCapsuleComponent* MeineKapsel = Kreatur->GetCapsuleComponent();
@@ -1206,7 +1231,7 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 			}
 			if (Vorn)
 			{
-				if (mStau <= 0.f)
+				if (mStau < 8.f && mStau + mStill >= 8.f)   // gezaehlt wie bisher: Stau ab 8 s
 				{
 					TDKartenProbe::Zaehle(GetWorld(), TEXT("LaufStauKarte"), 1);
 					static int32 Gemeldet = 0;
@@ -1219,9 +1244,12 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 				mStau += mStill;
 				mVordermannSumme += mStill;
 				mStill = 0.f;
-				return;
+				mStauProbe = 1.f;
 			}
 		}
+	}
+	if (mStill >= 8.f && GetRestweg() > 4000.f)
+	{
 		// Regel 3: haengt er an einer Mauer, wird sie angegriffen statt den Gegner zu versetzen
 		if (ATDDecoy* Mauer = KoederNahe(Kreatur->GetActorLocation(), 600.f, true))
 		{
@@ -1498,7 +1526,9 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 				}
 			}
 			const float ProbeRadius = FMath::Clamp(R, 40.f, 150.f);
-			Lenkung += FString::Printf(TEXT(" | Ausweichprobe Wegrichtung %s"), TDHirn::RichtungFrei(GetWorld(), Kreatur, WegRichtung, ProbeRadius) ? TEXT("frei") : TEXT("BLOCKIERT"));
+			FString Was;
+			const bool bFrei = TDHirn::RichtungFrei(GetWorld(), Kreatur, WegRichtung, ProbeRadius, &Was);
+			Lenkung += FString::Printf(TEXT(" | Ausweichprobe Wegrichtung %s"), bFrei ? TEXT("frei") : *(TEXT("BLOCKIERT durch ") + Was));
 		}
 		const FString Zustand = Diagnose() + TEXT(" | vorn: ") + Vorn + TEXT(" | Antrieb: ") + Antrieb + TEXT(" | Kapsel: ") + Kapselprobe + TEXT(" | ") + Lenkung + NavDiag;
 		// 0.78.1 (Pruefstand: versetzte Gegner fielen bis -100 km): nur auf echten Boden versetzen - von 5 m ueber dem Wegpunkt
