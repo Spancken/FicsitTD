@@ -511,6 +511,10 @@ public:
 	/** 04.12. (Testfenster 2, Fels-S8 Nordwest): den flachen Klippenfuss im Spawnfeld um den Startpunkt der Front aus dem Netz nehmen
 	 *  (kleine Null-Kaesten, nie ueber dem Startpunkt), einmal je Startpunkt. Liefert die Zahl der Kaesten. */
 	int32 SperreFussAmStart(int32 Front);
+public:
+	/** Messbefehl /td kern hoehen: Boden, Netz und Frontwege im Quadrat um Mitte als CSV nach Saved/FicsitTD */
+	FString MesseHoehen(const FVector& Mitte, float Halb, float Raster) const;
+private:
 private:
 	/** Startpunkte, deren Spawnfeld SperreFussAmStart schon abgegangen ist */
 	TArray<FVector> mFussGeprueft;

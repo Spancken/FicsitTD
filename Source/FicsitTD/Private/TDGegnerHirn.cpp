@@ -604,6 +604,7 @@ void UTDGegnerHirn::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	{
 		mFortschritt = TDHirn::WegFortschritt(mWeg, Kreatur->GetActorLocation(), mGesamt, mFortschritt);
 	}
+	MerkeSturz(Kreatur);
 	mVerlaufTakt -= DeltaTime;
 	if (mVerlaufTakt <= 0.f)
 	{
@@ -1743,6 +1744,55 @@ FVector UTDGegnerHirn::Abstossung(const AFGCreature* Kreatur, float DeltaTime)
 	}
 	mAbstoss = mAbstoss.GetClampedToMaxSize(1.f) * TDBalance::Wert(TEXT("Wellen.BreiteAbstandGewicht"), 0.6f);
 	return mAbstoss;
+}
+
+float UTDGegnerHirn::TiefeUnterGelaende(const UWorld* World, const FVector& P)
+{
+	// Objektabfrage statt Kanal: sie liefert alle Treffer, auch die Landschaft unter einem Felsen
+	TArray<FHitResult> Treffer;
+	FCollisionQueryParams Abfrage(TEXT("TDGelaende"), false);
+	World->LineTraceMultiByObjectType(Treffer, P + FVector(0.f, 0.f, 20000.f), P + FVector(0.f, 0.f, 50.f), FCollisionObjectQueryParams(ECC_WorldStatic), Abfrage);
+	float Tiefe = 0.f;
+	for (const FHitResult& H : Treffer)
+	{
+		if (H.GetActor() && H.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")))
+		{
+			Tiefe = FMath::Max(Tiefe, float(H.ImpactPoint.Z - P.Z));
+		}
+	}
+	return Tiefe;
+}
+
+void UTDGegnerHirn::MerkeSturz(const AFGCreature* Kreatur)
+{
+	const UCharacterMovementComponent* B = Kreatur->GetCharacterMovement();
+	if (!B)
+	{
+		return;
+	}
+	const FVector Hier = Kreatur->GetActorLocation();
+	if (B->MovementMode == MOVE_Walking)
+	{
+		mGehOrt = Hier;
+		mGehAlter = Kreatur->GetGameTimeSinceCreation();
+		mSturzGemeldet = false;
+		return;
+	}
+	const float Abgrund = TDBalance::Wert(TEXT("Gegner.Abgrund"), 6.f) * 100.f;
+	if (mSturzGemeldet || mGehAlter <= 0.f || Hier.Z > mGehOrt.Z - Abgrund)
+	{
+		return;
+	}
+	// ein Flug den Hang hinab ist kein Sturz: Boden bleibt in Reichweite. Noch nicht als gemeldet merken, der Boden kann spaeter fehlen.
+	FHitResult Boden;
+	FCollisionQueryParams Abfrage(TEXT("TDSturz"), false, Kreatur);
+	if (GetWorld()->LineTraceSingleByChannel(Boden, Hier, Hier - FVector(0.f, 0.f, 2.f * Abgrund), ECC_WorldStatic, Abfrage))
+	{
+		return;
+	}
+	mSturzGemeldet = true;
+	UE_LOG(LogFicsitTD, Log, TEXT("Sturz: %s, %.1f s nach dem Spawn, zuletzt Boden bei %s (%.1f m unter dem Gelaende), jetzt %.1f m tiefer ohne Boden"),
+		*Kreatur->GetClass()->GetName(), mGehAlter, *mGehOrt.ToCompactString(), TiefeUnterGelaende(GetWorld(), mGehOrt) / 100.f, (mGehOrt.Z - Hier.Z) / 100.f);
 }
 
 void UTDGegnerHirn::Laufe(AFGCreature* Kreatur, const FVector& Wunsch, float DeltaTime)

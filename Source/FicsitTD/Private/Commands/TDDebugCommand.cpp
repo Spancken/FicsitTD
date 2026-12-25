@@ -880,6 +880,16 @@ EExecutionStatus ATDDebugCommand::ExecuteCommand_Implementation(UCommandSender* 
 			}
 			Antwort(Sender, FString::Printf(TEXT("Spaltprobe: %d Stellen gemessen (Log)."), Zahl));
 		}
+		// /td kern hoehen X Y Z [halbe Breite m] [Raster m]: Gelaende, Netz und Frontwege als CSV (25.12., Sturzstelle Fels-S8)
+		else if (Was == TEXT("hoehen") && Arguments.Num() > 4)
+		{
+			UTDWaveSubsystem* Wellen = GetWorld()->GetSubsystem<UTDWaveSubsystem>();
+			const FVector P(FCString::Atof(*Arguments[2]), FCString::Atof(*Arguments[3]), FCString::Atof(*Arguments[4]));
+			const FString Text = Wellen ? Wellen->MesseHoehen(P, (Arguments.Num() > 5 ? FCString::Atof(*Arguments[5]) : 20.f) * 100.f,
+				(Arguments.Num() > 6 ? FCString::Atof(*Arguments[6]) : 0.5f) * 100.f) : FString(TEXT("Hoehenmessung: keine Wellen"));
+			UE_LOG(LogFicsitTD, Log, TEXT("%s"), *Text);
+			Antwort(Sender, Text);
+		}
 		else if (Was == TEXT("stufen"))
 		{
 			for (int32 i = 0; i < 4; ++i)

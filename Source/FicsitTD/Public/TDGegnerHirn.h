@@ -91,6 +91,8 @@ public:
 	/** 0.11 (Klippenprobe, G2 15.11.: Gegner planten noch auf dem Netz vor der Sperre und hingen am gesperrten Pfeiler): nach einem
 	 *  Netzumbau den Weg neu berechnen, wenn der Gegner marschiert. Liefert true, wenn neu geplant wurde. */
 	bool PlaneNachNetzumbau();
+	/** 25.12.: wie tief (cm) liegt P unter der Landschaft? 0 = nicht darunter (Toleranz 50 cm) */
+	static float TiefeUnterGelaende(const UWorld* World, const FVector& P);
 	/** 0.9.5: nach unserem Treffer - bleibt ein Rest unter Treffer.Rundungsrest (Standard 1 LP), ist es der toedliche Treffer
 	 *  (die Gesundheitskomponente des Spiels toetet erst bei 0). true, wenn getoetet. */
 	static bool RestToeten(AActor* Ziel);
@@ -174,6 +176,12 @@ private:
 	float mOhneLeben = 0.f;
 	/** 0.78.2: letzter Ort mit Bodenkontakt (Diagnose: wo faellt er durch?) */
 	FVector mLetzterBoden = FVector::ZeroVector;
+	/** 25.12. (Fels-S8 Nordwesten: Hogs lagen 75 m unter ihrer Kolonne im Wasser): letzter Ort mit Boden unter den Fuessen. Faellt der
+	 *  Gegner tiefer als Gegner.Abgrund und hat keinen Boden unter sich, schreibt MerkeSturz einmal "Sturz: ..." ins Log (Ziel 0). */
+	FVector mGehOrt = FVector::ZeroVector;
+	float mGehAlter = 0.f;
+	bool mSturzGemeldet = false;
+	void MerkeSturz(const AFGCreature* Kreatur);
 	/** Weg fuehrt bis zum Kern (false = versperrt, er endet an einer Mauer) */
 	bool mWegVoll = true;
 	/** Sekunden bis zur naechsten Neuberechnung des Weges */

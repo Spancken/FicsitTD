@@ -2640,6 +2640,12 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		TDKartenProbe::SpawnZellen(World, Eingang, FMath::Max(1, TDBalance::Ganz(TEXT("Karte.SpawnZellen"), 3)), KartenZellen);
 	}
 	const bool bKartenSpawn = KartenZellen.Num() > 0;
+	// 25.12. (Fels-S8 Albtraum, Front Nordwesten): in das Spawnfeld ragt eine Felsplatte, die 1 bis 5 m unter der Landschaft steckt und ein
+	// eigenes Stueck Netz mit Weg zur Front traegt. Hogs entstanden dort unter dem Boden, liefen los, fielen am Ende der Platte ins Leere
+	// und schwammen 75 m unter ihrer Kolonne. Punkte unter dem Gelaende gelten nicht als Spawnplatz. Wellen.SpawnGelaende 0 = aus (Gegenprobe)
+	const bool bGelaende = !bKartenSpawn && UTDGegnerHirn::TiefeUnterGelaende(World, FrontOrt) <= 0.f;
+	const bool bGelaendePruefen = bGelaende && TDBalance::Wert(TEXT("Wellen.SpawnGelaende"), 1.f) > 0.f;
+	int32 UnterGelaende = 0;
 	// Ausweichzellen weiter den Weg hinunter, wenn alle Proben im Gedraenge lagen und kein Nachschub warten kann (Einzelspawn): nicht an die
 	// Front selbst (Eingang an der Kartenkante, dort steht es am dichtesten)
 	TArray<FVector> KartenAusweich;
@@ -2719,6 +2725,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 			{
 				bTrocken = false;
 				++KlippeAbgelehnt;
+			}
+			if (bTrocken && bGelaendePruefen && UTDGegnerHirn::TiefeUnterGelaende(World, NavOrt.Location) > 0.f)
+			{
+				bTrocken = false;
+				++UnterGelaende;
 			}
 			if (FString Was; bTrocken && KapselLuft > 0.f && KapselOhnePlatz(World, NavOrt.Location, EigenRadius, EigenHalb, KapselLuft, &Was))
 			{
@@ -2819,6 +2830,11 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 		{
 			TDKartenProbe::Zaehle(World, TEXT("LaufSpawnNebenWeg"), 1);
 			UE_LOG(LogFicsitTD, Warning, TEXT("Karte: %s neben den Wegzellen gespawnt bei %s"), *Klasse->GetName(), *Ort.ToCompactString());
+		}
+		// Ziel 0; mit Wellen.SpawnGelaende 0 zeigt die Zeile, wie oft es vorher geschah
+		if (const float Tief = bGelaende ? UTDGegnerHirn::TiefeUnterGelaende(World, Ort) : 0.f; Tief > 0.f)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Spawn unter dem Gelaende: %s bei %s, %.1f m tief"), *Klasse->GetName(), *Ort.ToCompactString(), Tief / 100.f);
 		}
 		const bool bElite = i < Elite;
 		AFGCreature* Kreatur = UTDGegnerHirn::Spawne(World, Klasse, Ort, Weg, mKern.Get(), LPFaktor * (bElite ? TDBalance::Wert(TEXT("Wellen.EliteLP"), 2.5f) : 1.f));
@@ -2943,7 +2959,8 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 						FNavLocation Neu;
 						if (Nav->GetRandomReachablePointInRadius(EchtFront.Location, Versuch < 6 ? 1000.f : 1500.f, Neu, Echt, EchtFilter)
 							&& FMath::Abs(Neu.Location.Z - FrontOrt.Z) <= TDBalance::Wert(TEXT("Wellen.SpawnHoehe"), 4.f) * 100.f
-							&& !PunktImWasser(World, Neu.Location) && VollerWeg(Neu.Location))
+							&& !PunktImWasser(World, Neu.Location) && VollerWeg(Neu.Location)
+							&& !(bGelaendePruefen && UTDGegnerHirn::TiefeUnterGelaende(World, Neu.Location) > 0.f))
 						{
 							Kreatur->TeleportTo(Neu.Location + FVector(0.f, 0.f, 150.f), Kreatur->GetActorRotation(), false, true);
 							++NachSpawnUmgesetzt;
@@ -3001,6 +3018,10 @@ int32 UTDWaveSubsystem::SpawneGruppe(TSubclassOf<AFGCreature> Klasse, int32 Anza
 	{
 		UE_LOG(LogFicsitTD, Log, TEXT("Spawnprobe: %s x%d im Netz der Groesse %s: %d Punkte dort, %d im Standardnetz"), *Klasse->GetName(), Anzahl,
 			*SpawnNetzFuer(FNavigationSystem::GetCurrent<UNavigationSystemV1>(World), Klasse, FrontOrt)->GetName(), KlassenNetzTreffer, KlassenNetzOhne);
+	}
+	if (UnterGelaende > 0)
+	{
+		UE_LOG(LogFicsitTD, Log, TEXT("Spawnplatz: %s x%d - %d Punkte unter dem Gelaende verworfen"), *Klasse->GetName(), Anzahl, UnterGelaende);
 	}
 	if (KapselAbgelehnt > 0)
 	{
@@ -5238,6 +5259,45 @@ int32 UTDWaveSubsystem::ZaehleKlippenAmWeg(const TArray<FVector>& Weg, int32& Ou
 	});
 	OutAmStart = AmStart;
 	return Stellen.Num();
+}
+
+FString UTDWaveSubsystem::MesseHoehen(const FVector& Mitte, float Halb, float Raster) const
+{
+	UWorld* World = GetWorld();
+	const UNavigationSystemV1* Nav = World ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(World) : nullptr;
+	if (!Nav || Raster < 10.f || Halb / Raster > 200.f)
+	{
+		return TEXT("Hoehenmessung: kein Netz oder Raster zu fein (hoechstens 401 x 401 Punkte)");
+	}
+	FString Text = TEXT("Art;X;Y;Z;Klasse;NetzZ\n");
+	FCollisionQueryParams Abfrage(TEXT("TDHoehen"), false);
+	int32 Zahl = 0, Netz = 0;
+	for (float x = -Halb; x <= Halb; x += Raster)
+	{
+		for (float y = -Halb; y <= Halb; y += Raster)
+		{
+			const FVector P = Mitte + FVector(x, y, 0.f);
+			FHitResult Hit;
+			const bool bDa = World->LineTraceSingleByChannel(Hit, P + FVector(0.f, 0.f, 1500.f), P - FVector(0.f, 0.f, 6000.f), ECC_WorldStatic, Abfrage);
+			FNavLocation Auf;
+			const bool bNetz = Nav->ProjectPointToNavigation(P, Auf, FVector(10.f, 10.f, 1500.f));
+			Text += FString::Printf(TEXT("B;%.0f;%.0f;%s;%s;%s\n"), P.X, P.Y, bDa ? *FString::Printf(TEXT("%.0f"), Hit.ImpactPoint.Z) : TEXT(""),
+				bDa && Hit.GetActor() ? *Hit.GetActor()->GetClass()->GetName() : TEXT(""), bNetz ? *FString::Printf(TEXT("%.0f"), Auf.Location.Z) : TEXT(""));
+			++Zahl;
+			Netz += bNetz ? 1 : 0;
+		}
+	}
+	for (int32 i = 0; i < mFronten.Num(); ++i)
+	{
+		bool bVoll = false;
+		for (const FVector& P : UTDGegnerHirn::BerechneWeg(World, mFronten[i].Ort, mKern.Get(), &bVoll))
+		{
+			Text += FString::Printf(TEXT("W%d;%.0f;%.0f;%.0f;;\n"), i + 1, P.X, P.Y, P.Z);
+		}
+	}
+	const FString Datei = FPaths::ProjectSavedDir() / TEXT("FicsitTD") / FString::Printf(TEXT("Hoehen_%s.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S")));
+	const bool bOk = FFileHelper::SaveStringToFile(Text, *Datei);
+	return FString::Printf(TEXT("Hoehenmessung: %d Punkte, %d auf dem Netz, %s %s"), Zahl, Netz, bOk ? TEXT("gespeichert:") : TEXT("NICHT gespeichert:"), *Datei);
 }
 
 int32 UTDWaveSubsystem::SperreFussAmStart(int32 Front)
