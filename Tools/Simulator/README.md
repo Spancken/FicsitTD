@@ -25,6 +25,14 @@ Rechnet ohne Spiel, wie viel Gegnerdruck auf wie viel Abwehr trifft, für alle S
 > - Phasen (5 Wellen) und Fallwelle stehen im Abgleich nur noch zur Anzeige; „nachmessen“ entfällt.
 > - Modelländerungen (Klasse 2) zählen, wenn sie u in der Kreuzprüfung verkleinern.
 
+> **Stand 25.12.2026: Modell auf Hart und Albtraum geprüft, Stand vom 21.12. bleibt** (Zettel `2026-12-25_modell-stufen-gegenpruefung.md`).
+> - Bis dahin liefen alle Eich- und Messläufe auf Normal. Paket `Balance-Stufen` misst Hart und Albtraum; der Stand vom 21.12. liegt dort
+>   12,7 % daneben, neu geeichte Stände 19 bis 23 %. **Eine bessere Eichung auf Normal ist kein Beleg für Hart:** nach jeder Modelländerung
+>   auch die Stufenläufe prüfen.
+> - `--kreuz` sucht seitdem von allen festen Starts. Vorher hing u am Startwert (10,2 oder 13,2 % für dasselbe Modell).
+> - Trefferquote der Bolzen (`eiche_bolzentreffer.py`, `strategien.bolzen_treffer`): auf Normal besser (u 11,2 statt 13,2 %), auf den
+>   schweren Stufen schlechter. Nicht eingetragen, ohne `BolzenFehl*` in den Annahmen unwirksam.
+
 > **Seit 17.12.2026: Konzept „Balance ohne Dauertest“** (Marius angenommen, `Satisfactory/Notizen/Konzept-Balance-ohne-Dauertest-2026-12-17.md`).
 > Ersetzt die Prüfregeln vom 24.11. (Fallwelle ±2, Kern ±15), 14.12. (Kippregel) und 16.12. (Streuung so lassen).
 >
@@ -143,7 +151,8 @@ Läufe in Welle 6. Jede Stufe davor hatte dem Modell vertraut. Deshalb gilt jetz
 | `eiche_kernzone.py` | Verlustmodell Kernzone eichen (21.12., `--kreuz`, `--schreiben`), Ankunft je Front aus `Fronten.csv` |
 | `abgleich.py` | Pflichtprüfung Modell gegen Spiel: seit 21.12. Summen über 15 Wellen, Fehlerband, Band der Stufen-Erfolge, Hebelprobe, Spiel-Kennzahlen; Phasen nur Anzeige (`--streuung` schreibt `streuung.json`) |
 | `hebelkurve.py` | Hebelkurven und Zielbild-Ampel (Konzept 17.12.) mit Fehlerband aus dem Abgleich (21.12.), auch einzeln: `--schluessel X --werte a,b,c --stufen S` |
-| `erzeuge_messplaene.py` | Messpläne `Strat-*-Mess` und Pakete `Balance-Kontrolle`, `Mess-Streuung` |
+| `erzeuge_messplaene.py` | Messpläne `Strat-*-Mess` und Pakete `Balance-Kontrolle`, `Mess-Streuung`, `Mess-Basis`, `Balance-Breit`, `Balance-Stufen` (Hart/Albtraum, 25.12.) |
+| `eiche_bolzentreffer.py` | Trefferquote der Bolzentürme eichen (25.12., abgelehnt), `--schreiben` |
 
 ## Stand 23.11.2026 (Code 0.13.0: Strom, aktiver Spieler, Talente; davor 16.11. Turmlevel, Coupons, Festplatten)
 

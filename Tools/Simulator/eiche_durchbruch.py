@@ -69,7 +69,9 @@ import strategien as st
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 ANNAHMEN = os.path.join(HIER, "strategie_annahmen.json")
-PLAENE = ("P12-K1-Bolzen", "Strat-Gewehr-Tesla", "Strat-MonoBolzen", "Strat-MonoTesla-Vor-W50", "Strat-Gewehr-Flamme", "Strat-Gewehr-Nobelisk")
+PLAENE = ("P12-K1-Bolzen", "Strat-Gewehr-Tesla", "Strat-MonoBolzen", "Strat-MonoTesla-Vor-W50", "Strat-Gewehr-Flamme", "Strat-Gewehr-Nobelisk", "Strat-Breit",
+          # 25.12.2026: Stufenlaeufe (Paket Balance-Stufen). Nur auf Normal geeicht, sagte das Modell fuer Hart je nach Eichung 12 bis 36 % Siege voraus
+          "Strat-Gewehr-Nobelisk-Hart", "Strat-Gewehr-Nobelisk-Albtraum", "Strat-Gewehr-Flamme-Hart")
 # 20.12.2026: die letzten drei setzen das wirksame Potenzial zusammen (strategien.potenzial_aus_teilen; nur Kurvenform Potenzial)
 NAMEN = ("DurchbruchGrundQ", "DurchbruchGrundP", "DurchbruchSprung", "DurchbruchA", "DurchbruchB", "DurchbruchBreite", "DurchbruchAltFront",
          "KernAngriffSpitter", "KernAngriffStinger", "KernAngriffGedraenge")
@@ -89,27 +91,29 @@ GRENZEN = [(1, 400), (0.5, 4.0), (0, 60), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5),
 # Potenzial: GrundQ und Sprung in Sekunden am Kern
 GRENZEN_POT = [(0.0, 200), (0.5, 8.0), (0, 30), (0.02, 1.0), (0.0, 1.5), (0.005, 0.5), (0.0, 1.0)] + ANGRIFF_GRENZEN + [(0.3, 3.0)] * len(TYPEN)
 STARTS = {"Durchbruch": ([80.0, 1.8, 9.0, 0.08, 0.78, 0.05, 0.216, 1.0, 1.0, 5000.0], [40.0, 2.0, 15.0, 0.12, 0.5, 0.05, 0.5, 1.0, 1.0, 5000.0]),
-          "Potenzial": ([5.2, 4.0, 7.2, 0.104, 0.79, 0.33, 0.216, 0.5, 1.0, 40.0], [0.3, 3.0, 8.5, 0.27, 0.42, 0.28, 0.5, 0.5, 1.2, 60.0])}
+          "Potenzial": ([5.2, 4.0, 7.2, 0.104, 0.79, 0.33, 0.216, 0.5, 1.0, 40.0], [0.3, 3.0, 8.5, 0.27, 0.42, 0.28, 0.5, 0.5, 1.2, 60.0],
+                        [8.4, 2.4, 7.7, 0.14, 0.67, 0.23, 1.0, 0.5, 1.2, 50.0], [1.2, 4.7, 28.0, 0.49, 0.26, 0.23, 1.0, 0.35, 1.2, 43.0])}
 MODELL = "Durchbruch"   # main() setzt die gewaehlte Form
 
 
-def nachspiel(name, stand, laeufe=15, z_stand=None, feste_wellen=None):
+def nachspiel(name, stand, laeufe=15, z_stand=None, feste_wellen=None, stufe="Normal"):
     """Je Welle: Median Q (wirksam) und Median Anteil je Turmart an K im Modell; dazu Normal-Kern-LP der Zeit.
     stand: Abweichungen des Balance-Stands (messungen.balance_stand), die Plan-Overrides gehen vor.
     z_stand: Annahmen des Prüfstands der Zeit (messungen.pruefstand_stand), 18.12.2026: Rezeptwechsel wie gespielt.
-    feste_wellen: {Welle: (Gegner, Elite)} wie gespielt (messungen.wellenplan_des_laufs, 18.12.2026), sonst Zufallswellen."""
+    feste_wellen: {Welle: (Gegner, Elite)} wie gespielt (messungen.wellenplan_des_laufs, 18.12.2026), sonst Zufallswellen.
+    stufe: 25.12.2026, die Läufe auf Hart und Albtraum (Paket Balance-Stufen) spielen mit ihrer Stufe nach."""
     pa = me.plan_ausbau(name)
     bal = dict(stand)
     bal.update(pa["balance"])
     B, A, Z, katalog, phasen, K, gabeln, _ = st.lade_alles(bal)
     Z.update({k: v for k, v in (z_stand or {}).items() if k == "PruefstandRezeptwechsel"})
     s = ab.plan_strategie(name)
-    wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], "Normal")
+    wellen = sim.Wellen(B, katalog, phasen, A["Gegner_GrundLP"], stufe)
     roh = {}
     for i in range(laeufe):
         rng_w = random.Random(7919 + i)
-        L = (sp.PlanLauf(s, pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), "Normal") if s
-             else sp.FesterPlanLauf(pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), "Normal"))
+        L = (sp.PlanLauf(s, pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), stufe) if s
+             else sp.FesterPlanLauf(pa["ausbau"], pa["forschung"], B, Z, K, gabeln, st.Turmwerte(B), st.Wirtschaft(B, Z), stufe))
         rng = random.Random(i)
         for n in range(1, pa["bis"] + 1):
             D = Z["WellenGrund"] + Z["WellenJe"] * (n - 1)
@@ -125,11 +129,12 @@ def nachspiel(name, stand, laeufe=15, z_stand=None, feste_wellen=None):
             L.belohnung(n, len(g), e, n % 10 == 0)
     werte = {n: (statistics.median(x[0] for x in v), [statistics.median(x[1].get(t, 0.0) for x in v) for t in TYPEN],
                  tuple(statistics.median(x[2][i] for x in v) for i in range(4))) for n, v in roh.items()}
-    return werte, B.get("Stufen.Normal.KernLP", 20000), B, pa
+    return werte, B.get(f"Stufen.{stufe}.KernLP", 20000), B, pa
 
 
-def daten(ab_zeit):
-    """Zeilen je Welle; Verlust und Schild in % des Bezugskerns (VerlustBezugKernLP), wie die Kurve rechnet"""
+def daten(ab_zeit, plaene=None):
+    """Zeilen je Welle; Verlust und Schild in % des Bezugskerns (VerlustBezugKernLP), wie die Kurve rechnet.
+    plaene: andere Pläne als PLAENE (25.12.2026, Stufenläufe), sonst die Eichpläne"""
     Z = st.lade_alles()[2]
     archiv = me.sichere_kernschaden()   # 21.12.2026: Kernschaden je Gegnergruppe, wo ein Log die Welle noch kennt
     bezug = Z.get("VerlustBezugKernLP", 20000)
@@ -137,7 +142,7 @@ def daten(ab_zeit):
     wplaene = me.lade_wellenplaene()   # 18.12.2026: gespielte Wellen nachspielen, wo protokolliert
     for l in me.laeufe(me.lade_wellen(ab_zeit)):
         # 18.12.2026: Messplaene (*-Mess, unverwundbarer Kern) gehoeren zum Plan - bis dahin fielen sie aus der Eichung
-        if ab.basis(l["plan"]) not in PLAENE:
+        if ab.basis(l["plan"]) not in (plaene or PLAENE):
             continue
         nr, stand = me.balance_stand(l["start"])
         alt = nr < len(me.BALANCE_STAENDE)
@@ -145,9 +150,10 @@ def daten(ab_zeit):
         if me.pruefstand_nur_anzeigen(pnr):
             continue   # 18.12.2026 (Marius: breite Messbasis): geeicht wird nur auf Laeufe, die auch im Abgleich zaehlen
         fw = me.wellenplan_des_laufs(l, wplaene)
-        schl = (l["plan"], nr, pnr, me.wellenplan_kennung(fw))
+        stufe = me.STUFEN.get(l["stufe"], "Normal")
+        schl = (l["plan"], stufe, nr, pnr, me.wellenplan_kennung(fw))
         if schl not in spiele:
-            spiele[schl] = nachspiel(l["plan"], stand, z_stand=z_stand, feste_wellen=fw)
+            spiele[schl] = nachspiel(l["plan"], stand, z_stand=z_stand, feste_wellen=fw, stufe=stufe)
         werte, kern_lp, B, pa = spiele[schl]
         skala = bezug / kern_lp
         bauwellen = []
@@ -166,20 +172,20 @@ def daten(ab_zeit):
                 verl *= 1.0 - ks["Flieger"] / ges
                 boden = ges - ks["Flieger"]
                 gruppen = [ks[g] / boden for g in st.DURCHLASS_GRUPPEN] if boden > 0 else None
-            zeilen.append(dict(plan=ab.basis(l["plan"]), lauf=l["start"], skala=skala, neu=not alt, welle=w["welle"], q=q, anteil=anteil, bau=list(bauwellen), oeff=oeffnung(B, w["welle"]), alt_fest=z_stand.get("DurchbruchAltFront"), pot=pot,
+            zeilen.append(dict(plan=ab.basis(l["plan"]), lauf=l["start"], skala=skala, neu=not alt, welle=w["welle"], q=q, anteil=anteil, bau=list(bauwellen), oeff=oeffnung(B, w["welle"], stufe), alt_fest=z_stand.get("DurchbruchAltFront"), pot=pot,
                                verl=verl, gruppen=gruppen, panzer=pz, schild=schild / skala,
                                # 20.12.2026: Aufteilung auf die Fronten wie im Kampf (front_last), gespielte Wellen sind schon gekuerzt
                                neu_anteil=B.get("Wellen.NeueFrontAnteil", 1.0), gekuerzt=bool(fw and w["welle"] in fw)))
     return zeilen
 
 
-def oeffnung(B, welle):
-    """17.12.2026: wie strategien.Lauf.front_oeffnung auf Normal (die Messplaene laufen auf Normal): je in dieser Welle
+def oeffnung(B, welle, stufe="Normal"):
+    """17.12.2026: wie strategien.Lauf.front_oeffnung (Eichplaene laufen auf Normal): je in dieser Welle
     aktiver Front die erste Welle, in der sie angreift."""
-    neu = int(B.get("Stufen.Normal.NeueFrontAbWelle", 11))
+    neu = int(B.get(f"Stufen.{stufe}.NeueFrontAbWelle", 11))
     aus = []
     for m in range(1, welle + 1):
-        z = max(1, min(4, int(B.get("Stufen.Normal.FrontenStart", 1)) + (m >= neu) + (m >= 2 * neu - 1)))
+        z = max(1, min(4, int(B.get(f"Stufen.{stufe}.FrontenStart", 1)) + (m >= neu) + (m >= 2 * neu - 1)))
         aus += [m] * (z - len(aus))
     return aus
 
@@ -271,6 +277,42 @@ def suche(zl, k, schritte, maxrunden=4000):
     return best, f
 
 
+def suche_schnell(zl, k, maxrunden=80):
+    """25.12.2026: Levenberg-Marquardt mit Grenzen, gleiches Fehlermass wie suche() ohne Durchlass (kleinste Quadrate auf dem Verlust).
+    suche() brauchte mit 7 Plaenen ueber 20 min je Kreuzpruefung, diese Suche Sekunden. Werte an der Grenze bleiben dort, solange der
+    Fehler nach aussen faellt."""
+    import numpy as np
+    lo, hi = (np.array(x, float) for x in zip(*grenzen()))
+    ziel = np.array([z["verl"] for z in zl])
+    rest = lambda x: ziel - np.array([vorhersage(z, x) for z in zl])
+    x = np.clip(np.array(k, float), lo, hi)
+    r = rest(x)
+    f, lam = r @ r, 1e-2
+    for _ in range(maxrunden):
+        J = np.empty((len(r), len(x)))
+        for i in range(len(x)):
+            h = 1e-4 * max(1e-2, abs(x[i]))
+            h = -h if x[i] + h > hi[i] else h
+            y = x.copy()
+            y[i] += h
+            J[:, i] = (rest(y) - r) / h
+        g, alt, besser = J.T @ r, f, False
+        frei = ~(((x <= lo) & (g > 0)) | ((x >= hi) & (g < 0)))
+        A = J[:, frei].T @ J[:, frei]
+        for _ in range(10):
+            s = np.zeros_like(x)
+            s[frei] = np.linalg.lstsq(A + lam * np.diag(np.diag(A) + 1e-9), -g[frei], rcond=None)[0]
+            y = np.clip(x + s, lo, hi)
+            ry = rest(y)
+            if ry @ ry < f:
+                x, r, f, lam, besser = y, ry, ry @ ry, lam / 3, True
+                break
+            lam *= 4
+        if not besser or alt - f < 1e-6 * alt:
+            break
+    return [float(v) for v in x], float(f)
+
+
 def grenzen():
     g = (GRENZEN_POT if MODELL == "Potenzial" else GRENZEN)[:NK]
     if JE_TURMART:
@@ -292,7 +334,8 @@ def eiche(zl, jetzt, alle_starts=True):
     for i, start in enumerate(starts):
         voll = list(start) + (list(jetzt[NK:]) if i == 0 and len(jetzt) > NK else zusatz)
         voll = [min(hi, max(lo, v)) for v, (lo, hi) in zip(voll, grenzen())]
-        k, f = suche(zl, voll, [20, 0.3, 5, 0.02, 0.1, 0.02, 0.1, 0.2, 0.2, 20.0] + [0.2] * len(zusatz))
+        k, f = (suche(zl, voll, [20, 0.3, 5, 0.02, 0.1, 0.02, 0.1, 0.2, 0.2, 20.0] + [0.2] * len(zusatz)) if DURCHLASS
+                else suche_schnell(zl, voll))
         if bestes is None or f < bestes[1]:
             bestes = (k, f)
     return bestes
@@ -338,7 +381,8 @@ def kreuz(zl, jetzt):
         ein = [z for z in zl if nummer[(z["plan"], z["lauf"])] != f]
         if not aus or not ein:
             continue
-        k, _ = eiche(ein, jetzt, alle_starts=False)
+        # 25.12.2026: alle Starts (vorher nur der Stand jetzt; dasselbe Modell bekam so 10,2 oder 13,2 % je nach Startwert)
+        k, _ = eiche(ein, jetzt, alle_starts=not DURCHLASS)
         vorher += [(z, vorhersage(z, k)) for z in aus]
         d_alt, g, _ = phasen_urteil(aus, jetzt, streuung)
         d_neu, _, daneben = phasen_urteil(aus, k, streuung)

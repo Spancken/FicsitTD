@@ -419,6 +419,21 @@ def gegner_familie(name):
     return "Sonstige"
 
 
+def bolzen_treffer(schuss_je_ziel, bolzen, andere, q_nenn, Z):
+    """25.12.2026 (Abgleich 24.12.: W4-7 zu niedrig, W1 zu hoch): Bolzen fliegen, und mehrere Tuerme feuern auf dasselbe Ziel. Stirbt es,
+    gehen die Bolzen in der Luft verloren. Gemessen (Turmbilanz.csv, Treffer je Schuss): 1 Turm 1,0; 5 Bolzentuerme gegen Hogs mit
+    1-2 Treffern 0,57-0,82; gegen zaehe Alpha-Hogs um 0,9. Je Ziel gehen verloren:
+      BolzenFehl * (Bolzentuerme - 1 + BolzenFehlAndere * andere Tuerme)^BolzenFehlExp / (1 + Q / BolzenFehlQ)
+    Gewehr, Tesla usw. treffen sofort und nehmen dem Bolzen das Ziel weg (BolzenFehlAndere > 1). Bei grossem Andrang (Q, einzel wie
+    im Mod) verteilen sich die Tuerme auf mehr Ziele. Geeicht an der Trefferquote (eiche_bolzentreffer.py), nicht am Kernschaden.
+    Abgelehnt (auf Hart/Albtraum schlechter), deshalb nicht in den Annahmen. Ohne Eintrag wie vorher (1)."""
+    if schuss_je_ziel <= 0 or not Z.get("BolzenFehl"):
+        return 1.0
+    n = max(0, bolzen - 1) + Z.get("BolzenFehlAndere", 1.0) * max(0, andere)
+    fehl = Z["BolzenFehl"] * n ** Z.get("BolzenFehlExp", 1.0) / (1.0 + max(0.0, q_nenn) / Z.get("BolzenFehlQ", 1e9))
+    return schuss_je_ziel / (schuss_je_ziel + fehl)
+
+
 def front_tuerme(bauwellen, oeffnung, alt_anteil):
     """17.12.2026 (Front-Messung 16./17.12., Marius: Zuordnung nach Bauzeit): wirksame Turmzahl je aktiver Front.
     bauwellen: je Turm die Welle, fuer die er gebaut wurde (Bauphase davor); oeffnung: je aktiver Front die erste Welle.
@@ -1460,7 +1475,8 @@ class Lauf:
         gekuerzt (20.12.2026): gespielte Welle, die neue Front ist schon gekuerzt (front_last)."""
         self.panzer_anwenden()
         lp_ges = sum(l for _, l in gegner) or 1.0
-        tuerme = []
+        Z = self.Z
+        tuerme, schuss_je_ziel = [], {}
         for i, (typ, lv) in enumerate(self.tuerme):
             best = None
             dokt = self.doktrin_aktiv() and self.s["Doktrin"] == typ
@@ -1473,16 +1489,29 @@ class Lauf:
                 # des letzten Schusses verpufft (Overkill). Anteil = Summe LP / Summe (noetige Schuesse x Schaden je Schuss).
                 hit = self.tw.treffer(typ, lv, m, dokt) if self.Z.get("VerlustOverkill") else None
                 if hit:
-                    gesamt = 0.0
+                    gesamt, schuesse, ziele = 0.0, 0, 0
                     for name, l in gegner:
                         r = sim.resistenz(self.B, art, name)
                         if r > 0:
-                            gesamt += math.ceil(l / (hit * r) - 1e-9) * hit * r
+                            s = math.ceil(l / (hit * r) - 1e-9)
+                            gesamt += s * hit * r
+                            schuesse, ziele = schuesse + s, ziele + 1
                     d *= min(1.0, lp_ges / gesamt) if gesamt > 0 else 1.0
+                    if typ == "Bolzenturm" and ziele:
+                        schuss_je_ziel[i] = schuesse / ziele
                 wirk = d * sum(l * sim.resistenz(self.B, art, name) for name, l in gegner) / lp_ges
                 if best is None or wirk > best[0]:
                     best = (wirk, art, d, self.dps_l(typ, lv, m, dokt, self.s["Gabel"], einzel=True) * (self.versorgung if typ != "Teslaspule" else 1.0))
             tuerme.append(best)
+        if schuss_je_ziel:
+            # 25.12.2026: Trefferquote der Bolzen (bolzen_treffer). Q dafuer aus den Einzelziel-DPS der Tuerme, wie K_DPS/Q im Mod
+            kn = sum(t[3] for t in tuerme)
+            qn = sum(l / max(0.05, sum(t[3] * sim.resistenz(self.B, t[1], name) for t in tuerme) / kn) for name, l in gegner) / (kn * 60) if kn else 99.0
+            nb = sum(1 for typ, _ in self.tuerme if typ == "Bolzenturm")
+            self.bolzen_lage = (statistics.mean(schuss_je_ziel.values()), nb, len(self.tuerme) - nb, qn)
+            for i, s in schuss_je_ziel.items():
+                f = bolzen_treffer(s, nb, len(self.tuerme) - nb, qn, Z)
+                tuerme[i] = (tuerme[i][0] * f, tuerme[i][1], tuerme[i][2] * f, tuerme[i][3])
         if "KernGeschuetz" in self.erforscht:
             kg = self.B.get("Forschung.KernGeschuetz.Schaden", 60) / 1.5
             tuerme.append((0, "Durchschlag", kg, kg))

@@ -27,6 +27,9 @@ MESSBASIS = ["Strat-MonoBolzen", "Strat-Gewehr-Flamme", "Strat-MonoTesla-Vor-W50
 # 24.12.2026 (Marius: ein Lauf mit allen Turmarten, bevor Turmwerte geändert werden): Plan aus
 # strategie_plaene.py --nur Breit --laeufe 20 --je-art 1 --ohne-paket
 BREIT = ["Strat-Breit"]
+# 25.12.2026: Alle Eichlaeufe liefen auf Normal, Hart und Albtraum waren Hochrechnung (Siegquote Hart je nach Eichung 12 bis 36 %).
+# Diese Messlaeufe pruefen das Modell auf den schweren Stufen. Name <Plan>-<Stufe>-Mess, damit sie nicht in die Eichung (Normal) geraten.
+STUFENLAEUFE = [("Strat-Gewehr-Nobelisk", "Hart"), ("Strat-Gewehr-Nobelisk", "Albtraum"), ("Strat-Gewehr-Flamme", "Hart")]
 ENDUNG = "-Mess"
 SCHALTER = {"Test.KernMesslauf": 1}
 # 21.12.2026 (MonoTesla-Mess 21.12. 07:41, Zeitlimit in W45): ab Flieger.Manta.AbWelle (45) kreist ein Manta um den Kern, den kein
@@ -66,6 +69,19 @@ def messplan(basis):
     return m
 
 
+def stufenplan(basis, stufe):
+    """Messplan von basis auf einer anderen Stufe, mit Pruefung, dass die Stufe wirklich gesetzt ist"""
+    m = messplan(basis)
+    m["Name"] = f"{basis}-{stufe}{ENDUNG}"
+    m["_Hinweis"] = m["_Hinweis"].replace(f"Messlauf von {basis} ", f"Messlauf von {basis} auf Stufe {stufe} ")
+    start = [i for i, s in enumerate(m["Schritte"]) if isinstance(s, dict) and s.get("befehl") == "td einsatz start normal 50"]
+    if len(start) != 1:
+        raise SystemExit(f"{basis}: Schritt 'td einsatz start normal 50' {len(start)}x gefunden")
+    m["Schritte"][start[0]:start[0] + 1] = [{"befehl": f"td einsatz start {stufe.lower()} 50"},
+                                           {"pruefe": "LogEnthaelt", "suche": f"gestartet ({stufe}", "min": 1, "text": f"Stufe {stufe} wirklich gesetzt"}]
+    return m
+
+
 def nur_gekuerzt(alt, neu):
     """21.12.2026: True, wenn der neue Plan der alte ist, nur mit frueherem Ende (bis zum ersten Wellenlauf, der sich aendert, gleich,
     danach fehlen nur Wellenlaeufe). abgleich.py verwirft Laeufe, die aelter sind als die Plandatei; die Wellen vor dem Schnitt
@@ -84,8 +100,7 @@ def nur_gekuerzt(alt, neu):
 
 
 def main():
-    for b in REFERENZ + MESSBASIS + BREIT:
-        m = messplan(b)
+    for m in [messplan(b) for b in REFERENZ + MESSBASIS + BREIT] + [stufenplan(b, s) for b, s in STUFENLAEUFE]:
         ziel = os.path.join(PLAENE, m["Name"] + ".json")
         text = json.dumps(m, ensure_ascii=False, indent=2)
         # 18.12.2026: nur bei geändertem Inhalt schreiben. abgleich.py verwirft Läufe, die älter sind als die Plandatei.
@@ -114,6 +129,8 @@ def main():
     }
     pakete["Balance-Breit"] = ("Alle Turmarten (24.12.2026, Marius): ein Messlauf bis W30 mit Bolzen, Gewehr, Nobelisk, Tesla und Flamme, "
                                "bevor Turmwerte geändert werden. Etwa 18 min.", [b + ENDUNG for b in BREIT])
+    pakete["Balance-Stufen"] = ("Messläufe auf Hart und Albtraum (25.12.2026): prüft das auf Normal geeichte Modell auf den schweren Stufen. "
+                                "Etwa 55 min.", [f"{b}-{s}{ENDUNG}" for b, s in STUFENLAEUFE])
     for name, (hinweis, plaene) in pakete.items():
         json.dump({"Name": name, "_Hinweis": hinweis, "Plaene": plaene}, open(os.path.join(PAKETE, name + ".json"), "w", encoding="utf-8"),
                   ensure_ascii=False, indent=2)

@@ -88,7 +88,10 @@ def plan_strategie(name):
     ablage = os.path.join(sp.bk.AUS, "strategie_plaene.json")
     name = basis(name)
     if name.startswith("Strat-") and os.path.exists(ablage):
-        e = json.load(open(ablage, encoding="utf-8")).get(name)
+        alle = json.load(open(ablage, encoding="utf-8"))
+        e = alle.get(name)
+        if e is None and name.rsplit("-", 1)[-1] in me.STUFEN.values():
+            e = alle.get(name.rsplit("-", 1)[0])   # 25.12.2026: Stufenlaeufe (<Plan>-Hart-Mess) spielen die Quellstrategie des Grundplans
         if e is not None:
             return st.strategien(random.Random(7))[e["Strategie"]]
     return None

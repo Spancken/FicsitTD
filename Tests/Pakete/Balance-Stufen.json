@@ -1,0 +1,9 @@
+{
+  "Name": "Balance-Stufen",
+  "_Hinweis": "Messläufe auf Hart und Albtraum (25.12.2026): prüft das auf Normal geeichte Modell auf den schweren Stufen. Etwa 55 min.",
+  "Plaene": [
+    "Strat-Gewehr-Nobelisk-Hart-Mess",
+    "Strat-Gewehr-Nobelisk-Albtraum-Mess",
+    "Strat-Gewehr-Flamme-Hart-Mess"
+  ]
+}
