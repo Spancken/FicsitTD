@@ -66,7 +66,7 @@ public:
 	static bool Bedarf(const UClass* BauKlasse, const UObject* WorldContext, float& OutWelle, float& OutRuhe, bool& bNurWelle);
 	/** Ein Satz fuer Baumenue, Shop und Kern-Laden in der aktuellen Sprache, leer ohne Strombedarf */
 	static FString BedarfText(const UClass* BauKlasse, const UObject* WorldContext);
-	/** Kern-Laden (Kontingent): kurze Zeile zum Laden-Schluessel, z. B. "Strom in der Welle: 2 MW (Bauphase 0 MW)"; Akku: Regel; sonst leer */
+	/** Kern-Laden (Kontingent): kurze Zeile zum Laden-Schluessel, z. B. "Strom: Welle 2 MW, Bauphase 0 MW"; Akku: Regel; sonst leer */
 	static FString LadenText(const FString& Key);
 	/** Zeile "Strom" im Turmfenster: Bedarf eines gebauten Turms (mit Uebertakten), z. B. "8 MW nur in der Welle, Bauphase 0 MW" */
 	static FString BedarfKurz(const class ATDTurretBase* Turm);

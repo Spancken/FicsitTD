@@ -1,6 +1,6 @@
 # FICSIT Tower Defense – Playtest Guide / Anleitung für Tester
 
-> **Stand: 0.14.0 vorbereitet** (02.12.2026, `Changelog-0.14.md`: Koop mit Host, Laufbahn, Dienstakte), live ist noch 0.13.0 (25.11.2026). Ohne Alpha-Bezeichnung (Marius, L22). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
+> **Stand: 0.15.0 vorbereitet** (25.12.2026, `Changelog-0.15.md`: Karten-Modus, Einsatz schwerer), live ist 0.14.0 (02.12.2026). Ohne Alpha-Bezeichnung (Marius, L22). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
 
 *English first, Deutsch weiter unten.*
 
@@ -9,7 +9,7 @@
 **Thank you for testing!** This is still an early version. Expect rough edges.
 
 ### Requirements
-- Satisfactory 1.2.5.1 (Steam or Epic), single-player or **co-op with a host** (every player needs FicsitTD 0.14.x).
+- Satisfactory 1.2.5.1 or 1.2.6 (Steam or Epic), single-player or **co-op with a host** (every player needs FicsitTD 0.15.x).
 - Satisfactory Mod Manager (SMM): https://smm.ficsit.app
 - About 1–2 hours for a first session (waves 1–15). A full operation of 50 waves takes several hours. There is no countdown: each wave starts when you press the button.
 
@@ -33,6 +33,16 @@
 - Existing saves: `/td modus abwehr` in the chat switches to Free play with defense.
 - **Also new in 0.11:** one ammo item lasts for several shots (basic 4, advanced 3, special 2); the turret window shows consumption per minute. Power Storage in the shop (Coal Power research), Miner Mk.2/Mk.3 and belts up to Mk.5 in the MAM. Turrets and defenses cannot be dismantled near the Core during a wave. Wave saves carry the session name.
 
+### New in 0.15
+- **Maps, a new game mode:** classic tower defense on a finished map with 50 waves. Three maps: **Switchback** (Grass Fields, one long road in three loops), **Fork** (Rocky Desert, a second entrance opens from wave 11) and **Spiral** (Dune Desert, the road winds around the Core). Only in a **new game**: pick “Maps”, a map and a difficulty in the start window. After landing you fly to the map and start in the yard next to it.
+- **On a map** turrets only go on the marked turret spots, one per spot; the hologram snaps to the spot and free spots glow green in build mode. The factory goes next to the map: factory buildings are locked on it and 4 m around it, belts, pipes and power poles are fine. Walls and support buildings are locked, the road stays as it is.
+- **Map research:** Guidance Beacon (+10 % range), Turret Clock I and II (switch in the turret window: more fire rate for more power) and Mass Production (cheaper turret quotas).
+- **Map medals:** win, win with the Core above 90 %, and win with at most 12 (Switchback), 14 (Fork) or 10 (Spiral) turret spots in use. Maps have their own difficulty lock.
+- **Harder operations:** enemies have about 20 % more health than in 0.14 on Normal, Hard and Nightmare. In return the Core has 20,000 HP, enemy health grows more slowly after wave 31, and a new front sends only half of its enemies in its first wave.
+- **Fixes:** enemies no longer spawn inside rocks or below the terrain, loot on the ground no longer blocks a turret's view, and co-op announcements arrive in each player's language.
+- Questions on maps: Which map and difficulty did you play, and how far did you get? Did you run out of turret spots, of Coupons or of ammo first? Was there enough room for the factory next to the map? Was it clear where you may build? Did any enemy get stuck on the road, and where? Did you use the Turret Clock?
+- Questions on operations: Is Normal still fair with the higher enemy health? In which wave did it break?
+
 ### New in 0.14
 - **Co-op with a host:** play an operation together. Everyone needs FicsitTD 0.14; the host's PC runs the game logic. Wave rewards stay in a **depot at the Core**; everyone withdraws what they want to spend, purchases pay from your own inventory first, then from the depot. When the last partner leaves, the depot goes straight to the host. "Start wave" marks you ready; the wave starts when everyone is ready (the host can start right away). Gear with a limit (e.g. Rebar Gun, Jetpack) can be bought once per player. Talents are per player, the rank is shared.
 - **Career:** a window after every win, loss and Endless run (waves, Core health, your best wave here, medals). New **Career** tab in the Core Menu with medals per core site and difficulty over all your saves. Hard unlocks after a win on Normal, Nightmare after a win on Hard. Best waves from 0.13 are taken over once (by the first account that starts 0.14 on this PC). Every drilling also ends with a summary window (waves, yield, first reward).
@@ -55,7 +65,7 @@
 - **Free play with defense:** the other side of a research branch can be researched too, at double the Coupon price.
 - Questions on research: On your first MAM visit after wave 2, did you have to pick a line? Did you ever have to research something you did not want? Were Hard Drives left over, and what would you have spent them on?
 - Questions: Was it clear why a wave did not start? Did the red hologram ever block something you did not expect?
-- **Harder difficulty:** on Normal, Hard and Nightmare enemies have more health and gain it faster per wave; the Core on Normal has 15,000 HP. Every operation starts with 40 FICSIT Coupons for your first turrets. Endless waves stay as before. Questions: Is Normal still fair, and do Hard and Nightmare feel like a real challenge? What did you buy with the 40 Coupons, and were the first waves still tense? When ADA said the Hogs now take two bolts, did you know what to do?
+- **Harder difficulty:** on Normal, Hard and Nightmare enemies have more health and gain it faster per wave; the Core on Normal has 20,000 HP (since 0.15). Every operation starts with 40 FICSIT Coupons for your first turrets. Endless waves keep their difficulty. Questions: Is Normal still fair, and do Hard and Nightmare feel like a real challenge? What did you buy with the 40 Coupons, and were the first waves still tense? When ADA said the Hogs now take two bolts, did you know what to do?
 - **Flyers** (a flock of birds from wave 43, acid-spitting Mantas from wave 45) and a harder second half (enemy health grows faster from wave 31). Hand weapons start weaker and grow stronger. Questions: Did the second half still feel dangerous? Did you notice the flyers in time?
 - **New Power tree:** coal, oil and (after wave 50) nuclear power in their own MAM tree, nothing locks anything out. Better fuels give every generator more output: Compacted Coal 100 MW, Petroleum Coke 125 MW, Turbofuel 325 MW, Rocket Fuel 400 MW. Questions: Did you build up one power line or mix coal and oil? Did the Tesla Coil feel too strong with cheaper power?
 - **Fixes from the review:** a core sealed off by an old save is reported shortly after loading; the core menu's research tab is in English; handing in a Hard Drive also works without Coupons.
@@ -87,7 +97,7 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 **Danke fürs Testen!** Das ist noch eine frühe Version, es wird noch hakeln.
 
 ### Voraussetzungen
-- Satisfactory 1.2.5.1 (Steam oder Epic), allein oder **im Koop mit Host** (alle Spieler brauchen FicsitTD 0.14.x).
+- Satisfactory 1.2.5.1 oder 1.2.6 (Steam oder Epic), allein oder **im Koop mit Host** (alle Spieler brauchen FicsitTD 0.15.x).
 - Satisfactory Mod Manager (SMM): https://smm.ficsit.app
 - Etwa 1–2 Stunden für die erste Runde (Wellen 1–15). Ein ganzer Einsatz mit 50 Wellen dauert mehrere Stunden. Es gibt keinen Countdown: Jede Welle startet erst auf Knopfdruck.
 
@@ -111,6 +121,16 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 - Bestehende Spielstände: `/td modus abwehr` im Chat stellt auf Freies Spiel mit Abwehr um.
 - **Außerdem neu in 0.11:** Ein Stück Munition reicht für mehrere Schuss (Grund 4, Stufe 2 drei, Spezial 2); das Turmfenster zeigt den Verbrauch pro Minute. Akku im Laden (Forschung Kohlekraft), Miner Mk2/Mk3 und Bänder bis Mk5 im MAM. Türme und Abwehrbauten lassen sich während der Welle am Kern nicht abreißen. Wellen-Spielstände tragen den Namen des Spiels.
 
+### Neu in 0.15
+- **Karten, ein neuer Spielmodus:** klassische Turmverteidigung auf einer fertigen Karte mit 50 Wellen. Drei Karten: **Serpentine** (Grasfelder, ein langer Weg in drei Schleifen), **Gabelung** (Felsenwüste, ab Welle 11 kommt ein zweiter Eingang dazu) und **Spirale** (Dünenwüste, der Weg windet sich um den Kern). Nur in einem **neuen Spiel**: Im Startfenster „Karten“, eine Karte und eine Stufe wählen. Nach der Landung fliegst du zur Karte und beginnst im Werkhof daneben.
+- **Auf der Karte** stehen Türme nur auf den markierten Turmplätzen, einer je Platz; das Hologramm rastet ein, freie Plätze leuchten im Baumodus grün. Die Fabrik gehört neben die Karte: Auf ihr und 4 m darum sind Fabrikgebäude gesperrt, Bänder, Rohre und Strommasten gehen. Mauern und Stützbauten sind gesperrt, der Weg bleibt, wie er ist.
+- **Forschung auf Karten:** Leitsender (+10 % Reichweite), Turmtakt I und II (Schalter im Turmfenster: mehr Feuerrate für mehr Strom) und Serienfertigung (günstigere Turmkontingente).
+- **Medaillen auf Karten:** Sieg, Sieg mit Kern über 90 % und Sieg mit höchstens 12 (Serpentine), 14 (Gabelung) oder 10 (Spirale) belegten Turmplätzen. Karten haben eine eigene Stufen-Sperre.
+- **Einsatz schwerer:** Gegner haben auf Normal, Hart und Albtraum etwa 20 % mehr Leben als in 0.14. Dafür hat der Kern 20 000 LP, ab Welle 31 wachsen die Gegnerleben langsamer, und eine neue Front schickt in ihrer ersten Welle nur die Hälfte ihrer Gegner.
+- **Fehlerbehebungen:** Gegner entstehen nicht mehr im Fels oder unter dem Gelände, liegende Beute nimmt Türmen nicht mehr die Sicht, und Ansagen im Koop kommen in der Sprache jedes Spielers an.
+- Fragen zu den Karten: Welche Karte und Stufe hast du gespielt, und wie weit kamst du? Was ging zuerst aus: Turmplätze, Coupons oder Munition? War neben der Karte genug Platz für die Fabrik? War klar, wo du bauen darfst? Blieb ein Gegner auf dem Weg hängen, und wo? Hast du den Turmtakt benutzt?
+- Fragen zum Einsatz: Ist Normal mit den höheren Gegnerleben noch fair? In welcher Welle kippte es?
+
 ### Neu in 0.14
 - **Koop mit Host:** einen Einsatz zusammen spielen. Alle brauchen FicsitTD 0.14; die Spiellogik läuft beim Host. Der Wellenlohn bleibt in einem **Depot am Kern**; jeder hebt ab, was er ausgeben will, Käufe zahlen zuerst aus dem eigenen Inventar, dann aus dem Depot. Geht der letzte Mitspieler, bekommt der Host das Depot sofort. „Welle starten“ meldet bereit; die Welle startet, wenn alle bereit sind (der Host kann sofort starten). Ausrüstung mit Höchstzahl (z. B. Armierpistole, Jetpack) kann jeder Spieler einmal kaufen. Talente gelten je Spieler, der Rang ist gemeinsam.
 - **Laufbahn:** ein Fenster nach jedem Sieg, jeder Niederlage und jedem Endlos-Lauf (Wellen, Kern-Rest, Bestwert hier, Medaillen). Neuer Reiter **Laufbahn** im Kern-Menü mit Medaillen je Kernplatz und Stufe über alle Spielstände. Hart wird nach einem Sieg auf Normal frei, Albtraum nach einem Sieg auf Hart. Bestwerte aus 0.13 werden einmal übernommen (vom ersten Konto, das 0.14 auf diesem Rechner startet). Auch jede Bohrung endet mit einem Abschlussfenster (Wellen, Ertrag, Erstlohn).
@@ -133,7 +153,7 @@ Full list in the handbook: https://spancken.github.io/FicsitTD/#issues (section 
 - **Freies Spiel mit Abwehr:** Die andere Seite einer Forschungs-Gabelung ist dort auch erforschbar, zum doppelten Coupon-Preis.
 - Fragen zur Forschung: Musstest du dich beim ersten MAM-Besuch nach Welle 2 für eine Linie entscheiden? Musstest du je etwas erforschen, das du nicht wolltest? Lagen Festplatten herum, und wofür hättest du sie gern ausgegeben?
 - Fragen: War klar, warum eine Welle nicht startete? Hat das rote Hologramm etwas gesperrt, das du nicht erwartet hast?
-- **Mehr Herausforderung:** In Normal, Hart und Albtraum haben Gegner mehr Leben und legen je Welle schneller zu; der Kern hat in Normal 20 000 LP. Ab 0.15 haben Gegner im Einsatz noch einmal mehr Leben (Normal +20 %, Hart und Albtraum etwa +7 %). Jeder Einsatz beginnt mit 40 FICSIT-Coupons für die ersten Türme. Endlos-Wellen, Bohrung und Karten bleiben wie bisher. Fragen: Ist Normal noch fair, und fühlen sich Hart und Albtraum wie eine echte Herausforderung an? Was hast du mit den 40 Coupons gekauft, und waren die ersten Wellen noch spannend? Als ADA sagte, dass Hogs jetzt zwei Bolzen brauchen: War klar, was zu tun ist?
+- **Mehr Herausforderung:** In Normal, Hart und Albtraum haben Gegner mehr Leben und legen je Welle schneller zu; der Kern hat in Normal 20 000 LP. Ab 0.15 haben Gegner im Einsatz noch einmal etwa 20 % mehr Leben. Jeder Einsatz beginnt mit 40 FICSIT-Coupons für die ersten Türme. Endlos-Wellen behalten ihre Schwierigkeit. Fragen: Ist Normal noch fair, und fühlen sich Hart und Albtraum wie eine echte Herausforderung an? Was hast du mit den 40 Coupons gekauft, und waren die ersten Wellen noch spannend? Als ADA sagte, dass Hogs jetzt zwei Bolzen brauchen: War klar, was zu tun ist?
 - **Flieger** (Vogelschwarm ab Welle 43, Säure spuckende Mantas ab Welle 45) und eine schwerere zweite Hälfte (Gegnerleben wachsen ab Welle 31 schneller). Handwaffen sind anfangs schwächer und werden stärker. Fragen: War die zweite Hälfte noch gefährlich? Hast du die Flieger rechtzeitig bemerkt?
 - **Neuer Baum Energie:** Kohle, Öl und (nach Welle 50) Kernkraft in einem eigenen MAM-Baum, nichts wird ausgeschlossen. Bessere Brennstoffe geben jedem Kraftwerk mehr Leistung: Kompaktkohle 100 MW, Petrolkoks 125 MW, Turbotreibstoff 325 MW, Raketentreibstoff 400 MW. Fragen: Hast du eine Stromlinie ausgebaut oder Kohle und Öl gemischt? War die Teslaspule mit billigerem Strom zu stark?
 - **Fehlerbehebungen aus dem Gegencheck:** Ein abgeriegelter Kern aus einem alten Spielstand meldet sich kurz nach dem Laden. Der Forschungsreiter im Kern-Menü ist auf Englisch. Festplatten lassen sich auch ohne Coupons abgeben.

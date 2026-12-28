@@ -1,0 +1,248 @@
+{
+  "Name": "Stinger-Sockel-Gegenprobe",
+  "_Hinweis": "25.12.2026: Türme und Forschung wie Spawn-Gelaende-Lang vor W26 (dort hing zweimal derselbe Stinger am Nobelisk-Sockel, X -242525,90), aber direkt nach Welle 25 gesprungen. Kantenprobe aus.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 25,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td einsatz stop"
+    },
+    {
+      "befehl": "td kern stop"
+    },
+    {
+      "balance": {
+        "Test.KernMesslauf": 1,
+        "Gegner.StufeProbe": 0
+      }
+    },
+    {
+      "befehl": "td einsatz start albtraum 50"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "gestartet (Albtraum",
+      "min": 1,
+      "text": "Stufe Albtraum wirklich gesetzt"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 50,
+        "Gewehrturm": 25,
+        "Nobelisk-Werfer": 15,
+        "Flammenwerfer": 6000
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 1,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td kern springe 2"
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td kern springe 3"
+    },
+    {
+      "erforsche": "Kupfer"
+    },
+    {
+      "befehl": "td kern springe 4"
+    },
+    {
+      "erforsche": "Giesserei"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 2,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td kern springe 5"
+    },
+    {
+      "erforsche": "Gewehrturm"
+    },
+    {
+      "befehl": "td kern springe 9"
+    },
+    {
+      "erforsche": "KernNotrep"
+    },
+    {
+      "erforsche": "KernPanzer"
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "erforsche": "Schwefel"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 2,
+      "level": 2,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "befehl": "td kern springe 13"
+    },
+    {
+      "erforsche": "Caterium"
+    },
+    {
+      "erforsche": "NobeliskWerfer"
+    },
+    {
+      "erforsche": "Turmfertigung2"
+    },
+    {
+      "erforsche": "Zielsuchmunition"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 3,
+      "rezept": "Recipe_TD_Gun_Homing"
+    },
+    {
+      "befehl": "td kern springe 17"
+    },
+    {
+      "erforsche": "BandMk2"
+    },
+    {
+      "erforsche": "Brandmunition"
+    },
+    {
+      "erforsche": "GasNobelisk"
+    },
+    {
+      "erforsche": "KernSchild"
+    },
+    {
+      "erforsche": "Munitionspuffer"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 3,
+      "rezept": "Recipe_TD_Gun_Brand"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 1,
+      "level": 3,
+      "rezept": "Recipe_TD_Gun_Brand"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 2,
+      "level": 3,
+      "rezept": "Recipe_TD_Nobelisk_Gas"
+    },
+    {
+      "befehl": "td kern springe 21"
+    },
+    {
+      "erforsche": "Raffinerie"
+    },
+    {
+      "erforsche": "Turmfertigung3"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 4,
+      "rezept": "Recipe_TD_Gun_Brand"
+    },
+    {
+      "aufwerten": "Nobelisk-Werfer",
+      "level": 4,
+      "rezept": "Recipe_TD_Nobelisk_Gas"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 4,
+      "rezept": "Recipe_TD_Nobelisk_Gas"
+    },
+    {
+      "befehl": "td kern springe 25"
+    },
+    {
+      "wellenlauf": 25,
+      "zeitraffer": 4,
+      "max": 500
+    },
+    {
+      "erforsche": "Bauxit"
+    },
+    {
+      "erforsche": "StreuNobelisk"
+    },
+    {
+      "erforsche": "Turbomunition"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 4,
+      "rezept": "Recipe_TD_Gun_Turbo"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 2,
+      "level": 4,
+      "rezept": "Recipe_TD_Gun_Turbo"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 4,
+      "rezept": "Recipe_TD_Nobelisk_Gas"
+    },
+    {
+      "wellenlauf": 30,
+      "zeitraffer": 4,
+      "max": 500
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Char_Stinger_C festgefahren bei",
+      "min": 1,
+      "text": "Gegenprobe: ohne Kantenprobe hängt der Stinger am Sockel"
+    }
+  ]
+}

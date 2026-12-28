@@ -868,13 +868,13 @@ void UTDKernTerminal::Aktualisiere()
 	const int32 DepotFP = K ? K->mFPOffen : 0;
 	if (bDepot && (bEinsatz || UTDKernplatz::IstAbwehr(this)))
 	{
-		mKonto->SetText(FText::FromString(TDF(TEXT("Depot: %d Coupons  ·  %d Festplatten\nDu: %d Coupons  ·  %d Festplatten"),
-			TEXT("Depot: %d Coupons  ·  %d Hard Drives\nYou: %d Coupons  ·  %d Hard Drives"),
-			DepotCoupons, DepotFP, FMath::Max(0, Einsatz->Konto() - DepotCoupons), Einsatz->FPImInventar())));
+		mKonto->SetText(FText::FromString(TDF(TEXT("Depot: %s  ·  %s\nDu: %s  ·  %s"),
+			TEXT("Depot: %s  ·  %s\nYou: %s  ·  %s"),
+			*TDCouponText(DepotCoupons), *TDPlattenText(DepotFP), *TDCouponText(FMath::Max(0, Einsatz->Konto() - DepotCoupons)), *TDPlattenText(Einsatz->FPImInventar()))));
 	}
 	else
 	{
-	mKonto->SetText(FText::FromString(bEinsatz || UTDKernplatz::IstAbwehr(this) ? TDF(TEXT("%d Coupons  ·  %d Festplatten"), TEXT("%d Coupons  ·  %d Hard Drives"), Einsatz->Konto(), Einsatz->FPImInventar()) : FString(TEXT("-"))));
+	mKonto->SetText(FText::FromString(bEinsatz || UTDKernplatz::IstAbwehr(this) ? TDCouponText(Einsatz->Konto()) + TEXT("  ·  ") + TDPlattenText(Einsatz->FPImInventar()) : FString(TEXT("-"))));
 	}
 	if (mCouponKnopf && mFPKnopf && mDepotReihe)
 	{
@@ -3742,8 +3742,8 @@ void UTDHud::Aktualisiere()
 	}
 	// 21.11. (Marius, C15): zweite Zeile mit "Noch baubar" bzw. der Shop-Aufgabe (vorher im Notizblock der To-do-Liste)
 	const FString Zweite = Einsatz->GetHudZeile();
-	const FString Erste = TDF(TEXT("%s  |  Kern %.0f %%  |  %d Coupons  |  %d Festplatten  |  Rang %d%s"), TEXT("%s  |  Core %.0f %%  |  %d Coupons  |  %d Hard Drives  |  Rank %d%s"), *Welle,
-		K ? 100.f * K->GetTDHealth() / FMath::Max(K->GetTDMaxHealth(), 1.f) : 0.f, Einsatz->Konto(), Einsatz->FPImInventar(),
+	const FString Erste = TDF(TEXT("%s  |  Kern %.0f %%  |  %s  |  %s  |  Rang %d%s"), TEXT("%s  |  Core %.0f %%  |  %s  |  %s  |  Rank %d%s"), *Welle,
+		K ? 100.f * K->GetTDHealth() / FMath::Max(K->GetTDMaxHealth(), 1.f) : 0.f, *TDCouponText(Einsatz->Konto()), *TDPlattenText(Einsatz->FPImInventar()),
 		Pionier ? Pionier->GetRang() : 1, *Punkte);
 	// 0.14 (E6, Fahrplan Z7): "Bestwert hier: Welle N" in der Statuszeile, aus dem Profil dieses Rechners
 	const FString Best = Einsatz->BestwertHierText();
@@ -5383,10 +5383,7 @@ TSharedRef<SWidget> UTDAktenKarte::RebuildWidget()
 		const FTDAktenEintrag* E = TDDienstakte::Finde(mSchluessel);
 		mTitel->SetText(FText::FromString(E ? E->Name() : mSchluessel));
 		mText->SetText(FText::FromString(E ? E->Bedingung() : FString()));
-		const FString Grad = TDDienstakte::GradName(TDDienstakte::Grad(mPunkte));
-		mFuss->SetText(FText::FromString(mAufstieg
-			? TDF(TEXT("+%d Punkte · NEUER DIENSTGRAD: %s"), TEXT("+%d points · NEW RANK: %s"), E ? E->Punkte : 0, *Grad.ToUpper())
-			: TDF(TEXT("+%d Punkte · %d gesamt · %s"), TEXT("+%d points · %d total · %s"), E ? E->Punkte : 0, mPunkte, *Grad)));
+		mFuss->SetText(FText::FromString(FussText()));
 	}
 	return Super::RebuildWidget();
 }
@@ -6073,8 +6070,9 @@ TSharedRef<SWidget> UTDAbschlussFenster::RebuildWidget()
 		if (UTDProfil* AkteProfil = UTDProfil::Get(this))
 		{
 			const int32 AktePunkte = TDDienstakte::Punkte(AkteProfil->Akte());
-			Wert(TDT(TEXT("DIENSTGRAD"), TEXT("SERVICE RANK")), TDF(TEXT("%s  ·  %d Punkte in der Dienstakte"), TEXT("%s  ·  %d service record points"),
-				*TDDienstakte::GradName(TDDienstakte::Grad(AktePunkte)), AktePunkte), TDUI::Hell);
+			Wert(TDT(TEXT("DIENSTGRAD"), TEXT("SERVICE RANK")), AktePunkte == 1
+				? TDF(TEXT("%s  ·  %d Punkt in der Dienstakte"), TEXT("%s  ·  %d service record point"), *TDDienstakte::GradName(TDDienstakte::Grad(AktePunkte)), AktePunkte)
+				: TDF(TEXT("%s  ·  %d Punkte in der Dienstakte"), TEXT("%s  ·  %d service record points"), *TDDienstakte::GradName(TDDienstakte::Grad(AktePunkte)), AktePunkte), TDUI::Hell);
 		}
 		}   // Ende Einsatz/Endlos (die Zeilen der Bohrung stehen oben)
 		UTextBlock* Hinweis = TDUI::Text(WidgetTree, bBohrung ? BohrHinweis : D.bSieg

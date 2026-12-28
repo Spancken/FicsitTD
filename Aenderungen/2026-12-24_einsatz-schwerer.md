@@ -51,6 +51,8 @@ Endlos, Bohrung und Karten rechnen ohne den Faktor und bleiben gleich schwer. De
 
 **Turmarten im Breit-Lauf** (Schaden/s je Turm, W26–30, alle Level 3): Bolzen 20 (Armierungsbolzen), Flamme 44, Nobelisk 63, Gewehr 72 (Brandmunition), Tesla 81. Ein Lauf, unterschiedliche Munition; Flamme stand nur fünf Wellen.
 
-**Changelog EN:** Operations are harder: enemies have more health on Normal (+20 %), Hard and Nightmare (about +7 %). Endless waves, drilling and maps are unchanged.
+**Changelog EN:** Operations are harder than in 0.14: enemies have about 20 % more health on Normal, Hard and Nightmare.
 
-**Changelog DE:** Der Einsatz ist schwerer: Gegner haben auf Normal 20 % mehr Leben, auf Hart und Albtraum etwa 7 % mehr. Endlos-Wellen, Bohrung und Karten bleiben gleich.
+**Changelog DE:** Der Einsatz ist schwerer als in 0.14: Gegner haben auf Normal, Hart und Albtraum etwa 20 % mehr Leben.
+
+**Berichtigt am 25.12.:** Hier standen für Hart und Albtraum etwa 7 %. Das war der Schritt gegenüber dem Entwicklungsstand davor. Spieler vergleichen mit 0.14: Hart 1,25 auf 1,5, Albtraum 1,35 auf 1,6.

@@ -1,0 +1,167 @@
+{
+  "Name": "Stinger-Fels",
+  "_Hinweis": "26.12.2026: Fels-S8, Albtraum, nur die Wellen 15 bis 22 mit vielen Stingern. In zwei von vier langen Läufen stieg dort ein Stinger auf den Felsen am Weg und stürzte. Stufengrenze und Seitenhalten an.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 25,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td einsatz stop"
+    },
+    {
+      "befehl": "td kern stop"
+    },
+    {
+      "balance": {
+        "Test.KernMesslauf": 1,
+        "Gegner.StufeMax": 1,
+        "Gegner.SeiteHalten": 1,
+        "Gegner.WegGenau": 1,
+        "Gegner.KapselUnbegehbar": 1,
+        "Gegner.NeigungMax": 50
+      }
+    },
+    {
+      "befehl": "td einsatz start albtraum 50"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "gestartet (Albtraum",
+      "min": 1,
+      "text": "Stufe Albtraum wirklich gesetzt"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 50,
+        "Gewehrturm": 25,
+        "Nobelisk-Werfer": 15,
+        "Flammenwerfer": 6000
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 1,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td kern springe 2"
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td kern springe 3"
+    },
+    {
+      "erforsche": "Kupfer"
+    },
+    {
+      "befehl": "td kern springe 4"
+    },
+    {
+      "erforsche": "Giesserei"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 2,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td kern springe 5"
+    },
+    {
+      "erforsche": "Gewehrturm"
+    },
+    {
+      "befehl": "td kern springe 9"
+    },
+    {
+      "erforsche": "KernNotrep"
+    },
+    {
+      "erforsche": "KernPanzer"
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "erforsche": "Schwefel"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 2,
+      "level": 2,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "befehl": "td kern springe 15"
+    },
+    {
+      "wellenlauf": 22,
+      "zeitraffer": 4,
+      "max": 500
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Hirn: Aufstieg - ",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner steigt auf einen Felsen (mehr als 5 m über seinem Weg)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Hirn: Hub - ",
+      "min": 0,
+      "max": 2,
+      "text": "kein Gegner wird hochgeschleudert (bis 2 harmlose Bildruckler erlaubt)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Sturz: Char_",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner stürzt aus der Welt"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Hirn: Pendeln - ",
+      "min": 0,
+      "max": 3,
+      "text": "Seitenwechsel vor Hindernissen nur vereinzelt (Zähler; hart geprüft wird das Versetzen)"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgelöst (Versetzen, Absturz, 0 LP)"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "Name": "Bohrung-Klippe",
+  "_Hinweis": "26.12.2026: Spieler 650 m entfernt, dadurch springt die Front auf die Klippenseite (Süden/Südwesten) und viele Hogs laufen an Klippen vorbei. Drei Läufe Leicht, Kantenprobe an. Zählen: 'Hirn: Kante' und 'festgefahren'.",
+  "MaxMinuten": 25,
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 3
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "balance": {
+        "Gegner.StufeProbe": 1,
+        "Gegner.StufeMax": 1,
+        "Gegner.SeiteHalten": 1,
+        "Gegner.WegGenau": 1,
+        "Gegner.KapselUnbegehbar": 1,
+        "Gegner.NeigungMax": 50
+      }
+    },
+    {
+      "warte": 10
+    },
+    {
+      "befehl": "td bohrung platz -61337 228043"
+    },
+    {
+      "spielerNach": {
+        "abstand": 650,
+        "richtung": 90,
+        "hoehe": 120
+      }
+    },
+    {
+      "warte": 20
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 50
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 4,
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "befehl": "td bohrung leicht"
+    },
+    {
+      "zeitraffer": 6
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "warteBis": "BohrungVorbei",
+      "max": 700
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td bohrung leicht"
+    },
+    {
+      "zeitraffer": 6
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "warteBis": "BohrungVorbei",
+      "max": 700
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "warte": 3
+    },
+    {
+      "befehl": "td bohrung leicht"
+    },
+    {
+      "zeitraffer": 6
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 200
+    },
+    {
+      "warteBis": "BohrungVorbei",
+      "max": 700
+    },
+    {
+      "zeitraffer": 1
+    },
+    {
+      "warte": 3
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bohrung beendet (Leicht",
+      "min": 3,
+      "text": "drei Bohrungen gelaufen"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgelöst (Versetzen, Absturz, 0 LP)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Bush_C/",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner hängt an einem Beeren- oder Nussbusch"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Hirn: Pendeln - ",
+      "min": 0,
+      "max": 3,
+      "text": "Seitenwechsel vor Hindernissen nur vereinzelt (Zähler; hart geprüft wird das Versetzen)"
+    }
+  ]
+}

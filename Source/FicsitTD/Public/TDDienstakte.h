@@ -79,6 +79,7 @@ protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 private:
 	void Fuelle();
+	FString FussText() const;
 	UPROPERTY()
 	TObjectPtr<class UTextBlock> mTitel;
 	UPROPERTY()

@@ -155,6 +155,11 @@ private:
 	/** geglaettete Laufrichtung (keine Spruenge beim Ausweichen) */
 	FVector mRichtung = FVector::ZeroVector;
 	float mAusweichZeit = 0.f;
+	/** 25.12.: steht er trotz Eingabe (s), und wie lange zaehlen Stufen noch als Hindernis (s) - siehe Laufe */
+	float mStehtZeit = 0.f;
+	FVector mStehtOrt = FVector::ZeroVector;
+	float mStufenZeit = 0.f;
+	float mKantenZeit = 0.f;    // so lange steht er schon vor einer Kante (Zaehler, 25.12.)
 	/** 0.79 "Breite Front" (Option Wellen.BreiteFront, Konzept-Wellen-und-Spielvarianten A1-A3): fester Querversatz zum Weg (cm),
 	 *  aktuelle Skala (halbiert, wenn der versetzte Punkt nicht auf dem Netz liegt), Takt der Netzpruefung, Abstossung von Nachbarn */
 	float mVersatz = 0.f;
@@ -167,6 +172,22 @@ private:
 	/** Abstossung von nahen Wellengegnern (ohne Option: null) */
 	FVector Abstossung(const AFGCreature* Kreatur, float DeltaTime);
 	float mSeite = 1.f;
+	/** 26.12. (Hog pendelt an einer Klippe): laufendes Ausweichen - so lange bleibt die Seite (s), Seitenwechsel darin, schon einmal gewendet */
+	float mSeiteHalten = 0.f;
+	int32 mSeitenWechsel = 0;
+	/** 26.12.: Restzeit (s), in der er dem Weg genau folgt, statt mit Reihenversatz 6 m voraus zu peilen (siehe Laufe-Aufruf im Marsch) */
+	float mWegGenau = 0.f;
+	/** 27.12.: Zaehler "Hirn: Hub" (von der Engine in einem Bild hochgeschoben) */
+	void MerkeHub(const AFGCreature* Kreatur, float DeltaTime);
+	FVector mHubOrt = FVector::ZeroVector;
+	int32 mHubVersetzt = 0;
+	bool mHubGemeldet = false;
+	bool mNachAngriff = false;   // hat den Kern angegriffen und seitdem nicht wieder marschiert
+	bool mSeiteGewendet = false;
+	/** letzte Entscheidungen der Ausweichsuche: Wunschrichtung (Grad, Welt), gewaehlter Winkel dazu (Diagnose bei "festgefahren") */
+	TArray<FIntPoint> mLenkSpur;
+	/** steht weit ueber seinem Weg (auf einem Felsen), schon gemeldet */
+	bool mAufstiegGemeldet = false;
 	float mZielSuche = 0.f;
 	float mAngriffTakt = 0.f;
 	int32 mVersetzt = 0;

@@ -1,0 +1,40 @@
+{
+  "Name": "Turm-an-Rampe-Gegenprobe",
+  "_Hinweis": "27.12.2026 (Koop-E5-Host 17:07: Klippen-Hog 45 m vor dem Kern zwischen Gewehrturm, Rampe und Alpha-Hogs eingeklemmt): Spielstand T2, Wellen 11 bis 16, Gegnerleben hoch, Kern unverwundbar. Gegenprobe: Lenkung wie vor dem 25.12.",
+  "Spielstand": "Autotest_FicsitTD_T2",
+  "Quelle": "FicsitTD_T2.sav",
+  "ErweiterteEinstellungen": true,
+  "WarteNachLaden": 20,
+  "MaxMinuten": 25,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "balance": {
+        "Test.KernMesslauf": 1,
+        "Stufen.Normal.GegnerLP": 5,
+        "Gegner.StufeMax": 0,
+        "Gegner.SeiteHalten": 0,
+        "Gegner.WegGenau": 0,
+        "Gegner.KapselUnbegehbar": 0,
+        "Gegner.NeigungMax": 0,
+        "Gegner.UhrNachAngriff": 0,
+        "Gegner.StufeProbe": 0,
+        "Gegner.ProbeFolgtBoden": 0,
+        "Gegner.NurEchteHindernisse": 0
+      }
+    },
+    {
+      "wellenlauf": 16,
+      "zeitraffer": 3,
+      "max": 600
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

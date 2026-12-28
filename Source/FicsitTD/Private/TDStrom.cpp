@@ -338,7 +338,8 @@ FString FTDStrom::LadenText(const FString& Key)
 	{
 		return TDF(TEXT("Strom: %.0f MW dauernd"), TEXT("Power: %.0f MW constantly"), Welle);
 	}
-	return TDF(TEXT("Strom in der Welle: %.0f MW (Bauphase %.0f MW)"), TEXT("Power during waves: %.0f MW (%.0f MW while building)"), Welle, Ruhe);
+	// 27.12.2026: kurz halten - die Zeile steht im Kern-Laden links neben den Knoepfen (rund 250 Pixel)
+	return TDF(TEXT("Strom: Welle %.0f MW, Bauphase %.0f MW"), TEXT("Power: waves %.0f MW, building %.0f MW"), Welle, Ruhe);
 }
 
 FString FTDStrom::BedarfKurz(const ATDTurretBase* Turm)

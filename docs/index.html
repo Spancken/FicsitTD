@@ -582,20 +582,20 @@ footer { padding-block: 28px; color: var(--muted); font-size: .86rem; border-top
     <div>
       <h3><span class="en">Service record</span><span class="de">Dienstakte</span></h3>
       <ul class="en">
-        <li><b>24 entries</b> across all saves of your account. Display only, no game values.</li>
+        <li><b>27 entries</b> (24 until 0.14) across all saves of your account. Display only, no game values.</li>
         <li><b>Progress:</b> first wave (1 point), first boss (1), operation won (3), victory on Hard (4), victory on Nightmare (5), Endless wave 50 (3).</li>
         <li><b>Mastery</b> per turret line (Bolt, Rifle, Nobelisk, Tesla, Flame) in three tiers: reach wave 20, 35 or 50 with at least 60 % of the run's damage from that line (1, 2, 3 points).</li>
-        <li><b>Variety:</b> a victory with four lines at 15 % each (3). <b>Challenge:</b> a boss wave without Core damage (2). <b>Collecting:</b> a victory in all four biomes (3).</li>
+        <li><b>Variety:</b> a victory with four lines at 15 % each (3). <b>Challenge:</b> a boss wave without Core damage (2). <b>Collecting:</b> a victory in all four biomes (3). <b>Maps</b> (0.15): win a map (3), win all three maps (3), fulfil a map challenge (2).</li>
         <li><b>Service rank</b> from your points: Recruit (0), Pioneer (3), Foreman (8), Shift Supervisor (15), Plant Manager (25), Division Head (38), FICSIT Director (50).</li>
         <li>A new entry shows a card at the top of the screen and a chat line. The Career tab lists all entries, the summary window shows your rank, and ADA greets you with it after loading (also in Free play with defense).</li>
         <li>It counts like the best wave: no test interventions, no creative mode, no drilling. Not retroactive: a run from a save older than 0.14 only counts what happens after loading (boss wave, wave 50, victory), no mastery and no variety.</li>
         <li>In co-op the host checks the entries and every player's PC writes its own profile; “all biomes” checks each player's own profile.</li>
       </ul>
       <ul class="de">
-        <li><b>24 Einträge</b> über alle Spielstände deines Kontos. Nur Anzeige, keine Spielwerte.</li>
+        <li><b>27 Einträge</b> (bis 0.14: 24) über alle Spielstände deines Kontos. Nur Anzeige, keine Spielwerte.</li>
         <li><b>Fortschritt:</b> erste Welle (1 Punkt), erster Boss (1), Einsatz gewonnen (3), Sieg auf Hart (4), Sieg auf Albtraum (5), Endlos Welle 50 (3).</li>
         <li><b>Meisterschaft</b> je Turmlinie (Bolzen, Gewehr, Nobelisk, Tesla, Flamme) in drei Stufen: Welle 20, 35 oder 50 mit mindestens 60 % des Schadens im Lauf aus dieser Linie (1, 2, 3 Punkte).</li>
-        <li><b>Vielfalt:</b> ein Sieg mit vier Linien zu je 15 % (3). <b>Herausforderung:</b> eine Bosswelle ohne Kernschaden (2). <b>Sammeln:</b> ein Sieg in allen vier Biomen (3).</li>
+        <li><b>Vielfalt:</b> ein Sieg mit vier Linien zu je 15 % (3). <b>Herausforderung:</b> eine Bosswelle ohne Kernschaden (2). <b>Sammeln:</b> ein Sieg in allen vier Biomen (3). <b>Karten</b> (0.15): eine Karte gewinnen (3), alle drei Karten gewinnen (3), eine Kartenherausforderung erfüllen (2).</li>
         <li><b>Dienstgrad</b> nach Punkten: Anwärter (0), Pionier (3), Vorarbeiter (8), Schichtleiter (15), Werksleiter (25), Abteilungsleiter (38), FICSIT-Direktor (50).</li>
         <li>Ein neuer Eintrag zeigt eine Karte oben im Bild und eine Chatzeile. Der Reiter Laufbahn listet alle Einträge, das Abschlussfenster zeigt deinen Dienstgrad, und ADA begrüßt dich damit nach dem Laden (auch im Freien Spiel mit Abwehr).</li>
         <li>Gezählt wird wie beim Bestwert: keine Testeingriffe, kein Kreativmodus, keine Bohrung. Nicht rückwirkend: Ein Lauf aus einem Spielstand vor 0.14 zählt nur, was nach dem Laden geschieht (Bosswelle, Welle 50, Sieg), keine Meisterschaft und keine Vielfalt.</li>
@@ -722,7 +722,7 @@ footer { padding-block: 28px; color: var(--muted); font-size: .86rem; border-top
   <h2><span class="en">Known issues (0.14.0)</span><span class="de">Bekannte Fehler (0.14.0)</span></h2>
   <ul class="en">
     <li><b>Stuck enemies:</b> now and then an enemy still gets stuck at a cliff or right at a front's start point. The mod blocks that cliff for following enemies and moves stuck ones back onto their path after a few seconds. Please report the spot with your log.</li>
-    <li><b>Operation difficulty:</b> since 0.15 enemies in Operations have more health again (Normal +20 %, Hard and Nightmare about +7 %). Endless waves, drilling and maps stay as before. The new values are not yet checked in a full run. Endless waves on Normal end earlier than intended; feedback on how much you can build between two waves helps.</li>
+    <li><b>Operation difficulty:</b> since 0.15 enemies in Operations have about 20 % more health than in 0.14 on Normal, Hard and Nightmare; the Core has 20,000 HP and enemy health grows more slowly after wave 31. Endless waves keep their difficulty. The new values are not yet checked in a full run. Endless waves on Normal end earlier than intended; feedback on how much you can build between two waves helps.</li>
     <li><b>Nuclear power</b> (after wave 50) is only checked by tests, not yet in a full run.</li>
     <li><b>Flyers:</b> a flock of birds (from wave 43) flies straight to the Core, Mantas (from wave 45) circle it and spit acid; only the Sky Tower and your hand weapons hit them. Their damage on the Core is not yet balanced in a full run.</li>
     <li><b>Singularity Launcher:</b> unlocks after wave 50, so only in Endless mode.</li>
@@ -741,7 +741,7 @@ footer { padding-block: 28px; color: var(--muted); font-size: .86rem; border-top
   </ul>
   <ul class="de">
     <li><b>Hängende Gegner:</b> Gelegentlich bleibt ein Gegner noch an einer Klippe oder direkt am Startpunkt einer Front hängen. Die Mod sperrt die Klippe für nachfolgende Gegner und setzt hängende nach einigen Sekunden auf ihren Weg zurück. Bitte die Stelle mit Log melden.</li>
-    <li><b>Schwierigkeit im Einsatz:</b> Seit 0.15 haben Gegner im Einsatz wieder mehr Leben (Normal +20 %, Hart und Albtraum etwa +7 %). Endlos-Wellen, Bohrung und Karten bleiben wie bisher. Die neuen Werte sind noch nicht in einem vollen Lauf geprüft. Endlos-Wellen auf Normal enden früher als gedacht; Rückmeldungen, wie viel du zwischen zwei Wellen baust, helfen.</li>
+    <li><b>Schwierigkeit im Einsatz:</b> Seit 0.15 haben Gegner im Einsatz auf Normal, Hart und Albtraum etwa 20 % mehr Leben als in 0.14; der Kern hat 20 000 LP, und ab Welle 31 wachsen die Gegnerleben langsamer. Endlos-Wellen behalten ihre Schwierigkeit. Die neuen Werte sind noch nicht in einem vollen Lauf geprüft. Endlos-Wellen auf Normal enden früher als gedacht; Rückmeldungen, wie viel du zwischen zwei Wellen baust, helfen.</li>
     <li><b>Kernkraft</b> (nach Welle 50) ist nur über Tests geprüft, noch nicht in einem vollen Lauf.</li>
     <li><b>Flieger:</b> Ein Vogelschwarm (ab Welle 43) fliegt direkt zum Kern, Mantas (ab Welle 45) kreisen um ihn und spucken Säure; nur der Himmelsturm und deine Handwaffen treffen sie. Ihr Schaden am Kern ist noch nicht in einem vollen Lauf eingestellt.</li>
     <li><b>Singularitätswerfer:</b> wird erst nach Welle 50 frei, also nur im Endlos-Modus.</li>

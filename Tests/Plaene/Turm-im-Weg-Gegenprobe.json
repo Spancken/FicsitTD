@@ -1,0 +1,184 @@
+{
+  "Name": "Turm-im-Weg-Gegenprobe",
+  "_Hinweis": "25.12.2026: Nobelisk-Werfer stehen hintereinander mitten auf dem Weg der Front, auch auf der flachen Plattform (dort hing der Stinger). Gegnerleben x4, damit Stinger die Sockel erreichen. Kantenprobe aus: Gegenprobe, Gegner bleiben stehen.",
+  "NeuesSpiel": {
+    "Startort": "Rocky Desert"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 60,
+  "MaxMinuten": 40,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warte": 15
+    },
+    {
+      "befehl": "td einsatz stop"
+    },
+    {
+      "befehl": "td kern stop"
+    },
+    {
+      "balance": {
+        "Test.KernMesslauf": 1,
+        "Gegner.StufeProbe": 0,
+        "Stufen.Normal.GegnerLP": 5
+      }
+    },
+    {
+      "befehl": "td einsatz start normal 50"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 50,
+        "Gewehrturm": 25,
+        "Nobelisk-Werfer": 15,
+        "Flammenwerfer": 6000
+      }
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 20
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 28
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 36
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 44
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 52
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 60
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 68
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 76
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 84
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 92
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 100
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 108
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 1,
+      "ring": "weg",
+      "abstand": 116
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 8,
+      "level": 5,
+      "rezept": "Recipe_TD_Gun_Turbo"
+    },
+    {
+      "befehl": "td kern springe 26"
+    },
+    {
+      "wellenlauf": 26,
+      "zeitraffer": 3,
+      "max": 900
+    },
+    {
+      "wellenlauf": 27,
+      "zeitraffer": 3,
+      "max": 900
+    },
+    {
+      "wellenlauf": 28,
+      "zeitraffer": 3,
+      "max": 900
+    },
+    {
+      "wellenlauf": 29,
+      "zeitraffer": 3,
+      "max": 900
+    },
+    {
+      "wellenlauf": 30,
+      "zeitraffer": 3,
+      "max": 900
+    },
+    {
+      "foto": "Turm-im-Weg-Gegenprobe"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Hirn: Kante - ",
+      "min": 1,
+      "text": "Gegenprobe: ohne Kantenprobe stehen Gegner 3 s vor einer Kante"
+    }
+  ]
+}

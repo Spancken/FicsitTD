@@ -537,7 +537,9 @@ void TDDienstakte::Begruesse(const UObject* Kontext)
 	GTDBegruesstIn = World;
 	const int32 P = Punkte(Profil->Akte());
 	const FString Grad = GradName(TDDienstakte::Grad(P));
-	TDChat::Lokal(Kontext, P > 0
+	TDChat::Lokal(Kontext, P == 1
+		? TDF(TEXT("Willkommen zurück, %s. Ihre Dienstakte: %d Punkt (Kern-Menü, Laufbahn)."), TEXT("Welcome back, %s. Your service record: %d point (Core Menu, Career)."), *Grad, P)
+		: P > 0
 		? TDF(TEXT("Willkommen zurück, %s. Ihre Dienstakte: %d Punkte (Kern-Menü, Laufbahn)."), TEXT("Welcome back, %s. Your service record: %d points (Core Menu, Career)."), *Grad, P)
 		: TDF(TEXT("Willkommen, %s. Ihre Dienstakte ist noch leer (Kern-Menü, Laufbahn)."), TEXT("Welcome, %s. Your service record is still empty (Core Menu, Career)."), *Grad),
 		TEXT("ADA"), FLinearColor(FColor(250, 149, 73)));
@@ -570,6 +572,18 @@ void UTDAktenKarte::Zeige(const UObject* Kontext, const FString& Schluessel, int
 	Karte->AddToViewport(65);
 }
 
+// 27.12.2026: eine Quelle fuer die Fusszeile (stand doppelt, hier und in RebuildWidget - eine Stelle zeigte weiter "+1 points")
+FString UTDAktenKarte::FussText() const
+{
+	const FTDAktenEintrag* E = TDDienstakte::Finde(mSchluessel);
+	const FString Grad = TDDienstakte::GradName(TDDienstakte::Grad(mPunkte));
+	const int32 Plus = E ? E->Punkte : 0;
+	const FString PlusText = Plus == 1 ? TDF(TEXT("+%d Punkt"), TEXT("+%d point"), Plus) : TDF(TEXT("+%d Punkte"), TEXT("+%d points"), Plus);
+	return mAufstieg
+		? TDF(TEXT("%s · NEUER DIENSTGRAD: %s"), TEXT("%s · NEW RANK: %s"), *PlusText, *Grad.ToUpper())
+		: TDF(TEXT("%s · %d gesamt · %s"), TEXT("%s · %d total · %s"), *PlusText, mPunkte, *Grad);
+}
+
 void UTDAktenKarte::Fuelle()
 {
 	if (GTDKartenWarten.Num() == 0)
@@ -587,10 +601,7 @@ void UTDAktenKarte::Fuelle()
 		const FTDAktenEintrag* E = TDDienstakte::Finde(mSchluessel);
 		mTitel->SetText(FText::FromString(E ? E->Name() : mSchluessel));
 		mText->SetText(FText::FromString(E ? E->Bedingung() : FString()));
-		const FString Grad = TDDienstakte::GradName(TDDienstakte::Grad(mPunkte));
-		mFuss->SetText(FText::FromString(mAufstieg
-			? TDF(TEXT("+%d Punkte · NEUER DIENSTGRAD: %s"), TEXT("+%d points · NEW RANK: %s"), E ? E->Punkte : 0, *Grad.ToUpper())
-			: TDF(TEXT("+%d Punkte · %d gesamt · %s"), TEXT("+%d points · %d total · %s"), E ? E->Punkte : 0, mPunkte, *Grad)));
+		mFuss->SetText(FText::FromString(FussText()));
 	}
 	UE_LOG(LogFicsitTD, Log, TEXT("Dienstakte: Karte %s%s"), *mSchluessel, mAufstieg ? TEXT(" (Aufstieg)") : TEXT(""));
 }

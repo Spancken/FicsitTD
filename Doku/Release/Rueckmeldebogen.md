@@ -1,6 +1,6 @@
 # Feedback form / Rückmeldebogen (Vorlage für Google Forms o. ä.)
 
-> **Stand 0.14.0** (02.12.2026): Koop mit Host, Laufbahn, Dienstakte (Fragen 3a und 15d–15h); seit 0.13.0: AWESOME-Shop, Kern-Zugang, Baum Energie (Fragen 15a–15c). Bei jeder Version mit neuen Türmen, Modi oder Systemen hier nachziehen (Namen wie im Handbuch).
+> **Stand 0.15.0 vorbereitet** (25.12.2026): Karten-Modus (Frage 4, 15i–15l). Seit 0.14.0: Koop mit Host, Laufbahn, Dienstakte (Fragen 3a und 15d–15h); seit 0.13.0: AWESOME-Shop, Kern-Zugang, Baum Energie (Fragen 15a–15c). Bei jeder Version mit neuen Türmen, Modi oder Systemen hier nachziehen (Namen wie im Handbuch).
 
 Marius legt daraus ein Formular an. Fragen zweisprachig, Antworttyp in Klammern.
 
@@ -8,7 +8,7 @@ Marius legt daraus ein Formular an. Fragen zweisprachig, Antworttyp in Klammern.
 2. PC: CPU, GPU, FPS in waves / FPS in Wellen (Text)
 3. Language played / Gespielte Sprache (Deutsch, English)
 3a. Played alone or in co-op? / Allein oder im Koop gespielt? (Auswahl: alone/allein, co-op as host/Koop als Host, co-op as partner/Koop als Mitspieler; dazu Zahl der Spieler und „on one PC / on several PCs“ bzw. „auf einem Rechner / auf mehreren Rechnern“)
-4. Game mode / Spielmodus (Auswahl: Operation / Einsatz – 50 waves; Endless waves / Endlos-Wellen; Free play with defense / Freies Spiel mit Abwehr; started by hand in the Core Menu / von Hand im Kern-Menü gestartet – Short/Kurz 20, Medium/Mittel 30, Standard 50, Endless/Endlos)
+4. Game mode / Spielmodus (Auswahl: Operation / Einsatz – 50 waves; Endless waves / Endlos-Wellen; Free play with defense / Freies Spiel mit Abwehr; Maps / Karten – Switchback/Serpentine, Fork/Gabelung, Spiral/Spirale; started by hand in the Core Menu / von Hand im Kern-Menü gestartet – Short/Kurz 20, Medium/Mittel 30, Standard 50, Endless/Endlos)
 5. Highest wave reached / Höchste erreichte Welle (Zahl)
 6. Play time / Spielzeit in Stunden (Zahl)
 7. Turrets used / Benutzte Türme (Mehrfachauswahl: Bolt Turret, Rifle Turret, Nobelisk Launcher, Tesla Coil, Flamethrower, Sky Tower, Singularity Launcher)
@@ -28,6 +28,10 @@ Marius legt daraus ein Formular an. Fragen zweisprachig, Antworttyp in Klammern.
 15f. Co-op: texts in the wrong language? / Koop: Texte in der falschen Sprache? (yes/ja, no/nein, plus Freitext: welche)
 15g. Summary window and Career tab: did best wave and medals make you want to play another core site or difficulty? / Abschlussfenster und Reiter Laufbahn: Haben Bestwert und Medaillen dich gereizt, einen anderen Kernplatz oder eine andere Stufe zu spielen? (1–5, plus Freitext)
 15h. Service record and difficulty lock: which rank did you reach, and was it clear why Hard or Nightmare was locked? / Dienstakte und Stufen-Sperre: Welchen Dienstgrad hast du erreicht, und war klar, warum Hart oder Albtraum gesperrt war? (Auswahl Recruit/Anwärter, Pioneer/Pionier, Foreman/Vorarbeiter, Shift Supervisor/Schichtleiter, Plant Manager/Werksleiter, Division Head/Abteilungsleiter, FICSIT Director/FICSIT-Direktor; dazu yes/ja, no/nein)
+15i. Maps: what ran out first? / Karten: Was ging zuerst aus? (Auswahl: turret spots/Turmplätze, Coupons, ammo/Munition, power/Strom, nothing/nichts, not played/nicht gespielt)
+15j. Maps: was it clear where you may build (turret spots, factory next to the map), and was there enough room? / Karten: War klar, wo du bauen darfst (Turmplätze, Fabrik neben der Karte), und war genug Platz? (1–5, not played/nicht gespielt, plus Freitext)
+15k. Maps: did enemies get stuck or leave the road? / Karten: Blieben Gegner hängen oder verließen sie den Weg? (yes/ja, no/nein, not played/nicht gespielt, plus Freitext: map and spot/Karte und Stelle)
+15l. Maps: which map was the most fun, and would you like more maps? / Karten: Welche Karte hat am meisten Spaß gemacht, und willst du mehr Karten? (Auswahl: Switchback/Serpentine, Fork/Gabelung, Spiral/Spirale; dazu yes/ja, no/nein)
 16. Bugs (what, which wave) / Fehler (was, welche Welle) (Freitext, Datei-Upload für Log/Screenshot; Hinweis auf „Report bug / idea“ im Kern-Menü)
 17. Best moment / Bester Moment (Freitext)
 18. Most annoying / Was nervte am meisten (Freitext)

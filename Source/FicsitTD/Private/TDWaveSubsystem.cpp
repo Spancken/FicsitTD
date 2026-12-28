@@ -1668,7 +1668,8 @@ void UTDWaveSubsystem::PruefeVersorgung() const
 	}
 	else
 	{
-		FTDZwei Text = TD_ZWEI(TDF(TEXT("Versorgung WARNUNG (%d Türme):"), TEXT("Supply WARNING (%d turrets):"), Tuerme));
+		FTDZwei Text = Tuerme == 1 ? TD_ZWEI(TDT(TEXT("Versorgung WARNUNG (1 Turm):"), TEXT("Supply WARNING (1 turret):")))
+			: TD_ZWEI(TDF(TEXT("Versorgung WARNUNG (%d Türme):"), TEXT("Supply WARNING (%d turrets):"), Tuerme));
 		if (OhneMunition.Num()) Text += TD_ZWEI(TDF(TEXT(" ohne Munition: %s;"), TEXT(" no ammo: %s;"), *Liste(OhneMunition)));
 		if (OhneStrom.Num())    Text += TD_ZWEI(TDF(TEXT(" ohne Strom: %s;"), TEXT(" no power: %s;"), *Liste(OhneStrom)));
 		if (OhneRezept.Num())   Text += TD_ZWEI(TDF(TEXT(" ohne Rezept: %s;"), TEXT(" no recipe: %s;"), *Liste(OhneRezept)));
@@ -5030,6 +5031,20 @@ void UTDWaveSubsystem::EntschaerfeLogistik(const FVector& Mitte)
 	{
 		mHindernisMitte = Mitte;
 		mWeltHindernisse.Reset();
+		// 26.12. (Kletter-Pendel 10:30, Einsatz: Alpha-Hog 12 s an einem Geschenk): Geschenke fallen im Advent laufend vom Himmel, die Suche
+		// hier laeuft nur einmal je Kernort. Spaetere Geschenke beim Erscheinen aufnehmen - Gegner laufen durch (Entscheidung Marius 03.12.)
+		if (!mGeschenkMelder.IsValid())
+		{
+			mGeschenkMelder = GetWorld()->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* Neu)
+			{
+				if (Neu && Neu->GetClass()->GetName().Contains(TEXT("GiftBundle")))
+				{
+					mWeltHindernisse.AddUnique(Neu);
+					++mLogistikVersion;
+					UE_LOG(LogFicsitTD, Verbose, TEXT("Hindernisse: neues Geschenk %s, Gegner laufen durch"), *Neu->GetName());
+				}
+			}));
+		}
 		++mLogistikVersion;
 		// 04.12. (Testfenster 2, BautenP2 W5/W6: zwei Hogs hingen an einem FICSMAS-Geschenk BP_GiftBundle_C/SM_Gift_01; Entscheidung Marius
 		// 03.12. abends: Gegner laufen durch, das Geschenk bleibt liegen und einsammelbar): Geschenkbuendel wie Nussbuesche behandeln

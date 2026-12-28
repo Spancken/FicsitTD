@@ -108,6 +108,23 @@ namespace TDHirn
 		return Vorher >= 0.f && FensterAbstand < TNumericLimits<float>::Max() ? Fenster : Fortschritt;
 	}
 
+	/** 26.12. (Kante-Vergleich 07:28, Bohrung: 6 Hogs hingen an Beeren- und Nussbuescheln, die Probe meldete "frei"): die Ausnahme fuer
+	 *  liegende Beute (23.12.) galt fuer alle AFGItemPickup, also auch fuer Buesche, die den Koerper aufhalten. Kein Hindernis ist nur
+	 *  Sammelbares, das die Kapsel durchlaesst. */
+	static bool IstDurchlaessig(const FHitResult& Hit, const UCapsuleComponent* Kapsel)
+	{
+		const UPrimitiveComponent* Teil = Hit.GetComponent();
+		// 27.12. (Release 12:41 und Diag-Gras 13:01, Gras-S8: Gegner kehrten auf freiem Weg vor BP_GasPillar_03_C/OverlapBox um, die Kapselprobe
+		// mit dem Kanal der Bewegung meldete an derselben Stelle "1 m voraus frei"): die Abfrage nach Objektart meldet auch reine
+		// Ausloeseflaechen (die Gaswolke der Gassaeule) als Treffer. Hindernis ist nur, was die Kapsel nach den Regeln der Bewegung aufhaelt.
+		if (Teil && Kapsel && TDBalance::Wert(TEXT("Gegner.NurEchteHindernisse"), 1.f) > 0.f)
+		{
+			return Teil->GetCollisionResponseToChannel(Kapsel->GetCollisionObjectType()) != ECR_Block
+				|| Kapsel->GetCollisionResponseToChannel(Teil->GetCollisionObjectType()) != ECR_Block;
+		}
+		return Hit.GetActor() && Hit.GetActor()->IsA<AFGItemPickup>() && Teil && Teil->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block;
+	}
+
 	/** Ist der Weg in Richtung frei? Kugel in Koerperbreite 3 m voraus; flache Flaechen (Boden) zaehlen nicht */
 	static bool RichtungFrei(UWorld* World, const AActor* Kreatur, const FVector& Richtung, float Radius, FString* OutWas = nullptr)
 	{
@@ -140,7 +157,14 @@ namespace TDHirn
 		{
 			// 23.12. (Karten-Stau1223, Serpentine W43): ein Nuklear-Hog stand 8 s im geraden Graben, 1 m voraus frei, die Probe 4,5 m voraus
 			// "blockiert" - er lenkte rueckwaerts in den Nachbarn. Liegende Beute ist kein Hindernis (wie in der Turmsicht seit 20.12.)
-			if (Hit.GetActor() && Hit.GetActor()->IsA<AFGItemPickup>())
+			if (IstDurchlaessig(Hit, Kapsel))
+			{
+				continue;
+			}
+			// 26.12. (Kante-Vergleich 08:32, Bohrung: 3 Hogs unter dem Ueberhang eines Nussbuschs, "Ausweichen +0 Grad"): die um die halbe Stufe
+			// angehobene Kapsel steckt dort schon am Start im Hindernis, damit galt jede Richtung als versperrt, auch die vom Busch weg.
+			// Steckt sie am Start, zaehlt nur eine Richtung, die weiter hineinfuehrt.
+			if (Hit.bStartPenetrating && (Hit.ImpactNormal | Richtung) >= -0.1f)
 			{
 				continue;
 			}
@@ -166,6 +190,100 @@ namespace TDHirn
 				*OutWas = TEXT("kein Boden voraus");
 			}
 			return false;
+		}
+		return true;
+	}
+
+	/** 27.12. (Koop-E5 17:07, Turm-an-Rampe: 12 Haenger mit der Stufengrenze 1 m, 1 ohne): RichtungFrei tastet waagerecht. Auf einer Rampe
+	 *  fuehrt das in den Boden, und die Seitenflaeche der Plattform dahinter zaehlt als Wand, obwohl die Rampe obenauf muendet. Meldet
+	 *  RichtungFrei "versperrt", entscheidet diese Probe: dieselbe Strecke mit derselben Kapsel, aber dem Boden nach (alle 25 cm gemessen,
+	 *  jede Stelle begehbar, kein Absatz hoeher als die halbe Stufe). */
+	static bool FreiDemBodenNach(UWorld* World, const AFGCreature* Kreatur, const FVector& Richtung, float Radius)
+	{
+		const UCapsuleComponent* Kapsel = Kreatur->GetCapsuleComponent();
+		const UCharacterMovementComponent* Bewegung = Kreatur->GetCharacterMovement();
+		if (!Kapsel || !Bewegung)
+		{
+			return false;
+		}
+		FCollisionQueryParams Query(TEXT("TDHirnBoden"), false, Kreatur);
+		Query.AddIgnoredActors(Kapsel->GetMoveIgnoreActors());
+		FCollisionObjectQueryParams Objekte;
+		Objekte.AddObjectTypesToQuery(ECC_WorldStatic);
+		Objekte.AddObjectTypesToQuery(ECC_WorldDynamic);
+		// Boden ist, was die Kapsel nach den Regeln der Bewegung traegt, ohne andere Kreaturen
+		FCollisionResponseContainer Regeln(ECR_Ignore);
+		Regeln.SetResponse(ECC_WorldStatic, Kapsel->GetCollisionResponseToChannel(ECC_WorldStatic));
+		Regeln.SetResponse(ECC_WorldDynamic, Kapsel->GetCollisionResponseToChannel(ECC_WorldDynamic));
+		const float Stufe = Bewegung->MaxStepHeight;
+		const float Begehbar = Bewegung->GetWalkableFloorZ();
+		const float HalbGanz = Kapsel->GetScaledCapsuleHalfHeight();
+		const FCollisionShape Form = FCollisionShape::MakeCapsule(Radius, FMath::Max(HalbGanz - Stufe * 0.5f, Radius));
+		const FVector Start = Kreatur->GetActorLocation();
+		const int32 Schritte = FMath::CeilToInt((300.f + Radius) / 25.f);
+		float BodenZ = Start.Z - HalbGanz;
+		FVector Von = Start + FVector(0.f, 0.f, Stufe * 0.5f);
+		for (int32 i = 1; i <= Schritte; ++i)
+		{
+			const FVector P = Start + Richtung * (25.f * i);
+			FHitResult Boden;
+			if (!World->LineTraceSingleByChannel(Boden, FVector(P.X, P.Y, BodenZ + Stufe), FVector(P.X, P.Y, BodenZ - Stufe * 1.5f), Kapsel->GetCollisionObjectType(), Query,
+					FCollisionResponseParams(Regeln))
+				|| Boden.bStartPenetrating || Boden.ImpactNormal.Z < Begehbar || Boden.ImpactPoint.Z - BodenZ > Stufe * 0.5f)
+			{
+				return false;
+			}
+			BodenZ = Boden.ImpactPoint.Z;
+			if (i % 4 != 0 && i != Schritte)
+			{
+				continue;
+			}
+			const FVector Bis(P.X, P.Y, BodenZ + HalbGanz + Stufe * 0.5f);
+			TArray<FHitResult> Treffer;
+			World->SweepMultiByObjectType(Treffer, Von, Bis, FQuat::Identity, Objekte, Form, Query);
+			for (const FHitResult& Hit : Treffer)
+			{
+				if (Hit.bBlockingHit && Hit.ImpactNormal.Z < Begehbar && !IstDurchlaessig(Hit, Kapsel)
+					&& !(Hit.bStartPenetrating && (Hit.ImpactNormal | Richtung) >= -0.1f))
+				{
+					return false;
+				}
+			}
+			Von = Bis;
+		}
+		return true;
+	}
+
+	/** 25.12. (Stinger am Nobelisk-Sockel): kommt die ganze Kapsel 1 m weit? RichtungFrei tastet erst ueber der halben Stufenhoehe
+	 *  und haelt niedrigere Kanten fuer ersteigbar. Seitliche Beruehrung (Kante parallel zur Richtung) zaehlt nicht. */
+	static bool StufeFrei(UWorld* World, const AFGCreature* Kreatur, const FVector& Richtung, FString* OutWas = nullptr)
+	{
+		const UCapsuleComponent* Kapsel = Kreatur->GetCapsuleComponent();
+		const UCharacterMovementComponent* Bewegung = Kreatur->GetCharacterMovement();
+		if (!Kapsel || !Bewegung)
+		{
+			return true;
+		}
+		FCollisionQueryParams Query(TEXT("TDHirnStufe"), false, Kreatur);
+		Query.AddIgnoredActors(Kapsel->GetMoveIgnoreActors());
+		FCollisionObjectQueryParams Objekte;
+		Objekte.AddObjectTypesToQuery(ECC_WorldStatic);
+		Objekte.AddObjectTypesToQuery(ECC_WorldDynamic);
+		const FVector Start = Kreatur->GetActorLocation() + FVector(0.f, 0.f, 5.f);
+		TArray<FHitResult> Treffer;
+		World->SweepMultiByObjectType(Treffer, Start, Start + Richtung * 100.f, FQuat::Identity, Objekte,
+			FCollisionShape::MakeCapsule(Kapsel->GetScaledCapsuleRadius(), Kapsel->GetScaledCapsuleHalfHeight()), Query);
+		for (const FHitResult& Hit : Treffer)
+		{
+			if (Hit.bBlockingHit && Hit.ImpactNormal.Z < Bewegung->GetWalkableFloorZ() && (Hit.ImpactNormal | Richtung) < -0.1f
+				&& !IstDurchlaessig(Hit, Kapsel))
+			{
+				if (OutWas)
+				{
+					*OutWas = Hit.GetActor() ? Hit.GetActor()->GetClass()->GetName() : FString(TEXT("-"));
+				}
+				return false;
+			}
 		}
 		return true;
 	}
@@ -447,12 +565,45 @@ AFGCreature* UTDGegnerHirn::Spawne(UWorld* World, UClass* Klasse, const FVector&
 		{
 			Bewegung->SetMovementMode(MOVE_Walking);
 		}
+		// 26.12. (Spawn-Gelaende-Lang, Fels-S8: Stinger stieg 18-20 m auf einen Felsen und stuerzte; 25.12. hing einer frontal am 1,4 m hohen
+		// Turmsockel): die Wege kommen aus Netzen mit 90 cm Stufenhoehe (Default, Alpha), die Stinger des Spiels steigen aber 310-400 cm. Sie
+		// verlassen damit ihr Netz, und die Ausweichprobe haelt hohe Kanten fuer ersteigbar. Kein Gegner steigt hoeher, als sein Weg geplant ist.
+		if (const float StufeMax = TDBalance::Wert(TEXT("Gegner.StufeMax"), 1.f) * 100.f; StufeMax > 0.f)
+		{
+			static TSet<FName> StufeGemeldet;
+			if (Bewegung->MaxStepHeight > StufeMax && !StufeGemeldet.Contains(Klasse->GetFName()))
+			{
+				StufeGemeldet.Add(Klasse->GetFName());
+				UE_LOG(LogFicsitTD, Log, TEXT("Hirn: %s - Stufenhoehe %.0f auf %.0f cm begrenzt (Wegenetz 90 cm)"), *Klasse->GetName(), Bewegung->MaxStepHeight, StufeMax);
+			}
+			Bewegung->MaxStepHeight = FMath::Min(Bewegung->MaxStepHeight, StufeMax);
+		}
+		// 27.12. (Kapsel-Hub 10:16, Zaehler "Hirn: Hub": Stinger in EINEM Bild bis 70 m gehoben, oft ohne Nachbarn, immer an denselben Felsen):
+		// die Stinger des Spiels duerfen auf Flaechen bis 90 Grad gehen. Die Engine rechnet den Schritt auf einer Schraege als
+		// waagerechten Schritt geteilt durch Normale.Z (ComputeGroundMovementDelta) - an einer fast senkrechten Wand wird daraus ein
+		// beliebig hoher Sprung. Das Wegenetz plant bis 50 Grad (AgentMaxSlope), die Hogs gehen bis 50 Grad: dieselbe Grenze fuer alle.
+		if (const float NeigungMax = TDBalance::Wert(TEXT("Gegner.NeigungMax"), 50.f); NeigungMax > 0.f && Bewegung->GetWalkableFloorAngle() > NeigungMax + 0.1f)
+		{
+			static TSet<FName> NeigungGemeldet;
+			if (!NeigungGemeldet.Contains(Klasse->GetFName()))
+			{
+				NeigungGemeldet.Add(Klasse->GetFName());
+				UE_LOG(LogFicsitTD, Log, TEXT("Hirn: %s - begehbare Neigung %.0f auf %.0f Grad begrenzt (Wegenetz 50 Grad)"), *Klasse->GetName(), Bewegung->GetWalkableFloorAngle(), NeigungMax);
+			}
+			Bewegung->SetWalkableFloorAngle(NeigungMax);
+		}
 		// 06.12. (K8, Z6, Karten-Wellen Lauf 5: Stinger auf der Spirale stand auf der Blockoberkante, 5 m ueber dem Weg; Stufenhoehen der
 		// Spielgegner 310-400 cm, dazu Geschenke und andere Gegner als Zwischenstufe): der Kartenweg ist eben - auf einer Karte steigt kein
 		// Gegner hoeher als 1 m und keiner auf einen anderen
-		if (TDKartenProbe::Aktiv(World))
+		// 27.12. (Kante-Vergleich 09:27, Fels-S8 W29: Stinger 340 m ueber dem Boden; schon am 11.11. zweimal, 170 und 380 m): Kapseln von
+		// Gegnern sind auch in den anderen Modi keine Rampe (unten, Lauf 19). Allein reichte das nicht (Kapsel-Hub 10:16), siehe NeigungMax oben
+		const bool bKarte = TDKartenProbe::Aktiv(World);
+		if (bKarte)
 		{
 			Bewegung->MaxStepHeight = FMath::Min(Bewegung->MaxStepHeight, 100.f);
+		}
+		if (bKarte || TDBalance::Wert(TEXT("Gegner.KapselUnbegehbar"), 1.f) > 0.f)
+		{
 			if (UCapsuleComponent* Kapsel = Kreatur->GetCapsuleComponent())
 			{
 				Kapsel->CanCharacterStepUpOn = ECB_No;
@@ -605,6 +756,7 @@ void UTDGegnerHirn::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		mFortschritt = TDHirn::WegFortschritt(mWeg, Kreatur->GetActorLocation(), mGesamt, mFortschritt);
 	}
 	MerkeSturz(Kreatur);
+	MerkeHub(Kreatur, DeltaTime);
 	mVerlaufTakt -= DeltaTime;
 	if (mVerlaufTakt <= 0.f)
 	{
@@ -1071,6 +1223,24 @@ void UTDGegnerHirn::Merke(const AFGCreature* Kreatur, float NeuVor)
 		const float Fuss = P.Ort.Z - (Figur && Figur->GetCapsuleComponent() ? Figur->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0.f);
 		P.Abseits = FVector::Dist2D(P.Ort, Wegpunkt);
 		P.Hoehe = Fuss - Wegpunkt.Z;
+		// 26.12.: Zaehler (Ziel 0) - wer weit ueber seinem Weg steht, ist auf einen Felsen gestiegen (Sturz erst danach, und nur manchmal)
+		if (!mAufstiegGemeldet && mAufKarte == 0 && P.Hoehe > 500.f && P.Abseits < 1500.f && Figur && Figur->GetCharacterMovement()
+			&& Figur->GetCharacterMovement()->MovementMode == MOVE_Walking)
+		{
+			// Kletter-Pendel 11:00: sechs Hogs "5,6 m ueber dem Weg" auf einer Kuppe - die Weglinie zwischen zwei Ecken laeuft darunter durch.
+			// Es zaehlt der Boden an der Stelle des Weges, nicht die Linie.
+			FHitResult Boden;
+			FCollisionQueryParams Abfrage(TEXT("TDAufstieg"), false, Kreatur);
+			const FVector Oben(Wegpunkt.X, Wegpunkt.Y, Fuss + 100.f);
+			const float BodenZ = GetWorld()->LineTraceSingleByChannel(Boden, Oben, Wegpunkt - FVector(0.f, 0.f, 300.f), ECC_WorldStatic, Abfrage) ? Boden.ImpactPoint.Z : Wegpunkt.Z;
+			if (Fuss - BodenZ > 500.f)
+			{
+				mAufstiegGemeldet = true;
+				UE_LOG(LogFicsitTD, Log, TEXT("Hirn: Aufstieg - %s steht %.1f m ueber dem Boden an seinem Weg, %.1f m daneben, Rest %.0f m, Stufe %.0f, bei %s"),
+					*Kreatur->GetClass()->GetName(), (Fuss - BodenZ) / 100.f, P.Abseits / 100.f, P.Rest / 100.f, Figur->GetCharacterMovement()->MaxStepHeight,
+					*P.Ort.ToCompactString());
+			}
+		}
 	}
 	else
 	{
@@ -1169,6 +1339,24 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 	if (mWeg.Num() < 2)
 	{
 		return;
+	}
+	// 27.12. (Diag-Gras 13:24: Alpha-Spucker 41 m vor dem Kern "festgefahren", hatte ihn schon beschossen): der Kern ist nur unter 40 m
+	// Restweg das Ziel. Wer im Gedraenge wieder darueber geschoben wird, marschiert neu, und die Stillstandsuhr lief ueber alle diese
+	// kurzen Maersche weiter, weil er seinen Bestwert nie um 3 m schlagen kann. Nach einem Angriff auf den Kern beginnt die Messung neu.
+	if (mNachAngriff)
+	{
+		mNachAngriff = false;
+		if (TDBalance::Wert(TEXT("Gegner.UhrNachAngriff"), 1.f) > 0.f)
+		{
+			if (mStill >= 2.f)
+			{
+				UE_LOG(LogFicsitTD, Log, TEXT("Hirn: Uhr - %s marschiert nach einem Angriff auf den Kern wieder, Rest %.0f m, Stillstand %.1f s verworfen"),
+					*Kreatur->GetClass()->GetName(), GetRestweg() / 100.f, mStill);
+			}
+			mBester = mFortschritt;
+			mStill = 0.f;
+			mStau = 0.f;
+		}
 	}
 	// Festgefahren (8 s keine 3 m weiter): 10 m weiter auf den Weg setzen
 	mStill += DeltaTime;
@@ -1530,6 +1718,20 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 			FString Was;
 			const bool bFrei = TDHirn::RichtungFrei(GetWorld(), Kreatur, WegRichtung, ProbeRadius, &Was);
 			Lenkung += FString::Printf(TEXT(" | Ausweichprobe Wegrichtung %s"), bFrei ? TEXT("frei") : *(TEXT("BLOCKIERT durch ") + Was));
+			Lenkung += FString::Printf(TEXT(", dem Boden nach %s"), TDHirn::FreiDemBodenNach(GetWorld(), Kreatur, WegRichtung, ProbeRadius) ? TEXT("frei") : TEXT("versperrt"));
+			// 25.12.: was sieht die Kantenprobe, und zaehlt der Stillstand ueberhaupt?
+			FString Kante;
+			const bool bStufeFrei = TDHirn::StufeFrei(GetWorld(), Kreatur, WegRichtung, &Kante);
+			Lenkung += FString::Printf(TEXT(" | Kantenprobe Wegrichtung %s, steht %.1f s (davon vor Kante %.1f s), %.2f m vom Haltepunkt"),
+				bStufeFrei ? TEXT("frei") : *(TEXT("BLOCKIERT durch ") + Kante), mStehtZeit, mKantenZeit, FVector::Dist2D(Kreatur->GetActorLocation(), mStehtOrt) / 100.f);
+			// 26.12.: Wunschrichtung/Ausweichwinkel der letzten Entscheidungen (alle 0,25 s) - pendelt er zwischen zwei Seiten?
+			Lenkung += FString::Printf(TEXT(" | Reihenversatz %.1f m, %.1f m neben dem Weg, Weg genau %.1f s"), mVersatz * mVersatzSkala / 100.f,
+				FVector::Dist2D(Vorher, TDHirn::PunktAufWeg(mWeg, mFortschritt)) / 100.f, mWegGenau);
+			Lenkung += FString::Printf(TEXT(" | %d Seitenwechsel, Spur (Wunsch/Ausweichen):"), mSeitenWechsel);
+			for (const FIntPoint& L : mLenkSpur)
+			{
+				Lenkung += FString::Printf(TEXT(" %d/%+d"), L.X, L.Y);
+			}
 		}
 		const FString Zustand = Diagnose() + TEXT(" | vorn: ") + Vorn + TEXT(" | Antrieb: ") + Antrieb + TEXT(" | Kapsel: ") + Kapselprobe + TEXT(" | ") + Lenkung + NavDiag;
 		// 0.78.1 (Pruefstand: versetzte Gegner fielen bis -100 km): nur auf echten Boden versetzen - von 5 m ueber dem Wegpunkt
@@ -1557,7 +1759,17 @@ void UTDGegnerHirn::Marschiere(AFGCreature* Kreatur, float DeltaTime)
 		mStau = 0.f;
 	}
 	// 6 m voraus anpeilen: folgt den Ecken des Netz-Weges, schneidet sie aber weich an
-	const FVector Wunsch = ((WegZiel(Kreatur, 600.f) - Kreatur->GetActorLocation()).GetSafeNormal2D() + Abstossung(Kreatur, DeltaTime)).GetSafeNormal2D();
+	// 26.12. (Kletter-Pendel 10:57, Bohrung: Hog lief 8 s mit vollem Tempo vor SeaRock_03 hin und her): frei ist der geplante Weg, gesteuert
+	// wurde aber auf einen Punkt neben dem Weg (Reihenversatz bis zur halben Frontbreite) und 6 m voraus. Liegt dazwischen ein Fels, lenkt
+	// das Ausweichen ihn weg und der Wunsch wieder zurueck. Kommt er 2 s nicht voran, folgt er dem Weg genau: ohne Versatz, 3 m voraus,
+	// bis er 3 s lang wieder vorankommt. Nicht auf Karten (dort ist der Weg die Spur).
+	if (mStill >= 2.f && mAufKarte == 0 && GetRestweg() > 4000.f && TDBalance::Wert(TEXT("Gegner.WegGenau"), 1.f) > 0.f)
+	{
+		mWegGenau = 3.f;
+	}
+	mWegGenau = FMath::Max(0.f, mWegGenau - DeltaTime);
+	const FVector Peilung = mWegGenau > 0.f ? TDHirn::PunktAufWeg(mWeg, mFortschritt + 300.f) : WegZiel(Kreatur, 600.f);
+	const FVector Wunsch = ((Peilung - Kreatur->GetActorLocation()).GetSafeNormal2D() + Abstossung(Kreatur, DeltaTime)).GetSafeNormal2D();
 	if (!Wunsch.IsNearlyZero())
 	{
 		Laufe(Kreatur, Wunsch, DeltaTime);
@@ -1627,6 +1839,7 @@ void UTDGegnerHirn::Greife(AFGCreature* Kreatur, float DeltaTime)
 		return;
 	}
 	mPhase = ETDHirnPhase::Angriff;
+	mNachAngriff = bKernZiel;
 	const FRotator Blick = FMath::RInterpTo(Kreatur->GetActorRotation(), FRotator(0.f, Zu.Rotation().Yaw, 0.f), DeltaTime, 6.f);
 	Kreatur->SetActorRotation(Blick);
 	if (bAngriffAus)
@@ -1763,6 +1976,41 @@ float UTDGegnerHirn::TiefeUnterGelaende(const UWorld* World, const FVector& P)
 	return Tiefe;
 }
 
+void UTDGegnerHirn::MerkeHub(const AFGCreature* Kreatur, float DeltaTime)
+{
+	// Zaehler (Ziel 0): in einem Bild um mehr als 2 m gehoben, ohne dass das Steigtempo es erklaert - die Engine schiebt ihn an einer
+	// fremden Kapsel hoch oder aus einer Ueberlappung heraus. Versetzen durch den Mod zaehlt nicht.
+	const FVector Ort = Kreatur->GetActorLocation();
+	const UCharacterMovementComponent* B = Kreatur->GetCharacterMovement();
+	const float Hub = Ort.Z - mHubOrt.Z;
+	if (B && !mHubGemeldet && !mHubOrt.IsZero() && mHubVersetzt == mVersetzt + 100 * mAbgestuerzt && Hub > 200.f + FMath::Max(0.f, B->Velocity.Z) * DeltaTime * 2.f
+		&& FVector::Dist2D(Ort, mHubOrt) < 1000.f)
+	{
+		mHubGemeldet = true;
+		const AFGCreature* Naechster = nullptr;
+		float Abstand = 1000.f;
+		if (const UTDWaveSubsystem* Wellen = GetWorld()->GetSubsystem<UTDWaveSubsystem>())
+		{
+			for (const AFGCreature* Andere : Wellen->GetLivingWaveCreatures())
+			{
+				const float D = Andere && Andere != Kreatur ? FVector::Dist(Andere->GetActorLocation(), mHubOrt) : Abstand;
+				if (D < Abstand)
+				{
+					Abstand = D;
+					Naechster = Andere;
+				}
+			}
+		}
+		const UPrimitiveComponent* Unter = B->GetMovementBase();
+		UE_LOG(LogFicsitTD, Log, TEXT("Hirn: Hub - %s in einem Bild %.1f m gehoben (Bildzeit %.0f ms, %s, Unterlage %s, naechster Gegner %s in %.1f m), %.1f s nach dem Spawn, bei %s"),
+			*Kreatur->GetClass()->GetName(), Hub / 100.f, DeltaTime * 1000.f, *UEnum::GetValueAsString(B->MovementMode.GetValue()),
+			Unter && Unter->GetOwner() ? *Unter->GetOwner()->GetClass()->GetName() : TEXT("nichts"), Naechster ? *Naechster->GetClass()->GetName() : TEXT("keiner"),
+			Abstand / 100.f, Kreatur->GetGameTimeSinceCreation(), *Ort.ToCompactString());
+	}
+	mHubOrt = Ort;
+	mHubVersetzt = mVersetzt + 100 * mAbgestuerzt;
+}
+
 void UTDGegnerHirn::MerkeSturz(const AFGCreature* Kreatur)
 {
 	const UCharacterMovementComponent* B = Kreatur->GetCharacterMovement();
@@ -1791,8 +2039,9 @@ void UTDGegnerHirn::MerkeSturz(const AFGCreature* Kreatur)
 		return;
 	}
 	mSturzGemeldet = true;
-	UE_LOG(LogFicsitTD, Log, TEXT("Sturz: %s, %.1f s nach dem Spawn, zuletzt Boden bei %s (%.1f m unter dem Gelaende), jetzt %.1f m tiefer ohne Boden"),
-		*Kreatur->GetClass()->GetName(), mGehAlter, *mGehOrt.ToCompactString(), TiefeUnterGelaende(GetWorld(), mGehOrt) / 100.f, (mGehOrt.Z - Hier.Z) / 100.f);
+	UE_LOG(LogFicsitTD, Log, TEXT("Sturz: %s, %.1f s nach dem Spawn, zuletzt Boden bei %s (%.1f m unter dem Gelaende), jetzt %.1f m tiefer ohne Boden | Stufe %.0f, begehbar bis %.0f Grad, Verlauf: %s"),
+		*Kreatur->GetClass()->GetName(), mGehAlter, *mGehOrt.ToCompactString(), TiefeUnterGelaende(GetWorld(), mGehOrt) / 100.f, (mGehOrt.Z - Hier.Z) / 100.f,
+		B->MaxStepHeight, B->GetWalkableFloorAngle(), *Verlauf());
 }
 
 void UTDGegnerHirn::Laufe(AFGCreature* Kreatur, const FVector& Wunsch, float DeltaTime)
@@ -1800,33 +2049,142 @@ void UTDGegnerHirn::Laufe(AFGCreature* Kreatur, const FVector& Wunsch, float Del
 	// 4x je Sekunde voraus tasten und seitlich ausweichen (Felsen fehlen im Navigationsnetz, Test 0.16.7),
 	// zuerst zur zuletzt gewaehlten Seite, damit der Gegner nicht pendelt
 	mAusweichZeit -= DeltaTime;
+	// 25.12. (Spawn-Gelaende-Lang W26: Stinger 29 s frontal am Sockel eines Nobelisk-Werfers, Kante 1,4 m, Stufenhoehe 2 m): die Probe
+	// haelt Kanten unter der Stufenhoehe fuer ersteigbar, die Engine steigt aber nicht hinauf, und genau frontal gleitet er auch nicht
+	// seitlich ab. Steht er eine halbe Sekunde trotz Eingabe, zaehlt die Kante als Hindernis, bis er vorbei ist (nicht auf Karten).
+	mStufenZeit = FMath::Max(0.f, mStufenZeit - DeltaTime);
+	const UCharacterMovementComponent* Lauf = Kreatur->GetCharacterMovement();
+	// ueber den Ort gemessen, nicht ueber das Tempo (Kante-Regression 17:32: derselbe Stinger zittert auf der Stelle, das Tempo springt)
+	const FVector Ort = Kreatur->GetActorLocation();
+	if (!Lauf || Lauf->MovementMode != MOVE_Walking || FVector::DistSquared2D(Ort, mStehtOrt) > FMath::Square(50.f))
+	{
+		mStehtOrt = Ort;
+		mStehtZeit = 0.f;
+		mKantenZeit = 0.f;
+	}
+	mStehtZeit += DeltaTime;
+	if (mStehtZeit >= 0.5f && mAufKarte == 0)
+	{
+		const float Gestanden = mStehtZeit;
+		mStehtZeit = 0.f;
+		FString Was;
+		const bool bKante = !TDHirn::StufeFrei(GetWorld(), Kreatur, Wunsch, &Was);
+		// Zaehler (Ziel 0), auch bei abgeschalteter Probe: das Sicherheitsnetz meldet erst nach 8 s und nur ueber 40 m Restweg
+		const float Vorher = mKantenZeit;
+		mKantenZeit = bKante ? mKantenZeit + Gestanden : 0.f;
+		if (Vorher < 3.f && mKantenZeit >= 3.f)
+		{
+			UE_LOG(LogFicsitTD, Log, TEXT("Hirn: Kante - %s steht seit 3 s vor %s, Rest %.0f m, bei %s"), *Kreatur->GetClass()->GetName(), *Was,
+				GetRestweg() / 100.f, *Kreatur->GetActorLocation().ToCompactString());
+		}
+		if (bKante && mStufenZeit <= 0.f && TDBalance::Wert(TEXT("Gegner.StufeProbe"), 1.f) > 0.f)
+		{
+			mStufenZeit = 1.f;
+			mAusweichZeit = 0.f;
+			static int32 Gemeldet = 0;
+			if (++Gemeldet <= 400)
+			{
+				UE_LOG(LogFicsitTD, Log, TEXT("Hirn: Stufe - %s steht vor einer Kante (%s) und weicht seitlich aus, bei %s"), *Kreatur->GetClass()->GetName(), *Was,
+					*Kreatur->GetActorLocation().ToCompactString());
+			}
+		}
+	}
 	if (mAusweichZeit <= 0.f)
 	{
+		const bool bStufe = mStufenZeit > 0.f;
+		auto Frei = [&](const FVector& Richtung, float R, bool bMitStufe)
+		{
+			const bool bFrei = TDHirn::RichtungFrei(GetWorld(), Kreatur, Richtung, R)
+				|| (mAufKarte == 0 && TDBalance::Wert(TEXT("Gegner.ProbeFolgtBoden"), 1.f) > 0.f && TDHirn::FreiDemBodenNach(GetWorld(), Kreatur, Richtung, R));
+			return bFrei && (!bMitStufe || TDHirn::StufeFrei(GetWorld(), Kreatur, Richtung));
+		};
 		mAusweichZeit = 0.25f;
 		const float Radius = Kreatur->GetCapsuleComponent() ? FMath::Clamp(Kreatur->GetCapsuleComponent()->GetScaledCapsuleRadius(), 40.f, 150.f) : 60.f;
 		mAusweich = Wunsch;
-		if (!TDHirn::RichtungFrei(GetWorld(), Kreatur, Wunsch, Radius))
+		int32 Gewaehlt = 0;
+		// 26.12. (Kante-Vergleich 08:35, Bohrung: Hog lief 8 s mit vollem Tempo vor einer Klippe hin und her): die Seite wurde alle 0,25 s neu
+		// gewaehlt, der kleinste freie Winkel lag mal links, mal rechts. Solange er demselben Hindernis ausweicht (zuletzt vor 2 s versperrt),
+		// bleibt er auf seiner Seite; erst wenn dort nichts frei ist oder er 4 s nicht vorankam, nimmt er einmal die andere. Nicht auf Karten.
+		mSeiteHalten = FMath::Max(0.f, mSeiteHalten - 0.25f);
+		if (mSeiteHalten <= 0.f)
 		{
-			bool bGefunden = false;
-			for (const float Winkel : { 30.f, 60.f, 90.f, 120.f })
+			mSeitenWechsel = 0;
+			mSeiteGewendet = false;
+		}
+		const bool bHalten = mSeiteHalten > 0.f && mAufKarte == 0 && TDBalance::Wert(TEXT("Gegner.SeiteHalten"), 1.f) > 0.f;
+		if (!Frei(Wunsch, Radius, bStufe))
+		{
+			if (bHalten && !mSeiteGewendet && mStill >= 4.f)
 			{
-				for (const float S : { mSeite, -mSeite })
+				mSeiteGewendet = true;
+				mSeite = -mSeite;
+			}
+			const float SeiteVorher = mSeite;
+			const bool bLaufend = mSeiteHalten > 0.f;
+			if (bStufe)
+			{
+				mStufenZeit = 1.f;   // noch nicht vorbei
+			}
+			auto Pruefe = [&](float Winkel, float S, bool bMitStufe)
+			{
+				const FVector Probe = Wunsch.RotateAngleAxis(Winkel * S, FVector::UpVector);
+				if (!Frei(Probe, Radius, bMitStufe))
 				{
-					const FVector Probe = Wunsch.RotateAngleAxis(Winkel * S, FVector::UpVector);
-					if (TDHirn::RichtungFrei(GetWorld(), Kreatur, Probe, Radius))
+					return false;
+				}
+				mAusweich = Probe;
+				mSeite = S;
+				Gewaehlt = FMath::RoundToInt(Winkel * S);
+				return true;
+			};
+			auto Suche = [&](bool bMitStufe)
+			{
+				if (bHalten)
+				{
+					for (const float S : { SeiteVorher, -SeiteVorher })
 					{
-						mAusweich = Probe;
-						mSeite = S;
-						bGefunden = true;
-						break;
+						for (const float Winkel : { 30.f, 60.f, 90.f, 120.f })
+						{
+							if (Pruefe(Winkel, S, bMitStufe))
+							{
+								return true;
+							}
+						}
+					}
+					return false;
+				}
+				for (const float Winkel : { 30.f, 60.f, 90.f, 120.f })
+				{
+					for (const float S : { mSeite, -mSeite })
+					{
+						if (Pruefe(Winkel, S, bMitStufe))
+						{
+							return true;
+						}
 					}
 				}
-				if (bGefunden)
-				{
-					break;
-				}
+				return false;
+			};
+			// 26.12. (Kante-Vergleich 06:34, Bohrung: Hog stand 7 s mit "Ausweichen +0 Grad" unter einer Klippe): besteht keine Richtung beide
+			// Proben, gilt die alte Probe allein - mit Kantenprobe darf er nie schlechter ausweichen als ohne
+			if (!Suche(bStufe) && bStufe)
+			{
+				Suche(false);
+			}
+			mSeiteHalten = 2.f;
+			// Zaehler (Ziel 0), auch bei abgeschaltetem Halten
+			// nur im Marsch wie das Sicherheitsnetz (ueber 40 m Restweg): im Gedraenge am Kern weicht er Tuermen und Nachbarn aus
+			if (bLaufend && mSeite != SeiteVorher && ++mSeitenWechsel == 4 && mAufKarte == 0 && GetRestweg() > 4000.f)
+			{
+				UE_LOG(LogFicsitTD, Log, TEXT("Hirn: Pendeln - %s wechselt zum 4. Mal die Ausweichseite, Rest %.0f m, bei %s"), *Kreatur->GetClass()->GetName(),
+					GetRestweg() / 100.f, *Ort.ToCompactString());
 			}
 		}
+		if (mLenkSpur.Num() >= 32)
+		{
+			mLenkSpur.RemoveAt(0, 1, EAllowShrinking::No);
+		}
+		mLenkSpur.Add(FIntPoint(FMath::RoundToInt(Wunsch.Rotation().Yaw), Gewaehlt));
 	}
 	const FVector Ziel = mAusweich.IsNearlyZero() ? Wunsch : mAusweich;
 	// Richtung weich nachfuehren (etwa 0,2 s), damit Ausweichen und Wegecken keine Zuckungen erzeugen

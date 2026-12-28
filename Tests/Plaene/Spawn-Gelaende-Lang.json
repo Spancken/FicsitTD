@@ -277,6 +277,20 @@
     },
     {
       "pruefe": "LogEnthaelt",
+      "suche": "Hirn: Aufstieg - ",
+      "min": 0,
+      "max": 0,
+      "text": "kein Gegner steigt auf einen Felsen (mehr als 5 m über seinem Weg)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Hirn: Hub - ",
+      "min": 0,
+      "max": 2,
+      "text": "kein Gegner wird hochgeschleudert (bis 2 harmlose Bildruckler erlaubt)"
+    },
+    {
+      "pruefe": "LogEnthaelt",
       "suche": "Sturz: Char_",
       "min": 0,
       "max": 0,

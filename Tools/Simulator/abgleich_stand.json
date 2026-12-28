@@ -1,18 +1,16 @@
 {
-  "datum": "2026-12-25 09:31",
-  "bestanden": false,
-  "ergebnis": "nicht bestanden",
-  "gruende": [
-    "Hebelprobe daneben (Modell eichen, Klasse 2)"
-  ],
-  "laeufe": 28,
-  "annahmen_hash": "ee58a99f580e2f3d64aa942b18b2523985b169b5d35aee8bc871fc9631c6b5cd",
+  "datum": "2026-12-28 09:52",
+  "bestanden": true,
+  "ergebnis": "bestanden",
+  "gruende": [],
+  "laeufe": 30,
+  "annahmen_hash": "a44f1ad9c9c9526b4d081dfc1a5c2a6d2a2035415507db16c8ce18acd1c75eb0",
   "streuung_gemessen": true,
   "hinweis": "abgleich.py (Konzept Abnahme mit Fehlerband, 21.12.2026); sim_alle_modi.py meldet 'Modell nicht bestaetigt', solange bestanden false ist oder der Hash nicht passt; hebelkurve.py liest fehlerband und spiel_kennzahlen",
   "fehlerband": {
-    "plan": 0.115,
-    "mittel": -0.026,
-    "mischung": 0.046,
+    "plan": 0.118,
+    "mittel": -0.029,
+    "mischung": 0.049,
     "plaene": 9,
     "bloecke": 22,
     "je_block": [
@@ -99,34 +97,34 @@
       {
         "plan": "Strat-Gewehr-Tesla",
         "block": "W1-15",
-        "spiel": 195.9,
-        "modell": 183.3,
-        "rel": -0.065,
-        "laeufe": 2
+        "spiel": 204.4,
+        "modell": 184.0,
+        "rel": -0.099,
+        "laeufe": 3
       },
       {
         "plan": "Strat-Gewehr-Tesla",
         "block": "W16-30",
-        "spiel": 130.7,
-        "modell": 138.8,
-        "rel": 0.062,
-        "laeufe": 2
+        "spiel": 132.1,
+        "modell": 139.1,
+        "rel": 0.053,
+        "laeufe": 3
       },
       {
         "plan": "Strat-Gewehr-Nobelisk",
         "block": "W1-15",
-        "spiel": 293.4,
-        "modell": 285.2,
-        "rel": -0.028,
-        "laeufe": 2
+        "spiel": 294.5,
+        "modell": 287.2,
+        "rel": -0.025,
+        "laeufe": 3
       },
       {
         "plan": "Strat-Gewehr-Nobelisk",
         "block": "W16-30",
-        "spiel": 225.2,
-        "modell": 199.4,
-        "rel": -0.115,
-        "laeufe": 2
+        "spiel": 234.5,
+        "modell": 198.5,
+        "rel": -0.154,
+        "laeufe": 3
       },
       {
         "plan": "Strat-Breit",
@@ -199,22 +197,22 @@
     "Normal": {
       "lo": 0.472,
       "mitte": 0.49,
-      "hi": 0.522
+      "hi": 0.52
     },
     "Hart": {
-      "lo": 0.301,
+      "lo": 0.273,
       "mitte": 0.363,
-      "hi": 0.398
+      "hi": 0.396
     },
     "Albtraum": {
-      "lo": 0.202,
+      "lo": 0.196,
       "mitte": 0.231,
-      "hi": 0.257
+      "hi": 0.262
     }
   },
   "linien_band": {
     "mono": {
-      "lo": -0.053,
+      "lo": -0.061,
       "hi": 0.047
     },
     "top": {
@@ -222,12 +220,12 @@
       "hi": 0.014
     },
     "abstand": {
-      "lo": -0.031,
+      "lo": -0.022,
       "hi": -0.158
     },
     "kern_tief": {
-      "lo": -8.54,
-      "hi": 3.229
+      "lo": -8.464,
+      "hi": 3.977
     }
   },
   "hebelprobe": [
@@ -236,8 +234,8 @@
       "von": 3,
       "nach": 4,
       "block": "W1-15",
-      "spiel": 58.4,
-      "modell": 48.2,
+      "spiel": 66.9,
+      "modell": 48.9,
       "toleranz": 27.1,
       "ok": true
     },
@@ -246,8 +244,8 @@
       "von": 3,
       "nach": 4,
       "block": "W16-30",
-      "spiel": 52.6,
-      "modell": 45.5,
+      "spiel": 54.0,
+      "modell": 45.8,
       "toleranz": 19.2,
       "ok": true
     },
@@ -256,33 +254,33 @@
       "von": 3,
       "nach": 4,
       "block": "W1-15",
-      "spiel": 90.7,
-      "modell": 55.3,
+      "spiel": 91.8,
+      "modell": 57.3,
       "toleranz": 34.8,
-      "ok": false
+      "ok": true
     },
     {
       "plan": "Strat-Gewehr-Nobelisk",
       "von": 3,
       "nach": 4,
       "block": "W16-30",
-      "spiel": 91.3,
-      "modell": 84.7,
+      "spiel": 100.6,
+      "modell": 83.8,
       "toleranz": 30.0,
       "ok": true
     }
   ],
   "spiel_kennzahlen": {
-    "laeufe": 9,
+    "laeufe": 11,
     "phasen": {
       "1": 68.4,
       "2": 111.0,
       "3": 88.5,
-      "4": 79.2,
+      "4": 79.7,
       "5": 108.1,
-      "6": 30.9
+      "6": 29.4
     },
-    "welle_max": 56.0,
+    "welle_max": 56.2,
     "boss_max": 7.4
   },
   "plaene": {
@@ -797,36 +795,36 @@
     "Strat-Gewehr-Tesla [Wellen wie gespielt]": {
       "urteil_phasen": "daneben",
       "gewertet": true,
-      "laeufe": 2,
+      "laeufe": 3,
       "phasen": {
         "P1": {
-          "spiel": 34.6,
+          "spiel": 36.6,
           "modell": 32.3,
           "toleranz": 6.7
         },
         "P2": {
-          "spiel": 75.2,
-          "modell": 73.1,
+          "spiel": 81.2,
+          "modell": 73.2,
           "toleranz": 12.4
         },
         "P3": {
-          "spiel": 86.1,
-          "modell": 77.9,
+          "spiel": 86.5,
+          "modell": 78.5,
           "toleranz": 13.0
         },
         "P4": {
-          "spiel": 78.1,
-          "modell": 62.3,
+          "spiel": 78.6,
+          "modell": 62.4,
           "toleranz": 8.1
         },
         "P5": {
-          "spiel": 25.4,
+          "spiel": 26.5,
           "modell": 35.5,
           "toleranz": 8.7
         },
         "P6": {
-          "spiel": 27.2,
-          "modell": 40.9,
+          "spiel": 27.0,
+          "modell": 41.2,
           "toleranz": 6.6
         }
       }
@@ -834,35 +832,35 @@
     "Strat-Gewehr-Nobelisk [Wellen wie gespielt]": {
       "urteil_phasen": "daneben",
       "gewertet": true,
-      "laeufe": 2,
+      "laeufe": 3,
       "phasen": {
         "P1": {
-          "spiel": 73.1,
+          "spiel": 73.4,
           "modell": 76.3,
           "toleranz": 13.1
         },
         "P2": {
-          "spiel": 111.6,
-          "modell": 101.1,
+          "spiel": 112.1,
+          "modell": 100.8,
           "toleranz": 17.5
         },
         "P3": {
-          "spiel": 108.6,
-          "modell": 107.7,
+          "spiel": 109.0,
+          "modell": 110.0,
           "toleranz": 11.3
         },
         "P4": {
-          "spiel": 99.0,
-          "modell": 71.8,
+          "spiel": 99.6,
+          "modell": 70.7,
           "toleranz": 10.5
         },
         "P5": {
-          "spiel": 106.5,
-          "modell": 101.8,
+          "spiel": 114.7,
+          "modell": 102.1,
           "toleranz": 15.3
         },
         "P6": {
-          "spiel": 19.7,
+          "spiel": 20.3,
           "modell": 25.7,
           "toleranz": 10.3
         }

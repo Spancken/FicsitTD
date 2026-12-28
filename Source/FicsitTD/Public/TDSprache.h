@@ -86,3 +86,13 @@ namespace TDSprache
 #define TDF(De, En, ...) (TDSprache::Englisch() ? FString::Printf(En, __VA_ARGS__) : FString::Printf(De, __VA_ARGS__))
 #define TDTX(De, En) FText::FromString(TDT(De, En))
 #define TDFX(De, En, ...) FText::FromString(TDF(De, En, __VA_ARGS__))
+
+/** 27.12.2026: Kontostand mit richtiger Einzahl ("1 Coupon", "1 Hard Drive") */
+inline FString TDCouponText(int32 Anzahl)
+{
+	return Anzahl == 1 ? FString(TEXT("1 Coupon")) : FString::Printf(TEXT("%d Coupons"), Anzahl);
+}
+inline FString TDPlattenText(int32 Anzahl)
+{
+	return Anzahl == 1 ? TDT(TEXT("1 Festplatte"), TEXT("1 Hard Drive")) : TDF(TEXT("%d Festplatten"), TEXT("%d Hard Drives"), Anzahl);
+}
