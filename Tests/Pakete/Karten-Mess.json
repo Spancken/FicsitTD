@@ -1,0 +1,9 @@
+{
+  "Name": "Karten-Mess",
+  "_Hinweis": "28.12.2026 (Fahrplan-0.15 K10): je Karte ein Messlauf W1-50 auf Normal mit gemessenem Kernschaden. Prüft das Karten-Modell (sim_karten.py) an der Stelle, die noch nicht belegt ist.",
+  "Plaene": [
+    "Karte-Mess-Serpentine",
+    "Karte-Mess-Gabelung",
+    "Karte-Mess-Spirale"
+  ]
+}

@@ -4,7 +4,7 @@ typ: neu
 modi: karten
 sichtbar: ja
 doku: ja
-simulation: nein
+simulation: ja
 tests: Karte-Flieger, Karte-Pruefstand-Serpentine, Karte-Pruefstand-Gabelung, Karte-Pruefstand-Spirale
 experiment:
 ---
@@ -15,7 +15,7 @@ experiment:
 - **Nachzügler** bleiben auf dem Kartenweg: Das Sicherheitsnetz setzt sie 30 m den Weg entlang voraus (`Karte.NachzueglerSchritt`), gemessen an der Weglänge, nicht an der Luftlinie zum Kern. Findet es keinen Kartenweg, bleibt der Gegner stehen (nie quer über die Blöcke).
 - **Weg im Korridor** einmal je Welle und Eingang: Jeder Punkt des Gegnerwegs (Probe alle 50 cm) muss in einer Wegzelle liegen. Ein Punkt außerhalb ist ein Kartenfehler (Warnung im Log, Selbsttest rot).
 - **Gegner neben dem Weg:** Alle 2 s prüft das Spiel, ob ein lebender Wellengegner außerhalb der Wegzellen steht (auf einem Block, unter dem Weg, neben der Karte). Ziel 0, die ersten 20 Stellen stehen als Warnung im Log.
-- **Budgetfaktor je Karte** aus den Kartendaten (alle drei Karten 1,00) wirkt auf das Wellenbudget; der Planer ist sonst unverändert, 50 Wellen.
+- **Budgetfaktor je Karte** aus den Kartendaten (alle drei Karten 1,00) wirkt auf das Wellenbudget (seit 28.12. dazu eigenes Gegnerleben je Karte, Zettel `2026-12-28_karten-gegnerleben.md`); der Planer ist sonst unverändert, 50 Wellen.
 - **Flieger:** Vögel und Mantas fliegen die Flugbahn ihres Eingangs ab (Zellmitten in Flughöhe der Karte, 12 m über dem Weg, nur die Eckpunkte, am Ende das Kernfeld) statt der Luftlinie. Start knapp vor dem Eingang, 1,5 m seitlich gestreut (`Karte.FlugStreuung`); Vögel bis 2 m, Mantas 6 m über der Bahn (`Karte.FlugVersatz`, `Karte.FlugMantaVersatz`); ein Eckpunkt gilt ab 1,5 m als erreicht (`Karte.FlugWeiter`); Vögel schlingern über dem Weg nur 1 m (`Karte.FlugSchlingern`). Der Manta kreist am Wegende wie bisher am Kern.
 - **Türme auf Kartenplätzen ohne Köder** (von Marius bestätigt 07.12.): Ein Turm auf einem Kartenplatz (Block 5 m über dem Weg) bekommt keine Köder; ein geladener Spielstand räumt sie 8 s nach dem Laden weg. Gegner greifen nur Bauten an, die den Weg versperren (Konzept 6), und die Köder oben auf dem Block lockten Stinger mit dem Sprungangriff aus dem Weg (Lauf 3: Serpentine W45 Elite-Stinger 1 m in der Blockzelle (3,2), Gabelung W45 Stinger auf Blockhöhe neben dem Platz (17,4)). Die Warnung „Gegner neben dem Weg“ nennt jetzt Abstand zur Wegzelle, Kapsel, Bewegungsart und Tempo.
 - **Gehweg auf der Mittellinie:** Auf einer Karte folgen Bodengegner nicht dem Netzweg, sondern jeder Zellmitte vom Standort bis ins Kernfeld (Abstand zur Innenecke 3,4 m, auch in der Kehre). Der Netzweg führte 1,8-m-Kapseln (Nuklear-Hog, Elite-Stinger) zu nah an die Innenecke der Kehre, dort hingen sie fest.
@@ -30,7 +30,7 @@ experiment:
 - **Steigflug-Meldung:** Steigt ein Gegner auf einer Karte schneller als 10 m/s, steht einmal eine Warnung mit Bewegungsart, Montage, Betäubung, Unterlage und Alter im Log.
 - Neu für Tests: `Test.KernUnverwundbar` (Kern nimmt keinen Schaden, gemessen wird weiter), `baue` mit `"plaetze": true` (verteilt die Türme gleichmäßig über die freien Turmplätze der Karte), Laufzähler für die Prüfung `Karte`: `LaufWegPruefungen`, `LaufWegAusserhalb`, `LaufSpawnKarte`, `LaufSpawnNebenWeg`, `LaufSpawnVerworfen`, `LaufSpawnAusweich`, `LaufGegnerNebenWeg`, `LaufNachzuegler`, `FlugAufBahn`, `FlugAbstandMax` (dm), `FlugAmKern`, `LaufSpawnWand`, `LaufSpawnNavWalking`, `LaufSpawnGestellt`, `LaufSpawnOhnePlatz`, `LaufSteigflug`, `LaufStauKarte`, `LaufSprungGekappt`.
 
-**Startwerte:** Alle neuen `Karte.*`-Zahlen sind Startwerte. Balance (Budgetfaktor je Karte) erst nach bestandenem `abgleich.py` und dem Karten-Simulator.
+**Startwerte:** Alle neuen `Karte.*`-Zahlen sind Startwerte. Balance je Karte: seit 28.12. über das Gegnerleben (`lpFaktor`), der Budgetfaktor bleibt 1,00.
 
 **Warum:** Fahrplan-0.15 K8, Ziele Z6 (Gegner bleiben auf dem Weg) und Z8 (Flieger folgen dem Weg).
 

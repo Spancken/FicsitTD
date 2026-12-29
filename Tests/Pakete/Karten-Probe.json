@@ -1,0 +1,8 @@
+{
+  "Name": "Karten-Probe",
+  "_Hinweis": "28.12.2026 (Fahrplan-0.15 K10): unabhaengige Probe des Kartenmodells (karten_probeplaene.py).",
+  "Plaene": [
+    "Karte-Probe-Spirale",
+    "Karte-Probe-Serpentine"
+  ]
+}

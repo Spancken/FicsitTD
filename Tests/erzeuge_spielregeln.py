@@ -4,6 +4,7 @@ Ersetzt in Satisfactory\\Spielregeln.md den Bereich zwischen <!-- ZAHLEN-ANFANG 
 Quelle sind die Standardwerte in TDBalance.cpp und die Forschungsdaten in Scripts\\create_research.py.
 Laeuft automatisch in pruefe_mod.py (also vor jedem Build).
 """
+import json
 import os
 import re
 import sys
@@ -18,6 +19,10 @@ GESTRICHEN = {"Reparaturstation", "Dimensionslager", "Panzersperre", "Inventarpl
 
 def zahl(v):
     return f"{v:g}".replace(".", ",")
+
+
+def karten_lp(karte):
+    return json.load(open(os.path.join(MOD, "Karten", karte + ".json"), encoding="utf-8-sig"))["lpFaktor"]
 
 
 def lade():
@@ -49,6 +54,8 @@ def tabellen(B, ns):
           # 24.12.2026 (Marius: Einsatz 50/35/20 %)
           "- Nur im Einsatz: Gegner-LP zusätzlich × "
           + " / ".join(f"{s} {w(f'Einsatz.{s}.LPFaktor', '1')}" for s in ("Erkundung", "Normal", "Hart", "Albtraum")) + " (Endlos, Bohrung und Karten ohne diesen Faktor)",
+          # 28.12.2026 (K10, Marius: "Ja, einbauen"): lpFaktor aus Karten/<Id>.json
+          "- Nur auf Karten: Gegner-LP zusätzlich × " + " / ".join(f"{k} {zahl(karten_lp(k))}" for k in ("Serpentine", "Gabelung", "Spirale")),
           f"- Bosswellen: Gegnerbudget × {w('Wellen.BossBudget')} plus Boss",
           f"- höchstens {w('Wellen.MaxGleichzeitig')} gleichzeitig, {w('Wellen.MaxGesamt')} je Welle (Nachschub alle {w('Wellen.NachschubTakt')} s je {w('Wellen.NachschubPaket')})",
           # 17.12.2026 (Marius nach Front-Messung): erste Welle einer neuen Front schwaecher

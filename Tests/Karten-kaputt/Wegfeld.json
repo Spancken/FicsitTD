@@ -4,7 +4,7 @@
   "id": "Wegfeld", "version": 1, "nurEntwickler": true,
   "name": { "de": "Wegfeld", "en": "Path slot" },
   "beschreibung": { "de": "Kaputte Testkarte.", "en": "Broken test map." },
-  "ort": null, "wellen": 10, "stufeVorschlag": 1, "wegbreite": 1, "flughoehe": 12, "budgetFaktor": 1.0,
+  "ort": null, "wellen": 10, "stufeVorschlag": 1, "wegbreite": 1, "flughoehe": 12, "budgetFaktor": 1.0, "lpFaktor": 1.0,
   "zellen": [
     "########",
     "S.W.####",

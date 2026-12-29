@@ -1,6 +1,6 @@
 # Changelog 0.15.0
 
-> **Entwurf vom 25.12.2026, nicht veröffentlicht.** Zusammengefasst aus den Änderungszetteln in `Aenderungen\` ab 03.12.2026 auf dem **Endstand**, Zahlen gegen Tag `v0.14.0` verglichen (nicht gegen Zwischenstände der Entwicklung). Rohliste: `python Tests\pruefe_konsistenz.py --changelog`. Vor dem Upload nachziehen: Schwierigkeit je Karte (K10) und was danach noch dazukommt. Der englische Teil geht als `changelog.md` zu ficsit.app.
+> **Stand 29.12.2026, noch nicht veröffentlicht (Release für den Abend vorgesehen).** Zusammengefasst aus den Änderungszetteln in `Aenderungen\` ab 03.12.2026 auf dem **Endstand**, Zahlen gegen Tag `v0.14.0` verglichen (nicht gegen Zwischenstände der Entwicklung). Rohliste: `python Tests\pruefe_konsistenz.py --changelog`. Schwierigkeit je Karte ist eingestellt und im Spiel belegt (29.12.). Der englische Teil geht als `changelog.md` zu ficsit.app.
 
 ## English (ficsit.app)
 
@@ -30,7 +30,7 @@
 - Co-op: wave announcements, warnings and shop messages arrive in each player's own language.
 
 ### Known issues
-- The difficulty of the three maps is not balanced yet.
+- The difficulty of the three maps comes from automated test runs and simulation, not yet from many real players. It may still change.
 - Co-op has only been tested with two game instances on one PC, not yet on two PCs. Dedicated servers are not supported.
 
 ### Saves
@@ -64,7 +64,7 @@
 - Koop: Wellenansagen, Warnungen und Kaufmeldungen kommen in der Sprache jedes Spielers an.
 
 ### Bekannte Fehler
-- Die Schwierigkeit der drei Karten ist noch nicht eingestellt.
+- Die Schwierigkeit der drei Karten stammt aus automatischen Testläufen und der Simulation, noch nicht von vielen echten Spielern. Sie kann sich noch ändern.
 - Koop ist bisher nur mit zwei Spielinstanzen auf einem Rechner getestet, noch nicht auf zwei Rechnern. Dedizierte Server werden nicht unterstützt.
 
 ### Spielstände

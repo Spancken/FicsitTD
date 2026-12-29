@@ -1,6 +1,6 @@
 {
   "Name": "Karte-Flieger",
-  "_Hinweis": "06.12.2026 (Fahrplan-0.15 K8, Z8): Serpentine, 20 Bolzentuerme auf Plaetzen, Sprung auf Welle 45, Bodengegner 2 % LP, Mantas 20000 x 0,02 LP, Kern unverwundbar. Welle 45 zuerst ohne Himmelsturm, bis ein Flieger den Kern ueber die Flugbahn erreicht (Lauf 3: zwei Himmelstuerme schossen alle vorher ab), dann zwei Himmelstuerme westlich am Kernfeld (7,8)/(7,10), Level 2. Erwartet: Flieger starten auf der Flugbahn des Eingangs S, bleiben hoechstens 4 m neben der Wegachse, erreichen den Kern, Himmelsturm trifft.",
+  "_Hinweis": "29.12.2026: lpFaktor der Karte 2,5, deshalb Grundwert GegnerLP geteilt durch 2,5; die Gegner haben so viel Leben wie in den frueheren Laeufen. 06.12.2026 (Fahrplan-0.15 K8, Z8): Serpentine, 20 Bolzentuerme auf Plaetzen, Sprung auf Welle 45, Bodengegner 2 % LP, Mantas 20000 x 0,02 LP, Kern unverwundbar. Welle 45 zuerst ohne Himmelsturm, bis ein Flieger den Kern ueber die Flugbahn erreicht (Lauf 3: zwei Himmelstuerme schossen alle vorher ab), dann zwei Himmelstuerme westlich am Kernfeld (7,8)/(7,10), Level 2. Erwartet: Flieger starten auf der Flugbahn des Eingangs S, bleiben hoechstens 4 m neben der Wegachse, erreichen den Kern, Himmelsturm trifft.",
   "NeuesSpiel": {
     "Startort": "Grass Fields",
     "Modus": 4,
@@ -51,10 +51,10 @@
     },
     {
       "balance": {
-        "Stufen.Erkundung.GegnerLP": 0.0112,
-        "Stufen.Normal.GegnerLP": 0.02,
-        "Stufen.Hart.GegnerLP": 0.02,
-        "Stufen.Albtraum.GegnerLP": 0.0216,
+        "Stufen.Erkundung.GegnerLP": 0.00448,
+        "Stufen.Normal.GegnerLP": 0.008,
+        "Stufen.Hart.GegnerLP": 0.008,
+        "Stufen.Albtraum.GegnerLP": 0.00864,
         "Flieger.Manta.LP": 20000,
         "Flieger.Manta.Anzahl": 2,
         "Test.KernUnverwundbar": 1
@@ -242,8 +242,8 @@
       "balance": {
         "Stufen.Erkundung.GegnerLP": 0.7,
         "Stufen.Normal.GegnerLP": 1.25,
-        "Stufen.Hart.GegnerLP": 1.25,
-        "Stufen.Albtraum.GegnerLP": 1.35,
+        "Stufen.Hart.GegnerLP": 1.4,
+        "Stufen.Albtraum.GegnerLP": 1.5,
         "Flieger.Manta.LP": 1500,
         "Flieger.Manta.Anzahl": 1,
         "Test.KernUnverwundbar": 0

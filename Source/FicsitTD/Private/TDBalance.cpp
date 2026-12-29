@@ -35,7 +35,7 @@ namespace TDBalanceIntern
 		{ TEXT("Stufen.Albtraum.EliteAbWelle"), 5.f }, { TEXT("Stufen.Albtraum.KernLP"), 20000.f } /* 13.12. Einsatz-Balance: 15000 -> 20000 */,
 
 		// 24.12.2026 (Marius: Einsatz auf 50/35/20 % Siege): Gegner-LP nur im Einsatz x Faktor je Stufe (Normal 1,25 -> 1,5, Hart 1,4 -> 1,5,
-		// Albtraum 1,5 -> 1,6). Endlos, Bohrung und Karten rechnen ohne diesen Faktor und bleiben unveraendert (LPFaktorFuer).
+		// Albtraum 1,5 -> 1,6). Endlos und Bohrung rechnen ohne diesen Faktor, Karten mit dem lpFaktor ihrer Kartendatei (ModusLPFaktor).
 		{ TEXT("Einsatz.Erkundung.LPFaktor"), 1.f }, { TEXT("Einsatz.Normal.LPFaktor"), 1.2f }, { TEXT("Einsatz.Hart.LPFaktor"), 1.0714f }, { TEXT("Einsatz.Albtraum.LPFaktor"), 1.0667f },
 		// 0.77 (Marius 05.11.2026): EliteAbWelle 15/10/7/5 wie in seiner Balance.json, mit denen alle Testlaeufe liefen
 		// ---- Wellen: Budget = Stufe.Budget x (Grund + JeWelle x N + Quadrat x N^2); Gegner-LP x (1 + LPJeWelle x (N-1)) ----

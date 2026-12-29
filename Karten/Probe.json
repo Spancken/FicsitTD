@@ -14,6 +14,7 @@
   "wegbreite": 1,
   "flughoehe": 12,
   "budgetFaktor": 1.0,
+  "lpFaktor": 1.0,
   "zellen": [
     "##T##T##T##T##",
     "S...........##",

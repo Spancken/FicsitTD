@@ -30,6 +30,7 @@ struct FTDKartenDaten
 	int32 Wegbreite;
 	float Flughoehe;        // m ueber dem Weg
 	float BudgetFaktor;
+	float LPFaktor;          // Gegnerleben auf dieser Karte (28.12.2026, K10), wirkt ueber UTDWaveSubsystem::ModusLPFaktor
 	const TCHAR* WerkhofSeite;
 	int32 WerkhofZellen;
 	const TCHAR* HerausforderungArt;

@@ -71,6 +71,8 @@ def pruefe(d, datei=None):
         f.append(f"flughoehe fehlt oder unter {MIN_FLUGHOEHE:g} m (Bloecke sind 5 m hoch)")
     if not isinstance(d.get("budgetFaktor"), (int, float)) or not 0.2 <= d["budgetFaktor"] <= 5:
         f.append("budgetFaktor fehlt oder liegt nicht zwischen 0,2 und 5")
+    if not isinstance(d.get("lpFaktor"), (int, float)) or not 0.2 <= d["lpFaktor"] <= 5:
+        f.append("lpFaktor (Gegnerleben) fehlt oder liegt nicht zwischen 0,2 und 5")
     werkhof = d.get("werkhof") or {}
     if werkhof.get("seite") not in SEITEN or not isinstance(werkhof.get("zellen"), int) or werkhof["zellen"] < 1:
         f.append(f"werkhof braucht seite ({'/'.join(SEITEN)}) und zellen (ab 1)")
@@ -291,7 +293,7 @@ def erzeuge(karten):
             f"\t\t{_c(d['beschreibung']['de'])},",
             f"\t\t{_c(d['beschreibung']['en'])},",
             f"\t\t{info['breite']}, {info['hoehe']}, {_c(''.join(d['zellen']))},",
-            f"\t\t{d['wellen']}, {d['stufeVorschlag']}, {d['wegbreite']}, {float(d['flughoehe']):.1f}f, {float(d['budgetFaktor']):.2f}f,",
+            f"\t\t{d['wellen']}, {d['stufeVorschlag']}, {d['wegbreite']}, {float(d['flughoehe']):.1f}f, {float(d['budgetFaktor']):.2f}f, {float(d['lpFaktor']):.2f}f,",
             f"\t\t{_c(d['werkhof']['seite'])}, {d['werkhof']['zellen']}, {_c(her['art'])}, {float(her['wert']):.1f}f,",
             f"\t\t{'true' if d.get('ort') else 'false'}, FVector({float(ort.get('x', 0)):.1f}f, {float(ort.get('y', 0)):.1f}f, {float(ort.get('z', 0)):.1f}f), {float(ort.get('drehung', 0)):.1f}f,",
             f"\t\t{info['plaetze']}, {info['wegzellen']}, {info['bloecke']}, FIntRect({kx}, {ky}, {kx + kb}, {ky + kh}),",

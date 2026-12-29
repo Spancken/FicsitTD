@@ -2,9 +2,9 @@
 
 A Satisfactory mod that turns the game into a factory-fed tower defense: defend a FICSIT Defense Core against waves of native fauna, with turrets that consume real ammunition produced by your factory.
 
-**Status:** 0.14.0 on ficsit.app, 0.15 in development. Single-player and co-op with a host, Windows (Steam and Epic). German and English.
+**Status:** 0.15.0. Single-player and co-op with a host, Windows (Steam and Epic). German and English.
 
-Install via the [Satisfactory Mod Manager](https://ficsit.app). Start a new game, open the session settings category **FICSIT Tower Defense** and choose a **Game Mode** (Operation, Endless waves, Free play with defense, from 0.15 also Maps) and optionally a **Difficulty**.
+Install via the [Satisfactory Mod Manager](https://ficsit.app). Start a new game, open the session settings category **FICSIT Tower Defense** and choose a **Game Mode** (Operation, Maps, Endless waves, Free play with defense) and optionally a **Difficulty**.
 
 ## Building
 

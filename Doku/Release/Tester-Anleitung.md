@@ -1,6 +1,6 @@
 # FICSIT Tower Defense – Playtest Guide / Anleitung für Tester
 
-> **Stand: 0.15.0 vorbereitet** (25.12.2026, `Changelog-0.15.md`: Karten-Modus, Einsatz schwerer), live ist 0.14.0 (02.12.2026). Ohne Alpha-Bezeichnung (Marius, L22). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
+> **Stand: 0.15.0** (29.12.2026, `Changelog-0.15.md`: Karten-Modus, Einsatz schwerer). Ohne Alpha-Bezeichnung (Marius, L22). Die gültigen Regeln stehen in `..\Spielregeln.md`, das Spielerhandbuch unter https://spancken.github.io/FicsitTD/. Bei jeder Version mit sichtbaren Änderungen hier nachziehen.
 
 *English first, Deutsch weiter unten.*
 

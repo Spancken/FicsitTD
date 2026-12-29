@@ -177,9 +177,9 @@
     },
     {
       "pruefe": "LogEnthaelt",
-      "suche": "Gegnerleben Welle 1 (Karte, Normal): x1.250",
+      "suche": "Gegnerleben Welle 1 (Karte, Normal): x3.12",
       "min": 1,
-      "text": "Karte Normal: Gegnerleben unverändert 1,25 (ohne Einsatz-Faktor)"
+      "text": "Serpentine Normal: Gegnerleben 3,125 (1,25 x lpFaktor 2,5, ohne Einsatz-Faktor)"
     },
     {
       "befehl": "td startfenster"

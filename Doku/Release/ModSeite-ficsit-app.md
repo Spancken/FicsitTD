@@ -1,6 +1,6 @@
 # ficsit.app – Texte für die Mod-Seite (zum Einfügen, Englisch)
 
-> **Entwurf 0.15.0 (25.12.2026), nicht hochgeladen.** Der Text unten ist schon auf 0.15 gestellt; der live stehende 0.14-Text ist der Stand von Tag `v0.14.0` und Commit `451c6d2`. Offen: Bilder vom Karten-Modus, Upload nur mit Freigabe von Marius.
+> **Stand 0.15.0 (29.12.2026), noch nicht hochgeladen.** Der Text unten ist schon auf 0.15 gestellt; der live stehende 0.14-Text ist der Stand von Tag `v0.14.0` und Commit `451c6d2`. Bilder vom Karten-Modus eingebaut (Paket `Fotos-Karten`, `docs/img/map-*.jpg`); sie sind erst nach dem Push von `master` sichtbar. Upload nur mit Freigabe von Marius.
 >
 > **Live: 0.14.0** (02.12.2026 19:25, https://ficsit.app/mod/FicsitTD/version/3yifrVsEW5ipxP, Stabilität release). Short und Full description am 02.12. ersetzt. Keine Alpha-Bezeichnung mehr (Marius, L22). Aufbau nach Marius 15.11.: zuerst Beschreibung, Bilder gesammelt unter „Screenshots“. Bilder 0.14 (02.12., Paket `Screenshots014`, `-Sprache en -Kultur en`): Abschluss, Bonus-Karten, Laufbahn oben; unter „More screenshots“ zuerst vier Gameplay-Bilder (Paket `Fotos014`: Bosswelle, Nobelisk-Explosion, Mantas, Bänder füttern Türme), dann Startfenster, Dienstakte, Mantas, Shop (Starthilfe-Bild 02.12. entfernt: nur Treppe und eine HUD-Zeile). Koop-Bild bei Nacht (Paket `KoopFotos014`, Namensschild verwischt) vorne bei „What's new“.
 
@@ -28,6 +28,8 @@ FICSIT Tower Defense turns Satisfactory into a tower defense that lives off your
 
 ## 🆕 Back for 0.15? What's new
 **Maps: a new game mode with a fixed road, turret spots and three maps.** Your 0.14 saves keep working; Maps need a new game.
+
+[![Spiral map in the Dune Desert: the road winds around the Defense Core](https://spancken.github.io/FicsitTD/img/klein/map-spiral.jpg)](https://spancken.github.io/FicsitTD/img/map-spiral.jpg) [![Hogs run through two lanes of the Switchback map](https://spancken.github.io/FicsitTD/img/klein/map-switchback-trench.jpg)](https://spancken.github.io/FicsitTD/img/map-switchback-trench.jpg) [![A wave in the trench of the Fork map, turrets right above it](https://spancken.github.io/FicsitTD/img/klein/map-fork-trench.jpg)](https://spancken.github.io/FicsitTD/img/map-fork-trench.jpg)
 
 - **Maps:** classic tower defense on a finished map. A trench is the enemies' road, turrets go on the spots beside it, your factory feeds them from the yard next door. 50 waves, alone or in co-op.
 - **Three maps:** Switchback (Grass Fields, one long road in three loops), Fork (Rocky Desert, a second entrance opens from wave 11) and Spiral (Dune Desert, the road winds around the Core).
@@ -82,6 +84,7 @@ Take two roles fully or three halfway. Your strongest role shows as a badge in t
 - **English and German**, following the game language – in co-op for each player.
 
 ## More screenshots
+[![A wave runs through the trench of the Spiral map](https://spancken.github.io/FicsitTD/img/klein/map-spiral-wave.jpg)](https://spancken.github.io/FicsitTD/img/map-spiral-wave.jpg) [![The Defense Core and turret spots of the Switchback map in the Grass Fields](https://spancken.github.io/FicsitTD/img/klein/map-switchback.jpg)](https://spancken.github.io/FicsitTD/img/map-switchback.jpg)
 [![A boss wave swarms a defense of 24 turrets around the Defense Core](https://spancken.github.io/FicsitTD/img/klein/boss-wave-overrun.jpg)](https://spancken.github.io/FicsitTD/img/boss-wave-overrun.jpg) [![A Nobelisk blast in front of the electric fence while the wave pushes in](https://spancken.github.io/FicsitTD/img/klein/nobelisk-blast.jpg)](https://spancken.github.io/FicsitTD/img/nobelisk-blast.jpg) [![Mantas over the desert, one hit by a Sky Tower](https://spancken.github.io/FicsitTD/img/klein/mantas-under-the-planet.jpg)](https://spancken.github.io/FicsitTD/img/mantas-under-the-planet.jpg) [![Conveyor belts carry ammo from the factory into the turrets at the Core](https://spancken.github.io/FicsitTD/img/klein/belts-feed-turrets.jpg)](https://spancken.github.io/FicsitTD/img/belts-feed-turrets.jpg)
 [![Start window: pick a game mode and difficulty](https://spancken.github.io/FicsitTD/img/klein/start-window.jpg)](https://spancken.github.io/FicsitTD/img/start-window.jpg) [![A Service record entry is awarded](https://spancken.github.io/FicsitTD/img/klein/service-record.jpg)](https://spancken.github.io/FicsitTD/img/service-record.jpg) [![Mantas circle the Defense Core in wave 45](https://spancken.github.io/FicsitTD/img/klein/mantas-over-base.jpg)](https://spancken.github.io/FicsitTD/img/mantas-over-base.jpg) [![The AWESOME Shop with the FICSIT Defense sections](https://spancken.github.io/FicsitTD/img/klein/awesome-shop.jpg)](https://spancken.github.io/FicsitTD/img/awesome-shop.jpg)
 [![A wave of hogs heads for the Defense Core](https://spancken.github.io/FicsitTD/img/klein/wave-rolling-in.jpg)](https://spancken.github.io/FicsitTD/img/wave-rolling-in.jpg) [![Flamethrower Turret against a hog](https://spancken.github.io/FicsitTD/img/klein/flamethrower-vs-hog.jpg)](https://spancken.github.io/FicsitTD/img/flamethrower-vs-hog.jpg) [![A Stinger swarm crossing the desert](https://spancken.github.io/FicsitTD/img/klein/stinger-swarm.jpg)](https://spancken.github.io/FicsitTD/img/stinger-swarm.jpg)
@@ -93,7 +96,7 @@ Take two roles fully or three halfway. Your strongest role shows as a badge in t
 **Requires Satisfactory 1.2.5.1 or newer** (tested on 1.2.6) and SML 3.12.1 or newer. Older versions of the mod (0.10.2 and before) crash on this game version.
 - Steam and Epic, Windows. **Single-player and co-op with a host**; every player needs FICSIT Tower Defense 0.15.x. Co-op has so far only been tested with two game instances on one PC. Dedicated servers are not supported.
 - Balance is work in progress; the target length is 50 waves.
-- Operations are harder since 0.15; the difficulty of the three maps is not balanced yet.
+- Operations are harder since 0.15. The difficulty of the three maps comes from automated test runs and simulation; tell me how it feels to you.
 - **Known issues** (occasional stuck enemies, Tesla power spikes, some co-op texts in the host's language, retry wave untested and more): https://spancken.github.io/FicsitTD/#issues
 
 ## Feedback – please report!
@@ -109,7 +112,7 @@ This mod was developed with substantial help of AI (Anthropic Claude): most of t
 
 ## Changelog für die nächste hochgeladene Version
 
-> **0.15.0:** Text in `Changelog-0.15.md` (Abschnitt English, Entwurf 25.12.2026). **0.14.0:** Text in `Changelog-0.14.md` (Abschnitt English, Entwurf 02.12.2026). **0.13.0:** `Changelog-0.13.md`. **0.11.1:** Text in `Changelog-0.11.1.md` (Patch 21.11.2026). **0.11.0:** Text in `Changelog-0.11.0.md` (Abschnitt English), Stand 18.11.2026. Vor dem Upload die offenen Punkte dort abhaken.
+> **0.15.0:** Text in `Changelog-0.15.md` (Abschnitt English, Stand 29.12.2026). **0.14.0:** Text in `Changelog-0.14.md` (Abschnitt English, Entwurf 02.12.2026). **0.13.0:** `Changelog-0.13.md`. **0.11.1:** Text in `Changelog-0.11.1.md` (Patch 21.11.2026). **0.11.0:** Text in `Changelog-0.11.0.md` (Abschnitt English), Stand 18.11.2026. Vor dem Upload die offenen Punkte dort abhaken.
 
 **0.10.2 (Tag `v0.10.2`, G2 DE 12/14 mit bekanntem Felspfeiler-Rest, EN 5/5, G5 bestanden):**
 

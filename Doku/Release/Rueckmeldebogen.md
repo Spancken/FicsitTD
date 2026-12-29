@@ -1,6 +1,6 @@
 # Feedback form / Rückmeldebogen (Vorlage für Google Forms o. ä.)
 
-> **Stand 0.15.0 vorbereitet** (25.12.2026): Karten-Modus (Frage 4, 15i–15l). Seit 0.14.0: Koop mit Host, Laufbahn, Dienstakte (Fragen 3a und 15d–15h); seit 0.13.0: AWESOME-Shop, Kern-Zugang, Baum Energie (Fragen 15a–15c). Bei jeder Version mit neuen Türmen, Modi oder Systemen hier nachziehen (Namen wie im Handbuch).
+> **Stand 0.15.0** (29.12.2026): Karten-Modus (Frage 4, 15i–15l). Seit 0.14.0: Koop mit Host, Laufbahn, Dienstakte (Fragen 3a und 15d–15h); seit 0.13.0: AWESOME-Shop, Kern-Zugang, Baum Energie (Fragen 15a–15c). Bei jeder Version mit neuen Türmen, Modi oder Systemen hier nachziehen (Namen wie im Handbuch).
 
 Marius legt daraus ein Formular an. Fragen zweisprachig, Antworttyp in Klammern.
 

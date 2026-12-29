@@ -1,0 +1,9 @@
+{
+  "Name": "Fotos-Karten",
+  "_Hinweis": "29.12.2026: Bilder der drei Karten fuer Mod-Seite und Posts (Release 0.15). Kein Pruefpaket. Aufruf: Teste-Mod.ps1 -Paket Fotos-Karten -Sprache en",
+  "Plaene": [
+    "Fotos-Karte-Serpentine",
+    "Fotos-Karte-Gabelung",
+    "Fotos-Karte-Spirale"
+  ]
+}

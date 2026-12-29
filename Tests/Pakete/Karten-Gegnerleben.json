@@ -1,0 +1,14 @@
+{
+  "Name": "Karten-Gegnerleben",
+  "_Hinweis": "28.12.2026 (Fahrplan-0.15 K10): Testfenster zum Gegnerleben je Karte. Zuerst der Wert selbst, dann je Karte ein Messlauf W1-50 (wie Paket Karten-Mess), am Ende die Karten-Pläne, deren Grundwerte angepasst wurden.",
+  "Plaene": [
+    "Gegnerleben-Karte",
+    "Karte-Mess-Serpentine",
+    "Karte-Mess-Gabelung",
+    "Karte-Mess-Spirale",
+    "Karte-Flieger",
+    "Karte-Pruefstand-Serpentine",
+    "Karte-Pruefstand-Gabelung",
+    "Karte-Pruefstand-Spirale"
+  ]
+}

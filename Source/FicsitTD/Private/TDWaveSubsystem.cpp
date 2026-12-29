@@ -3062,7 +3062,7 @@ TArray<FTDPlanGruppe> UTDWaveSubsystem::PlanFuer(int32 Nummer, int32& OutArt) co
 	{
 		Budget = FMath::Max(2, FMath::RoundToInt(Budget * TDBalance::Wert(TEXT("Wellen.BossBudget"), 1.f)));
 	}
-	// 06.12. (K8, Konzept 9): Budgetfaktor je Karte aus den Kartendaten (alle drei Karten 1,0 bis zum Karten-Simulator)
+	// 06.12. (K8, Konzept 9): Budgetfaktor je Karte aus den Kartendaten (alle drei Karten 1,0; die Schwierigkeit steckt im lpFaktor, siehe ModusLPFaktor)
 	if (Kern && Kern->IstKartenKern() && !mBohrung)
 	{
 		if (const FTDKartenDaten* K = TDKarten::Finde(Kern->mLaufKarte))
@@ -3564,9 +3564,17 @@ void UTDWaveSubsystem::PruefeFrontenVorWelle(int32 Nummer)
 	}
 }
 
-float UTDWaveSubsystem::EinsatzLPFaktor() const
+float UTDWaveSubsystem::ModusLPFaktor() const
 {
-	return mEndlos || mBohrung || AufKarte() ? 1.f : TDBalance::Wert(FString::Printf(TEXT("Einsatz.%s.LPFaktor"), GetStufe(mStufe).Name), 1.f);
+	// 28.12.2026 (K10, Marius: "Ja, einbauen"): eigene Gegnerleben je Karte. Der Budgetfaktor macht Karten kaum schwerer, weil eine
+	// Welle hoechstens Wellen.MaxGesamt Gegner hat (Tools/Simulator/sim_karten.py)
+	if (!mEndlos && !mBohrung && AufKarte())
+	{
+		const ATDDefenseCore* Kern = mKern.Get();
+		const FTDKartenDaten* K = Kern ? TDKarten::Finde(Kern->mLaufKarte) : nullptr;
+		return K ? K->LPFaktor : 1.f;
+	}
+	return mEndlos || mBohrung ? 1.f : TDBalance::Wert(FString::Printf(TEXT("Einsatz.%s.LPFaktor"), GetStufe(mStufe).Name), 1.f);
 }
 
 float UTDWaveSubsystem::LPFaktorFuer(int32 Nummer) const
@@ -3581,7 +3589,7 @@ float UTDWaveSubsystem::LPFaktorFuer(int32 Nummer) const
 	// Endlos behaelt seinen eigenen Zuwachs (Endlos.LPJeWelleAb31 0,1)
 	const float Ab31 = mEndlos ? TDBalance::Wert(TEXT("Endlos.LPJeWelleAb31"), TDBalance::Wert(TEXT("Wellen.LPJeWelleAb31"), 0.1f))
 		: TDBalance::Wert(TEXT("Wellen.LPJeWelleAb31"), 0.1f);
-	float LPFaktor = S.LP * EinsatzLPFaktor() * (1.f + JeWelle * FMath::Min(Nummer - 1, 30) + Ab31 * FMath::Max(Nummer - 31, 0));
+	float LPFaktor = S.LP * ModusLPFaktor() * (1.f + JeWelle * FMath::Min(Nummer - 1, 30) + Ab31 * FMath::Max(Nummer - 31, 0));
 	// 16.11. (Fahrplan P2, Simulation): Endlos - nach W50 waechst die Gegnerzahl nicht mehr (Wellen.MaxGesamt), die Coupons aber weiter;
 	// ohne Wachstum gab es keinen Bestwert. Ab Endlos.LPWachstumAbWelle je Welle Endlos.LPWachstum mehr Leben (zinsartig).
 	if (mEndlos)
@@ -3619,7 +3627,7 @@ void UTDWaveSubsystem::SpawneKernWelle(int32 Nummer)
 	const FTDStufe& S = GetStufe(mStufe);
 	mElites = 0;
 	const float LPFaktor = LPFaktorFuer(Nummer);   // 24.11.: eigene Funktion, auch fuer den ADA-Hinweis vor der Welle
-	mWellenWachstum = LPFaktor / FMath::Max(S.LP * EinsatzLPFaktor(), 0.01f);
+	mWellenWachstum = LPFaktor / FMath::Max(S.LP * ModusLPFaktor(), 0.01f);
 	UE_LOG(LogFicsitTD, Log, TEXT("Gegnerleben Welle %d (%s, %s): x%.3f"), Nummer,
 		mEndlos ? TEXT("Endlos") : mBohrung ? TEXT("Bohrung") : AufKarte() ? TEXT("Karte") : TEXT("Einsatz"), S.Name, LPFaktor);
 	if (mPlanWelle != Nummer)
@@ -4770,13 +4778,36 @@ void UTDWaveSubsystem::PruefeNachzuegler(FTDWellenGegner& G, float Abstand, floa
 	// 0.9.5 (Verlauf der Nachzuegler: ein 2-m-Teilweg setzte den Bestwert auf 2 m, danach lief der Gegner auf vollem Weg von
 	// 200 auf 62 m und galt trotzdem als Nachzuegler): nur ein voller Weg misst den Restweg, sonst die Luftlinie
 	const float Mass = WegHirn && WegHirn->IstWegVoll() && WegHirn->GetRestweg() > 0.f ? WegHirn->GetRestweg() : Abstand;
+	// 29.12.2026 (Karte-Probe-Serpentine W30: ein Klippen-Hog wartete 24 s in der Schlange vor dem Kern, lief gerade wieder an und wurde
+	// 44 m vor dem Kern versetzt): StehtImStau gilt nur, solange er steht. Auf Karten zaehlt die Wartezeit hinter einem Vordermann deshalb
+	// nicht als Zeit ohne Annaeherung. Die Vorfahrt dort ist eine strenge Reihenfolge, zwei Gegner koennen sich nicht gegenseitig halten.
+	const float Gewartet = WegHirn ? WegHirn->GetGewartet() : G.Gewartet;
+	const float Schlange = FMath::Max(0.f, Gewartet - G.Gewartet);
+	G.Gewartet = Gewartet;
 	if (G.BesterAbstand < 0.f || Mass < G.BesterAbstand - 500.f)
 	{
 		G.BesterAbstand = Mass;
 		G.Still = 0.f;
+		G.Schlange = 0.f;
+		G.bSchlangeGemeldet = false;
 		return;
 	}
 	G.Still += DeltaTime;
+	if (Schlange > 0.f && AufKarte())
+	{
+		G.Still = FMath::Max(0.f, G.Still - Schlange);
+		G.Schlange += Schlange;
+		static int32 Gemeldet = 0;
+		if (!G.bSchlangeGemeldet && G.Still + G.Schlange >= TDBalance::Wert(TEXT("Wellen.NachzueglerSekunden"), 25.f))
+		{
+			G.bSchlangeGemeldet = true;   // ohne die Regel waere er hier versetzt worden
+			if (++Gemeldet <= 20)
+			{
+				UE_LOG(LogFicsitTD, Log, TEXT("Nachzuegler: %s wartet in der Schlange (%.0f s, davon %.0f s hinter einem Vordermann, Restweg %.0f m), bleibt stehen"),
+					*G.Kreatur->GetClass()->GetName(), G.Still + G.Schlange, G.Schlange, Mass / 100.f);
+			}
+		}
+	}
 	if (G.Still < TDBalance::Wert(TEXT("Wellen.NachzueglerSekunden"), 25.f))
 	{
 		return;
@@ -6740,7 +6771,7 @@ void UTDWaveSubsystem::SpawneFlieger(int32 Nummer)
 		const int32 Anzahl = FMath::Clamp(FMath::RoundToInt((TDBalance::Wert(TEXT("Flieger.Manta.Anzahl"), 1.f) + TDBalance::Wert(TEXT("Flieger.Manta.JeWelle"), 0.25f) * (Nummer - MantaAb)) * Budget),
 			1, TDBalance::Ganz(TEXT("Flieger.Manta.Max"), 6));
 		// Leben waechst wie bei den Bodengegnern (LPFaktorFuer), Grundwert gilt in der Einfuehrungswelle
-		MantaLP = TDBalance::Wert(TEXT("Flieger.Manta.LP"), 1500.f) * S.LP * EinsatzLPFaktor() * LPFaktorFuer(Nummer) / FMath::Max(0.01f, LPFaktorFuer(MantaAb));
+		MantaLP = TDBalance::Wert(TEXT("Flieger.Manta.LP"), 1500.f) * S.LP * ModusLPFaktor() * LPFaktorFuer(Nummer) / FMath::Max(0.01f, LPFaktorFuer(MantaAb));
 		const float Schaden = TDBalance::Wert(TEXT("Flieger.Manta.Schaden"), 10.f) * Wachstum;
 		for (int32 i = 0; i < Anzahl; ++i)
 		{

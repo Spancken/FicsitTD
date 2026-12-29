@@ -1,0 +1,630 @@
+{
+  "Name": "Fotos-Karte-Gabelung",
+  "_Hinweis": "29.12.2026 (Release 0.15): Bilder der Karte Gabelung fuer die Mod-Seite, freie Kamera ohne HUD, Bauplan wie Karte-Mess-Gabelung. Kein Pruefplan. Aufruf: Teste-Mod.ps1 -Paket Fotos-Karten -Sprache en",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Stufe": 2,
+    "Karte": "Gabelung"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 40,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Gabelung: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte gebaut, Netz bereit"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "balance": {
+        "Test.KernMesslauf": 1
+      },
+      "text": "Kern faellt nicht, Schaden zaehlt voll"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 200,
+        "Gewehrturm": 200,
+        "Nobelisk-Werfer": 200,
+        "Flammenwerfer": 6000,
+        "Himmelsturm": 200
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 1,
+      "zelle": [
+        5,
+        6
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "spielerNach": {
+        "abstand": 0,
+        "richtung": 0,
+        "hoehe": 60
+      }
+    },
+    {
+      "wellenlauf": 1,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Karte, Normal): x1.43",
+      "min": 1,
+      "text": "Gegnerleben der Karte wirkt (x1.4375)"
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        7,
+        4
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        5,
+        4
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        8,
+        3
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "wellenlauf": 2,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Durchschlagbolzen"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        7,
+        6
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "wellenlauf": 3,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Kupfer"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        5,
+        2
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "wellenlauf": 4,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Gewehrturm"
+    },
+    {
+      "wellenlauf": 6,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Giesserei"
+    },
+    {
+      "erforsche": "Schwefel"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        3,
+        4
+      ],
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "wellenlauf": 8,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 240
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 45,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Oben45",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 135,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Oben135",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 225,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Oben225",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 315,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Oben315",
+      "ohneHUD": true
+    },
+    {
+      "warteGegner": 60,
+      "max": 150
+    },
+    {
+      "kamera": "frei",
+      "ort": "gegner",
+      "richtungZu": "kern",
+      "abstand": -10,
+      "seite": 14,
+      "hoehe": 9,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Seite1",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "gegner",
+      "richtungZu": "kern",
+      "abstand": -10,
+      "seite": -14,
+      "hoehe": 9,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Seite2",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "gegner",
+      "richtungZu": "kern",
+      "abstand": -14,
+      "seite": 5,
+      "hoehe": 5,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Tief",
+      "ohneHUD": true
+    },
+    {
+      "warteGegner": 25,
+      "max": 120
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 120,
+      "abstand": 26,
+      "hoehe": 18,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Kern120",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": -120,
+      "abstand": 26,
+      "hoehe": 18,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Kern240",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 180,
+      "abstand": 26,
+      "hoehe": 18,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W09_Kern180",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "erforsche": "Teslaspule"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        3,
+        2
+      ],
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "wellenlauf": 10,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Caterium"
+    },
+    {
+      "erforsche": "Quarz"
+    },
+    {
+      "erforsche": "Streubolzen"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_Spreadshot"
+    },
+    {
+      "wellenlauf": 12,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "befehl": "td kern weiter"
+    },
+    {
+      "warteBis": "WelleLaeuft",
+      "max": 240
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 45,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Oben45",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 135,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Oben135",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 225,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Oben225",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtung": 315,
+      "abstand": 75,
+      "hoehe": 55,
+      "blick": "kern",
+      "blickhoehe": 2,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Oben315",
+      "ohneHUD": true
+    },
+    {
+      "warteGegner": 60,
+      "max": 150
+    },
+    {
+      "kamera": "frei",
+      "ort": "gegner",
+      "richtungZu": "kern",
+      "abstand": -10,
+      "seite": 14,
+      "hoehe": 9,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Seite1",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "gegner",
+      "richtungZu": "kern",
+      "abstand": -10,
+      "seite": -14,
+      "hoehe": 9,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Seite2",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "gegner",
+      "richtungZu": "kern",
+      "abstand": -14,
+      "seite": 5,
+      "hoehe": 5,
+      "blick": "gegner",
+      "blickhoehe": 1,
+      "fov": 75
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Tief",
+      "ohneHUD": true
+    },
+    {
+      "warteGegner": 25,
+      "max": 120
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 120,
+      "abstand": 26,
+      "hoehe": 18,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Kern120",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": -120,
+      "abstand": 26,
+      "hoehe": 18,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Kern240",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "frei",
+      "ort": "kern",
+      "richtungZu": "gegner",
+      "richtung": 180,
+      "abstand": 26,
+      "hoehe": 18,
+      "blick": "gegner",
+      "blickhoehe": 0,
+      "fov": 80
+    },
+    {
+      "warte": 1
+    },
+    {
+      "foto": "Karte_Gabelung_W13_Kern180",
+      "ohneHUD": true
+    },
+    {
+      "kamera": "erste"
+    },
+    {
+      "erforsche": "Zielsuchmunition"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        15,
+        4
+      ],
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    }
+  ]
+}

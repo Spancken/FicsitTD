@@ -1,0 +1,13 @@
+{
+  "Name": "Karten-Werte",
+  "_Hinweis": "29.12.2026 (Fahrplan-0.15 K10): Testfenster zu den Werten 2,5 / 1,15 / 2,25 und zum Nachzügler-Netz. Zuerst der Wert selbst und die Pläne mit angepasstem Grundwert, dann die zwei langen Läufe auf Hart (dieselben Baupläne wie am 28.12., Serpentine löste dort das Nachzügler-Netz aus). Etwa 90 min.",
+  "Plaene": [
+    "Gegnerleben-Karte",
+    "Karte-Flieger",
+    "Karte-Pruefstand-Serpentine",
+    "Karte-Pruefstand-Gabelung",
+    "Karte-Pruefstand-Spirale",
+    "Karte-Probe-Serpentine",
+    "Karte-Probe-Spirale"
+  ]
+}

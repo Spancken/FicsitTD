@@ -4,7 +4,7 @@ typ: neu
 modi: karten
 sichtbar: ja
 doku: ja
-simulation: nein
+simulation: ja
 tests: Karte-Forschung
 experiment:
 ---

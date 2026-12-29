@@ -62,7 +62,7 @@ for kid, k in KARTEN.items():
         "id": kid, "version": 1, "nurEntwickler": True,
         "name": {"de": k["name"][0], "en": k["name"][1]},
         "beschreibung": {"de": k["text"][0], "en": k["text"][1]},
-        "ort": None, "wellen": 50, "stufeVorschlag": k["stufe"], "wegbreite": 1, "flughoehe": 12, "budgetFaktor": 1.0,
+        "ort": None, "wellen": 50, "stufeVorschlag": k["stufe"], "wegbreite": 1, "flughoehe": 12, "budgetFaktor": 1.0, "lpFaktor": 1.0,
         "zellen": z,
         "eingaenge": [{"zeichen": e, "abWelle": k["abwelle"][e]} for e in k["ein"]],
         "werkhof": {"seite": k["werkhof"][0], "zellen": k["werkhof"][1]},

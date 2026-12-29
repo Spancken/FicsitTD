@@ -318,7 +318,7 @@ Stand 16.11.2026 (Mod 0.11-dev; Berichte `Testberichte\2026-11-16_*`). Die lange
 | Wert | Erkundung | Normal | Hart | Albtraum |
 |---|---|---|---|---|
 | Gegnerbudget × | 0,6 | 1 | 1,1 | 1,1 |
-| Gegner-LP × | 0,7 | 1,1 | 1,25 | 1,35 |
+| Gegner-LP × | 0,7 | 1,25 | 1,4 | 1,5 |
 | Kern-LP | 30000 | 20000 | 20000 | 20000 |
 | Aufbau bis Welle 1 (s, nur Kern-Verteidigung; Einsatz ohne Uhr) | 1800 | 1200 | 900 | 600 |
 | Aufbau zwischen Wellen (s, nur Kern-Verteidigung) | 900 | 600 | 480 | 360 |
@@ -330,9 +330,12 @@ Stand 16.11.2026 (Mod 0.11-dev; Berichte `Testberichte\2026-11-16_*`). Die lange
 
 - Budget = Stufe × (12 + 5 × N + 0,15 × N²)
 - Gegner-LP × (1 + 0,28 × (N − 1)) bis Welle 31, danach + 1 je weitere Welle; Elite-LP × 2,5
-- Endlos-Wellen: Zuwachs 0,25 statt 0,28 je Welle, Gegner-LP zusätzlich × Erkundung 1 / Normal 0,8 / Hart 0,8 / Albtraum 0,8148
+- Endlos-Wellen: Zuwachs 0,25 statt 0,28 je Welle, Gegner-LP zusätzlich × Erkundung 1 / Normal 0,8 / Hart 0,7143 / Albtraum 0,7333
+- Nur im Einsatz: Gegner-LP zusätzlich × Erkundung 1 / Normal 1,2 / Hart 1,0714 / Albtraum 1,0667 (Endlos, Bohrung und Karten ohne diesen Faktor)
+- Nur auf Karten: Gegner-LP zusätzlich × Serpentine 2,5 / Gabelung 1,15 / Spirale 2,25
 - Bosswellen: Gegnerbudget × 0,6 plus Boss
 - höchstens 60 gleichzeitig, 120 je Welle (Nachschub alle 0,25 s je 5)
+- Erste Welle einer neuen Front: von dort kommt nur der Anteil 0,5 ihrer Gegner, der Rest entfällt (die Ansage nennt es)
 - Standardlänge eines Einsatzes: 50 Wellen
 
 | Gegnerart | ab Welle |

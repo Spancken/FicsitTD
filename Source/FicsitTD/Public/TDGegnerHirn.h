@@ -102,6 +102,8 @@ public:
 	ETDHirnPhase GetPhase() const { return mPhase; }
 	/** 0.83.1: steht hinter einem anderen Wellengegner und wartet (das Nachzuegler-Netz laesst ihn dann in Ruhe) */
 	bool StehtImStau() const { return mStau > 0.f; }
+	/** 29.12.2026: Sekunden, die er bisher insgesamt hinter einem Wellengegner gewartet hat (auch wenn er gerade wieder anlaeuft) */
+	float GetGewartet() const { return mVordermannSumme; }
 	int32 GetVersetzt() const { return mVersetzt; }
 	/** Bisher angerichteter Schaden und Name des zuletzt angegriffenen Ziels (Diagnose) */
 	float GetSchaden() const { return mSchaden; }
@@ -139,7 +141,7 @@ private:
 	float mFortschritt = 0.f;
 	float mBester = 0.f;
 	float mStill = 0.f;
-	float mVordermannSumme = 0.f;   // 0.9.4 Diagnose: Sekunden insgesamt hinter einem Wellengegner gewartet
+	float mVordermannSumme = 0.f;   // 0.9.4: Sekunden insgesamt hinter einem Wellengegner gewartet
 	float mStauProbe = 1.f;   // 23.12. (Karten): naechste Stau-Probe bei diesem Stand von mStill (s)
 	float mStau = 0.f;   // 0.83.1: Sekunden im Stau hinter einem Wellengegner
 	int8 mAufKarte = -1;   // 06.12. (K8): -1 noch nicht geprueft, 0 nein, 1 ja (Karte gebaut)

@@ -520,3 +520,16 @@ python endgame_vergleich.py --laeufe 3        # 090, 091 und 091_sparen im selbe
   - Störfeld und Himmelsturm (W35) sind nicht modelliert, Singularität und Dimensionslager kommen erst ab W51.
   - „Bremsen stapeln“ ist nicht modelliert; die Bremse wirkt nur auf die Flamme.
   - Der Spieler baut keine Treibstoffkraftwerke.
+
+## Karten-Modus (28.12.2026)
+
+- `kartenkampf.py`: Kampf auf einer Karte in Zeitschritten von 0,25 s. Gegner laufen den Kartenweg, Türme stehen auf Plätzen mit Reichweite, Takt und Flugzeit. Die Durchbruch-Kurve des Einsatzes passt hier nicht.
+- `pruefe_kartenkampf.py`: Vergleich mit den Prüfläufen `Karte-Pruefstand-*` und `Karte-Flieger`. Exit 1, wenn ab W30 die Dauer mehr als 20 % oder die Nähe zum Kern mehr als 12 m abweicht.
+- `sim_karten.py`: 228 Spielweisen je Karte und Stufe. Schalter `--faktoren` (Budget), `--lp` (Gegnerleben), beide ohne Angabe aus der Kartendatei, `--grenze` (höchstens N Plätze), `--ohne-ersatz` (ohne Karten-Forschung), `--saat` (Wellenfolgen), `--jede` (nur jede n-te Spielweise).
+- Platzwahl des Modellspielers: meister Weg in Reichweite, Plätze mit Sicht auf die Angriffsstelle am Kern zählen 40 m mehr (`KARTEN_KERNBONUS`). Volle Plätze: frühe Türme außerhalb der Linie werden ersetzt.
+- `karten_messplaene.py`: schreibt je Karte einen festen Plan W1–50 (Paket `Karten-Mess`) und die Vorhersage je Welle nach `karten_mess_vorhersage.json`, bevor der Lauf im Spiel startet.
+- `karten_nachspiel.py`: spielt die echten Wellen eines Messlaufs `Karte-Mess-*` mit demselben Bauplan im Modell nach und zeigt je Welle Kernschaden und Dauer, Spiel gegen Modell. So bleibt nur der Fehler des Kampfmodells übrig. Modellspieler und Stufe liest es aus dem Testplan; `--plan Karte-Probe-` wertet die Probeläufe aus. `pruefe_kartenmess.py` vergleicht dagegen mit der Vorhersage, deren Wellen gewürfelt sind.
+- `karten_probeplaene.py`: schreibt zwei Probeläufe auf Hart mit anderen Bauplänen (Paket `Karten-Probe`) und ihre Vorhersage. Danach das Modell nicht mehr ändern, sonst ist es keine Probe.
+- **Nach den Messläufen vom 28.12. ergänzt:** echte Nachschubregel (je 0,25 s bis zu 5 Gegner, höchstens 60 am Leben, zufällig auf den ersten drei Wegzellen), Kapselradien aus dem Spiel, Kombos (Blitzableiter, Hitzeriss, Verpuffung), Gaswolken, Drehzeit der Türme, dichter stehende Gegner (`Dichte` 1,1), begrenzter Platz am Kern (`KernPlatz` 17 m je Zugang, der Rest wartet dahinter und bekommt weiter Feuer), Kernschild auch gegen Flieger.
+- **Probe am 28.12. bestanden:** Kern fällt auf der Spirale (Hart × 2,25) im Spiel in W14, im Modell in W12–13; auf der Serpentine (Hart × 2,5) in W18, im Modell meist W18–19.
+- **Noch ungenau:** Kernschaden einzelner Wellen; ab W30 in den Probeläufen eher zu streng. Flammenwerfer auf der Serpentine nur etwa halb so stark wie im Spiel. `pruefe_kartenkampf.py --ab 2026-12-24` verfehlt seine Grenzen (Gabelung W43–50: Gegner im Modell 7 m vor dem Kern, im Spiel 15–19 m).

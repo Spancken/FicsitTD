@@ -1,0 +1,57 @@
+{
+  "_erwartet": "lpFaktor (Gegnerleben) fehlt",
+  "_Hinweis": "28.12.2026 (K10): sonst heile Karte ohne lpFaktor.",
+  "id": "OhneGegnerleben",
+  "version": 1,
+  "nurEntwickler": true,
+  "name": {
+    "de": "Probekarte",
+    "en": "Test map"
+  },
+  "beschreibung": {
+    "de": "Kleine Karte für die Probe im Entwicklermodus: engste Kurve, Kernfeld 4 × 4, eine Bandbrücke über dem Graben.",
+    "en": "Small map for the developer probe: tightest bend, 4 × 4 core field, one conveyor bridge over the trench."
+  },
+  "ort": null,
+  "wellen": 50,
+  "stufeVorschlag": 1,
+  "wegbreite": 1,
+  "flughoehe": 12,
+  "budgetFaktor": 1.0,
+  "zellen": [
+    "##T##T##T##T##",
+    "S...........##",
+    "#T#T#T#T#T#.T#",
+    "#...........##",
+    "#.#T#T#T#T#T##",
+    "#.....KKKK####",
+    "##T##TKKKKT###",
+    "#####TKKKKT###",
+    "#####TKKKKT###",
+    "##############"
+  ],
+  "eingaenge": [
+    {
+      "zeichen": "S",
+      "abWelle": 1
+    }
+  ],
+  "werkhof": {
+    "seite": "Sued",
+    "zellen": 8
+  },
+  "herausforderung": {
+    "art": "maxPlaetze",
+    "wert": 12
+  },
+  "probe": {
+    "bandbruecken": [
+      [
+        4,
+        2,
+        4,
+        4
+      ]
+    ]
+  }
+}

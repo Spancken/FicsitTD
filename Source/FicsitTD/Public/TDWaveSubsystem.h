@@ -198,6 +198,10 @@ struct FTDWellenGegner
 	float BesterAbstand = -1.f;
 	float Still = 0.f;
 	int32 Rettungen = 0;
+	/** 29.12.2026 (Karten): zuletzt gesehene Wartezeit des Hirns und der Teil davon in der laufenden Messung (s) */
+	float Gewartet = 0.f;
+	float Schlange = 0.f;
+	bool bSchlangeGemeldet = false;
 };
 
 /**
@@ -432,8 +436,9 @@ private:
 	void PlaneWelle(int32 Nummer);
 	/** 24.11.2026: LP-Faktor der Kern-Welle Nummer (Stufe, Wachstum, Endlos) - Gegner-LP = Grund-LP der Art x Faktor */
 	float LPFaktorFuer(int32 Nummer) const;
-	/** 24.12.2026: Einsatz.<Stufe>.LPFaktor, nur im Einsatz (nicht Endlos, Bohrung, Karten), sonst 1. Steckt in LPFaktorFuer, zaehlt nicht zum Wellenwachstum */
-	float EinsatzLPFaktor() const;
+	/** Gegnerleben je Modus: Einsatz = Einsatz.<Stufe>.LPFaktor (24.12.2026), Karte = lpFaktor der Kartendatei (28.12.2026, K10),
+	 *  Endlos und Bohrung 1. Steckt in LPFaktorFuer, zaehlt nicht zum Wellenwachstum */
+	float ModusLPFaktor() const;
 	/** Plan einer beliebigen Welle berechnen, ohne den gespeicherten Plan zu aendern */
 	TArray<FTDPlanGruppe> PlanFuer(int32 Nummer, int32& OutArt) const;
 	int32 mPlanWelle = -1;

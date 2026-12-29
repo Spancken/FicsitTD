@@ -1,0 +1,697 @@
+{
+  "Name": "Karte-Mess-Gabelung",
+  "_Hinweis": "28.12.2026 (Fahrplan-0.15 K10): Messlauf Gabelung auf Normal, W1-50, alle fünf Turmarten (21 Türme, Modellspieler Nr. 219), Gegnerleben der Karte x1.15. Der Kern fällt nicht (Test.KernMesslauf), sein Schaden zählt voll. Vorhersage: hält in 56% der Fälle, sonst Fall im Median in W23. Erzeugt von Tools\\Simulator\\karten_messplaene.py.",
+  "NeuesSpiel": {
+    "Startort": "Grass Fields",
+    "Modus": 4,
+    "Stufe": 2,
+    "Karte": "Gabelung"
+  },
+  "ErweiterteEinstellungen": false,
+  "WarteNachLaden": 45,
+  "MaxMinuten": 60,
+  "Schritte": [
+    {
+      "pruefe": "Version",
+      "soll": "{VERSION}",
+      "text": "richtige Mod-Version geladen"
+    },
+    {
+      "warteBis": "Pruefung",
+      "pruefe": "LogEnthaelt",
+      "suche": "Karte Gabelung: Netz bereit nach",
+      "min": 1,
+      "zeit": 360,
+      "text": "Karte gebaut, Netz bereit"
+    },
+    {
+      "warteBis": "EinsatzAktiv",
+      "max": 120
+    },
+    {
+      "balance": {
+        "Test.KernMesslauf": 1
+      },
+      "text": "Kern faellt nicht, Schaden zaehlt voll"
+    },
+    {
+      "befehl": "td einsatz frei an"
+    },
+    {
+      "stromfrei": true
+    },
+    {
+      "versorgung": {
+        "Bolzenturm": 200,
+        "Gewehrturm": 200,
+        "Nobelisk-Werfer": 200,
+        "Flammenwerfer": 6000,
+        "Himmelsturm": 200
+      }
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 1,
+      "zelle": [
+        5,
+        6
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "ueberblick": true
+    },
+    {
+      "foto": "Karte-Mess-Gabelung_W00"
+    },
+    {
+      "spielerNach": {
+        "abstand": 0,
+        "richtung": 0,
+        "hoehe": 60
+      }
+    },
+    {
+      "wellenlauf": 1,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "pruefe": "LogEnthaelt",
+      "suche": "Gegnerleben Welle 1 (Karte, Normal): x1.43",
+      "min": 1,
+      "text": "Gegnerleben der Karte wirkt (x1.4375)"
+    },
+    {
+      "erforsche": "Assembler"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        7,
+        4
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        5,
+        4
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        8,
+        3
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "wellenlauf": 2,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Durchschlagbolzen"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        7,
+        6
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "wellenlauf": 3,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Kupfer"
+    },
+    {
+      "baue": "Bolzenturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        5,
+        2
+      ],
+      "rezept": "Recipe_TD_Shoot_SpikedRebar"
+    },
+    {
+      "wellenlauf": 4,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Gewehrturm"
+    },
+    {
+      "wellenlauf": 6,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Giesserei"
+    },
+    {
+      "erforsche": "Schwefel"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        3,
+        4
+      ],
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "wellenlauf": 8,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Kohlekraft"
+    },
+    {
+      "erforsche": "Teslaspule"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        3,
+        2
+      ],
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "wellenlauf": 10,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Caterium"
+    },
+    {
+      "erforsche": "Quarz"
+    },
+    {
+      "erforsche": "Streubolzen"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 2,
+      "rezept": "Recipe_TD_Shoot_Spreadshot"
+    },
+    {
+      "wellenlauf": 12,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Zielsuchmunition"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        15,
+        4
+      ],
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "wellenlauf": 14,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Brandmunition"
+    },
+    {
+      "erforsche": "NobeliskWerfer"
+    },
+    {
+      "wellenlauf": 16,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Kompaktkohle"
+    },
+    {
+      "wellenlauf": 18,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "GasNobelisk"
+    },
+    {
+      "erforsche": "Kettenblitz"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        11,
+        4
+      ],
+      "rezept": "Recipe_TD_Nobelisk_Explosive"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        13,
+        2
+      ],
+      "rezept": "Recipe_TD_Nobelisk_Explosive"
+    },
+    {
+      "wellenlauf": 20,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Flammenwerfer"
+    },
+    {
+      "erforsche": "Raffinerie"
+    },
+    {
+      "ueberblick": true
+    },
+    {
+      "foto": "Karte-Mess-Gabelung_W20"
+    },
+    {
+      "spielerNach": {
+        "abstand": 0,
+        "richtung": 0,
+        "hoehe": 60
+      }
+    },
+    {
+      "wellenlauf": 23,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "BandMk2"
+    },
+    {
+      "erforsche": "KernGeschuetz"
+    },
+    {
+      "erforsche": "KernNotrep"
+    },
+    {
+      "erforsche": "KernPanzer"
+    },
+    {
+      "erforsche": "Turmfertigung2"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 3,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "aufwerten": "Teslaspule",
+      "level": 3,
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "baue": "Flammenwerfer",
+      "anzahl": 1,
+      "level": 3,
+      "zelle": [
+        13,
+        4
+      ],
+      "rezept": "Recipe_TD_Flame_Fuel"
+    },
+    {
+      "wellenlauf": 26,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Bauxit"
+    },
+    {
+      "erforsche": "Munitionspuffer"
+    },
+    {
+      "erforsche": "Turmfertigung3"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 4,
+      "rezept": "Recipe_TD_Shoot_Spreadshot"
+    },
+    {
+      "aufwerten": "Nobelisk-Werfer",
+      "level": 3,
+      "rezept": "Recipe_TD_Nobelisk_Explosive"
+    },
+    {
+      "aufwerten": "Teslaspule",
+      "level": 4,
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "wellenlauf": 29,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Explosivbolzen"
+    },
+    {
+      "erforsche": "Schwerindustrie"
+    },
+    {
+      "erforsche": "Turbomunition"
+    },
+    {
+      "aufwerten": "Flammenwerfer",
+      "level": 4,
+      "rezept": "Recipe_TD_Flame_Fuel"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 4,
+      "rezept": "Recipe_TD_Gun_Standard"
+    },
+    {
+      "aufwerten": "Nobelisk-Werfer",
+      "level": 4,
+      "rezept": "Recipe_TD_Nobelisk_Explosive"
+    },
+    {
+      "wellenlauf": 32,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Petrolkoks"
+    },
+    {
+      "erforsche": "StreuNobelisk"
+    },
+    {
+      "erforsche": "Treibstoffkraft"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 4,
+      "rezept": "Recipe_TD_Shoot_Explosive"
+    },
+    {
+      "aufwerten": "Nobelisk-Werfer",
+      "level": 4,
+      "rezept": "Recipe_TD_Nobelisk_Cluster"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        15,
+        2
+      ],
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "wellenlauf": 35,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Akkubank"
+    },
+    {
+      "erforsche": "Himmelsturm"
+    },
+    {
+      "erforsche": "TurboFeuerung"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 4,
+      "rezept": "Recipe_TD_Gun_Turbo"
+    },
+    {
+      "baue": "Flammenwerfer",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        17,
+        4
+      ],
+      "rezept": "Recipe_TD_Flame_Fuel"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        13,
+        6
+      ],
+      "rezept": "Recipe_TD_Gun_Turbo"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        12,
+        7
+      ],
+      "rezept": "Recipe_TD_Nobelisk_Cluster"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        11,
+        6
+      ],
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "wellenlauf": 38,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Hochspannung"
+    },
+    {
+      "erforsche": "Mischtechnik"
+    },
+    {
+      "erforsche": "Turbotreibstoff"
+    },
+    {
+      "aufwerten": "Flammenwerfer",
+      "level": 4,
+      "rezept": "Recipe_TD_Flame_Turbo"
+    },
+    {
+      "wellenlauf": 41,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "Plasmaflamme"
+    },
+    {
+      "erforsche": "Raketentreibstoff"
+    },
+    {
+      "erforsche": "Turmfertigung4"
+    },
+    {
+      "aufwerten": "Flammenwerfer",
+      "level": 4,
+      "rezept": "Recipe_TD_Flame_Ionized"
+    },
+    {
+      "baue": "Flammenwerfer",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        17,
+        2
+      ],
+      "rezept": "Recipe_TD_Flame_Ionized"
+    },
+    {
+      "baue": "Gewehrturm",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        15,
+        6
+      ],
+      "rezept": "Recipe_TD_Gun_Turbo"
+    },
+    {
+      "baue": "Nobelisk-Werfer",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        3,
+        6
+      ],
+      "rezept": "Recipe_TD_Nobelisk_Cluster"
+    },
+    {
+      "baue": "Teslaspule",
+      "anzahl": 1,
+      "level": 4,
+      "zelle": [
+        11,
+        2
+      ],
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "wellenlauf": 44,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "BandMk3"
+    },
+    {
+      "erforsche": "BandMk4"
+    },
+    {
+      "erforsche": "BandMk5"
+    },
+    {
+      "erforsche": "Leitsender"
+    },
+    {
+      "aufwerten": "Bolzenturm",
+      "level": 5,
+      "rezept": "Recipe_TD_Shoot_Explosive"
+    },
+    {
+      "aufwerten": "Gewehrturm",
+      "level": 5,
+      "rezept": "Recipe_TD_Gun_Turbo"
+    },
+    {
+      "baue": "Himmelsturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        7,
+        8
+      ],
+      "rezept": "Recipe_TD_Flak_Shoot"
+    },
+    {
+      "ueberblick": true
+    },
+    {
+      "foto": "Karte-Mess-Gabelung_W44"
+    },
+    {
+      "spielerNach": {
+        "abstand": 0,
+        "richtung": 0,
+        "hoehe": 60
+      }
+    },
+    {
+      "wellenlauf": 47,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "erforsche": "MinerMk2"
+    },
+    {
+      "erforsche": "MinerMk3"
+    },
+    {
+      "aufwerten": "Flammenwerfer",
+      "level": 5,
+      "rezept": "Recipe_TD_Flame_Ionized"
+    },
+    {
+      "aufwerten": "Teslaspule",
+      "level": 5,
+      "rezept": "Recipe_TD_Tesla_Discharge"
+    },
+    {
+      "baue": "Himmelsturm",
+      "anzahl": 1,
+      "level": 2,
+      "zelle": [
+        12,
+        9
+      ],
+      "rezept": "Recipe_TD_Flak_Shoot"
+    },
+    {
+      "wellenlauf": 50,
+      "zeitraffer": 4,
+      "max": 600
+    },
+    {
+      "ueberblick": true
+    },
+    {
+      "foto": "Karte-Mess-Gabelung_W50"
+    },
+    {
+      "pruefe": "Karte",
+      "feld": "LaufGegnerNebenWeg",
+      "soll": 0,
+      "text": "kein Gegner neben dem Weg"
+    },
+    {
+      "pruefe": "Sicherheitsnetze",
+      "text": "kein Sicherheitsnetz ausgelöst (Versetzen, Absturz, 0 LP)"
+    },
+    {
+      "pruefe": "KeineWarnungen",
+      "text": "keine Warnungen oder Fehler des Mods im Log"
+    }
+  ]
+}

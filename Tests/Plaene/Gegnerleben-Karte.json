@@ -1,6 +1,6 @@
 {
   "Name": "Gegnerleben-Karte",
-  "_Hinweis": "24.12.2026 (Marius: Einsatz schwerer): Einsatz.<Stufe>.LPFaktor wirkt nur im Einsatz. Prüft das Gegnerleben der ersten Welle in der Logzeile 'Gegnerleben Welle'. Karte auf Normal bleibt bei 1,25.",
+  "_Hinweis": "24.12.2026 (Marius: Einsatz schwerer): Einsatz.<Stufe>.LPFaktor wirkt nur im Einsatz. Prüft das Gegnerleben der ersten Welle in der Logzeile 'Gegnerleben Welle'. 28.12.2026: Karten haben einen eigenen lpFaktor in der Kartendatei, Serpentine auf Normal 1,25 x 2,5 = 3,125 (seit 29.12.2026).",
   "NeuesSpiel": {
     "Startort": "Grass Fields",
     "Modus": 4,
@@ -39,9 +39,9 @@
     },
     {
       "pruefe": "LogEnthaelt",
-      "suche": "Gegnerleben Welle 1 (Karte, Normal): x1.250",
+      "suche": "Gegnerleben Welle 1 (Karte, Normal): x3.12",
       "min": 1,
-      "text": "Karte Normal: Gegnerleben unverändert 1,25 (ohne Einsatz-Faktor)"
+      "text": "Serpentine Normal: Gegnerleben 3,125 (Grundwert 1,25 x lpFaktor 2,5, ohne Einsatz-Faktor)"
     },
     {
       "pruefe": "KeineWarnungen",
